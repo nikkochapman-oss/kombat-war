@@ -63,7 +63,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Kamikaze Loitering Munition",
         description: "Originally imported from Iran and now mass-produced domestically at Russia's Alabuga facility in Tatarstan, the Geran-2 has been fired by the thousands at Ukrainian cities and power infrastructure — becoming a nightly threat to civilians. Long-range straight-wing cruise drone (Russian designation for the Iranian Shahed-136 derivative) utilizing satellite and inertial guidance to conduct deep standoff strikes on critical infrastructure.",
-        stats: { fp: 80, def: 18, spd: 55, rng: 90, tec: 72 },
+        stats: { fp: 80, def: 18, spd: 68, rng: 90, tec: 72 },
         nato: "N/A (Iranian Shahed-136 derivative)",
         specs: { weight: "200 kg", warhead: "50 kg HE-Blast", speed: "185 km/h", range: "2,000 km" },
         citation: "CSIS Missile Threat — Long-Range Strike Platforms in the Ukraine Theater, 2024"
@@ -73,7 +73,7 @@ const MILITARY_ASSETS = [
         name: "FPV Fiber-Optic Drone",
         country: "BOTH",
         type: "Tactically Modified Strike Drone",
-        description: "A first-person-view attack drone guided by a physical fiber-optic cable instead of radio signals, making it completely immune to electronic jamming — one of the most innovative adaptations of the Ukraine war. Innovative wire-guided strike drone employing physical fiber-optic cabling, rendering it completely immune to active electronic warfare (EW) jamming systems.",
+        description: "A first-person-view attack drone guided by a physical fiber-optic cable instead of radio signals, making it immune to radio-frequency jamming — one of the most innovative adaptations of the Ukraine war. Innovative wire-guided strike drone employing physical fiber-optic cabling, rendering it immune to radio-frequency jamming — the primary electronic warfare method deployed in Ukraine.",
         stats: { fp: 78, def: 10, spd: 92, rng: 30, tec: 90 },
         nato: "N/A",
         specs: { weight: "1.8 kg", armaments: "PG-7VL Shaped HEAT Charge", speed: "120 km/h", guidance: "Fiber-Optic Wire" },
@@ -85,7 +85,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Wireless Strike Quadcopter",
         description: "A cheap Russian first-person-view attack drone carrying a rocket-grenade explosive, flown by a pilot wearing goggles — deployed by the thousands to destroy Ukrainian infantry and light vehicles at close range. Prominent tactical strike quadcopter carrying high-explosive RPG warheads, deploying dynamic frequency-hopping channels to bypass local electronic defense grids.",
-        stats: { fp: 74, def: 8, spd: 85, rng: 25, tec: 78 },
+        stats: { fp: 74, def: 8, spd: 78, rng: 25, tec: 78 },
         nato: "N/A",
         specs: { weight: "1.5 kg", warhead: "PG-7VS Rocket Grenade", speed: "100 km/h", range: "12 km" },
         citation: "RUSI Drone Warfare Analysis — FPV Quadcopter Operations, Feb 2024"
@@ -163,7 +163,7 @@ const MILITARY_ASSETS = [
         type: "Advanced Main Battle Tank",
         description: "Russia's most advanced active battle tank — featuring explosive reactive armor, a thermal-stealth coating called Nakidka that hides it from infrared cameras, and a digital fire control system. Deeply modernized armored platform outfitted with modular Relikt explosive reactive armor, the Kalina automated combat fire control matrix, and Nakidka thermal stealth coating.",
         stats: { fp: 88, def: 90, spd: 60, rng: 58, tec: 85 },
-        nato: "Vladimir-M",
+        nato: "No NATO reporting name assigned",
         specs: { weight: "48 tons", armaments: "125mm 2A46M-5 Gun", armor: "Relikt ERA & Slat Shields", crew: "3 (Autoloaded)" },
         citation: "IISS Military Balance 2024, Ground Armoured Systems, p. 195"
     },
@@ -197,7 +197,7 @@ const MILITARY_ASSETS = [
         description: "A Russian air defense vehicle combining radar-guided missiles and twin autocannons on a single truck — designed to shoot down drones and low-flying missiles, though dozens have been destroyed by Ukrainian drone strikes. Self-propelled truck-mounted air defense system integrating twin 30mm automatic autocannons and 12 command-guided radar-intercept missiles for drone and missile shielding.",
         stats: { fp: 82, def: 88, spd: 60, rng: 70, tec: 90 },
         nato: "SA-22 Greyhound",
-        specs: { weight: "30 tons", armaments: "Twin 30mm Guns & 12 SAMs", range: "20 km (Missile), 4 km (Gun)", tracking: "Dual-band Target Radar" },
+        specs: { weight: "~21 tons (KAMAZ-6560 wheeled variant)", armaments: "Twin 30mm Guns & 12 SAMs", range: "20 km (Missile), 4 km (Gun)", tracking: "Dual-band Target Radar" },
         citation: "Jane's Land-Based Air Defence Systems — Point Protection units, 2023-2024"
     },
     {
@@ -393,10 +393,65 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Air-Launched Strategic Cruise Missile",
         description: "Russia's most-fired long-range weapon of the entire war — a stealthy air-launched cruise missile carried by Tu-95MS 'Bear' and Tu-160 'Blackjack' strategic bombers, fired over 1,000 times against Ukrainian cities, power plants, and infrastructure since 2022. While Kinzhal and Zircon receive media attention, the Kh-101 is statistically responsible for the bulk of Russian long-range infrastructure destruction in Ukraine. It flies terrain-hugging routes at subsonic speed on a pre-programmed path, making it difficult to intercept without radar coverage along the entire flight path.",
-        stats: { fp: 88, def: 20, spd: 58, rng: 93, tec: 85 },
+        stats: { fp: 88, def: 20, spd: 45, rng: 93, tec: 85 },
         nato: "AS-23A Kodiak",
         specs: { weight: "2,400 kg", warhead: "450 kg HE penetrating", speed: "Mach 0.6–0.78 (subsonic)", range: "2,500–3,500 km" },
         citation: "CSIS Missile Threat — Kh-101/Kh-102 Air-Launched Cruise Missile Profile, 2024; GlobalSecurity.org"
+    },
+    {
+        rank: 11,
+        name: "IRIS-T SLM",
+        country: "UA",
+        type: "Medium-Range Surface-to-Air Missile System",
+        description: "Germany's IRIS-T SLM is Ukraine's most capable air defense system — capable of intercepting ballistic missiles, cruise missiles, and aircraft simultaneously at range. Each battery protects an area the size of Berlin. Deliveries began in late 2022 and Ukraine requested additional units throughout 2023–2025 due to their exceptional intercept record against Russian Shahed drones and Kh-101 cruise missiles. Its 360-degree radar and fire-control system can engage multiple targets at different altitudes simultaneously.",
+        stats: { fp: 75, def: 95, spd: 55, rng: 82, tec: 94 },
+        nato: "IRIS-T SLM",
+        specs: { weight: "~40 tons (launcher + radar)", armaments: "8 × IRIS-T SLM missiles per launcher", range: "40 km (missile), 25 km altitude", radar: "TRML-4D 3D Active AESA" },
+        citation: "Diehl Defence IRIS-T SLM Product Sheet, 2023; RUSI Air Defence in Ukraine report, Mar 2024"
+    },
+    {
+        rank: 9,
+        name: "M2 Bradley IFV",
+        country: "UA",
+        type: "Infantry Fighting Vehicle",
+        description: "The American-supplied M2 Bradley was Ukraine's most capable Western IFV when it arrived in early 2023 — outgunning most Russian armored vehicles it encountered with its 25mm autocannon and TOW anti-tank missiles. In the 2023 Zaporizhzhia counteroffensive, Bradleys proved significantly more survivable than Soviet-era IFVs. Ukraine received over 300 Bradleys and they became a cornerstone of combined-arms operations against Russian trench lines.",
+        stats: { fp: 80, def: 72, spd: 66, rng: 65, tec: 82 },
+        nato: "M2 Bradley",
+        specs: { weight: "27.6 tons", armaments: "25mm M242 Bushmaster autocannon, TOW-2 ATGM", armor: "Spaced laminate + ERA kit", crew: "3 crew + 6 infantry" },
+        citation: "IISS Military Balance 2024, Ground Combat Vehicles, p. 54; Congressional Research Service — Ukraine Security Assistance, 2024"
+    },
+    {
+        rank: 12,
+        name: "ATACMS MGM-140",
+        country: "UA",
+        type: "Army Tactical Missile System",
+        description: "The US-supplied ATACMS (Army Tactical Missile System) gave Ukraine the ability to strike deep behind Russian lines — hitting ammunition depots, airfields, and command posts up to 300 km away that were previously untouchable. The Biden administration initially withheld ATACMS from Ukraine, then secretly delivered short-range variants in October 2023 and longer-range M39A1 variants in April 2024. Ukraine immediately used them to destroy Russian helicopter bases in occupied territory.",
+        stats: { fp: 90, def: 15, spd: 72, rng: 96, tec: 89 },
+        nato: "ATACMS",
+        specs: { weight: "1,670 kg", warhead: "227 kg unitary HE or 950 M74 submunitions", speed: "Mach 3+ (ballistic)", range: "165–300 km (variant dependent)" },
+        citation: "CSIS Missile Threat — ATACMS Profile, 2024; NYT reporting on secret delivery Oct 2023; DoD press briefings"
+    },
+    {
+        rank: 7,
+        name: "BM-21 Grad",
+        country: "BOTH",
+        type: "Multiple Launch Rocket System",
+        description: "The BM-21 Grad ('Hail') is a Soviet-designed 40-tube rocket artillery system that blankets large areas with unguided 122mm rockets — deployed by both Russia and Ukraine in massive numbers. It is the most-used artillery system of the entire Ukraine war on both sides. While its lack of precision makes it deadly to civilians, both armies rely on it for saturating enemy trench lines and assembly areas. Ukraine captured hundreds from Russia and continues to use its own Soviet-era stockpiles alongside newer rocket systems.",
+        stats: { fp: 82, def: 42, spd: 68, rng: 62, tec: 50 },
+        nato: "BM-21 Grad",
+        specs: { weight: "13.7 tons", caliber: "122mm rockets (40 tubes)", range: "20–40 km (rocket variant)", chassis: "Ural-375D 6×6 truck" },
+        citation: "IISS Military Balance 2024, Artillery Systems; Oryx open-source equipment tracking — BM-21 Losses Ukraine War, 2024"
+    },
+    {
+        rank: 11,
+        name: "Kh-22 / Kh-32",
+        country: "RU",
+        type: "Air-Launched Anti-Ship / Land-Attack Missile",
+        description: "The Kh-22 is a Cold War-era Soviet missile originally designed to sink aircraft carriers — Russia adapted it for land attacks against Ukrainian cities despite its extreme inaccuracy (circular error probable of 300–600 m). Its massive 900 kg warhead causes catastrophic blast damage. The improved Kh-32 variant has better guidance. Used most notoriously in the July 2023 Kramatorsk restaurant strike killing 13 civilians and the June 2023 Kremenchuk shopping centre strike killing 20+.",
+        stats: { fp: 95, def: 25, spd: 82, rng: 88, tec: 62 },
+        nato: "AS-4 Kitchen (Kh-22) / AS-4C (Kh-32)",
+        specs: { weight: "5,820 kg", warhead: "900 kg HE semi-armor-piercing", speed: "Mach 4.6 (terminal)", range: "600 km (Kh-22) / 1,000 km (Kh-32)" },
+        citation: "CSIS Missile Threat — Kh-22 Profile, 2024; Amnesty International documentation Kremenchuk, Jun 2022; HRW Kramatorsk, Jul 2023"
     }
 ];
 
@@ -536,6 +591,25 @@ function init() {
     // Initialize Glossary navigation tabs
     initGlossaryTabs();
 
+    // Show first-play onboarding overlay (once per browser)
+    const elOnboardingModal = document.getElementById('onboarding-modal');
+    const elBtnOnboardingClose = document.getElementById('btn-onboarding-close');
+    if (elOnboardingModal && elBtnOnboardingClose) {
+        try {
+            if (!localStorage.getItem('kw_onboarded')) {
+                elOnboardingModal.classList.remove('hidden');
+            } else {
+                elOnboardingModal.classList.add('hidden');
+            }
+        } catch(e) {
+            elOnboardingModal.classList.add('hidden');
+        }
+        elBtnOnboardingClose.addEventListener('click', () => {
+            elOnboardingModal.classList.add('hidden');
+            try { localStorage.setItem('kw_onboarded', '1'); } catch(e) {}
+        });
+    }
+
     // Start initial game
     startNewGame();
 }
@@ -558,19 +632,20 @@ function startNewGame() {
         roundTimeoutId = null;
     }
     
-    // Create dual copy deck (52 cards)
+    // Create dual copy deck (dynamic: MILITARY_ASSETS.length × 2)
     const baseDeck = [...MILITARY_ASSETS, ...MILITARY_ASSETS];
     shuffle(baseDeck);
-    
-    // Split deck evenly
-    userDeck = baseDeck.slice(0, 26);
-    aiDeck = baseDeck.slice(26, 52);
+
+    // Split deck evenly — dynamic, handles any deck size without dropping cards
+    userDeck = baseDeck.slice(0, baseDeck.length / 2);
+    aiDeck = baseDeck.slice(baseDeck.length / 2);
     
     // Reset Clash Slot placeholders
     elUserClashSlot.innerHTML = `<div class="slot-placeholder">DEPLOYING CARD</div>`;
     elAiClashSlot.innerHTML = `<div class="slot-placeholder">DEPLOYING CARD</div>`;
     
     elBattleAnnouncement.innerText = "READY TO DEPLOY";
+    elBattleAnnouncement.classList.add('standby');
     elSelectedStatBanner.classList.add('hidden');
     
     elBtnDraw.innerText = "DEPLOY ASSETS";
@@ -661,6 +736,7 @@ function handleDraw() {
     if (isUserTurnToSelect) {
         // Show face down to hide AI stats while user is picking a stat
         renderCard(activeAiCard, elAiClashSlot, true, false);
+        elBattleAnnouncement.classList.remove('standby');
         elBattleAnnouncement.innerText = "SELECT BATTLE ATTRIBUTE";
         logMessage(`You drew ${activeUserCard.name}. Waiting for your stat selection...`, 'user');
     } else if (gameMode === 'selector' && whoseTurn === 'ai' && !isWarRound) {
@@ -670,6 +746,7 @@ function handleDraw() {
     } else {
         // Classic mode or War round - just draw both face up
         renderCard(activeAiCard, elAiClashSlot, false, false);
+        elBattleAnnouncement.classList.remove('standby');
         resolveRound();
     }
 
@@ -834,6 +911,7 @@ function prepareNextRound() {
         elSelectedStatBanner.classList.add('hidden');
         elBtnDraw.innerText = "DEPLOY ASSETS";
         elBtnDraw.classList.remove('hidden');
+        elBattleAnnouncement.classList.add('standby');
         elBattleAnnouncement.innerText = "READY FOR NEXT DEPLOYMENT";
 
         elUserClashSlot.innerHTML = `<div class="slot-placeholder">DEPLOYING CARD</div>`;
@@ -910,6 +988,7 @@ const FILE_EXT_MAP = {
     'FPV_Fiber-Optic_Drone':       'assets/FPV_Fiber-Optic_Drone.webp',
     'S-400_Triumf':                'assets/S-400_Triumf.JPG',
     'Yasen-M_(K-561_Kazan)':       'assets/Yas-M_(Kazan).jpg',
+    'Kh-22_/_Kh-32':               'assets/Kh-22_Kh-32.jpg',
 };
 
 // Determine correct image asset filename from name (matching our 26 unique realistic photos)
@@ -1194,7 +1273,7 @@ function renderDossierDetail(card) {
                 <div class="dossier-spec-item"><span class="dossier-spec-label">DEFENSE</span><span class="dossier-spec-value">${card.stats.def}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">SPEED</span><span class="dossier-spec-value">${card.stats.spd}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">RANGE</span><span class="dossier-spec-value">${card.stats.rng}/100</span></div>
-                <div class="dossier-spec-item"><span class="dossier-spec-label">TECH LAYER</span><span class="dossier-spec-value">${card.stats.tec}/100</span></div>
+                <div class="dossier-spec-item"><span class="dossier-spec-label">TECH LEVEL</span><span class="dossier-spec-value">${card.stats.tec}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">NATO TIER</span><span class="dossier-spec-value">${card.rank === 14 ? 'ACE' : card.rank === 11 ? 'JACK' : card.rank === 12 ? 'QUEEN' : card.rank === 13 ? 'KING' : 'TIER ' + card.rank}</span></div>
             </div>
         </div>

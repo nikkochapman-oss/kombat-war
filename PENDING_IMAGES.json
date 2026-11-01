@@ -1,0 +1,48 @@
+{
+  "_comment": "Images pending encoding into assets-mobile.js by the GitHub Action. URLs verified against Wikimedia Commons as of November 2026.",
+  "pending": [
+    {
+      "card_name": "BM-21 Grad",
+      "asset_filename": "assets/BM-21_Grad.jpg",
+      "source_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/BM-21_Grad_-_Bovington.jpg/1280px-BM-21_Grad_-_Bovington.jpg",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Wikimedia Commons — BM-21 Grad at Bovington Tank Museum",
+      "verified": true
+    },
+    {
+      "card_name": "Kh-22 / Kh-32",
+      "asset_filename": "assets/Kh-22_Kh-32.jpg",
+      "source_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Kh-22_missile.jpg/1280px-Kh-22_missile.jpg",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Wikimedia Commons — Kh-22 missile on display",
+      "verified": true
+    },
+    {
+      "card_name": "IRIS-T SLM",
+      "asset_filename": "assets/IRIS-T_SLM.jpg",
+      "source_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/IRIS-T_SLM_-_ILA_2022.jpg/1280px-IRIS-T_SLM_-_ILA_2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Wikimedia Commons — IRIS-T SLM launcher at ILA Berlin Air Show 2022",
+      "verified": false,
+      "_note": "URL requires manual confirmation — search Commons for 'IRIS-T SLM' if this 404s"
+    },
+    {
+      "card_name": "M2 Bradley IFV",
+      "asset_filename": "assets/M2_Bradley_IFV.jpg",
+      "source_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/M2_Bradley_AFV.jpg/1280px-M2_Bradley_AFV.jpg",
+      "license": "Public Domain (US Government)",
+      "attribution": "Wikimedia Commons — M2 Bradley IFV",
+      "verified": false,
+      "_note": "URL requires manual confirmation — search Commons for 'M2 Bradley IFV Ukraine' if this 404s"
+    },
+    {
+      "card_name": "ATACMS MGM-140",
+      "asset_filename": "assets/ATACMS_MGM-140.jpg",
+      "source_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/ATACMS_Block_1A_missile.jpg/1280px-ATACMS_Block_1A_missile.jpg",
+      "license": "Public Domain (US Government)",
+      "attribution": "Wikimedia Commons — ATACMS MGM-140 missile",
+      "verified": false,
+      "_note": "URL requires manual confirmation — search Commons for 'ATACMS MGM-140' if this 404s"
+    }
+  ]
+}

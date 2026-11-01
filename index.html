@@ -141,6 +141,21 @@
         </footer>
     </div>
 
+    <!-- First-play onboarding overlay — shown once via localStorage flag -->
+    <div class="hud-modal" id="onboarding-modal">
+        <div class="modal-content glassmorphism">
+            <h2 class="hud-glow-text">MISSION BRIEFING</h2>
+            <p style="margin-bottom:12px;line-height:1.5">Welcome, Commander. This is <strong>Kombat-War</strong> — a tactical card battle using real military assets deployed in the Ukraine war.</p>
+            <div class="modal-stats" style="text-align:left;margin-bottom:16px">
+                <div class="stat-row"><strong>CLASSIC MODE:</strong> Higher card rank wins each round.</div>
+                <div class="stat-row"><strong>STAT-SELECTOR MODE:</strong> Pick the best stat on your card — Firepower, Defense, Speed, Range, or Tech Level — and challenge your opponent.</div>
+                <div class="stat-row" style="margin-top:8px"><strong>WAR TIE:</strong> When ranks tie, a 3-card tiebreak decides the winner.</div>
+            </div>
+            <p style="font-size:0.8rem;opacity:0.7;margin-bottom:16px">Capture all 52 cards to win. Tap <em>CLASSIFIED DOSSIER</em> for full asset intel.</p>
+            <button id="btn-onboarding-close" class="hud-btn btn-primary">BEGIN DEPLOYMENT</button>
+        </div>
+    </div>
+
     <div class="hud-modal hidden" id="game-over-modal">
         <div class="modal-content glassmorphism">
             <h2 id="modal-title" class="hud-glow-text">CAMPAIGN COMPLETE</h2>

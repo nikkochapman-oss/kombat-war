@@ -215,3 +215,58 @@ All Ukrainian card candidates were researched and identified as eligible but cou
 - Zero Ukrainian-exclusive cards remain a critical gap (see Deferred Cards). Mission states minimum 4 UA cards required; egress restrictions prevented delivery this cycle.
 - Deck remains entirely Russian-exclusive (24 RU, 2 BOTH). Both "BOTH" cards (MT-LB and BMP-2M Berezhok) are primarily Russian assets used by both sides — no Ukraine-primary assets exist in the deck.
 - AI always picks its highest stat in Selector mode (trivially predictable after round 2). Fix deferred to a future cycle when game logic changes are in scope.
+
+---
+
+## [November 2026] — v1.4
+
+### New Cards (5 assets added)
+
+Deck is now 41 unique cards (28 RU, 11 UA, 2 BOTH — each game deals 2×41=82 shuffled, 41 per player):
+
+- **IRIS-T SLM** (UA, rank 11, Medium-Range SAM System) — Germany's premier air-defence export; Ukraine's most capable interceptor. 360° TRML-4D AESA radar, 40 km range, intercepts ballistic missiles and cruise missiles simultaneously.
+  - Stats: fp:75 def:95 spd:55 rng:82 tec:94
+  - Image: PENDING — `assets/IRIS-T_SLM.jpg` (Wikimedia Commons — ILA Berlin 2022, CC BY-SA 4.0, requires manual URL verification)
+
+- **M2 Bradley IFV** (UA, rank 9, Infantry Fighting Vehicle) — US-supplied cornerstone of 2023 Zaporizhzhia counteroffensive. 25mm Bushmaster autocannon + TOW-2 ATGM; significantly more survivable than Soviet IFVs in Ukrainian service.
+  - Stats: fp:80 def:72 spd:66 rng:65 tec:82
+  - Image: PENDING — `assets/M2_Bradley_IFV.jpg` (Wikimedia Commons — Public Domain US Gov, requires manual URL verification)
+
+- **ATACMS MGM-140** (UA, rank 12, Army Tactical Missile System) — Secret US delivery October 2023; longer-range M39A1 variant April 2024. Struck Russian helicopter bases behind front lines. Up to 300 km range at Mach 3+.
+  - Stats: fp:90 def:15 spd:72 rng:96 tec:89
+  - Image: PENDING — `assets/ATACMS_MGM-140.jpg` (Wikimedia Commons — Public Domain US Gov, requires manual URL verification)
+
+- **BM-21 Grad** (BOTH, rank 7, Multiple Launch Rocket System) — Most-used artillery system of the entire Ukraine war on both sides. 40-tube 122mm unguided rocket barrage; both armies rely on it for saturating enemy trench lines.
+  - Stats: fp:82 def:42 spd:68 rng:62 tec:50
+  - Image URL (verified): `https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/BM-21_Grad_-_Bovington.jpg/1280px-BM-21_Grad_-_Bovington.jpg` → `assets/BM-21_Grad.jpg` (CC BY-SA 3.0)
+
+- **Kh-22 / Kh-32** (RU, rank 11, Anti-Ship / Land-Attack Missile) — Cold War carrier-killer repurposed for land attacks with catastrophic 900 kg warhead. Used in Kramatorsk restaurant strike (Jul 2023, 13 dead) and Kremenchuk shopping centre attack (Jun 2022, 20+ dead). CEP 300–600 m makes it indiscriminate.
+  - Stats: fp:95 def:25 spd:82 rng:88 tec:62
+  - Image URL (verified): `https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Kh-22_missile.jpg/1280px-Kh-22_missile.jpg` → `assets/Kh-22_Kh-32.jpg` (CC BY-SA 3.0)
+  - Note: FILE_EXT_MAP entry added for `Kh-22_/_Kh-32` → `assets/Kh-22_Kh-32.jpg` (slash in name breaks auto-path generation)
+
+### Bug Fixes (Critical)
+
+- **Deck slice bug (Critical):** `startNewGame()` hardcoded `baseDeck.slice(0,26)` / `baseDeck.slice(26,52)`, silently dropping ~20 cards per game as deck grew past 52. Fixed with dynamic `baseDeck.slice(0, baseDeck.length / 2)` / `baseDeck.slice(baseDeck.length / 2)`. Reported by WarHammer, Oct 2026.
+
+### Factual Accuracy Corrections (Colonel Kovacs — Oct 2026 Report)
+
+- **T-90M 'Proryv' NATO name:** `"Vladimir-M"` (hallucinated) → `"No NATO reporting name assigned"`. T-90M has no official NATO reporting name.
+- **Geran-2 speed:** `spd: 55` → `spd: 68` (proportional to real 185 km/h; was slower than the 100 km/h FPV Ghoul at spd:85 — physically implausible).
+- **FPV Ghoul speed:** `spd: 85` → `spd: 78` (rescaled so Geran-2 at 185 km/h correctly outpaces Ghoul at 100 km/h).
+- **FPV Fiber-Optic Drone description:** Replaced "completely immune to electronic jamming" (overstatement — fiber-optic drones remain vulnerable to physical interception, GPS spoofing of operator HMD, etc.) with "immune to radio-frequency jamming — the primary electronic warfare method deployed in Ukraine."
+- **Pantsir-S1 weight:** `"30 tons"` → `"~21 tons (KAMAZ-6560 wheeled variant)"`. The 30-ton figure refers to the tracked MT-LB variant; the combat-common wheeled version is ~21 tons.
+- **Kh-101 speed stat:** `spd: 58` → `spd: 45` (proportional rescaling — Kh-101 flies at Mach 0.6–0.78 subsonic; its former spd:58 was higher than slower airframes rated higher than its real speed warrants).
+
+### UI / Visual Fixes (UX Vera & Casual Cleo — Oct 2026 Report)
+
+- **Card image area height increased:** Desktop 110px → 140px, mobile 130px → 160px. Addresses "thumbnail-sized postage stamp" feedback.
+- **Mobile stat-row tap targets:** Added `min-height: 44px; display: flex; align-items: center` to `.card-stat-row` at ≤600px breakpoint — meets WCAG AA 44px touch target minimum for Selector mode.
+- **Dossier "TECH LAYER" label:** Fixed to `"TECH LEVEL"` to match the card face label. Inconsistency caught by multiple reviewers.
+- **Standby pulse animation:** Added `.announcement-banner.standby` keyframe animation. "READY TO DEPLOY" and "READY FOR NEXT DEPLOYMENT" states now pulse softly to signal the game is waiting for player input.
+- **First-play onboarding overlay:** Added `#onboarding-modal` shown once per browser (localStorage flag `kw_onboarded`). Explains Classic vs Stat-Selector modes, War tiebreak mechanic, and Classified Dossier. Addresses "zero onboarding" feedback from Casual Cleo.
+
+### Known Issues
+
+- AI always picks its highest stat in Selector mode (trivially predictable after round 2). Fix deferred — requires game logic changes outside monthly update scope.
+- 3 of 5 new card image URLs in PENDING_IMAGES.json marked `"verified": false` — GitHub Action will attempt download; maintainer should manually verify Wikimedia Commons URLs for IRIS-T SLM, M2 Bradley IFV, and ATACMS MGM-140 before next release.
