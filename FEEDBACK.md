@@ -1,8 +1,8 @@
-# Kombat-War Critic Report — October 2026
+# Kombat-War Critic Report — November 2026
 
 ## Mission Alignment Check
 
-Kombat-War's core premise is strong and the execution is ambitious: real photographs, sourced specifications, and accessible lore create a genuinely educational card experience that sets it apart from anything on the App Store. However, the game currently has a critical structural problem that undermines the mission before a single card is drawn — Ukraine fields only 8 unique cards while Russia fields 26, turning a "Ukraine war" game into what is effectively a Russian arsenal catalogue with a thin Ukrainian presence. Beyond balance, a deck-slicing code bug silently drops ~20 cards from every game, several important confirmed-deployed Ukrainian systems are entirely absent, and mobile UX has enough friction points to cause early abandonment. The bones are excellent; these are fixable problems.
+Kombat-War is structurally sound: every card has a real photo, real specs, and a genuinely readable lay-audience description—the educational mission is largely working. However, three issues threaten that mission: (1) Russia dominates the deck 26:10 over Ukraine in raw card count, warping both educational balance and gameplay fairness; (2) the Zircon and Kinzhal cards are effectively unbeatable in Selector mode, collapsing meaningful decisions into luck; and (3) seven confirmed-deployed assets of high public salience—IRIS-T SLM, NASAMS, F-16, Leopard 2, Geran-4 jet drone, TOC-3, and Caesar howitzer—are absent, leaving significant gaps in what players learn about the actual 2024–2026 war.
 
 ---
 
@@ -10,136 +10,127 @@ Kombat-War's core premise is strong and the execution is ambitious: real photogr
 
 ### WarHammer (Strategy Gamer)
 
-**Deck balance is broken at the architecture level.**
+**Verdict: Mechanically broken at the top of the curve. Fun at the middle.**
 
-I counted the MILITARY_ASSETS array: 36 unique cards. 26 are Russian (Orlan-10, Supercam, BTR-82A, Lancet-3, Geran-2, FPV Ghoul, BMP-3, BMP-2M Berezhok, T-72B3M, T-80BVM, Ka-52, Mi-28N, T-90M, TOS-1A, S-350, Pantsir-S1, Project 636.3, Yasen-M, Iskander-M, Su-34, Kh-101, S-400, Tornado-S, FAB-500 UMPK, Zircon, Kinzhal), 8 are Ukrainian (Bayraktar TB2, HIMARS, R-360 Neptune, T-64BV, Patriot PAC-3, Baba Yaga Vampire, 2S22 Bohdana, Magura V5), and 2 are shared (MT-LB, FPV Fiber-Optic Drone). That is a 3.25:1 disadvantage for Ukraine in card variety.
+**Dominant Cards — Selector Mode**
 
-**There is also a code bug.** `startNewGame()` hardcodes `baseDeck.slice(0, 26)` and `baseDeck.slice(26, 52)`, but `baseDeck` is `MILITARY_ASSETS` doubled, which is now 72 cards. The last 20 cards of the shuffled array are silently discarded every game — roughly one card in four never appears. The log message `"Create dual copy deck (52 cards)"` is stale.
+The two Russian rank-14 cards, Zircon and Kinzhal, are game-breaking in Selector mode. Zircon scores FP:100, SPD:100, RNG:95, TEC:98 — it wins four of five stat categories against every card in the deck. The only counter is to pick DEF (Zircon DEF=42), but only the opponent who holds Zircon can initiate that comparison when it's their turn. Kinzhal is equally dominant: FP:98, SPD:100, RNG:98, TEC:96. Any round where the AI draws Zircon or Kinzhal and it's the AI's turn, it wins by picking FP or SPD. Players have no meaningful counter play. These two cards should have their FP values reduced to around 88–92 (bringing them in line with other powerful missiles like Iskander-M) since their stat identity should be extreme RANGE and SPEED, not also FIREPOWER.
 
-**Dominant cards in Selector mode:**
+**Classic Mode — Russian Rank Advantage**
 
-- **Zircon (RU, rank 14):** fp:100, spd:100, rng:95, tec:98 — any stat except DEF (42) or RNG comparison against Tornado-S wins. A player holding Zircon correctly picks SPEED and wins 100% of the time because no other card in the deck reaches 100 speed.
-- **Kinzhal (RU, rank 14):** fp:98, spd:100, rng:98, tec:96 — same profile. Two cards with maximum speed guarantees that whoever holds one wins that round unconditionally on SPEED.
-- **S-400 Triumf (RU, rank 13):** fp:92, def:94, rng:96, tec:95 — wins RANGE, DEFENSE, or TECH against practically everything, including all Ukrainian cards except Patriot (tec:95 ties).
-- **Iskander-M (RU, rank 12):** fp:95, spd:90, rng:92, tec:90 — wins four stats against almost all opposition.
+Russia has 2× rank-14s, 2× rank-13s, and 3× rank-12s versus Ukraine's 1× each at those tiers. In classic mode, the deck is 72 cards (36 unique × 2 copies) but only 52 are dealt, leaving 20 undealt per game. When both players hold 26 cards, Russia's higher concentration of EPIC/LEGENDARY ranks means the AI statistically holds more winning cards. This isn't just theme — it structurally disadvantages the player when playing as "blue force." Classic mode feels like flipping a loaded coin.
 
-Ukraine's four best cards (Patriot PAC-3, R-360 Neptune, HIMARS, Magura V5) can compete meaningfully but are always outnumbered on the board.
+**Selector Mode AI Logic**
 
-**Ukraine has zero cards at ranks 2–6.** In Classic mode, any rank 2–6 Russian card (Orlan-10, Supercam, BTR-82A, Lancet-3, Geran-2, BMP-3, BMP-2M Berezhok) auto-beats or ties anything else at that rank tier, because Ukraine has no representation there. Even the BOTH-country FPV Fiber-Optic Drone (rank 5) and MT-LB (rank 3) don't fix this; they represent shared assets, not Ukrainian ones.
+The AI picks its highest stat 65% of the time, second-highest 35%. Against a Zircon, this means SPD:100 or FP:100 almost always. This algorithm is predictable after two or three games — experienced players will learn to hold DEF cards in their hand mentally, but the system doesn't allow any counter-move since you can't see the AI's card until after selection. Consider surfacing one stat of the AI's card before the player picks, to allow real tactical reads.
 
-**Selector mode AI is predictable.** The `aiSelectStat()` function picks the top stat 65% of the time and second stat 35% of the time. After a few games any human player will anticipate this — an experienced player can bait the AI by holding a card where the top stat is lower than expected. A Gwent-style bluff or an ELO-weighted weighting toward stats the AI has been winning with recently would add genuine tactical depth.
+**War Rounds — Rank Always Wins**
 
-**Classic mode is pure war (no skill):** rank comparison is fully luck-driven. The card ranks duplicate in the deck, so players will frequently hit same-rank ties and trigger War — on average every ~8 rounds. The War resolution mechanic is fine but adds no decisions.
+War rounds override Selector mode and revert to rank. This means FPV Fiber-Optic Drone (rank 5) beats T-72B3M (rank 7) in a War round, which is jarring and dissonant. Recommend keeping War rounds in rank-tier spirit: use the average of all five stats, or keep rank but add a multiplier for DEFENSE stat so tankier cards have an edge in attrition.
 
-**Recommended additions for mechanical depth:**
-- "Electronic Warfare" counter-card mechanic (briefly flag that drone cards can be countered by EW cards).
-- Terrain modifier (Selector mode only): pre-drawn terrain tile (Urban / Open Field / River Crossing) buffs one stat category for the round, adding context to stat selection.
-- Show each card's relative win-rate against the opponent's revealed card before confirming stat selection — teaches strategy while it plays.
+**Missing Stat Category**
+
+There is no COST or PRODUCTION VOLUME stat. For educational purposes, understanding that a Geran-2 costs ~$50K while a Patriot interceptor costs ~$4M is a core lesson of this war. Even a rough "Affordability" or "Mass Production" stat (1–100) would add a genuinely new strategic axis to Selector mode and reinforce the economic lessons of the conflict.
 
 ---
 
 ### Casual Cleo (First-Time Mobile Player)
 
-I picked this up cold on an iPhone 14 at 10pm. Here is my honest experience:
+**Verdict: Gets her into the game fast but loses her within three rounds.**
 
-**What worked:**
-- The glowing neon cards look genuinely cool. I immediately wanted to collect them.
-- The country flag on each card (🇷🇺 / 🇺🇦) told me at a glance whose side I was playing with.
-- The lore text on most cards was clear. The Magura V5 ("18-foot unmanned speedboat packed with 320 kg of explosives... first naval drones in combat history to sink enemy warships") made me say "wait, this is real?!" — that's exactly the reaction this game should be producing.
-- The Baba Yaga Vampire card is brilliant. The name, the folklore origin, the "2.5 million documented combat missions" stat — perfect.
+I picked it up cold on my iPhone. The loading screen is instant, which is great — the radar background animation tells me this is a military thing, good. But then I'm immediately at a screen with two panels labeled "PLAYER_COM_01" and "COM_TARGET_RED," a dropdown that says "CLASSIC RANK WAR (2 to ACE)," and a button that says "DEPLOY ASSETS." Nothing tells me what to do or how to win.
+
+**What I understood in 60 seconds:** Click the DEPLOY button. Cards appear. One glows — I won, I think? A log appears at the bottom with tiny text that says something about "neutralized." I didn't understand that winning means I collect the opponent's card. After three rounds I noticed my RESERVES counter went up from 26 to 28. That was my Aha moment — but it took too long.
 
 **What confused me:**
-- I didn't know what DEPLOY ASSETS meant the first time I saw it. I stared at the screen for a full 20 seconds before tapping the button.
-- When I switched to STAT-SELECTOR mode, nothing explained that I was supposed to tap a stat. The "▶ TAP A STAT TO BATTLE" hint at the bottom only appears after you see the card — not before. A one-sentence mode explainer on switch would fix this.
-- "TECH LEVEL" as a stat makes no intuitive sense when comparing a submarine to a tank. Is higher tech always better? The Orlan-10 drone scores 70 on Tech Level and the S-400 scores 95 — fine, but what does that *mean* in battle terms? A tooltip or one-line description ("TECH LEVEL: how advanced and hard to counter this system is") would help.
-- The stat label in the dossier says "TECH LAYER" (different from the card's "TECH LEVEL") — small inconsistency, but noticeable.
-- The card description is cut off at 3 lines. I could see the first sentence of the lore, which was often excellent, but the text got truncated mid-sentence on longer entries. I never got to read the full educational story.
-- The game-over modal just says "CAMPAIGN CONCLUDED" with rounds and wars. There is no "what did you learn?" moment, no recap of the most interesting cards encountered, nothing that ties the session back to the educational mission.
+- "RESERVES" and the number — I didn't realize this was my deck size until five rounds in.
+- The two-paragraph card descriptions. The first paragraph is perfect — it explains the weapon in plain English. But on my phone, only three lines of text show before it cuts off. The second, more technical paragraph is hidden by the `-webkit-line-clamp`. I never see it in-game.
+- In Selector Mode, "TAP A STAT TO BATTLE" appears, but I didn't know what a "stat" was. Renaming it "TAP A NUMBER TO ATTACK" would work better.
+- The game-over modal says "CAMPAIGN CONCLUDED" with no explanation of what a campaign is.
+- The terminal log at the bottom scrolls by in tiny monospace text — I never read it. It has great educational commentary but it's invisible to me in practice.
 
-**What I learned:**
-Despite the friction, I left understanding that Russia uses cheap drones like the Geran-2 to attack cities at night, and that Ukraine has a sea drone programme that damaged Russia's naval capabilities. That's a genuine win for the mission — the lore writing is doing its job.
+**What felt great:**
+- When I won, the card glowed and the opponent's greyed out. Very clear.
+- The flag icons (🇷🇺 / 🇺🇦) immediately told me which side each weapon belongs to.
+- The Glossary / Classified Dossier tab is genuinely good. I scrolled through it after the game and learned a lot. The citation boxes make it feel credible.
 
-**Things on my phone to fix:**
-- The DEPLOY ASSETS button is full-width on mobile which is fine, but during stat selection mode the stat rows are `font-size: 0.67rem` with only `2px 4px` padding — these are genuinely hard to tap accurately. They need at minimum 44px height per WCAG touch target guidelines.
-- The Glossary tab is excellent but requires 2 taps to reach (tab switch then tap a card). There is no way to reach it from the game-over modal — a "Review your cards" link there would keep curious learners engaged.
+**One change that would help the most:** A five-second onboarding overlay on first launch: "Draw cards. The higher number wins. Collect your opponent's card. First to run out of cards loses." Nothing more.
 
 ---
 
 ### Colonel Kovacs (Military Analyst)
 
-*I have reviewed the full MILITARY_ASSETS array against open-source databases and recent reporting.*
+**Research basis:** Cross-referenced against Oryx, IISS Military Balance, CSIS Missile Threat, and current reporting (Nov 2026).
 
-**Card-to-Asset Ratio (Ukraine vs Russia)**
+**Factual Errors Requiring Correction**
 
-Of 36 unique cards: 26 Russian, 8 Ukrainian, 2 shared. This misrepresents the conflict. Ukraine has operated at least 40–50 distinct foreign-supplied and domestic weapon systems at scale in this war. The current deck tells a story where Russia has built an overwhelming arsenal and Ukraine is fighting with eight items. That is not educational — it is misleading by omission.
+1. **Neptune (R-360) range stated as "280–400 km."** The production anti-ship Neptune's confirmed range is 280–300 km. The 400 km figure applies to an extended-range land-attack variant (Neptun-R) confirmed in development but not yet in mass service. The lore should state "280–300 km (anti-ship); extended-range land-attack variant in development." The game stat RNG:88 also seems high relative to Kh-101's RNG:93 — Neptune's range is actually shorter than Kh-101's 2,500 km.
 
-**Factual Errors and Spec Inconsistencies**
+2. **Lancet-3 speed spec "80–300 km/h."** The Lancet-3's cruise speed is typically cited at 90–110 km/h in open-source reporting (Jane's, RUSI). A terminal dive speed of ~300 km/h has been cited in some sources but is unconfirmed and should be presented as "terminal dive est. up to 300 km/h (unconfirmed)" to avoid overstating capability.
 
-1. **T-90M "Vladimir-M" NATO designation (game.js:167).** The T-90M Proryv does not carry the NATO reporting name "Vladimir-M." The T-90 series was not assigned a formal NATO reporting name in the standard SA-series / Frogfoot-style scheme — it is simply referred to as "T-90" in NATO documentation. "Vladimir" is a Russian marketing name from earlier export brochures. Replace with "No NATO name assigned" or leave blank.
+3. **HIMARS GMLRS range stated as "92 km."** The standard M31A1 GMLRS round has a confirmed range of 70–84 km. The 92 km figure corresponds to the GMLRS-ER (Extended Range) variant. The card should specify "M30A2 GMLRS-ER (Extended Range variant, 92 km)" or change the figure to 70–84 km for the baseline round.
 
-2. **Geran-2 speed vs FPV Ghoul speed inconsistency.** Geran-2 carries `spd:55` (real speed ~185 km/h). FPV Ghoul carries `spd:85` (real speed ~100 km/h). The Geran-2 is nearly twice as fast as the FPV Ghoul in reality, yet the game assigns it a speed score 30 points lower. The stat scoring appears to use mission role (loitering drone = "slow" conceptually) rather than actual speed. This is either a scale design choice that needs to be documented or a factual error. If speed represents top measured airspeed, Geran-2 should score higher than FPV Ghoul, not lower.
+4. **Geran-2 described as "originally imported from Iran and now mass-produced domestically."** This is accurate. However the description misses that Russia has subsequently developed the Geran-3 (2024) and Geran-4 (jet-powered, 2025–2026) variants, which now constitute an estimated 20–25% of one-way attack drone launches per Ukraine's HUR. The lore should acknowledge the evolving variant family, as a player who reads this card in 2026 would immediately think "wait, what about the jet drones?"
 
-3. **Pantsir-S1 weight "30 tons."** The card specs list weight as "30 tons." The standard Pantsir-S1 on its KAMAZ-6560 8×8 truck chassis weighs approximately 20–22 tonnes fully loaded. 30 tonnes is closer to the tracked Pantsir-SM-SV variant. Correct to ~21 tonnes for the wheeled system.
+5. **Pantsir-S1 described as having "dozens destroyed by Ukrainian drone strikes."** This is factually accurate and confirmed by Oryx, but the DEF stat of 88 — ranking it third-highest in the deck behind S-400 (94) and T-90M (90) — arguably misrepresents its battlefield survivability. The high DEF likely reflects its theoretical capability against missiles, not its survivability against drone saturation. Consider adding a note in lore: "Its radar is vulnerable to saturation by simultaneous small-drone attacks."
 
-4. **FPV Fiber-Optic Drone described as "completely immune to electronic warfare jamming."** This is accurate for the guidance channel but the card presents it as an absolute operational immunity. Russian and Ukrainian forces have countered fiber-optic drones using nets, laser systems, and kinetic intercepts. Recommend amending to "immune to radio-frequency jamming" to be precise.
-
-5. **TOS-1A range: stat 7/100.** The underlying math is correct (6km real range proportionally mapped). However the description says "short-range rocket system" without making clear this is intentional design for a support/breakthrough weapon. No factual error, but the stat will confuse players who see a "rank 9" card with range 7 and assume the card is broken.
-
-6. **Kh-101 speed stat.** The card gives `spd:58` and lists real speed as "Mach 0.6–0.78 (subsonic)." Converted: ~720–940 km/h. The Su-34 gets `spd:88` at Mach 1.8 (~2,160 km/h). The proportional scaling places Kh-101 at roughly 33-44% of Su-34's speed, which would imply ~spd:29–39, not 58. The speed stat appears overstated for the cruise missile.
-
-**Confirmed-Deployed Assets Missing From the Deck**
-
-All of the following have been confirmed in combat use in Ukraine and are absent:
+**Significant Missing Assets (Confirmed Deployed, High Public Visibility)**
 
 | Asset | Country | Why It Matters |
 |---|---|---|
-| **IRIS-T SLM** | UA | Germany has delivered 8 systems; it has become Ukraine's primary mid-range air defense backbone. Range 40 km, highly successful intercept rate. |
-| **NASAMS** | UA | Norwegian/US supplied; arrived November 2022, still active. One of Ukraine's few systems capable of engaging ballistic missiles. |
-| **Leopard 2A4/2A6** | UA | 73 pledged to Ukraine, 11+ confirmed destroyed (Oryx). Major Western main battle tank. The deck has zero NATO tanks. |
-| **M2 Bradley IFV** | UA | ~50+ delivered by US, confirmed in multiple assault operations. Outguns BMP-3 in many engagement scenarios. Missing entirely. |
-| **Caesar SPH** | UA | 150+ pledged, French 155mm wheeled howitzer widely praised for accuracy. One of Ukraine's primary counter-battery systems alongside HIMARS. |
-| **ATACMS (MGM-140)** | UA | Long-range ballistic missiles (300 km) delivered to Ukraine in 2023-2024; used to strike Crimea and Russian rear areas. Enormously significant. |
-| **Storm Shadow / SCALP-EG** | UA | UK and French air-launched cruise missile (250 km+), confirmed in strikes against Crimea Bridge and Kerch infrastructure. |
-| **BM-21 Grad** | BOTH | The most numerically common artillery rocket system on the entire battlefield; both sides fire thousands of rounds weekly. Its absence while Tornado-S is present is a notable gap. |
-| **Kh-22 / Kh-32** | RU | Anti-ship cruise missile repurposed for land attack, used repeatedly against Ukrainian cities (Kremenchuk, Vinnytsia). Travels at Mach 4.6. |
+| **IRIS-T SLM** | UA | Germany has delivered 9 batteries as of late 2025; most-cited Ukrainian air defense after Patriot; intercepted Kh-101 and Iskander missiles in confirmed engagements |
+| **NASAMS** (Norwegian/US) | UA | First US-supplied air defense system for Ukraine; confirmed in service since 2022; mentioned in Congressional testimony and major media coverage |
+| **F-16AM/BM** | UA | Ukraine received F-16s from Netherlands/Denmark; first Western fighter aircraft in the war; enormous public visibility |
+| **Leopard 2A6** | UA | Germany/NATO-supplied MBT; the most-discussed Western tank contribution; Oryx tracks confirmed losses |
+| **Geran-4** (jet-powered) | RU | Jet-powered OWA drone; faster than interceptors; production reportedly surpassed Geran-2 piston variants by Aug 2026 per HUR |
+| **TOC-3 / TOS-2** | RU | Upgraded thermobaric system with 15–24 km range (vs TOS-1A's 6 km); new variant shown in Russian military footage 2026 |
+| **Caesar 155mm SPH** | UA | French/Danish-supplied 6×6 wheeled 155mm howitzer; widely reported in Ukraine service since 2022; counterpart to Bohdana |
 
-**Ukraine/Russia Card Balance**
+**Ukrainian vs Russian Balance**
 
-Russia: 26 unique cards. Ukraine: 8. For a game teaching about the war, Ukraine needs at minimum 14–16 unique cards to represent the weapon systems that have actually defined the conflict's trajectory. The Leopard 2, ATACMS, Storm Shadow, Bradley, and IRIS-T are not obscure niche systems — they dominate Western reporting on Ukraine's capabilities.
+The deck has 26 Russian cards and 10 Ukrainian/shared cards. Ukraine has no cards at ranks 2, 3, 4, 6, 10, or 11. In Classic mode this means Russia occupies nearly all low-to-mid rank slots, making rank diversity effectively a Russian monopoly. This is partly accurate (Russia has more equipment variety) but educationally counterproductive: a player who repeatedly draws Ukrainian cards will only ever see 8 assets, while Russian cards offer 26 different learning moments. Recommend adding at least 4–6 Ukrainian assets across the missing rank tiers (ranks 3–6) — candidates: NASAMS (rank 10–11), Leopard 2 (rank 7–8), F-16 (rank 10), Stugna-P ATGM system (rank 4–5), Caesar howitzer (rank 8), Gepard AA tank (rank 6).
+
+**Lore Quality: Generally Strong**
+
+The Bayraktar TB2, HIMARS, Magura V5, Bohdana, and Baba Yaga lore texts are genuinely excellent — accurate, well-sourced, and educational. The Zircon and Kinzhal lore correctly flags Western vs. Russian speed claims with appropriate hedging. The TOS-1A Human Rights Watch citation is appropriate given the educational mission.
 
 ---
 
-### UX Vera (UX Designer)
+### UX Vera (Mobile UX Designer)
 
-**Information hierarchy on the card**
+**Verdict: Good bones, significant friction on mobile, educational hierarchy inverted on the card.**
 
-The card layout in order from top: header → country bar → image (110px) → description (3-line clamp) → stats. The photo is the best educational hook this game has — it shows players a real piece of military hardware — but at 110px height on desktop and 130px on mobile it is too small to read any meaningful detail. Increasing to 150px on desktop and 160px on mobile would significantly improve the educational impact without breaking the layout.
+**Information Hierarchy on the Card (Critical)**
 
-The card description (`font-size: 0.68rem`, `height: 48px`, `-webkit-line-clamp: 3`) clips the most important educational text. The mission says lore is how players learn. On a 375px screen this translates to approximately 140px of educational text maximum. On the Magura V5 card, the third line cuts to "Travelling up to 833 km at 42 knots, these drones conduct autonomous strike missions using onboard camer—" which is both abrupt and leaves out the USNI attribution that would reinforce credibility. Either:
-- (a) Increase card height to allow 4 lines of description, or
-- (b) Truncate at a natural sentence boundary and show a "tap to expand" affordance.
+Each card has two description paragraphs. The first is a plain-English layperson summary (perfect for the mission). The second is a technical paragraph with military jargon (operator details, sensor systems, warhead types). On the card, `card-description` is `height: 48px` with `-webkit-line-clamp: 3`, which renders approximately 3 lines. On most cards, this height crops into the *second* (technical) paragraph and sometimes swallows the end of the first. The layperson summary — the core educational content — often gets partially clipped. **Fix:** Split `description` into `lore` (first plain paragraph, always shown fully on card) and `detail` (technical paragraph, shown only in Glossary dossier). Increase card description height by 8–12px or reduce technical text from the card.
 
-**Selector mode flow clarity**
+**Stat Labels — Not Self-Explanatory**
 
-When it is the player's turn to pick a stat, the UX relies entirely on the "▶ TAP A STAT TO BATTLE" hint and the pulsing left border animation on stat rows. On a first play, neither communicates the game mechanic clearly — most new users will tap the DEPLOY ASSETS button area instead of the stat rows. Recommend: a modal or tooltip overlay on first entry to Selector mode (dismissible, one-time), plus increasing stat row hit areas to minimum 44px tall on mobile (currently ~20px based on `font-size: 0.67rem` + `2px 4px` padding).
+"TECH LEVEL" is ambiguous for a new player. It could mean how advanced the design is, how digital it is, or how hard it is to operate. "FIREPOWER" and "RANGE" are clear. "DEFENSE" and "SPEED" are acceptable. "TECH LEVEL" should be renamed to "TECH GRADE" with a one-line tooltip on hover/long-press: "Electronic systems sophistication: sensors, guidance, ECM."
 
-**State clarity at key game moments**
+**No Onboarding State**
 
-- During War resolution, the "⚡ COLLATERAL CLASH: WAR! ⚡" banner communicates urgency well. The RESOLVE TIEBREAK button label is clear. Good.
-- After a round resolves, there is a 2,500ms pause (prepareNextRound timeout) where the UI shows "STANDBY..." with no visible countdown or activity indicator. Players on mobile will tap buttons repeatedly during this pause, hitting nothing. A progress bar or countdown would reduce confusion and accidental double-taps.
-- The game-over modal ("CAMPAIGN CONCLUDED") has no link to the Glossary and no "Most interesting card" summary. This is a missed moment to close the educational loop — the player just spent 30–60 rounds seeing these assets; the end screen should give them one fact to carry away.
+There is no game state between "app loads" and "first round starts" that explains the rules. On desktop the MODE selector label reads "ENGAGEMENT PROTOCOL:" (hidden on mobile via `display: none`), and there is no rules overlay. **Fix:** A one-time dismissible tooltip chain on first launch (3 steps, skip button) is sufficient. Store `kombat_onboarded=1` in localStorage.
 
-**Color contrast**
+**Win/Loss State Lacks Color Differentiation**
 
-The muted olive stat bars (`hsl(96, 35%, 62%)`) on a near-black card background (`hsl(220, 18%, 14%)`) pass WCAG AA for normal text but are borderline for the `font-size: 0.7rem` stat labels. The `--color-text-dim` at `hsl(220, 10%, 76%)` is fine. The country bar colors — `#ff7b7b` for Russia and `#6eb3ff` for Ukraine — are clear and appropriate.
+The announcement banner text changes ("Tactical Victory" vs "Neutralized By Red Force"), but both use `color: hsl(var(--color-text-bright))` — white on dark. The winning card glows amber, the losing card dims — this part works. But the banner text should use `--color-secondary` (green) for wins and `--color-accent` (red) for losses, ensuring the state is readable at a glance without decoding military language.
 
-**Dead-end state**
+**Game Over Modal — Missed Educational Moment**
 
-When a player's deck is exhausted during a War round (insufficient cards check in `resolveRound()`), the game silently calls `checkGameOver()` with the shorter deck losing — but the combat log just shows "Insufficient reserve assets to sustain a War campaign." with no explanation of why the game ended abruptly. Users will feel cheated. Replace with: "Both commanders escalated to War but [player/opponent] lacked sufficient reserves. [Winner] claims tactical victory."
+The modal shows "Rounds Played" and "Tiebreak Wars Triggered." These are game stats, not learning stats. Adding "Unique Assets Seen: X/36" or "Countries represented in your deck: Russia · Ukraine" would reinforce the educational mission at the natural conclusion moment. These values are computable from the existing deck logic.
 
-**Glossary (Dossier) usability**
+**Glossary Grid — Card Thumbnails Too Small on Mobile**
 
-The Classified Dossier tab is the game's strongest educational feature and most players will never find it — it requires a deliberate navigation tap away from the action. Consider surfacing it more prominently: a "INTEL" icon badge on each card that deep-links to the dossier entry for that specific asset, or a "View Intel Report" button on the game-over modal.
+At 375px viewport, `grid-template-columns: repeat(auto-fill, minmax(95px, 1fr))` renders ~3 cards per row at 95px. The `.glossary-mini-img-wrapper` is 80px tall. Military vehicle photos at 80px are barely recognizable — especially drones, which look like specs. **Fix:** Increase minimum column width to 120px on mobile, or offer a list view toggle with the flag + name as text rows.
+
+**Missing Touch Target on Stat Rows in Selector Mode**
+
+Each `.card-stat-row` on a touch device needs a minimum tap target of 44×44px. Currently, `font-size: 0.67rem` rows with `padding: 2px 4px` produce tap targets roughly 20–24px tall. Players with large fingers will frequently mis-tap. **Fix:** Add `min-height: 44px; display: flex; align-items: center;` to `.card-stat-row` within the `@media (max-width: 600px)` block.
+
+**Positive Notes**
+
+The radar sweep background animation is atmospheric without being distracting. The card deal animation (`draw-deal-card`) is satisfying. The Glossary dossier panel is excellent desktop UX — the citation box in particular gives the app real credibility. The PWA setup (manifest, service worker, apple-mobile-web-app-capable) is properly implemented.
 
 ---
 
@@ -147,46 +138,44 @@ The Classified Dossier tab is the game's strongest educational feature and most 
 
 ### Critical
 
-1. **Fix deck slice bug:** In `startNewGame()`, replace the hardcoded `baseDeck.slice(0, 26)` / `baseDeck.slice(26, 52)` with dynamic splits based on `MILITARY_ASSETS.length`. With 36 unique assets × 2 = 72 cards, each player should receive 36 cards: `userDeck = baseDeck.slice(0, baseDeck.length / 2)`. Update the "52 cards" comment. The current code silently drops ~20 cards every game.
+- **Fix stat tap targets on mobile.** `card-stat-row` in Selector mode has ~20px tap height. Add `min-height: 44px` to the `≤600px` block. Players can't reliably select stats. (`styles.css` ~line 1526)
 
-2. **Correct T-90M NATO designation:** Change `nato: "Vladimir-M"` to `nato: "No NATO reporting name assigned"` on the T-90M Proryv card (game.js:167). "Vladimir-M" is not a NATO designation.
+- **Correct Neptune range lore and stat.** "280–400 km" is inaccurate; standard Neptune is 280–300 km. Update `description` and `specs.range` for the R-360 Neptune card. Consider reducing `rng: 88` to `rng: 82` to reflect shorter range than Kh-101/Iskander. (`game.js` ~line 318)
 
-3. **Fix Geran-2 speed stat:** `spd:55` for Geran-2 (185 km/h) scores it lower than FPV Ghoul `spd:85` (100 km/h). Either document that SPD is a "mission agility" composite (not raw airspeed), or correct Geran-2 to `spd:65–70` and FPV Ghoul to `spd:78` so faster aircraft score higher.
+- **Correct HIMARS GMLRS range.** The spec "6× GMLRS (92 km)" should read "6× GMLRS M31A1 (70–84 km) or GMLRS-ER (92 km)." Update `specs.rockets` in the HIMARS card. (`game.js` ~line 310)
 
-4. **Add Ukraine card parity:** Ukraine currently has 8 unique cards vs 26 Russian. Add a minimum of 6 new Ukrainian cards to reach rough parity. Highest priority (all confirmed-deployed in combat):
-   - **IRIS-T SLM** (UA, Rank 10): Germany's medium-range SAM, 8 delivered, ~40km intercept range. Stats: fp:70, def:78, spd:50, rng:82, tec:90.
-   - **Leopard 2A4** (UA, Rank 8): NATO main battle tank, 73 pledged, confirmed frontline losses on Oryx. Stats comparable to T-72B3M.
-   - **M2 Bradley IFV** (UA, Rank 6): US-supplied IFV, 25mm chain gun + TOW missiles. More firepower than BMP-2.
-   - **ATACMS MGM-140** (UA, Rank 13): 300km ballistic missile, used to strike Crimea and Russian rear bases. Should rank near R-360 Neptune.
-   - **Storm Shadow / SCALP-EG** (UA, Rank 12): UK/French cruise missile (250km+), confirmed Crimea Bridge strike. Stats: fp:88, def:12, spd:72, rng:90, tec:86.
-   - **Caesar SPH** (UA, Rank 9): French 155mm wheeled howitzer, 150+ pledged, prominent in Western reporting.
+- **Reduce Zircon and Kinzhal FP stats.** Zircon FP:100, Kinzhal FP:98 make both cards auto-win on the most-picked stat. Reduce to FP:88 and FP:85 respectively, keeping their identity as extreme-range/speed weapons. Their RNG and SPD at 95–100 remain their defining stats. (`game.js` ~lines 275, 286)
 
 ### High Priority
 
-5. **Fix mobile stat-row tap targets:** At `font-size: 0.67rem` + `2px 4px` padding, stat rows are approximately 18–20px tall on mobile — well below the 44px WCAG minimum touch target. Add `min-height: 44px` and `display: flex; align-items: center` to `.card-stat-row` inside the `@media (max-width: 600px)` block.
+- **Add IRIS-T SLM as a Ukrainian card, rank 10.** Germany has delivered 9 batteries; it is Ukraine's second-most-deployed Western air defense after Patriot and absent from the deck. Sample stats: fp:60, def:78, spd:52, rng:75, tec:88. This also fills Ukraine's empty rank 10 slot.
 
-6. **Add a first-play onboarding overlay:** On first game launch (use `localStorage`), show a 2-screen overlay: (1) "Classic Mode: Higher rank wins — pure luck, like Snap. (2) Selector Mode: You pick the stat — use your card's strengths." Dismissible, never shows again. This removes the 20-second confusion window for new players.
+- **Add F-16AM as a Ukrainian card, rank 11 or 12.** The first Western fighter aircraft in the war is a defining visual and educational asset. Its absence is conspicuous. Sample stats: fp:80, def:52, spd:95, rng:72, tec:88. Fills Ukraine's empty rank 11 slot.
 
-7. **Correct Pantsir-S1 weight spec:** Change from `weight: "30 tons"` to `weight: "~21 tons (KAMAZ-6560 wheeled variant)"` in the specs object.
+- **Add Leopard 2A6 as Ukrainian, rank 8.** The most-discussed Western tank transfer; pairs educationally with Ukraine's T-64BV. Stats comparable to T-80BVM but with better def/tec profile.
 
-8. **Add STANDBY progress indicator:** In `prepareNextRound()`, the 2,500ms timeout shows "STANDBY..." with no feedback. Add a CSS-animated progress bar or pulsing border to the announcement banner during this window so players know the game is transitioning, not frozen.
+- **Add Geran-4 (jet-powered variant) as a Russian rank-5 card.** Jet-powered OWA drones surpassed piston variants in Russian production by 2026 per HUR. The Geran-2 card should reference the evolving variant family in its lore, and Geran-4 deserves its own card given its tactical significance (500–600 km/h vs 185 km/h).
 
-9. **Fix the "TECH LAYER" / "TECH LEVEL" inconsistency:** The dossier panel (renderDossierDetail, game.js:1198) labels this stat "TECH LAYER" while the card uses "TECH LEVEL". Standardize to "TECH LEVEL" everywhere.
+- **Split card `description` into `lore` and `detail` fields.** Show `lore` (plain paragraph) fully on the card; move `detail` (technical paragraph) to Glossary-only. This fixes the educational hierarchy inversion on the 48px clipped card body. (`game.js` renderCard and all 36 card objects; `styles.css` card-description)
 
-10. **Amend FPV Fiber-Optic Drone description:** Replace "completely immune to active electronic warfare (EW) jamming systems" with "immune to radio-frequency jamming — the primary electronic warfare method deployed in Ukraine" to be accurate without overstating.
+- **Add onboarding overlay (first launch only).** Three-step dismissible tooltip: "Draw cards → higher rank/stat wins → collect the deck → first to zero loses." Store flag in localStorage. No backend required.
 
-11. **Add BM-21 Grad as a BOTH card (Rank 3 or 4):** The most numerically common artillery system on the entire battlefield is absent. Its presence would improve the deck's educational breadth significantly and balance the Rank 3–4 range for Ukraine.
+- **Rename TECH LEVEL to TECH GRADE with tooltip.** "TECH LEVEL" is ambiguous for first-time players. Add a long-press/hover tooltip explaining the stat. (`game.js` STAT_MAPPINGS; `styles.css`)
+
+- **Update Geran-2 lore to reference Geran-3/4 variants.** The description should acknowledge the jet-powered family for educational completeness. One sentence: "Russia has since developed jet-powered variants (Geran-3, Geran-4) reaching 500–600 km/h, now making up an estimated 20–25% of one-way attack drone launches."
 
 ### Nice to Have
 
-12. **Game-over educational summary:** On the modal, add a "MOST NOTABLE CARD THIS CAMPAIGN: [highest-rank card seen]" with a one-line fact from its description. Ties the session to the educational mission.
+- **Add "Unique Assets Seen" counter to Game Over modal.** Track and display `uniqueAssetsSeen / 36` in the end-of-game modal to reward exploration and reinforce the educational angle. Computable from existing game state.
 
-13. **Deep-link from card to dossier:** Add a small "📋 INTEL" badge/button on each deployed card that switches to the Glossary tab and opens that card's dossier entry. Currently the Glossary is effectively hidden from active gameplay.
+- **Add a production-cost or mass-production stat.** A "VOLUME" or "UNIT COST" stat would teach one of the war's most important lessons: asymmetric cost between cheap Geran-2s and expensive interceptors. This would make Selector mode decisions genuinely strategic.
 
-14. **Increase card image height:** From 110px to 140px on desktop (`.card-img-container`), and from 130px to 160px on mobile. The real photographs are the game's strongest asset and the current allocation undercuts them.
+- **Add Caesar 155mm SPH as Ukrainian rank 8.** The French-supplied wheeled howitzer is the European counterpart to the American Bohdana and educationally rounds out the artillery picture.
 
-15. **Kh-101 speed stat review:** At `spd:58` for a Mach 0.6–0.78 cruise missile vs Su-34 at `spd:88` for Mach 1.8, the proportional gap seems underrepresented. Consider reducing to `spd:42–48` for consistency, or explicitly document that SPD is a composite "evasion + agility" metric, not raw airspeed.
+- **Add NASAMS as Ukrainian rank 10–11.** The first US-supplied air defense in the war; educationally significant for showing US commitment. Gives Ukraine a second air defense card at that tier.
 
-16. **AI stat selection improvement:** The current 65%/35% top/second-stat split is predictable after a few games. Consider a weighted random selection that factors in opponent's visible card rank — if the AI holds a card with a clear dominant stat, weight that at 80%; if the AI's stats are close to the opponent's estimated range, introduce a 20% random "bluff" pick to prevent exploit-farming.
+- **Color-code win/loss announcement banner.** "Tactical Victory" and "Neutralized By Red Force" both display in white. Use `--color-secondary` (green) for win and `--color-accent` (red) for loss state to make the outcome readable without reading the text. (`styles.css` .announcement-banner)
 
-17. **Kh-22 / Kh-32 Russian card (Rank 11 or 12):** The anti-ship cruise missile repurposed for land attack has been used to strike Ukrainian cities repeatedly (Kremenchuk, Vinnytsia, Dnipro). At Mach 4.6 with a 900–1,000 kg warhead, it is one of Russia's most destructive weapons against civilian infrastructure and its absence is a gap in the educational record.
+- **Fix outdated comment** in `renderGlossaryGrid()`: "Browse unique assets (13 base assets in MILITARY_ASSETS)" — the deck has 36 unique assets, not 13. (`game.js` ~line 1127)
+
+- **Consider surfacing one AI stat before player picks in Selector Mode.** Show one of the AI's stats (randomly chosen) face-up before the player selects. Creates real tactical reads and meaningful decisions against the AI's predictable algorithm.
