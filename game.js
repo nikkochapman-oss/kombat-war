@@ -54,7 +54,7 @@ const MILITARY_ASSETS = [
         description: "A Russian loitering drone that circles over the battlefield and then nose-dives into its target at high speed, destroying Ukrainian artillery pieces and vehicles that are costly and difficult to replace. Advanced precision loitering weapon featuring cross-wing stabilizers and optical-electronic tracking to execute high-speed diving strikes against counter-battery artillery.",
         stats: { fp: 75, def: 15, spd: 80, rng: 60, tec: 85 },
         nato: "N/A",
-        specs: { weight: "12 kg", warhead: "3 kg HE-FRAG/HEAT", speed: "80–300 km/h", endurance: "40 mins" },
+        specs: { weight: "12 kg", warhead: "3 kg HE-FRAG/HEAT", speed: "90–110 km/h cruise; terminal dive est. up to 300 km/h (unconfirmed)", endurance: "40 mins" },
         citation: "CSIS Missile Defense Project — Loitering Munitions and Autonomous Drones, 2024"
     },
     {
@@ -62,7 +62,7 @@ const MILITARY_ASSETS = [
         name: "Geran-2",
         country: "RU",
         type: "Kamikaze Loitering Munition",
-        description: "Originally imported from Iran and now mass-produced domestically at Russia's Alabuga facility in Tatarstan, the Geran-2 has been fired by the thousands at Ukrainian cities and power infrastructure — becoming a nightly threat to civilians. Long-range straight-wing cruise drone (Russian designation for the Iranian Shahed-136 derivative) utilizing satellite and inertial guidance to conduct deep standoff strikes on critical infrastructure.",
+        description: "Originally imported from Iran and now mass-produced domestically at Russia's Alabuga facility in Tatarstan, the Geran-2 has been fired by the thousands at Ukrainian cities and power infrastructure — becoming a nightly threat to civilians. Russia has since developed jet-powered variants (Geran-3, Geran-4) reaching 500–600 km/h, now making up an estimated 20–25% of one-way attack drone launches per Ukraine's military intelligence (HUR). Long-range straight-wing cruise drone (Russian designation for the Iranian Shahed-136 derivative) utilizing satellite and inertial guidance to conduct deep standoff strikes on critical infrastructure.",
         stats: { fp: 80, def: 18, spd: 55, rng: 90, tec: 72 },
         nato: "N/A (Iranian Shahed-136 derivative)",
         specs: { weight: "200 kg", warhead: "50 kg HE-Blast", speed: "185 km/h", range: "2,000 km" },
@@ -194,7 +194,7 @@ const MILITARY_ASSETS = [
         name: "Pantsir-S1",
         country: "RU",
         type: "Short-Range SAM & AAA System",
-        description: "A Russian air defense vehicle combining radar-guided missiles and twin autocannons on a single truck — designed to shoot down drones and low-flying missiles, though dozens have been destroyed by Ukrainian drone strikes. Self-propelled truck-mounted air defense system integrating twin 30mm automatic autocannons and 12 command-guided radar-intercept missiles for drone and missile shielding.",
+        description: "A Russian air defense vehicle combining radar-guided missiles and twin autocannons on a single truck — designed to shoot down drones and low-flying missiles, though dozens have been destroyed by Ukrainian drone attacks: its radar is vulnerable to saturation by simultaneous small-drone swarms. Self-propelled truck-mounted air defense system integrating twin 30mm automatic autocannons and 12 command-guided radar-intercept missiles for drone and missile shielding.",
         stats: { fp: 82, def: 88, spd: 60, rng: 70, tec: 90 },
         nato: "SA-22 Greyhound",
         specs: { weight: "30 tons", armaments: "Twin 30mm Guns & 12 SAMs", range: "20 km (Missile), 4 km (Gun)", tracking: "Dual-band Target Radar" },
@@ -272,7 +272,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Hypersonic Cruise Missile",
         description: "Russia claims this scramjet-powered cruise missile reaches Mach 9 — nine times the speed of sound; Western analysts assess Mach 4–6 terminal speed. Russia has fired Zircons against Ukrainian infrastructure from Black Sea warships since late 2024. Scramjet-powered maneuvering cruise missile designed to neutralize naval and land targets at extreme speed.",
-        stats: { fp: 100, def: 42, spd: 100, rng: 95, tec: 98 },
+        stats: { fp: 88, def: 42, spd: 100, rng: 95, tec: 98 },
         nato: "SS-N-33 Zircon",
         specs: { speed: "Mach 9 claimed (Western est. Mach 4–6)", payload: "350 kg Warhead", range: "1,000 km", propulsion: "Scramjet" },
         citation: "CSIS Missile Threat — Emerging Hypersonic Capabilities, 2024"
@@ -283,7 +283,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Aero-ballistic Hypersonic Missile",
         description: "An air-launched missile dropped from a modified MiG-31K fighter. Russia claims it flies at Mach 10; Western analysts (RUSI, RAND) assess Mach 4–5 in its terminal phase. Ukraine successfully intercepted Kinzhal missiles using US-supplied Patriot air defense systems in May 2023. Air-launched ballistic missile executing maneuvering evasive dives at high terminal velocity.",
-        stats: { fp: 98, def: 42, spd: 100, rng: 98, tec: 96 },
+        stats: { fp: 85, def: 42, spd: 100, rng: 98, tec: 96 },
         nato: "AS-24 Killjoy",
         specs: { speed: "Mach 10 claimed (Western est. Mach 4–5)", launch: "MiG-31K Jet Interceptor", range: "2,000 km", warhead: "500 kg HE-Fragmentation" },
         citation: "CSIS Missile Threat — Kinzhal Ballistic Interceptor Missile Profile, 2024"
@@ -307,7 +307,7 @@ const MILITARY_ASSETS = [
         description: "An American rocket artillery system mounted on a truck that fires GPS-guided rockets from 80–92 km away — far beyond Russian counter-battery range — and can relocate in minutes to avoid return fire. When Ukraine received HIMARS in summer 2022, it destroyed dozens of Russian ammunition depots that had supplied front-line artillery for months. Light wheeled precision multiple launch rocket system firing six GMLRS GPS-guided rockets (92 km) or one ATACMS ballistic missile (300 km+).",
         stats: { fp: 88, def: 42, spd: 78, rng: 85, tec: 92 },
         nato: "N/A",
-        specs: { weight: "16.2 tons combat", rockets: "6× GMLRS (92 km) or 1× ATACMS (300 km)", speed: "94 km/h road", crew: "3" },
+        specs: { weight: "16.2 tons combat", rockets: "6× GMLRS M31A1 (70–84 km) or GMLRS-ER (92 km) or 1× ATACMS (300 km+)", speed: "94 km/h road", crew: "3" },
         citation: "CSIS Missile Defense Project — M142 HIMARS in Ukraine: Strike Capability Assessment, 2024"
     },
     {
@@ -315,10 +315,10 @@ const MILITARY_ASSETS = [
         name: "R-360 Neptune",
         country: "UA",
         type: "Anti-Ship Cruise Missile",
-        description: "A Ukrainian-designed cruise missile that flies low over the sea to avoid radar detection — Ukraine fired two at the Moskva, Russia's Black Sea Fleet flagship, on 13 April 2022, sinking the largest warship destroyed in combat since World War II. Developed by Kyiv's Luch Design Bureau, the Neptune represents Ukraine's most consequential domestically-produced weapon of the war. Subsonic sea-skimming cruise missile using the ARGS-54 active radar seeker and inertial navigation for autonomous terminal guidance against surface combatants.",
-        stats: { fp: 90, def: 15, spd: 62, rng: 88, tec: 88 },
+        description: "A Ukrainian-designed cruise missile that flies low over the sea to avoid radar detection — Ukraine fired two at the Moskva, Russia's Black Sea Fleet flagship, on 13 April 2022, sinking the largest warship destroyed in combat since World War II. Developed by Kyiv's Luch Design Bureau, the Neptune represents Ukraine's most consequential domestically-produced weapon of the war. The standard anti-ship Neptune has a confirmed range of 280–300 km; an extended-range land-attack variant (Neptun-R) is in development. Subsonic sea-skimming cruise missile using the ARGS-54 active radar seeker and inertial navigation for autonomous terminal guidance against surface combatants.",
+        stats: { fp: 90, def: 15, spd: 62, rng: 82, tec: 88 },
         nato: "N/A",
-        specs: { weight: "870 kg", warhead: "150 kg HEAT", range: "280–400 km", guidance: "ARGS-54 Active Radar + INS" },
+        specs: { weight: "870 kg", warhead: "150 kg HEAT", range: "280–300 km (anti-ship); land-attack variant in development", guidance: "ARGS-54 Active Radar + INS" },
         citation: "IISS Strategic Survey — Black Sea Fleet Maritime Strike Operations, 2024"
     },
     {
@@ -397,6 +397,50 @@ const MILITARY_ASSETS = [
         nato: "AS-23A Kodiak",
         specs: { weight: "2,400 kg", warhead: "450 kg HE penetrating", speed: "Mach 0.6–0.78 (subsonic)", range: "2,500–3,500 km" },
         citation: "CSIS Missile Threat — Kh-101/Kh-102 Air-Launched Cruise Missile Profile, 2024; GlobalSecurity.org"
+    },
+    {
+        rank: 11,
+        name: "F-16AM Fighting Falcon",
+        country: "UA",
+        type: "4th-Generation Multi-Role Fighter",
+        description: "Ukraine's first Western fighter jet — the F-16AM is a Dutch-donated upgrade of the classic American F-16, the most widely operated combat aircraft in the world. Flying at twice the speed of sound and armed with radar-guided air-to-air missiles and precision bombs, it fundamentally changed what Ukrainian pilots could do in the air war. The Netherlands began transferring F-16s to Ukraine in August 2024; by late 2025, Ukraine had over 20 operational jets flown from airstrips inside its territory. Upgraded Mid-Life Update (MLU) variant featuring an advanced digital fire-control system, AMRAAM capability, and NATO-compatible weapons pylons.",
+        stats: { fp: 80, def: 52, spd: 95, rng: 72, tec: 88 },
+        nato: "N/A",
+        specs: { weight: "12,000 kg empty", speed: "Mach 2.0 (2,120 km/h)", ceiling: "15,240 m", armaments: "AIM-120 AMRAAM, AIM-9X, GBU-39 SDB, 20mm M61 Vulcan cannon" },
+        citation: "Reuters — Netherlands F-16 Transfer to Ukraine, Aug 2024; IISS Military Balance 2025, Ukrainian Air Force Assets, p. 112"
+    },
+    {
+        rank: 10,
+        name: "IRIS-T SLM",
+        country: "UA",
+        type: "Medium-Range Air Defense System",
+        description: "Germany's most advanced mobile air defense system — IRIS-T SLM fires fast infrared-guided missiles that can intercept cruise missiles, ballistic missiles, and aircraft at up to 40 km range. Delivered to Ukraine in October 2022 as the first Western-supplied air defense in the war, nine batteries are operational by late 2025. In confirmed engagements it has shot down Kh-101 cruise missiles and Iskander ballistic missiles over Ukrainian cities, making it Ukraine's second most critical air defense after the Patriot. Mobile launcher pairing IRIS-T SLM missiles with an active AESA search radar for 360-degree engagement of simultaneous threats.",
+        stats: { fp: 60, def: 78, spd: 52, rng: 75, tec: 88 },
+        nato: "N/A",
+        specs: { missiles: "IRIS-T SLM infrared-guided interceptors", range: "40 km (aircraft), 25 km (ballistic missiles)", speed: "Mach 3+", radar: "GFF Active AESA Radar" },
+        citation: "IISS Military Balance 2025, Ukrainian Air Defense Deliveries; Rheinmetall / Diehl Defence IRIS-T SLM Technical Release, 2024"
+    },
+    {
+        rank: 8,
+        name: "Leopard 2A6",
+        country: "UA",
+        type: "NATO Main Battle Tank",
+        description: "Germany's most advanced export tank and widely considered the best tank ever delivered to a war zone — the Leopard 2A6 features a longer 120mm gun than earlier variants that can penetrate any Russian tank at standard combat ranges. Germany, Portugal, and Spain donated 60+ Leopard 2A6 and 2A4 tanks to Ukraine; Oryx confirms numerous combat losses, proving active front-line deployment. Its composite armour performs significantly better against modern anti-tank weapons than Soviet-era reactive armour. German Krauss-Maffei Wegmann main battle tank featuring the Rheinmetall L/55 smoothbore gun, EMES-15 fire control system, and advanced modular composite armour.",
+        stats: { fp: 85, def: 85, spd: 65, rng: 60, tec: 82 },
+        nato: "N/A",
+        specs: { weight: "59.9 tons", armaments: "120mm Rheinmetall L/55 Smoothbore Gun", speed: "68 km/h road", crew: "4" },
+        citation: "Oryx Conflict Intelligence — Leopard 2 Ukraine Combat Loss Tracker, 2024–2025; IISS Military Balance 2025, Western Tank Transfers"
+    },
+    {
+        rank: 5,
+        name: "Geran-4",
+        country: "RU",
+        type: "Jet-Powered One-Way Attack Drone",
+        description: "Russia's answer to Ukraine's growing air defense network — the Geran-4 is a jet-powered version of the Geran-2 piston drone, flying at 500–600 km/h: three times faster than its predecessor and far harder for interceptor missiles and anti-aircraft guns to shoot down before impact. Ukraine's military intelligence (HUR) reported that by August 2026, jet-powered variants had surpassed piston-powered Geran-2s as the dominant Russian one-way attack drone launched each month. Jet-turbine-powered derivative of the Geran/Shahed family, carrying a blast-fragmentation warhead for strikes on Ukrainian power infrastructure, military logistics, and urban targets.",
+        stats: { fp: 76, def: 16, spd: 88, rng: 88, tec: 80 },
+        nato: "N/A",
+        specs: { speed: "500–600 km/h (jet-powered)", warhead: "~40–50 kg HE-Blast", range: "1,000–2,000 km", propulsion: "Microjet turbine engine" },
+        citation: "Ukraine HUR Intelligence Briefing via RFE/RL and Forbes, Aug 2026; The Aviationist — Russian Jet-Powered OWA Drone Profile, 2026"
     }
 ];
 
@@ -406,7 +450,7 @@ const STAT_MAPPINGS = {
     def: "DEFENSE",
     spd: "SPEED",
     rng: "RANGE",
-    tec: "TECH LEVEL"
+    tec: "TECH GRADE"
 };
 
 // ── AUDIO ENGINE (Web Audio API) ──
@@ -1123,7 +1167,7 @@ function renderGlossaryGrid() {
     
     grid.innerHTML = '';
     
-    // Browse unique assets (13 base assets in MILITARY_ASSETS)
+    // Browse all unique assets in MILITARY_ASSETS
     MILITARY_ASSETS.forEach((card, index) => {
         const miniCard = document.createElement('div');
         miniCard.className = 'glossary-mini-card';
@@ -1194,7 +1238,7 @@ function renderDossierDetail(card) {
                 <div class="dossier-spec-item"><span class="dossier-spec-label">DEFENSE</span><span class="dossier-spec-value">${card.stats.def}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">SPEED</span><span class="dossier-spec-value">${card.stats.spd}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">RANGE</span><span class="dossier-spec-value">${card.stats.rng}/100</span></div>
-                <div class="dossier-spec-item"><span class="dossier-spec-label">TECH LAYER</span><span class="dossier-spec-value">${card.stats.tec}/100</span></div>
+                <div class="dossier-spec-item"><span class="dossier-spec-label">TECH GRADE</span><span class="dossier-spec-value">${card.stats.tec}/100</span></div>
                 <div class="dossier-spec-item"><span class="dossier-spec-label">NATO TIER</span><span class="dossier-spec-value">${card.rank === 14 ? 'ACE' : card.rank === 11 ? 'JACK' : card.rank === 12 ? 'QUEEN' : card.rank === 13 ? 'KING' : 'TIER ' + card.rank}</span></div>
             </div>
         </div>
