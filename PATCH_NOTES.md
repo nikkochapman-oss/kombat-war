@@ -1,5 +1,78 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — v1.4
+
+### New Cards (4 assets added)
+
+Deck is now 40 unique cards (27 RU, 12 UA, 2 BOTH — each game deals 2×40=80 shuffled, 26 per player, 28 cards unused per deal):
+
+- **F-16AM Fighting Falcon** (UA, rank 11, 4th-Generation Multi-Role Fighter) — Ukraine's first Western fighter jets; Dutch-donated F-16AM MLU aircraft operational from Aug 2024. 20+ jets in service by late 2025. Mach 2.0, AIM-120 AMRAAM-capable.
+  - Stats: fp:80 def:52 spd:95 rng:72 tec:88
+  - Image URL: Wikimedia Commons — `Royal_Netherlands_Air_Force_General_Dynamics_F-16AM_of_No._312_Squadron_in_flight,_27_June_2023_(230627-F-OP101-1745).JPG` (US Air Force photo, public domain)
+
+- **IRIS-T SLM** (UA, rank 10, Medium-Range Air Defense System) — Germany's most capable mobile SAM; first Western air defense in Ukraine (Oct 2022). 9 batteries by late 2025. Confirmed intercepts of Kh-101 and Iskander missiles.
+  - Stats: fp:60 def:78 spd:52 rng:75 tec:88
+  - Image URL: Wikimedia Commons — `Iris-T,_ILA_2018,_Schoenefeld_(1X7A6891).jpg` (CC BY-SA)
+
+- **Leopard 2A6** (UA, rank 8, NATO Main Battle Tank) — Germany, Portugal, Spain donated 60+ tanks from 2023; widely considered best tank deployed in an active war zone. L/55 gun outranges all Russian MBT variants.
+  - Stats: fp:85 def:85 spd:65 rng:60 tec:82
+  - Image URL: Wikimedia Commons — `Leopard_2A6,_PzBtl_104.jpg` (US Army public domain — Saber Junction 2012)
+
+- **Geran-4** (RU, rank 5, Jet-Powered One-Way Attack Drone) — Russia's jet-powered OWA drone; 500–600 km/h vs 185 km/h for Geran-2 piston variant. HUR (Ukraine military intel) reports jet-powered variants surpassed piston Geran-2 in monthly launches by Aug 2026.
+  - Stats: fp:76 def:16 spd:88 rng:88 tec:80
+  - Image: DEFERRED — no verified public-domain Commons photo found for Geran-4; type fallback (loitering/drone) displays until next cycle.
+
+### Improvements (from Critic Feedback — November 2026 Report)
+
+**Critical fixes:**
+
+- **WarHammer — Zircon FP reduced:** `fp:100 → fp:88` (`game.js`). Zircon's identity is extreme RANGE (95) and SPEED (100); FP:100 made it auto-win on the most-picked stat in Selector mode. Now aligned with Iskander-M (fp:95) while remaining dominant in speed/range.
+
+- **WarHammer — Kinzhal FP reduced:** `fp:98 → fp:85` (`game.js`). Same rationale — Kinzhal's defining stats are SPD:100 and RNG:98. FP:85 creates counterplay (Tornado-S fp:94, TOS-1A fp:92 now beat it on firepower).
+
+- **Colonel Kovacs — Neptune range corrected:** `rng:88 → rng:82` and `specs.range` updated from "280–400 km" to "280–300 km (anti-ship); land-attack variant in development." The 400 km figure applies to the Neptun-R variant, not the standard anti-ship Neptune. Description updated. (`game.js`)
+
+- **Colonel Kovacs — HIMARS GMLRS range corrected:** `specs.rockets` updated from "6× GMLRS (92 km)" to "6× GMLRS M31A1 (70–84 km) or GMLRS-ER (92 km) or 1× ATACMS (300 km+)." The 92 km figure is the extended-range variant, not the baseline M31A1. (`game.js`)
+
+- **UX Vera — Mobile stat row tap targets fixed:** Added `min-height: 44px; display: flex; align-items: center;` to `.card-stat-row` in the `≤600px` media block. Previous tap target height was ~20–24px, causing frequent mis-taps in Selector mode. (`styles.css`)
+
+**High priority:**
+
+- **Colonel Kovacs — Geran-2 lore updated:** Added one sentence to description acknowledging jet-powered variants: "Russia has since developed jet-powered variants (Geran-3, Geran-4) reaching 500–600 km/h, now making up an estimated 20–25% of one-way attack drone launches per Ukraine's military intelligence (HUR)." (`game.js`)
+
+- **Colonel Kovacs — Lancet-3 speed spec corrected:** `speed` spec updated from "80–300 km/h" to "90–110 km/h cruise; terminal dive est. up to 300 km/h (unconfirmed)." Jane's and RUSI cite 90–110 km/h cruise speed; 300 km/h terminal dive is unconfirmed. (`game.js`)
+
+- **Colonel Kovacs — Pantsir-S1 lore updated:** Added note about radar saturation vulnerability: "its radar is vulnerable to saturation by simultaneous small-drone swarms." Addresses the DEF:88 stat's potential to mislead about survivability. (`game.js`)
+
+- **Casual Cleo / UX Vera — First-launch onboarding overlay:** Added a 3-step dismissible overlay shown on first launch only (localStorage flag `kombat_onboarded`). "Draw cards → higher rank/stat wins → collect the deck → first to zero loses." Skip button available. Fulfills the most-requested usability improvement across two critic cycles. (`index.html`)
+
+- **UX Vera — Renamed TECH LEVEL → TECH GRADE:** `STAT_MAPPINGS.tec` changed from `"TECH LEVEL"` to `"TECH GRADE"` in `game.js` and `"TECH LAYER"` updated to `"TECH GRADE"` in the dossier panel renderer. "TECH LEVEL" was ambiguous; "TECH GRADE" better signals it refers to the sophistication grade of electronic systems.
+
+**Nice to have:**
+
+- **UX Vera — Glossary grid mobile min-width:** `minmax(95px, 1fr)` → `minmax(120px, 1fr)` in `≤600px` block. At 95px with 375px viewport, drone thumbnails were unrecognisable at 3 cards/row. 120px gives clearer images at 2–3 columns per row. (`styles.css`)
+
+- **Fixed outdated comment:** `renderGlossaryGrid()` comment updated from "13 base assets in MILITARY_ASSETS" to "Browse all unique assets in MILITARY_ASSETS." Comment was 23 cards out of date. (`game.js`)
+
+### Deferred Images
+
+- **Geran-4**: No verified public-domain Wikimedia Commons photo confirmed. The Geran-4 is a 2025–2026 weapon and Commons coverage remains sparse. Will retry next cycle.
+
+### Skipped Feedback
+
+- **Description split into lore/detail fields (UX Vera, high-priority):** Requires editing all 40+ card data objects AND modifying the `renderCard()` renderer simultaneously — high risk of regression. Flagged for a dedicated refactor cycle.
+- **Win/loss announcement banner color (UX Vera, nice-to-have):** Requires editing `resolveRound()` (protected game logic function) to add CSS classes. Skipped per hard rules.
+- **"Unique Assets Seen" counter in Game Over modal (UX Vera, nice-to-have):** Requires tracking state in game logic functions. Skipped per hard rules.
+- **AI stat surfacing before player picks (WarHammer, nice-to-have):** Game logic change. Skipped per hard rules.
+- **War round stat average instead of rank (WarHammer, nice-to-have):** Game logic change. Skipped per hard rules.
+
+### Known Issues
+
+- Deck is now 40 unique assets × 2 = 80 total cards; each player receives 26 (slice fixed at [0,26]/[26,52]), leaving 28 cards undealt per game. Adds significant replayability.
+- Geran-4 and three previous cards (Magura V5 image updated via Action) may show type fallback images until PENDING_IMAGES.json is processed by the GitHub Action.
+
+---
+
 ## [August 2026] — v1.3
 
 ### New Cards (5 assets added)

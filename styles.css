@@ -1522,7 +1522,7 @@ body {
     .card-image { filter: sepia(0.35) contrast(1.1) brightness(1.05); }
     .card-description { height: 38px; font-size: 0.75rem; }
     .card-stats-list { gap: 3px; padding: 5px 8px; }
-    .card-stat-row { font-size: 0.67rem; padding: 2px 4px; }
+    .card-stat-row { font-size: 0.67rem; padding: 2px 4px; min-height: 44px; display: flex; align-items: center; }
     .interactive-card .card-stat-row {
         border: 1px solid hsla(var(--color-primary), 0.25);
         border-radius: 3px;
@@ -1561,7 +1561,7 @@ body {
     .glossary-list-panel { height: auto; max-height: 340px; }
 
     .glossary-grid {
-        grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
         gap: 8px;
     }
 
