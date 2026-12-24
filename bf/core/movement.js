@@ -1,12 +1,12 @@
 // Kombat-War core — moving. A unit spends metres; rough or steep ground costs more than one metre per metre.
 
 // Cost of one metre by kind of ground, in the order of G. 0 means no way through.
-//                 field mud  woods trench road bridge water building
+//                 field mud  woods trench road bridge water building obstacle
 const TOLL = {
-    track:        [1,    1.5, 2.4,  1.6,   .7,  .7,    0,    0],
-    wheel:        [1.2,  2.8, 3.5,  3,     .5,  .5,    0,    0],
-    foot:         [1,    1.5, 1.25, 1,     .9,  .9,    0,    0],
-    air:          [1,    1,   1,    1,     1,   1,     1,    1],
+    track:        [1,    1.5, 2.4,  1.6,   .7,  .7,    0,    0,       0],
+    wheel:        [1.2,  2.8, 3.5,  3,     .5,  .5,    0,    0,       0],
+    foot:         [1,    1.5, 1.25, 1,     .9,  .9,    0,    0,       0],
+    air:          [1,    1,   1,    1,     1,   1,     1,    1,       1],
 };
 const SWIM_TOLL = 3;
 const NO_WAY = 1e9;
@@ -18,7 +18,7 @@ const STRAIGHTEN = 1.02;       // a straight line may cost 2% more than the wind
 // ── Cost of ground ──
 
 const tollKey = kind => kind.air ? 'air' : kind.drive + (kind.swims ? '+' : '');
-const TOLLS = {}; // cost of every cell, worked out once per way of moving
+const tolls = perMap(() => ({})); // cost of every cell, worked out once per way of moving
 
 function makeTolls(kind) {
     const slopeWeight = kind.drive === 'foot' ? 1 : 1.8;
@@ -28,9 +28,8 @@ function makeTolls(kind) {
         return TOLL[kind.drive][under] * (1 + steep[cell] * slopeWeight);
     });
 }
-for (const id in KINDS) TOLLS[tollKey(KINDS[id])] ||= makeTolls(KINDS[id]);
 
-const tollsFor = kind => TOLLS[tollKey(kind)];
+const tollsFor = kind => tolls()[tollKey(kind)] ||= makeTolls(kind);
 const tollAt = (kind, cell) => tollsFor(kind)[cell];
 
 /** Cost of a straight line between points a and b ([x, z]), or NO_WAY if something is in the way. */

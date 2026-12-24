@@ -16,6 +16,7 @@ const SHAPES = {
 const FORM_COST = 10;       // metres of movement to change shape
 const SHELTER_REACH = 18;   // men look for shelter this far from the place they were sent to
 const WALL_COVER_RANGE = 4; // this close to a wall a man can use it
+const PROP_COVER_RANGE = 3; // and this close to a wrecked car, sandbags and the like
 const MAN_HEIGHT = 1.3;
 const BOARD_COST = 15, BOARD_RANGE = 30, UNLOAD_RANGE = 25;
 const BAIL_OUT_CHANCE = .5; // for each man when his vehicle is destroyed
@@ -36,9 +37,9 @@ function pointsAlong(line, step) {
     }
     return points;
 }
-const TRENCH_POSTS = TRENCHES.flatMap(line => pointsAlong(line, 3.2));
+const trenchPosts = perMap(() => TRENCHES.flatMap(line => pointsAlong(line, 3.2)));
 
-/** Places to stand against the walls of a building: { x, z, outX, outZ }, with the direction that faces away from the wall. */
+/** Places to stand against the walls of a building, or behind something smaller: { x, z, outX, outZ }, with the direction that faces away from the wall. */
 function wallPosts([cx, cz, halfWidth, halfLength, turn]) {
     const cos = Math.cos(turn), sin = Math.sin(turn), posts = [];
     const add = (u, v, outU, outV) => {
@@ -53,7 +54,9 @@ function wallPosts([cx, cz, halfWidth, halfLength, turn]) {
     for (let v = -halfLength + .8; v <= halfLength - .8; v += 1.9) { add(halfWidth, v, 1, 0); add(-halfWidth, v, -1, 0); }
     return posts;
 }
-const WALL_POSTS = HOUSES.map(wallPosts);
+const boxOf = ({ k, x, z, turn }) => [x, z, PROP_KINDS[k].w * PROP_SCALE, PROP_KINDS[k].l * PROP_SCALE, turn];
+const shelterPosts = perMap(() => [...HOUSES, ...PROPS.filter(prop => PROP_KINDS[prop.k].solid).map(boxOf)].map(wallPosts).filter(posts => posts.length));
+const craters = perMap(() => PROPS.filter(prop => !PROP_KINDS[prop.k].solid));
 
 // ── Arranging the men ──
 
@@ -84,13 +87,14 @@ function sheltersNear(x, z, face, wallsOnly) {
         const distance = Math.hypot(post.x - x, post.z - z);
         if (distance <= SHELTER_REACH) posts.push({ x: post.x, z: post.z, worth: worth - distance * .06, room });
     };
-    for (const wall of WALL_POSTS) {
+    for (const wall of shelterPosts()) {
         if (Math.hypot(wall[0].x - x, wall[0].z - z) > 60) continue;
         // The wall must stand between the man and the threat.
         for (const post of wall) if (post.outX * threatX + post.outZ * threatZ < -.35) add(post, 2.6, 1.8);
     }
     if (wallsOnly) return posts;
-    for (const post of TRENCH_POSTS) add(post, 3, 3);
+    for (const post of trenchPosts()) add(post, 3, 3);
+    for (const { x: cx, z: cz } of craters()) for (const side of [-1.6, 1.6]) add({ x: cx + side, z: cz }, 2.3, 3);
     for (let dz = -12; dz <= 12; dz += 4) for (let dx = -12; dx <= 12; dx += 4) if (kindAt(x + dx, z + dz) === G.WOODS) add({ x: x + dx, z: z + dz }, 2, 3.5);
     return posts;
 }
@@ -155,8 +159,25 @@ const findsNewEnemy = (state, side, known) => state.units.some(other => other.si
 
 const spotOf = (unit, man) => ({ x: unit.x + man.x, z: unit.z + man.z });
 
-const nearWall = (x, z) => HOUSES.some(([cx, cz, halfWidth, halfLength, turn]) =>
-    Math.abs(x - cx) < 40 && Math.abs(z - cz) < 40 && insideHouse(x, z, [cx, cz, halfWidth + WALL_COVER_RANGE, halfLength + WALL_COVER_RANGE, turn]));
+// Everything that gives cover, sorted into squares of the map so that only what is close has to be tested.
+const SQUARE = 50;
+const coverSquares = perMap(() => {
+    const squares = new Map();
+    const boxes = [
+        ...HOUSES.map(([x, z, w, l, turn]) => [x, z, w + WALL_COVER_RANGE, l + WALL_COVER_RANGE, turn]),
+        ...PROPS.map(prop => { const [x, z, w, l, turn] = boxOf(prop), reach = PROP_KINDS[prop.k].solid ? PROP_COVER_RANGE : 0; return [x, z, w + reach, l + reach, turn]; }),
+    ];
+    for (const box of boxes) {
+        const [x, z, w, l] = box, far = Math.hypot(w, l);
+        for (let i = Math.floor((x - far) / SQUARE); i <= (x + far) / SQUARE; i++) for (let j = Math.floor((z - far) / SQUARE); j <= (z + far) / SQUARE; j++) {
+            const key = j * 100 + i;
+            if (!squares.has(key)) squares.set(key, []);
+            squares.get(key).push(box);
+        }
+    }
+    return squares;
+});
+const nearWall = (x, z) => (coverSquares().get(Math.floor(z / SQUARE) * 100 + Math.floor(x / SQUARE)) || []).some(box => insideHouse(x, z, box));
 
 /** Share of fire that a man at this place avoids, 0 to 1. */
 function manCover(x, z, weapon = {}) {

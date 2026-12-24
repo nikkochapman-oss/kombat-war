@@ -86,6 +86,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             'section',
             {},
             element('h2', {}, `Battle ${campaign.stage + 1} of ${MISSIONS.length}: ${next.n}`),
+            element('img', { class: 'field', src: Client.mapPicture(next.map), alt: '' }),
             element('p', {}, next.text),
             element('p', {}, element('b', {}, 'Goal: '), goalLine(next)),
             element('p', {}, element('b', {}, 'Reported enemy: '), listKinds(next.enemy)),

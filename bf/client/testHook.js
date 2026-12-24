@@ -10,9 +10,10 @@
 //   act(events)        shows what aiStep(), doMove() or doFire() returned
 //   next()             ends the player's group and plays the enemy's
 //   looks              what is drawn for each unit
+//   showAll()          lifts the fog of war and takes the reach off the ground, for pictures
 //   info(), memory()   the renderer's counts: draw calls of the last frame; geometries and textures in use
 /* global Client */
-Client.createTestHook = ({ state, camera, views, orders, turns, battles, renderer }) => {
+Client.createTestHook = ({ state, camera, views, orders, turns, battles, terrain, renderer }) => {
     const cam = {};
     for (const [name, field] of Object.entries({ x: 'x', z: 'z', d: 'distance', yaw: 'yaw' })) {
         Object.defineProperty(cam, name, {
@@ -38,6 +39,10 @@ Client.createTestHook = ({ state, camera, views, orders, turns, battles, rendere
         act: turns.act,
         next: turns.endGroup,
         looks: views.all,
+        showAll() {
+            terrain.setFog(new Uint8Array(4).fill(255), 2, 2);
+            terrain.setReach(null);
+        },
         info: () => renderer.info.render,
         memory: () => ({ ...renderer.info.memory }),
     };

@@ -1,6 +1,7 @@
 // Kombat-War core — setting up a battle, the turn order, victory, and replaying a battle from its orders.
 //
 // The state is plain data (it survives JSON), so saving, undo and replays are simple copies:
+//   map           id of its map in MAPS. The rules work on one map at a time: call useMap(state.map) before going on with a saved battle
 //   size          'skirmish' or 'full'
 //   plan          null, or what campaign.js laid down for this battle: { stage, goal, forces }
 //   goal          the place to hold: { n: name, x, z, r, win: rounds each side needs (0: cannot win so), limit: last round, holder: who wins then }
@@ -31,14 +32,42 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 
 // ── Setting up ──
 
-/** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle, or with the forces and goal of a campaign's plan. The same seed and orders always give the same battle. */
-function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full', plan = null) {
+// ── Starting places ──
+
+// Rows where each sort of unit starts, for the side at the bottom of the map.
+const ROWS = { inf: 1147.5, vehicle: 1222.5, air: 1302.5, gun: 1347.5 };
+const START_SPACING = 40;
+
+/** Starting places [kind, x, z] for a list of kinds: soldiers in front, guns in the rear, each on free ground near the middle of its row. */
+function lineUp(kinds) {
+    const taken = [];
+    return kinds.map(kind => {
+        const { inf, air, weapons } = KINDS[kind];
+        const row = inf ? ROWS.inf : air ? ROWS.air : weapons.some(weapon => weapon.still && weapon.arc) ? ROWS.gun : ROWS.vehicle;
+        const isFree = (x, z) => (air || [G.FIELD, G.ROAD].includes(kindAt(x, z))) && taken.every(([, tx, tz]) => Math.hypot(tx - x, tz - z) >= START_SPACING);
+        for (let back = 0; back < 60; back += 20) for (let aside = 0; aside < 420; aside += 20) for (const x of [502.5 - aside, 502.5 + aside]) {
+            const z = Math.min(row + back, 1377.5);
+            if (!isFree(x, z)) continue;
+            const place = [kind, x, z];
+            taken.push(place);
+            return place;
+        }
+        throw new Error('no room for ' + kind);
+    });
+}
+
+/** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle, or with the forces and goal of a campaign's plan, on one of the MAPS. The same seed and orders always give the same battle. */
+function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full', plan = null, map = 'river') {
+    useMap(plan ? plan.map : map);
     const state = {
-        v: 5, size, plan, goal: plan ? plan.goal : { ...GOAL, n: 'the bridge', win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        v: 6, map: MAP.id, size, plan, goal: plan ? plan.goal : { ...GOAL, win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
         units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
     };
     if (plan) plan.forces.forEach((force, side) => force.forEach(entry => addPlanned(state, side, entry)));
-    const forceOf = side => plan ? [] : [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
+    const forceOf = side => {
+        const force = plan ? [] : [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
+        return MAP.id === 'river' ? force : lineUp(force.map(([kind]) => kind)); // the places in FORCES were picked on the river map
+    };
     for (const side of [0, 1]) for (const [kind, x, z] of forceOf(state.sides[side])) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
     rollOrder(state);
     startGroup(state);
@@ -200,8 +229,8 @@ function applyOrder(state, order) {
 }
 
 /** Play a battle again from its first faction, seed and orders. */
-function replay(faction, seed, orders, size, plan) {
-    const state = newBattle(faction, seed, size, plan);
+function replay(faction, seed, orders, size, plan, map) {
+    const state = newBattle(faction, seed, size, plan, map);
     orders.forEach((order, i) => { if (!applyOrder(state, order)) throw new Error('order ' + i + ' was refused'); });
     return state;
 }

@@ -30,6 +30,9 @@
 
         byId: id => document.getElementById(id),
 
+        /** Overview of a map, taken from the drawn battlefield by tools/map-pictures.py. */
+        mapPicture: id => `photos/maps/${id}.jpg`,
+
         /**
          * Builds one element. Text is always added as text nodes, so names from data files need no escaping,
          * and no markup or inline style is parsed, so a strict content policy has nothing to block.

@@ -55,5 +55,11 @@ Client.createFogOfWar = ({ terrain }) => {
         terrain.setFog(lit, COLUMNS, ROWS);
     }
 
-    return { update, clear: () => viewById.clear() };
+    /** For another battle, perhaps on another map. */
+    function forget() {
+        viewById.clear();
+        isDrawn = false;
+    }
+
+    return { update, clear: forget };
 };

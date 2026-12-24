@@ -2,57 +2,67 @@
 //
 // Distances are metres. x runs across the map, z runs down it, and heights are above the river bed.
 // Every shape is listed once and repeated turned halfway round, so both sides get exactly the same ground.
+// This file is the machinery; the maps themselves are in maps.js.
 
 const MW = 1000, MH = 1400;             // map width and height
 const CELL = 5;                         // lookup tables hold one value per 5 x 5 m cell
 const GX = MW / CELL, GZ = MH / CELL;   // cells across and down
-const GOAL = { x: 500, z: 700, r: 75 }; // the bridge both sides fight for
-const GOAL_WIN = 5;                     // rounds of holding it alone that win the battle
+const GOAL_WIN = 5;                     // rounds of holding the goal alone that win a single battle
 
 const mid = (value, low, high) => Math.max(low, Math.min(high, value));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const flip = ([x, z, ...rest]) => [MW - x, MH - z, ...rest];
 const both = shapes => [...shapes, ...shapes.map(flip)];
 
-// ── Shapes ──
+// ── The map in play ── maps.js describes the maps, and useMap() puts one of them in place for all the rules
+
+let MAP;       // the description from MAPS
+let GOAL;      // { x, z, r, n }: the place both sides fight for in a single battle
+let RIVERS;    // true if a river crosses the map
+let BRIDGES, ROADS, WOODS, MUD, HILLS, HEAPS, LINES, TRENCHES, HOUSES, PROPS;
 
 const RIVER_W = 17; // from the middle of the river to its bank
-const riverZ = x => 700 + (x - 500) * .42 + 55 * Math.sin((x - 500) / 135);
-const BRIDGES = [500, 190, 810].map(x => ({ x, z: riverZ(x) }));
 const BRIDGE_HALF_WIDTH = 8, BRIDGE_HALF_LENGTH = 36;
-
-const roadX = z => 500 + 80 * Math.sin((z - 700) / 175);
 const ROAD_HALF_WIDTH = 6;
-const ROADS = (() => {
-    const main = [];
-    for (let z = 0; z <= MH; z += 20) main.push([roadX(z), z]);
-    const west = [[190, 575], [185, 640], [200, 740], [235, 850], [300, 960], [380, 1040], [roadX(1080), 1080]];
-    const lane = [[roadX(1080), 1080], [640, 1050], [760, 1040], [880, 1080], [1000, 1090]];
-    const track = [[190, 575], [180, 480], [130, 380], [60, 300], [0, 280]];
-    const turned = line => line.map(point => flip(point));
-    return [main, west, turned(west), lane, turned(lane), track, turned(track)];
-})();
-
-// Woods, mud and hills: [x, z, radius across, radius down] or [x, z, radius, height].
-const WOODS = both([
-    [250, 1130, 95, 60], [130, 980, 70, 95], [820, 1190, 110, 65], [330, 830, 60, 45], [690, 860, 62, 48],
-    [900, 930, 60, 50], [90, 760, 55, 60], [470, 960, 34, 26], [560, 1290, 45, 26],
-]);
-const MUD = both([[440, 790, 55, 30], [280, 700, 50, 34], [740, 1110, 48, 34], [620, 800, 36, 24], [380, 1000, 40, 26]]);
-const HILLS = both([[180, 1090, 130, 14], [860, 1090, 150, 17], [600, 1160, 120, 7], [400, 900, 110, 8], [760, 880, 90, 11], [60, 880, 110, 12]]);
-
-// Tree lines and trenches are lines of [x, z] points.
-const withTurned = lines => lines.flatMap(line => [line, line.map(point => flip(point))]);
-const LINES = withTurned([[[420, 1160], [700, 1175]], [[60, 1240], [330, 1265]], [[700, 960], [840, 985]], [[575, 850], [640, 940]]]);
-const TRENCHES = withTurned([[[360, 905], [400, 890], [430, 900], [470, 885]], [[590, 1000], [625, 985], [660, 1000]]]);
 const TREE_LINE_HALF_WIDTH = 7, TRENCH_HALF_WIDTH = 4;
+const FAR = 1e4;    // further away than anything on the map
 
-// Buildings: [x, z, half width, half length, turn in radians, storeys]
-const HOUSES = both([
-    [455, 745, 13, 9, .3, 1], [503, 769, 10, 15, .2, 1], [432, 778, 9, 13, .1, 1], [569, 801, 14, 10, -.2, 2],
-    [440, 710, 10, 12, .5, 1], [521, 803, 11, 9, 0, 1], [608, 744, 9, 12, .4, 1], [585, 718, 10, 10, .1, 2],
-    [338, 969, 14, 10, .6, 1], [340, 1028, 9, 9, .6, 1], [800, 1020, 18, 11, .1, 1], [835, 1010, 9, 12, .1, 1], [650, 1025, 12, 9, -.1, 1],
-]);
+const riverZ = x => MAP.river(x);
+const roadX = z => MAP.road(z);
+const withTurned = lines => lines.flatMap(line => [line, line.map(point => flip(point))]);
+
+/**
+ * Things that lie about, by kind: n name, w and l half width and length, h height, all in real metres. Soldiers take cover
+ * behind them. Vehicles go round the solid ones, and everybody goes round big ones. A PC version puts its own model
+ * at the same place, no bigger than this times PROP_SCALE.
+ */
+const PROP_SCALE = 1.6; // like the vehicles, they are a good deal larger than life, or they would be specks on a phone
+const PROP_KINDS = {
+    car: { n: 'a wrecked car', w: 1, l: 2.2, h: 1.4, solid: 1 },
+    bus: { n: 'a wrecked bus', w: 1.4, l: 4.2, h: 2.9, solid: 1 },
+    wreck: { n: 'a burnt-out tank', w: 1.8, l: 3.4, h: 2.2, solid: 1 },
+    tractor: { n: 'a tractor', w: 1.2, l: 2, h: 2.4, solid: 1 },
+    sandbags: { n: 'sandbags', w: 3, l: .7, h: 1.2, solid: 1 },
+    blocks: { n: 'concrete blocks', w: 2.6, l: .7, h: 1.1, solid: 1 },
+    hedgehog: { n: 'a tank trap', w: 1, l: 1, h: 1.3, solid: 1 },
+    logs: { n: 'a log pile', w: 2.6, l: 1.2, h: 1.5, solid: 1 },
+    bales: { n: 'straw bales', w: 2.4, l: 1.3, h: 1.6, solid: 1 },
+    barrels: { n: 'barrels', w: 1.4, l: 1.1, h: 1.1, solid: 1 },
+    crates: { n: 'crates', w: 1.6, l: 1.2, h: 1.6, solid: 1 },
+    rubble: { n: 'rubble', w: 3, l: 2.4, h: 1.2, solid: 1 },
+    cart: { n: 'a mine cart', w: .9, l: 1.6, h: 1.4, solid: 1 },
+    well: { n: 'a well', w: .9, l: .9, h: 2.2, solid: 1 },
+    crater: { n: 'a shell crater', w: 2.4, l: 2.4, h: 0, solid: 0 }, // men lie inside it
+};
+
+/** Something worked out from the map, once for each map, the first time it is asked for. */
+function perMap(work) {
+    const results = new Map();
+    return () => {
+        if (!results.has(MAP.id)) results.set(MAP.id, work());
+        return results.get(MAP.id);
+    };
+}
 
 // ── Distances to shapes ──
 
@@ -77,7 +87,7 @@ function inOval(x, z, [cx, cz, across, down]) {
 }
 
 /** Rough distance to the middle of the river; .87 allows for the slant of its course. */
-const riverD = (x, z) => Math.abs(z - riverZ(x)) * .87;
+const riverD = (x, z) => RIVERS ? Math.abs(z - riverZ(x)) * .87 : FAR;
 
 function insideHouse(x, z, [cx, cz, halfWidth, halfLength, turn]) {
     const dx = x - cx, dz = z - cz, cos = Math.cos(turn), sin = Math.sin(turn);
@@ -91,33 +101,58 @@ const onBridge = (x, z) => BRIDGES.some(b => Math.abs(x - b.x) < BRIDGE_HALF_WID
 function rawHeight(x, z) {
     let height = 6 + 1.6 * Math.cos((x - 500) / 61) * Math.cos((z - 700) / 83) + 1.1 * Math.cos((x - 500 + (z - 700) * .7) / 37);
     for (const [cx, cz, radius, rise] of HILLS) height += rise * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (radius * radius));
+    // Slag heaps are steep cones with a blunt top.
+    for (const [cx, cz, radius, rise] of HEAPS) {
+        const up = mid(1.12 - Math.hypot(x - cx, z - cz) / radius, 0, 1);
+        height += rise * (up < .12 ? up * up / .24 : up - .06);
+    }
     // The land eases down to the river over 60 m, then drops into its bed.
     const fromRiver = riverD(x, z), t = mid((fromRiver - RIVER_W) / 60, 0, 1), ease = t * t * (3 - 2 * t);
     const bed = fromRiver < RIVER_W + 4 ? 3.4 * mid((RIVER_W + 4 - fromRiver) / 8, 0, 1) : 0;
     return (2.2 + (height - 2.2) * ease) - bed;
 }
 
-const G = { FIELD: 0, MUD: 1, WOODS: 2, TRENCH: 3, ROAD: 4, BRIDGE: 5, WATER: 6, HOUSE: 7 };
-const GROUND_NAME = ['open field', 'mud', 'woods', 'a trench', 'road', 'a bridge', 'water', 'a building'];
+const G = { FIELD: 0, MUD: 1, WOODS: 2, TRENCH: 3, ROAD: 4, BRIDGE: 5, WATER: 6, HOUSE: 7, OBSTACLE: 8 };
+const GROUND_NAME = ['open field', 'mud', 'woods', 'a trench', 'road', 'a bridge', 'water', 'a building', 'an obstacle'];
+
+// Asking every line about every cell would take seconds, so their segments are sorted into squares of the map first.
+const PATCH = 40;
+const patchOf = (x, z) => Math.floor(z / PATCH) * 1000 + Math.floor(x / PATCH);
+function sortLines(lines, reach) {
+    const patches = new Map();
+    for (const line of lines) for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1], [bx, bz] = line[i], low = v => Math.floor((v - reach) / PATCH), high = v => Math.floor((v + reach) / PATCH);
+        for (let q = low(Math.min(az, bz)); q <= high(Math.max(az, bz)); q++) for (let p = low(Math.min(ax, bx)); p <= high(Math.max(ax, bx)); p++) {
+            const key = q * 1000 + p;
+            if (!patches.has(key)) patches.set(key, []);
+            patches.get(key).push([line[i - 1], line[i]]);
+        }
+    }
+    return patches;
+}
+const lineTables = perMap(() => ({ roads: sortLines(ROADS, ROAD_HALF_WIDTH), trenches: sortLines(TRENCHES, TRENCH_HALF_WIDTH), treeLines: sortLines(LINES, TREE_LINE_HALF_WIDTH) }));
+const onLine = (patches, x, z, halfWidth) => (patches.get(patchOf(x, z)) || []).some(([a, b]) => segD(x, z, a, b) < halfWidth);
 
 /** Kind of ground at a point. The order matters: a road through a wood is a road. */
 function rawKind(x, z) {
+    const { roads, trenches, treeLines } = lineTables();
     if (HOUSES.some(house => insideHouse(x, z, house))) return G.HOUSE;
     if (onBridge(x, z)) return G.BRIDGE;
     if (riverD(x, z) < RIVER_W) return G.WATER;
-    if (ROADS.some(road => lineD(x, z, road) < ROAD_HALF_WIDTH)) return G.ROAD;
-    if (TRENCHES.some(trench => lineD(x, z, trench) < TRENCH_HALF_WIDTH)) return G.TRENCH;
+    if (onLine(roads, x, z, ROAD_HALF_WIDTH)) return G.ROAD;
+    if (onLine(trenches, x, z, TRENCH_HALF_WIDTH)) return G.TRENCH;
     if (WOODS.some(wood => inOval(x, z, wood) < 1)) return G.WOODS;
-    if (LINES.some(line => lineD(x, z, line) < TREE_LINE_HALF_WIDTH)) return G.WOODS;
+    if (onLine(treeLines, x, z, TREE_LINE_HALF_WIDTH)) return G.WOODS;
     if (MUD.some(patch => inOval(x, z, patch) < 1)) return G.MUD;
     return G.FIELD;
 }
 
-// ── Lookup tables, filled once: the rules read these thousands of times a turn ──
+// ── Lookup tables, filled once for each map: the rules read these thousands of times a turn ──
 
-const kindMap = new Uint8Array(GX * GZ);               // kind of ground at each cell's centre
-const highMap = new Float32Array((GX + 1) * (GZ + 1)); // height at each cell's corners
-const steep = new Float32Array(GX * GZ);               // slope at each cell's centre, metres up per metre along
+let kindMap;   // kind of ground at each cell's centre
+let highMap;   // height at each cell's corners
+let steep;     // slope at each cell's centre, metres up per metre along
+let tallMap;   // height of the building on each cell, 0 where there is none
 
 const cellAt = (x, z) => mid(z / CELL | 0, 0, GZ - 1) * GX + mid(x / CELL | 0, 0, GX - 1);
 const cellX = cell => (cell % GX + .5) * CELL;
@@ -139,14 +174,44 @@ function surface(x, z) {
     return kind === G.BRIDGE ? BRIDGE_DECK : kind === G.WATER ? WATER_LEVEL : ground(x, z);
 }
 
-(function fillTables() {
+const wallHeight = storeys => storeys > 2 ? storeys * 3 + 2 : 8;
+
+function fillTables() {
+    kindMap = new Uint8Array(GX * GZ); tallMap = new Uint8Array(GX * GZ); steep = new Float32Array(GX * GZ);
+    highMap = new Float32Array((GX + 1) * (GZ + 1));
     for (let j = 0; j <= GZ; j++) for (let i = 0; i <= GX; i++) highMap[j * (GX + 1) + i] = rawHeight(i * CELL, j * CELL);
     for (let cell = 0; cell < GX * GZ; cell++) {
         const x = cellX(cell), z = cellZ(cell);
         kindMap[cell] = rawKind(x, z);
+        if (kindMap[cell] === G.HOUSE) tallMap[cell] = Math.max(...HOUSES.filter(house => insideHouse(x, z, house)).map(house => wallHeight(house[5])));
         steep[cell] = Math.hypot(ground(x + 5, z) - ground(x - 5, z), ground(x, z + 5) - ground(x, z - 5)) / 10;
     }
-})();
+    for (const { k, x, z, turn } of PROPS) if (PROP_KINDS[k].solid) {
+        // The cell it stands on, and for long things also the cells under both ends.
+        const reach = Math.max(0, PROP_KINDS[k].l * PROP_SCALE - 2.5);
+        for (const along of reach ? [-reach, 0, reach] : [0]) {
+            const cell = cellAt(x - Math.sin(turn) * along, z + Math.cos(turn) * along);
+            if (kindMap[cell] !== G.HOUSE && kindMap[cell] !== G.WATER) kindMap[cell] = G.OBSTACLE;
+        }
+    }
+}
+
+const madeMaps = new Map(); // tables of the maps used so far, by id
+
+/** Put a map in place. Every rule works on it from now on, until another one is chosen. */
+function useMap(id) {
+    if (MAP && MAP.id === id) return MAP;
+    MAP = MAPS[id];
+    GOAL = MAP.goal; RIVERS = !!MAP.river;
+    ({ BRIDGES, ROADS, WOODS, MUD, HILLS, HEAPS, LINES, TRENCHES, HOUSES, PROPS } = MAP.shapes);
+    const made = madeMaps.get(id);
+    if (made) ({ kindMap, highMap, steep, tallMap } = made);
+    else {
+        fillTables();
+        madeMaps.set(id, { kindMap, highMap, steep, tallMap });
+    }
+    return MAP;
+}
 
 /** A usable map position: real numbers, inside the map. */
 const isPoint = p => !!p && Number.isFinite(p.x) && Number.isFinite(p.z) && p.x >= 0 && p.x <= MW && p.z >= 0 && p.z <= MH;

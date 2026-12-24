@@ -31,6 +31,8 @@ A top-down, turn-based tactics game in the browser: movement in metres (Baldur's
 
 **Effects** `bf/effects.js` -> `Effects.create(scene)` returns `{ update(dt, camera) -> bool, muzzle(pos, dir, size), tracer(from, to, {color, size}) -> Promise, shell(from, to, {arc, time, smoke}) -> Promise, blast(x, y, z, rings /*[lethal, severe, light] m*/, {air}) , impact(pos, kind /*'dirt'|'metal'*/), syncSmokes(list /*{x,z,r,t}*/), burn(x, y, z) , dust(x, y, z, size), clearAll() }`. Promises resolve when the projectile arrives. Vectors are THREE.Vector3.
 
+**Maps** `bf/core/maps.js` describes them, `bf/core/map.js` turns them into tables, `bf/terrain.js` draws the one in play. After a change run `python3 tools/map-pictures.py` for the menu pictures.
+
 **Campaign** `bf/core/campaign.js`: missions, army, recruitment, settling up. `bf/client/headquarters.js` is its screen.
 
 **Squads and riding** `bf/core/squads.js`: shapes, each man's cover and line of sight, boarding. A squad inside a vehicle is in `carrier.riders`, not in `state.units`.

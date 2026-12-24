@@ -20,7 +20,8 @@ Client.createStage = ({ canvas }) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(SKY);
     scene.fog = new THREE.Fog(SKY, 900, 2300);
-    scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x8a8458, 1.5));
+    const daylight = new THREE.HemisphereLight(0xdfeaf5, 0x8a8458, 1.5);
+    scene.add(daylight);
 
     const sun = new THREE.DirectionalLight(0xfff0d0, 2.5);
     sun.castShadow = true;
@@ -43,6 +44,18 @@ Client.createStage = ({ canvas }) => {
         renderer.setPixelRatio(ratio);
         renderer.setSize(width, height, false);
         return true;
+    }
+
+    /** Light and haze of the map in play; what its mood leaves out is as in high summer. */
+    function setMood({ sky = SKY, sun: glow = 0xfff0d0, sunPower = 2.5, fill = 0xdfeaf5, fillPower = 1.5, fogFrom = 900, fogTo = 2300 }) {
+        scene.background.set(sky);
+        scene.fog.color.set(sky);
+        scene.fog.near = fogFrom;
+        scene.fog.far = fogTo;
+        sun.color.set(glow);
+        sun.intensity = sunPower;
+        daylight.color.set(fill);
+        daylight.intensity = fillPower;
     }
 
     /** Shadows are only worked out around the spot that the camera looks at. */
@@ -69,5 +82,5 @@ Client.createStage = ({ canvas }) => {
         return true;
     }
 
-    return { renderer, scene, viewport, resize, lightAround, lowerDetail };
+    return { renderer, scene, viewport, resize, setMood, lightAround, lowerDetail };
 };

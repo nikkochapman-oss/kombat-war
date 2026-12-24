@@ -1,9 +1,29 @@
 // Starting, resuming and finishing battles. Everything that belongs to one battle is set up and cleared away here.
-/* global Client, KINDS, doRetreat, newBattle */
+/* global Client, KINDS, MAPS, doRetreat, newBattle, useMap */
 Client.createBattles = ({ state, storage, settings, picture, audio, banner, turns, menu, headquarters, refresh }) => {
     const { Phase, PLAYER } = Client;
     const OPENING_DISTANCE = 430; // metres; shows most of the player's force
     const { timeline, camera, terrain, effects, labels, views, fog } = picture;
+
+    /**
+     * Drawing another map takes a moment in which nothing moves, so a notice comes up first. On the map that is already
+     * there, and while the page itself is still opening, `action` starts at once.
+     */
+    function onMap(id, action) {
+        if (terrain.isEmpty || terrain.isShown(id)) return action();
+        const notice = Client.byId('loading');
+        notice.textContent = MAPS[id].n;
+        notice.hidden = false;
+        return new Promise(done => {
+            // The notice is on the screen once the second frame begins.
+            requestAnimationFrame(() =>
+                setTimeout(() => {
+                    done(action());
+                    notice.hidden = true;
+                }, 30)
+            );
+        });
+    }
 
     /** Takes the last battle off the field and frees its models. */
     function clearField() {
@@ -14,11 +34,14 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
         views.clear();
         fog.clear();
         banner.hide();
-        terrain.clearScars();
     }
 
     function setUpField(battle, phase) {
         clearField();
+        useMap(battle.map);
+        picture.setMood(MAPS[battle.map].mood);
+        terrain.show();
+        terrain.clearScars();
         state.reset(battle, phase);
         terrain.setGoal(battle.goal);
         for (const [x, z, radius] of battle.scars) terrain.addScar(x, z, radius);
@@ -57,7 +80,7 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
     function startNew() {
         remember(false);
         audio.startAmbience();
-        begin(newBattle(settings.side, undefined, settings.size));
+        onMap(settings.map, () => begin(newBattle(settings.side, undefined, settings.size, null, settings.map)));
     }
 
     /** Goes on with the campaign where it stands: in the middle of a battle or at headquarters. */
@@ -71,13 +94,13 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
             showBackdrop();
             headquarters.comeHome(saved); // the page was closed before the army came home
         } else {
-            begin(saved);
+            onMap(saved.map, () => begin(saved));
         }
     }
 
     function startCampaignBattle(battle) {
         audio.startAmbience();
-        begin(battle);
+        onMap(battle.map, () => begin(battle));
     }
 
     /** Gives up a campaign battle to save what is left of the army. */
@@ -87,7 +110,11 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
         showResult(state.battle);
     }
 
-    const showBackdrop = () => setUpField(newBattle(settings.side, undefined, settings.size), Phase.MENU);
+    /** A field without a battle behind the menu and headquarters. It stays on the map that is up. */
+    const showBackdrop = () => {
+        const map = Object.keys(MAPS).find(terrain.isShown) || settings.map;
+        setUpField(newBattle(settings.side, undefined, settings.size, null, map), Phase.MENU);
+    };
 
     /** For the opening of the page: the campaign or battle played last, or else a fresh field behind the menu. */
     function resumeOrOfferMenu() {

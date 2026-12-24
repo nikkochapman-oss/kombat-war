@@ -380,6 +380,34 @@ async def sound_after_another_tab(game):
 
 
 @test
+async def every_map(game):
+    """Starts a single battle on each map from the menu, moves a unit, and comes back to it after a reload."""
+    counts = []
+    for map_id in await game.js('Object.keys(MAPS).reverse()'):
+        if not await game.js('document.getElementById("menu").open'):
+            await game.js('document.getElementById("b-menu").click()')
+        await game.page.click(f'[data-map="{map_id}"]')
+        await game.page.click('#b-start')
+        await game.until(f'KW.S.map === "{map_id}" && KW.S.started && !KW.busy && document.getElementById("loading").hidden')
+        check(await game.js('MAP.id') == map_id, f'the rules are not on {map_id}')
+        check(await game.page.inner_text('#goal') == f"Hold {await game.js('MAP.goal.n')}", f'the goal of {map_id} is not named')
+        unit = await game.first_mover()
+        await game.js('id => KW.select(id)', unit['id'])
+        await game.tap(unit['x'] + 12, unit['z'] - 45, 0)
+        if await game.page.query_selector('#b-do'):
+            await game.confirm()
+            await game.idle()
+        counts.append(await in_use(game))
+    check(counts[-1]['geometries'] <= counts[0]['geometries'] + 12, f'maps pile up in memory: {counts}')
+    await game.js('document.getElementById("b-menu").click()')
+    await game.page.click('[data-map="town"]')
+    await game.page.click('#b-start')
+    await game.until('KW.S.map === "town" && KW.S.started && !KW.busy')
+    await game.reload()
+    check(await game.js('MAP.id') == 'town', 'the battle should come back on its own map')
+
+
+@test
 async def campaign(game):
     await game.page.click('#b-campaign')
     check('Battle 1 of 8' in await game.page.inner_text('#hq'), 'headquarters should show the first battle')

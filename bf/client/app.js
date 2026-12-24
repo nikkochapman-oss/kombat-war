@@ -15,7 +15,7 @@
         const { renderer, scene, viewport } = stage;
         const timeline = Client.createTimeline({ requestFrame });
         const camera = Client.createCamera({ viewport, timeline, onMove: followCamera });
-        const terrain = Terrain.build(scene, { quality: isWeakPhone() ? 0.5 : 1 });
+        const terrain = Terrain.create(scene, { quality: isWeakPhone() ? 0.5 : 1 });
         const effects = Effects.create(scene);
         const marks = Client.createGroundMarks({ scene, requestFrame });
         const labels = Client.createLabels({ layer: byId('tags'), camera, requestFrame });
@@ -75,6 +75,7 @@
             fog,
             resize,
             makeRoomFor,
+            setMood: stage.setMood,
         };
     }
 

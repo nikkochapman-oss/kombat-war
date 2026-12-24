@@ -1,7 +1,7 @@
 // Kombat-War core — who can see what. Sight decides targets, surprise and the turn order.
 
 const SIGHT_STEP = 6;           // a sight line is tested every 6 m
-const HOUSE_HEIGHT = 8, TREE_HEIGHT = 9;
+const TREE_HEIGHT = 9;
 const LEAVES_LIMIT = 32;        // metres of wood that a sight line can pass through
 const SMOKE_HEIGHT = 25;        // smoke hides the line if either end is below this
 const SQUAD_REACH = 20;         // no soldier stands further than this from the middle of his squad
@@ -31,10 +31,9 @@ function clear(state, a, eyeHeight, b, targetHeight) {
         const top = j * (GX + 1) + i, bottom = top + GX + 1;
         const land = (highMap[top] * (1 - u) + highMap[top + 1] * u) * (1 - v) + (highMap[bottom] * (1 - u) + highMap[bottom + 1] * u) * v;
         if (y < land - .3) return false;
-        if (y >= land + TREE_HEIGHT) continue;
-        const kind = kindMap[j * GX + i];
-        if (kind === G.HOUSE && y < land + HOUSE_HEIGHT) return false;
-        if (kind === G.WOODS && (leaves += distance / steps) > LEAVES_LIMIT) return false;
+        const cell = j * GX + i, kind = kindMap[cell];
+        if (kind === G.HOUSE && y < land + tallMap[cell]) return false;
+        if (kind === G.WOODS && y < land + TREE_HEIGHT && (leaves += distance / steps) > LEAVES_LIMIT) return false;
     }
     return true;
 }

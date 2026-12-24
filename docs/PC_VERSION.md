@@ -18,8 +18,37 @@ Reference: the look of Jagged Alliance 3 (screenshots from Nicholas, December 20
 - State over each enemy: healthy, wounded, no line of sight.
 - Mouse and keyboard first, controller second.
 
+## Maps
+
+The five maps in `bf/core/maps.js` are the plan for the PC battlefields. `node tools/export-maps.js` writes each one to `build/maps/`: a JSON file with every shape, a 16-bit heightmap for the landscape import, and the kind of ground of each 5 m cell. Whatever the detailed version looks like, walls, cover and heights must stay where these files put them, because the rules read them.
+
+| Map | Light and season | What the detailed version should show |
+| --- | --- | --- |
+| The river | High summer, clear | Reeds and mud at the banks, a stone road bridge, wooden side bridges, tiled roofs with shell damage |
+| The village | Late summer, golden evening | Sunflowers taller than a kneeling man, blue and green painted fences, carved window frames, fruit trees, a white church with golden domes, sandbag checkpoint |
+| Tree lines | Late autumn, grey, low mist | Bare poplars, leaves on the ground, water in craters and wheel ruts, log-roofed dugouts, drone netting along the trench, rusted tank hulls |
+| Factory town | Overcast, cold | Panel-built flats with glazed balconies, some floors open to the air, laundry, playground in the yard, tram and power wires, brick factory with broken skylights, containers |
+| Slag heaps | Dry, warm low sun, dust | Bare black slopes with gullies, steel winding tower with turning wheels, conveyor bridges, coal wagons, miners' cottages |
+
+Objects are listed in the export under `things` with their real size times 1.6, the scale of the vehicles in this version. If the PC version shows vehicles at true size, scale both back together.
+
 ## What carries over
 
 `bf/core/` and `bf/data.js` hold every rule and number and contain no drawing code. `docs/RULES.md` describes them for a rewrite in another engine, and recorded orders replay exactly, which gives the port its tests. The PC version replaces `bf/client/`, the models, effects and sound.
 
-New for the rules: small objects as cover (today only buildings, woods and trenches count), and standing, kneeling and lying soldiers.
+New for the rules: standing, kneeling and lying soldiers, and objects that can be destroyed.
+
+## Bookmarked ideas
+
+From Nicholas, 24 December 2026, for when work on the PC version starts:
+
+1. **Units inside buildings.** With real 3D buildings, soldiers can go in and take positions: windows, upper floors, roofs, doorways.
+2. **Destruction.** A tank that shoots a building blows a hole in the wall.
+
+What the rules will need for this, to settle when the time comes:
+
+- Buildings with floors, rooms and openings instead of one solid block. `buildings` in the map export already has size, turn and storeys for each.
+- Places at windows and doors that a squad can take, with their own field of fire, cover and height. The squad shapes in `squads.js` pick places in the same way today.
+- Walls in sections, each with strength. A shell's penetration and blast decide whether it makes a hole. A hole opens a line of sight, a way in, and takes away cover. Enough damage brings a floor or the whole building down on those inside.
+- Holes and collapsed parts belong to the battle state, like shell craters now, so that saving, undo and replays keep working.
+- A reason to clear a house: grenades through openings, close combat indoors, and weapons whose backblast makes them dangerous to fire from a room.

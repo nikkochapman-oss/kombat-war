@@ -109,10 +109,10 @@ function nextShotValue(state, unit, foes) {
 // ── Where to go ──
 
 // Places along the trenches, since random picks often miss something so narrow.
-const TRENCH_SPOTS = TRENCHES.flatMap(line => line.slice(1).flatMap(([bx, bz], i) => {
+const trenchSpots = perMap(() => TRENCHES.flatMap(line => line.slice(1).flatMap(([bx, bz], i) => {
     const [ax, az] = line[i];
     return [.05, .35, .65, .95].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
-}));
+})));
 
 /** Must this side take the goal now, whatever it costs? */
 function pressing({ goal, hold, turn }, side) {
@@ -141,7 +141,7 @@ function candidates(unit, foes) {
         const angle = i * 2.4 + (unit.side ? Math.PI : 0), r = Math.sqrt((i + 1) / count) * radius;
         spots.push([unit.x + Math.cos(angle) * r, unit.z + Math.sin(angle) * r]);
     }
-    if (kind.inf) spots.push(...TRENCH_SPOTS.filter(([x, z]) => Math.hypot(x - unit.x, z - unit.z) < unit.left));
+    if (kind.inf) spots.push(...trenchSpots().filter(([x, z]) => Math.hypot(x - unit.x, z - unit.z) < unit.left));
     else if (!kind.air && !isStill(kind)) spots.push(...flanks(foes));
     return spots.map(([x, z]) => ({ x: mid(x, 8, MW - 8), z: mid(z, 8, MH - 8) }));
 }

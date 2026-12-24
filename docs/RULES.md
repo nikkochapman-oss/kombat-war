@@ -26,6 +26,12 @@ Seed 1 gives 2693262067, 11749833, 2265367787 before the division. `spread` belo
 
 ## Map
 
+There are five maps, described in `maps.js`. The rules work on one at a time, put in place with `useMap(id)`; `state.map` names the map of a battle. The tables below list the river map. `node tools/export-maps.js` writes all of them as files for other engines.
+
+Buildings block sight up to 8 m, or `3 * storeys + 2` m above two storeys. Slag heaps (`HEAPS`) are cones: with `u = clamp(1.12 - distance / radius, 0, 1)` they add `height * (u < 0.12 ? u² / 0.24 : u - 0.06)`.
+
+**Things** (`PROPS`, sizes in `PROP_KINDS` times 1.6): the cell under a solid one, and for long ones the cells under both ends, is an obstacle that nobody on the ground can enter. A soldier within 3 m of one, or inside a crater, has 0.35 cover.
+
 The lookup tables use cells of 5 x 5 m: 200 across, 280 down. The cell of a point is `trunc(x / 5), trunc(z / 5)`, clamped to the map. A cell's kind and slope are taken at its centre.
 
 River: its middle is at `riverZ(x) = 700 + 0.42 (x - 500) + 55 sin((x - 500) / 135)`. Distance to it is `riverD = 0.87 |z - riverZ(x)|`.
@@ -333,7 +339,7 @@ A shot at the ground always "hits". The chance is worked out once per order.
 | --- | --- | --- |
 | soldier | trench | 0.6 (0.3 against airburst) |
 | soldier | woods | 0.4 |
-| soldier | within 4 m of a wall | 0.35 |
+| soldier | within 4 m of a wall, 3 m of an object, or in a crater | 0.35 |
 | vehicle | woods | 0.2 |
 
 Drones never have cover. For the chance to hit a squad, cover is the average over the men in view (`los` weapons) or over all standing men (the others).
@@ -413,7 +419,7 @@ Every accepted order is added to `state.orders`:
 { do: 'move', unit, x, z, shape? }    { do: 'fire', unit, weapon, target }    { do: 'fire', unit, weapon, x, z }    { do: 'end' }
 ```
 
-`replay(faction, seed, orders, size, plan)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
+`replay(faction, seed, orders, size, plan, map)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
 
 ## Campaign
 

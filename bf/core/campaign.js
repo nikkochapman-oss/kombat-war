@@ -37,27 +37,27 @@ const XP = { survived: 1, won: 1, kill: 2 };
 const rankOf = xp => RANKS.reduce((best, { xp: needed }, i) => xp >= needed ? i : best, 0);
 
 // ── The battles ──
-// goal.win = [yours, theirs]: rounds of holding the place alone that win; 0 means that side cannot win that way.
+// map: one of MAPS. goal.win = [yours, theirs]: rounds of holding the place alone that win; 0 means that side cannot win that way.
 // limit: last round. holder: who wins when it has passed, 0 for you, 1 for the enemy, or missing for the longer hold.
 
-const [CENTRE_BRIDGE, WEST_BRIDGE] = BRIDGES;
+const [CENTRE_BRIDGE, WEST_BRIDGE] = MAPS.river.shapes.BRIDGES;
 const MISSIONS = [
-    { n: 'First contact', text: 'A Russian patrol is feeling its way towards a farm on our side of the river. Keep them out of it.',
+    { map: 'river', n: 'First contact', text: 'A Russian patrol is feeling its way towards a farm on our side of the river. Keep them out of it.',
         goal: { n: 'the farm', x: 340, z: 1000, r: 80, win: [0, 2] }, limit: 11, holder: 0, skill: 0, enemy: ['btr', 'ruSquad', 'ruSquad'] },
-    { n: 'The west bridge', text: 'The patrol came over the western bridge. Take it before they bring more across.',
+    { map: 'river', n: 'The west bridge', text: 'The patrol came over the western bridge. Take it before they bring more across.',
         goal: { n: 'the west bridge', x: WEST_BRIDGE.x, z: WEST_BRIDGE.z, r: 75, win: [3, 5] }, limit: 18, skill: 0, enemy: ['btr', 'ruSquad', 'ruSquad', 'ghoul'] },
-    { n: 'Trench line', text: 'They have dug in north of the river. Break into the trench and hold it. They will not leave by themselves.',
-        goal: { n: 'the trench', x: 585, z: 505, r: 75, win: [2, 0] }, limit: 18, holder: 1, skill: 0, enemy: ['bmd4', 'ruSquad', 'ruSquad', 'kornet', 'ghoul'] },
-    { n: 'The crossroads', text: 'Tanks are reported for the first time. They want the hamlet on the eastern road. Hold it until relief arrives.',
-        goal: { n: 'the hamlet', x: 820, z: 1015, r: 80, win: [0, 2] }, limit: 15, holder: 0, skill: 0, enemy: ['t90', 'btr', 'bmd4', 'ruSquad', 'ruSquad', 'ghoul', 'lancet', 'zala'] },
-    { n: 'The main bridge', text: 'Whoever holds the main bridge decides where this war goes next. Both sides know it.',
+    { map: 'treelines', n: 'Trench line', text: 'They have dug in among the tree lines. Break into their trench and hold it. They will not leave by themselves.',
+        goal: { n: 'the trench', x: 528, z: 576, r: 75, win: [2, 0] }, limit: 18, holder: 1, skill: 0, enemy: ['bmd4', 'ruSquad', 'ruSquad', 'kornet', 'ghoul'] },
+    { map: 'village', n: 'The village', text: 'Tanks are reported for the first time. They are coming down the village street. Hold the square until relief arrives.',
+        goal: { n: 'the village square', x: 500, z: 700, r: 75, win: [0, 2] }, limit: 15, holder: 0, skill: 0, enemy: ['t90', 'btr', 'bmd4', 'ruSquad', 'ruSquad', 'ghoul', 'lancet', 'zala'] },
+    { map: 'river', n: 'The main bridge', text: 'Whoever holds the main bridge decides where this war goes next. Both sides know it.',
         goal: { n: 'the bridge', x: CENTRE_BRIDGE.x, z: CENTRE_BRIDGE.z, r: 75, win: [4, 5] }, limit: 25, skill: 0, enemy: ['t90', 'bmd4', 'btr', 'ruSquad', 'ruSquad', 'msta', 'ghoul', 'zala'] },
-    { n: 'North farm', text: 'Across the river at last. Take the farm that shelters their guns’ observers, and expect air defence.',
-        goal: { n: 'the north farm', x: 660, z: 400, r: 80, win: [2, 0] }, limit: 23, holder: 1, skill: 0, enemy: ['bmd4', 'btr', 'ruSquad', 'ruSquad', 'kornet', 'verba', 'msta'] },
-    { n: 'Counterattack', text: 'They have thrown in everything they could find to win the bridge back. Do not let them have it.',
+    { map: 'mine', n: 'Slag heaps', text: 'Their observers sit on the northern slag heap and see everything we do. Take it from them, and expect air defence.',
+        goal: { n: 'the northern slag heap', x: 708, z: 598, r: 80, win: [2, 0] }, limit: 23, holder: 1, skill: 0, enemy: ['bmd4', 'btr', 'ruSquad', 'ruSquad', 'kornet', 'verba', 'msta', 'lancet'] },
+    { map: 'river', n: 'Counterattack', text: 'They have thrown in everything they could find to win the bridge back. Do not let them have it.',
         goal: { n: 'the bridge', x: CENTRE_BRIDGE.x, z: CENTRE_BRIDGE.z, r: 75, win: [0, 2] }, limit: 18, holder: 0, skill: 1, enemy: ['t90', 't90', 'bmd4', 'btr', 'ruSquad', 'ruSquad', 'ruSquad', 'msta', 'ghoul', 'lancet', 'zala'] },
-    { n: 'Headquarters', text: 'Their command post is in the northern hamlet. Take it and the front collapses.',
-        goal: { n: 'the command post', x: 180, z: 385, r: 85, win: [2, 0] }, limit: 30, holder: 1, skill: 1, enemy: ['t90', 'bmd4', 'btr', 'ruSquad', 'ruSquad', 'kornet', 'verba', 'msta', 'lancet', 'zala'] },
+    { map: 'town', n: 'Headquarters', text: 'Their command post is in the factory at the northern end of town. Fight through the streets, take it, and the front collapses.',
+        goal: { n: 'the command post', x: 392, z: 588, r: 80, win: [2, 0] }, limit: 30, holder: 1, skill: 1, enemy: ['t90', 'bmd4', 'btr', 'ruSquad', 'ruSquad', 'kornet', 'verba', 'msta', 'lancet', 'zala'] },
 ];
 
 const REWARD = { base: 11, perStage: 3, beaten: 7, bounty: .25 }; // bounty: share of the price of each enemy destroyed
@@ -123,37 +123,16 @@ function dismiss(campaign, id) {
 
 // ── Into battle ──
 
-// Rows where each sort of unit starts, for the side at the bottom of the map.
-const ROWS = { inf: 1147.5, vehicle: 1222.5, air: 1302.5, gun: 1347.5 };
-const START_SPACING = 40;
-
-/** Starting places [kind, x, z] for a list of kinds: soldiers in front, guns in the rear, each on free ground near the middle of its row. */
-function lineUp(kinds) {
-    const taken = [];
-    return kinds.map(kind => {
-        const { inf, air, weapons } = KINDS[kind];
-        const row = inf ? ROWS.inf : air ? ROWS.air : weapons.some(weapon => weapon.still && weapon.arc) ? ROWS.gun : ROWS.vehicle;
-        const isFree = (x, z) => (air || GROUND_NAME[kindAt(x, z)] && [G.FIELD, G.ROAD].includes(kindAt(x, z))) && taken.every(([, tx, tz]) => Math.hypot(tx - x, tz - z) >= START_SPACING);
-        for (let back = 0; back < 60; back += 20) for (let aside = 0; aside < 420; aside += 20) for (const x of [502.5 - aside, 502.5 + aside]) {
-            const z = Math.min(row + back, 1377.5);
-            if (!isFree(x, z)) continue;
-            const place = [kind, x, z];
-            taken.push(place);
-            return place;
-        }
-        throw new Error('no room for ' + kind);
-    });
-}
-
 /** Everything that newBattle needs to set up the next battle, as plain data. */
 function planBattle(campaign) {
-    const { goal, limit, holder, skill, enemy } = missionOf(campaign);
+    const { map, goal, limit, holder, skill, enemy } = missionOf(campaign);
+    useMap(map); // the starting places depend on it
     const own = lineUp(campaign.army.map(unit => unit.k)).map(([k, x, z], i) => {
         const { id, hp, men, xp } = campaign.army[i];
         return { k, x, z, id, hp, men, skill: rankOf(xp) };
     });
     const foes = lineUp(enemy).map(([k, x, z]) => ({ k, x, z, skill }));
-    return { stage: campaign.stage, goal: { ...goal, limit, ...(holder === undefined ? {} : { holder }) }, forces: [own, foes] };
+    return { map, stage: campaign.stage, goal: { ...goal, limit, ...(holder === undefined ? {} : { holder }) }, forces: [own, foes] };
 }
 
 const canMarch = campaign => atHeadquarters(campaign) && campaign.army.some(unit => !KINDS[unit.k].air);

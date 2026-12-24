@@ -1,8 +1,18 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Four new maps
+
+- **The village:** one long street through sunflower fields, a church at the crossroads, sandbags and tank traps.
+- **Tree lines:** ploughed autumn fields, windbreaks, trenches, shell craters and burnt-out tanks.
+- **Factory town:** five-storey apartment blocks, a factory, chimneys, a railway siding, cars and buses in the streets.
+- **Slag heaps:** two steep, dark heaps over a coal mine with a winding tower. High ground decides.
+- Wrecked cars, sandbags, log piles, craters and the like give soldiers cover, and vehicles have to drive round them. Tall buildings block sight as high as they are.
+- Each map has its own season and light. The menu lets you pick one for a single battle; four campaign battles moved to the new maps.
+- `node tools/export-maps.js` writes every map for the PC version: heightmap, ground types, and the place, size and turn of every building and object.
+
 ## [December 2026] — Campaign
 
-- Eight linked battles for Ukraine at seven places on the map, from a farm patrol to the enemy's headquarters. Some places have to be taken, others held until time runs out.
+- Eight linked battles for Ukraine at eight places, from a farm patrol to the enemy's headquarters. Some places have to be taken, others held until time runs out.
 - The army carries over with its damage, losses and experience. Four ranks improve aim and turn order.
 - Headquarters between battles: repairs, refills and recruitment with points earned in battle. Soldiers and drones can always be replaced. Each vehicle comes once, and a destroyed one is gone for good. Captured Russian vehicles join the offer later.
 - Two defeats in a row end the campaign. A retreat counts as a defeat, but saves the units that are left.

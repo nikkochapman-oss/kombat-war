@@ -1,6 +1,6 @@
 // Saved battle and settings. Storage may be missing, full or blocked (a sandboxed frame throws on the first touch
 // of localStorage), so every access is guarded and the game simply plays on without saving.
-/* global Client, BATTLE_SIZES, KINDS, FORCES, MISSIONS, newBattle, newCampaign */
+/* global Client, BATTLE_SIZES, KINDS, FORCES, MAPS, MISSIONS, newBattle, newCampaign */
 Client.createStorage = () => {
     const BATTLE_KEY = 'kombat-3d-1';
     const CAMPAIGN_BATTLE_KEY = 'kombat-3d-campaign-battle'; // apart, so that a single battle never costs a campaign its own
@@ -39,6 +39,7 @@ Client.createStorage = () => {
         const fresh = newBattle('UA');
         return (
             hasSameFields(battle, fresh) &&
+            Boolean(MAPS[battle.map]) &&
             battle.units.every(isUnit) &&
             battle.sides.every(faction => FORCES[faction])
         );
@@ -81,6 +82,7 @@ Client.createStorage = () => {
                 side: FORCES[saved?.side] ? saved.side : 'UA',
                 isCampaign: Boolean(saved?.isCampaign), // what the player did last: the campaign or a single battle
                 size: BATTLE_SIZES.includes(saved?.size) ? saved.size : 'full',
+                map: MAPS[saved?.map] ? saved.map : 'river',
                 mute: Boolean(saved?.mute),
             };
         },

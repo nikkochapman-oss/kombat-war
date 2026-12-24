@@ -1,6 +1,6 @@
-// The menu: choice of side and size, new battle, short rules, sound. It is also the last page of a finished battle.
+// The menu: choice of side, map and size, new battle, short rules, sound. It is also the last page of a finished battle.
 // Its text stands in battlefield.html.
-/* global Client, GOAL_WIN */
+/* global Client, GOAL_WIN, MAPS */
 Client.createMenu = ({ settings, state, onStart, onCampaign, onRetreat, getProgress, onSettingsChanged }) => {
     const { byId, Phase } = Client;
     const TITLE = 'Kombat-War 3D battle';
@@ -9,11 +9,22 @@ Client.createMenu = ({ settings, state, onStart, onCampaign, onRetreat, getProgr
     const sideButtons = [...dialog.querySelectorAll('[data-side]')];
     const sizeButtons = [...dialog.querySelectorAll('[data-size]')];
     let isLeaving = false; // for headquarters, the one place to go to without a battle
+    const mapButtons = Object.values(MAPS).map(({ id, n }) =>
+        Client.element(
+            'button',
+            { type: 'button', 'data-map': id, onclick: () => changeSettings({ map: id }) },
+            Client.element('img', { src: Client.mapPicture(id), alt: '' }),
+            n
+        )
+    );
+    byId('maps').append(...mapButtons);
     const hasBattle = () => state.phase !== Phase.MENU;
 
     function showSettings() {
         for (const button of sideButtons)
             button.setAttribute('aria-pressed', button.dataset.side === settings.side);
+        for (const button of mapButtons)
+            button.setAttribute('aria-pressed', button.dataset.map === settings.map);
         for (const button of sizeButtons)
             button.setAttribute('aria-pressed', button.dataset.size === settings.size);
         byId('b-mute').textContent = `Sound: ${settings.mute ? 'off' : 'on'}`;
