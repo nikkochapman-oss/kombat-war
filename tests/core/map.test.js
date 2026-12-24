@@ -19,7 +19,7 @@ test('no building overlaps water, a road or a bridge', () => {
 });
 
 test('starting places are on cell centres, so turning them round changes nothing', () => {
-    for (const force of Object.values(rules.FORCES)) for (const [kind, x, z] of force) { assert.equal(x % 5, 2.5, kind); assert.equal(z % 5, 2.5, kind); }
+    for (const force of [...Object.values(rules.FORCES), ...Object.values(rules.REINFORCEMENTS)]) for (const [kind, x, z] of force) { assert.equal(x % 5, 2.5, kind); assert.equal(z % 5, 2.5, kind); }
 });
 
 test('every bridge crosses the water', () => {

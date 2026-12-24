@@ -468,7 +468,136 @@ const Vehicles = (() => {
             return { hull: H, wheels: [-3.1, 1.95, 3.35].map(z => [axle(.67, 1.06, .5), 0, .67, z, .67]), turret: [T, 0, 1.48, 3.05], gun: [G, 0, 1.5, 0], muzzle: [0, 0, -7.95] };
         },
 
+        bradley() {
+            const H = new Part([.35, 1.7]), T = new Part(), G = new Part(), r = rnd(17), tint = b => b + r() * .12 - .06;
+            const tracks = belts([[-2.75, .8, .3], [2.75, .78, .28], [-2.15, .34, .34], [2.2, .34, .34]], 1.33, .5);
+            roadWheels(H, [-2.15, -1.28, -.41, .46, 1.33, 2.2], .36, .33, 1.33, .34, RUBBER);
+            H.both(s => { H.rod([s * 1.12, .8, -2.75], [s * 1.55, .8, -2.75], .24, .24, .8, 10); H.rod([s * 1.12, .78, 2.75], [s * 1.55, .78, 2.75], .22, .22, STEEL, 10); });
+            // Tub, long sloped nose and a tall flat-sided body.
+            H.loft([[[-1.0, 1.12, -3.2], [1.0, 1.12, -3.2], [.95, .6, -2.9], [-.95, .6, -2.9]], [[-1.05, 1.2, -2.2], [1.05, 1.2, -2.2], [1.05, .45, -2.3], [-1.05, .45, -2.3]], [[-1.05, 1.2, 3.05], [1.05, 1.2, 3.05], [1.05, .45, 2.8], [-1.05, .45, 2.8]]], .85);
+            H.loft([[[-1.45, 1.2, -3.1], [1.45, 1.2, -3.1], [1.45, 1.08, -3.1], [-1.45, 1.08, -3.1]], [[-1.42, 1.92, -1.35], [1.42, 1.92, -1.35], [1.5, 1.08, -1.35], [-1.5, 1.08, -1.35]], [[-1.42, 1.98, 3.0], [1.42, 1.98, 3.0], [1.5, 1.08, 3.05], [-1.5, 1.08, 3.05]]], (i, j) => j === 0 ? 1.08 : 1);
+            H.both(s => {
+                // Reactive armour blocks in two rows along the side, skirts below.
+                for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) H.box(s * 1.58, 1.1 + j * .4, -1.65 + i * .72, .17, .36, .66, tint(1.1), .03);
+                for (let i = 0; i < 5; i++) H.box(s * 1.6, .62, -2.0 + i * .98, .06, .48, .92, tint(.95));
+                H.box(s * 1.16, 1.2, -2.98, .3, .2, .2, .8); lamp(H, s * 1.16, 1.32, -3.14, .1);
+                H.box(s * .95, 1.05, 3.12, .55, .8, .2, .95, .04); H.box(s * 1.25, 1.98, 2.1, .3, .16, 1.4, CANVAS, .04);
+            });
+            for (let i = 0; i < 5; i++) H.at(-1.0 + i * .5, 1.5, -2.36, -.4, 0, 0, q => q.box(0, 0, 0, .45, .1, .8, tint(1.1), .03)); // blocks on the nose
+            H.box(0, .72, 3.08, 1.35, 1.1, .1, 1.08); H.box(.35, 1.1, 3.14, .4, .55, .04, .85); // ramp with its door
+            hatch(H, -.92, 1.93, -1.2, .27); grille(H, .75, 1.94, -1.15, .95, .9, 5); H.box(0, 1.98, 2.0, 1.1, .05, 1.15, 1.12, .02); aerial(H, -1.2, 1.98, 1.4, 1.6);
+            // Two-man turret, set a little to the right, with the TOW box folded out on the left.
+            const plan = [[-.72, -.95], [.72, -.95], [1.05, -.35], [1.02, .85], [.6, 1.15], [-.6, 1.15], [-1.02, .85], [-1.05, -.35]];
+            T.rod([0, -.04, 0], [0, .06, 0], 1.02, 1.02, DARK, 18); T.slab(plan, .04, .66, 1.12, plan.map(([x, z]) => [x * .86, z * .88]));
+            hatch(T, .4, .67, .25, .27); hatch(T, -.42, .67, .3, .27); T.box(-.36, .66, -.42, .42, .32, .42, .92, .05); T.box(-.36, .74, -.64, .3, .18, .03, GLASS); T.box(.3, .66, -.38, .28, .22, .3, .9, .04); T.box(.3, .7, -.54, .2, .13, .03, GLASS);
+            T.box(-1.32, .2, -.05, .42, .5, 1.55, 1.06, .05); T.box(-1.32, .29, -.84, .36, .34, .03, DARK); T.both(s => T.rod([-1.32 + s * .1, .45, -.86], [-1.32 + s * .1, .45, -.8], .085, .085, 0x5e6048, 10));
+            T.box(0, .1, 1.35, 1.5, .42, .42, .9, .04); T.box(0, .5, 1.35, 1.3, .1, .36, CANVAS, .03); T.both(s => smokeTubes(T, s * .86, .34, -.82, s * -.6, 2, 2)); aerial(T, .85, .64, .9, 1.7);
+            G.box(0, -.16, .05, .42, .36, .5, .8, .05); G.rod([0, 0, -.2], [0, 0, -.9], .09, .07, .9, 10); G.rod([0, 0, -.9], [0, 0, -2.25], .045, .04, DARK, 8); G.rod([0, 0, -2.05], [0, 0, -2.3], .075, .075, STEEL, 8, DARK); G.rod([.2, -.02, -.2], [.2, -.02, -.75], .03, .03, DARK, 6);
+            return { hull: H, tracks, turret: [T, .18, 1.96, .1], gun: [G, 0, .36, -.95], muzzle: [0, 0, -2.35], mg: ['gun', .2, -.02, -.8], missile: [-1.32, .45, -.95] };
+        },
+
+        bmd4() {
+            const H = new Part([.3, 1.3]), T = new Part(), G = new Part();
+            const tracks = belts([[-2.45, .66, .27], [2.45, .68, .28], [-1.95, .3, .3], [1.95, .3, .3]], 1.24, .4);
+            roadWheels(H, [-1.95, -.98, 0, .98, 1.95], .32, .29, 1.24, .28, RUBBER);
+            H.both(s => { H.rod([s * 1.05, .66, -2.45], [s * 1.42, .66, -2.45], .2, .2, .8, 10); H.rod([s * 1.05, .68, 2.45], [s * 1.42, .68, 2.45], .23, .23, STEEL, 10); });
+            // Low, light hull with a long flat nose.
+            H.loft([[[-.95, .82, -3.0], [.95, .82, -3.0], [.85, .55, -2.75], [-.85, .55, -2.75]], [[-1.0, 1.0, -2.0], [1.0, 1.0, -2.0], [.95, .35, -2.2], [-.95, .35, -2.2]], [[-1.0, 1.0, 2.9], [1.0, 1.0, 2.9], [.95, .35, 2.6], [-.95, .35, 2.6]]], .88);
+            H.loft([[[-1.38, .94, -2.95], [1.38, .94, -2.95], [1.38, .84, -2.95], [-1.38, .84, -2.95]], [[-1.2, 1.36, -1.4], [1.2, 1.36, -1.4], [1.42, .92, -1.4], [-1.42, .92, -1.4]], [[-1.2, 1.42, 2.65], [1.2, 1.42, 2.65], [1.42, .92, 2.75], [-1.42, .92, 2.75]], [[-1.15, 1.2, 3.02], [1.15, 1.2, 3.02], [1.3, .92, 3.02], [-1.3, .92, 3.02]]], (i, j) => j === 0 ? 1.08 : .98);
+            H.at(0, 1.17, -2.35, -.27, 0, 0, q => { q.box(0, 0, 0, 1.9, .06, .1, .65); q.box(0, 0, -.3, 1.5, .05, .3, 1.16, .02); });
+            H.both(s => {
+                H.box(s * 1.41, .72, .1, .05, .32, 4.7, 0x3a3c32); lamp(H, s * 1.05, 1.02, -2.86, .09); H.box(s * 1.24, 1.12, 1.0, .22, .2, 1.5, .84, .04);
+                hatch(H, s * .55, 1.38, -1.2, .25); H.rod([s * .62, .72, 3.0], [s * .62, .72, 3.2], .24, .24, .75, 12, DARK); // water jets
+            });
+            hatch(H, 0, 1.38, -1.3, .26); H.box(0, 1.42, 1.62, 1.3, .06, .85, 1.15, .02); grille(H, 0, 1.4, 2.35, 1.9, .5, 6); aerial(H, 1.0, 1.42, 2.2, 1.5);
+            // Bakhcha turret: wide, low and angular, both guns side by side.
+            const plan = [[-.55, -1.05], [.55, -1.05], [1.08, -.45], [1.12, .55], [.75, 1.1], [-.75, 1.1], [-1.12, .55], [-1.08, -.45]];
+            T.rod([0, -.05, 0], [0, .06, 0], 1.02, 1.02, DARK, 18); T.slab(plan, .03, .3, .98, plan.map(([x, z]) => [x * 1.03, z * 1.02])); T.slab(plan.map(([x, z]) => [x * 1.03, z * 1.02]), .3, .64, 1.16, plan.map(([x, z]) => [x * .78, z * .84]));
+            hatch(T, -.42, .65, .28, .26); hatch(T, .44, .65, .28, .26); T.box(-.5, .62, -.42, .36, .28, .4, .9, .05); T.box(-.5, .69, -.63, .26, .16, .03, GLASS); T.lid(.44, .64, -.28, .16, .14, .8, 10); T.box(.44, .78, -.28, .28, .28, .28, .95, .04); T.box(.44, .84, -.43, .2, .15, .03, GLASS);
+            T.both(s => smokeTubes(T, s * .98, .4, .1, s * -.85, 3, 1)); aerial(T, -.8, .6, .85, 1.6);
+            G.box(0, -.2, .05, .6, .42, .5, .82, .06); G.rod([0, 0, -.2], [0, 0, -2.75], .1, .085, 1.04, 12); G.rod([0, 0, -1.2], [0, 0, -1.34], .13, .13, .65, 12); G.rod([0, 0, -2.62], [0, 0, -2.78], .11, .11, .7, 12, DARK);
+            G.rod([.2, .02, -.2], [.2, .02, -2.45], .045, .04, DARK, 8); for (let i = 0; i < 3; i++) G.rod([.2, .02, -2.2 - i * .1], [.2, .02, -2.25 - i * .1], .065, .065, STEEL, 8); G.rod([-.2, 0, -.2], [-.2, 0, -.8], .03, .03, DARK, 6);
+            for (const z of [-.9, -1.7]) G.box(.1, -.05, z, .3, .12, .06, .7);
+            return { hull: H, tracks, turret: [T, 0, 1.42, .1], gun: [G, 0, .32, -1.0], muzzle: [0, 0, -2.85], mg: ['gun', -.2, 0, -.85] };
+        },
+
+        gepard() {
+            const H = new Part([.3, 1.35]), T = new Part(), G = new Part(), r = rnd(5), tint = b => b + r() * .12 - .06;
+            const tracks = belts([[-3.05, .78, .31], [3.05, .76, .34], [-2.5, .37, .37], [2.4, .37, .37]], 1.45, .55);
+            roadWheels(H, [-2.5, -1.68, -.86, -.04, .78, 1.6, 2.4], .39, .36, 1.45, .4, RUBBER);
+            H.both(s => { H.rod([s * 1.2, .78, -3.05], [s * 1.7, .78, -3.05], .24, .24, .8, 10); H.rod([s * 1.2, .76, 3.05], [s * 1.7, .76, 3.05], .28, .28, STEEL, 10); });
+            // Leopard 1 hull with a raised engine deck and exhaust grilles in the sides.
+            H.loft([[[-1.1, .95, -3.5], [1.1, .95, -3.5], [1.0, .55, -3.1], [-1.0, .55, -3.1]], [[-1.12, 1.35, -2.0], [1.12, 1.35, -2.0], [1.1, .45, -2.5], [-1.1, .45, -2.5]], [[-1.12, 1.35, 3.2], [1.12, 1.35, 3.2], [1.1, .45, 3.0], [-1.1, .45, 3.0]], [[-1.1, 1.15, 3.5], [1.1, 1.15, 3.5], [1.05, .65, 3.35], [-1.05, .65, 3.35]]], .95);
+            H.loft([[[-1.6, 1.3, -2.3], [1.6, 1.3, -2.3], [1.62, 1.12, -2.3], [-1.62, 1.12, -2.3]], [[-1.52, 1.42, -1.6], [1.52, 1.42, -1.6], [1.65, 1.12, -1.6], [-1.65, 1.12, -1.6]], [[-1.52, 1.45, 3.25], [1.52, 1.45, 3.25], [1.65, 1.12, 3.25], [-1.65, 1.12, 3.25]]], (i, j) => j === 0 ? 1.06 : 1);
+            H.both(s => {
+                H.box(s * 1.45, 1.1, -2.75, .55, .06, .9, 1.02); for (let i = 0; i < 6; i++) H.box(s * 1.73, .6, -2.5 + i * .98, .05, .52, .94, tint(1));
+                lamp(H, s * 1.0, 1.05, -3.42, .1); for (let i = 0; i < 6; i++) H.box(s * 1.6, 1.18, 2.1 + i * .17, .08, .2, .07, DARK);
+            });
+            hatch(H, .6, 1.38, -1.85, .28); H.box(-.55, 1.42, -1.75, .7, .2, .5, .9, .04); grille(H, 0, 1.44, 2.6, 2.0, 1.0, 7); H.box(0, .9, 3.55, 1.3, .22, .1, .8);
+            // Tall boxy turret; search radar turned up at the back, round tracking radar in front.
+            const plan = [[-.72, -1.25], [.72, -1.25], [1.0, -.7], [1.0, 1.25], [.75, 1.5], [-.75, 1.5], [-1.0, 1.25], [-1.0, -.7]];
+            T.rod([0, -.05, 0], [0, .06, 0], 1.12, 1.12, DARK, 18); T.slab(plan, .04, 1.0, 1.08, plan.map(([x, z]) => [x * .84, z * .9]));
+            hatch(T, -.38, 1.0, .15, .27); hatch(T, .38, 1.0, .15, .27); T.box(0, .98, -.42, .5, .16, .3, .85, .03); T.both(s => { T.rod([s * .3, 1.0, -.6], [s * .3, 1.22, -.6], .09, .08, .8, 8); T.box(s * .3, 1.22, -.62, .18, .16, .2, .9); T.box(s * .3, 1.25, -.73, .13, .1, .02, GLASS); });
+            T.rod([0, .5, -1.2], [0, .52, -1.42], .16, .2, STEEL, 12); T.rod([0, .52, -1.42], [0, .52, -1.55], .46, .43, 1.3, 20, 1.42); T.rod([0, .52, -1.55], [0, .52, -1.6], .1, .06, DARK, 8);
+            T.box(0, .9, 1.42, .3, .75, .22, .85, .04); T.at(0, 1.95, 1.35, -.18, 0, 0, q => { q.box(0, -.34, 0, 2.3, .68, .14, 1.2, .04); q.box(0, -.3, -.09, 2.15, .6, .04, 0x55584c); for (let i = 0; i < 6; i++) q.box(-.9 + i * .36, -.28, -.12, .04, .56, .03, .9); });
+            T.both(s => smokeTubes(T, s * .92, .3, .95, s * -1.2, 2, 2)); aerial(T, .7, 1.0, 1.0, 1.4);
+            // The two guns sit outside the turret and tilt together.
+            G.rod([-1.1, 0, 0], [1.1, 0, 0], .15, .15, STEEL, 10);
+            G.both(s => { G.box(s * 1.27, -.24, .1, .36, .5, 1.5, .95, .06); G.box(s * 1.27, -.18, -.85, .24, .32, .5, .8, .04); G.rod([s * 1.27, -.02, -1.0], [s * 1.27, -.02, -3.0], .065, .05, DARK, 8); G.rod([s * 1.27, -.02, -1.05], [s * 1.27, -.02, -1.5], .1, .08, .9, 8); G.rod([s * 1.27, -.02, -2.95], [s * 1.27, -.02, -3.25], .1, .1, STEEL, 8, DARK); });
+            return { hull: H, tracks, turret: [T, 0, 1.42, -.1], gun: [G, 0, .55, -.15], muzzle: [1.27, -.02, -3.3], mg: ['gun', -1.27, -.02, -3.3] };
+        },
+
+        msta() {
+            const H = new Part([.3, 1.3]), T = new Part(), G = new Part();
+            const tracks = belts([[-3.1, .8, .32], [3.05, .74, .3], [-2.45, .36, .36], [2.45, .36, .36]], 1.42, .55);
+            roadWheels(H, [-2.45, -1.47, -.49, .49, 1.47, 2.45], .38, .35, 1.42, .4, RUBBER);
+            H.both(s => { H.rod([s * 1.2, .8, -3.1], [s * 1.68, .8, -3.1], .26, .26, .8, 10); H.rod([s * 1.2, .74, 3.05], [s * 1.68, .74, 3.05], .25, .25, STEEL, 10); });
+            // Tank-like hull, longer and flatter, with thin skirts.
+            H.loft([[[-1.12, .9, -3.45], [1.12, .9, -3.45], [1.0, .55, -3.1], [-1.0, .55, -3.1]], [[-1.15, 1.3, -2.0], [1.15, 1.3, -2.0], [1.1, .45, -2.5], [-1.1, .45, -2.5]], [[-1.15, 1.32, 3.1], [1.15, 1.32, 3.1], [1.1, .45, 2.9], [-1.1, .45, 2.9]], [[-1.1, 1.15, 3.55], [1.1, 1.15, 3.55], [1.05, .6, 3.4], [-1.05, .6, 3.4]]], 1);
+            H.both(s => {
+                H.box(s * 1.45, 1.12, .1, .62, .07, 6.3, .95); H.box(s * 1.74, .68, .2, .05, .46, 5.6, .9); lamp(H, s * .95, 1.05, -3.3, .11);
+                for (const z of [-1.9, 1.9, 2.75]) H.box(s * 1.46, 1.19, z, .5, .18, .75, 1.0, .04);
+            });
+            H.at(0, 1.16, -2.75, -.27, 0, 0, q => { q.box(0, 0, 0, 1.9, .06, 1.1, 1.08, .02); q.box(0, .06, -.2, 1.9, .06, .07, .6); }); hatch(H, -.4, 1.33, -1.75, .27);
+            H.box(0, .5, -3.4, 2.3, .4, .1, .8, .03); grille(H, 0, 1.33, 2.85, 1.9, .5, 6); H.rod([-1.1, .95, 3.65], [1.1, .95, 3.65], .1, .1, WOOD, 8);
+            // Very large slab-sided turret with a sloped front.
+            const plan = [[-.75, -1.55], [.75, -1.55], [1.42, -.7], [1.42, 1.9], [1.15, 2.2], [-1.15, 2.2], [-1.42, 1.9], [-1.42, -.7]], top = [[-.62, -.95], [.62, -.95], [1.12, -.45], [1.18, 1.85], [1.0, 2.1], [-1.0, 2.1], [-1.18, 1.85], [-1.12, -.45]];
+            T.rod([0, -.05, 0], [0, .08, 0], 1.2, 1.2, DARK, 18); T.slab(plan, .06, .55, 1, plan); T.slab(plan, .55, 1.32, 1.1, top);
+            hatch(T, .52, 1.32, .3, .3); T.lid(-.55, 1.32, .2, .4, .16, .9, 14); hatch(T, -.55, 1.48, .2, .27); T.box(-.75, 1.28, -.55, .3, .28, .35, .92, .04); T.box(-.75, 1.35, -.74, .22, .16, .03, GLASS);
+            T.at(-.55, 1.8, -.05, .05, 0, 0, q => heavyGun(q, 1.3)); T.rod([-.55, 1.5, .1], [-.55, 1.75, .1], .06, .06, STEEL, 6);
+            T.both(s => { T.box(s * 1.45, .2, .7, .12, .75, 1.0, .9, .03); T.box(s * 1.46, .55, .7, .04, .1, .5, DARK); smokeTubes(T, s * 1.2, .72, -.95, s * -.6, 3, 1); });
+            T.box(0, .25, 2.32, 1.7, .75, .25, .95, .05); T.box(0, 1.32, 1.35, 1.3, .08, .9, 1.16, .02); T.box(.75, 1.32, .95, .35, .2, .5, .85, .04); aerial(T, 1.0, 1.3, 1.8, 1.8); aerial(T, -1.0, 1.3, 1.8, 1.8);
+            G.box(0, -.32, .1, .75, .62, .7, .82, .08); G.rod([0, 0, -.2], [0, 0, -1.3], .24, .2, .95, 12); G.rod([0, 0, -1.3], [0, 0, -4.9], .14, .115, 1.06, 12); G.rod([0, 0, -2.75], [0, 0, -3.25], .19, .19, 1.0, 12); G.rod([0, 0, -2.7], [0, 0, -2.76], .21, .21, .6, 12);
+            G.rod([0, 0, -4.9], [0, 0, -5.02], .19, .19, .8, 12); G.rod([0, 0, -5.02], [0, 0, -5.2], .12, .12, DARK, 10); G.rod([0, 0, -5.2], [0, 0, -5.32], .2, .2, .8, 12); G.rod([0, 0, -5.32], [0, 0, -5.48], .12, .12, DARK, 10); G.rod([0, 0, -5.48], [0, 0, -5.6], .2, .2, .8, 12, DARK);
+            return { hull: H, tracks, turret: [T, 0, 1.32, -.15], gun: [G, 0, .62, -1.35], muzzle: [0, 0, -5.7], mg: ['turret', -.55, 1.85, -1.4] };
+        },
+
         // Drones are drawn about four times life size so a player can see them.
+        // Spotter planes, smaller than that against their real 3 m wings, or they would hide what is below them.
+        leleka() {
+            const B = new Part(), W = 0xdfe5e8, W2 = 0xc4ccd0, oct = (z, r, y = 0) => [...Array(8)].map((_, i) => { const a = (i + .5) / 8 * Math.PI * 2; return [Math.sin(a) * r, y + Math.cos(a) * r, z]; });
+            const sec = (x, y, z, c, t) => [[x, y + t, z - c / 2], [x, y + t, z + c / 2], [x, y - t, z + c / 2], [x, y - t, z - c / 2]];
+            // Pod with a camera ball, a long straight wing with bent tips, slim boom and an inverted V tail.
+            B.loft([oct(-.85, .05), oct(-.75, .12), oct(-.3, .15), oct(.35, .12), oct(.6, .06)], (i, j) => j % 2 ? W : W2); B.rod([0, -.12, -.5], [0, -.24, -.5], .09, .08, DARK, 10); B.rod([0, -.2, -.56], [0, -.2, -.6], .05, .05, GLASS, 8); B.rod([0, .02, .55], [0, .02, 1.35], .035, .03, CARBON, 6);
+            B.both(s => {
+                B.loft([sec(s * .06, .13, -.1, .38, .03), sec(s * 1.15, .16, -.08, .34, .022)], W); B.loft([sec(s * 1.15, .16, -.08, .34, .023), sec(s * 1.42, .18, -.07, .32, .021)], 0x3b86e0); B.loft([sec(s * 1.42, .18, -.07, .32, .02), sec(s * 1.68, .28, -.02, .2, .01)], W);
+                B.at(0, .3, 1.22, 0, 0, s * -.75, q => q.loft([sec(0, 0, 0, .26, .015), sec(s * .52, 0, .06, .18, .01)], W2));
+            });
+            const prop = new Part(); blades(prop, .3, .07, 2, 0x2a2d31, true); prop.rod([0, 0, -.05], [0, 0, .06], .05, .02, DARK, 8);
+            return { hover: 11, body: B, rotors: [[prop, 0, .02, -.9, 'z', .3]], shadow: 1.1 };
+        },
+        zala() {
+            const B = new Part(), W = 0x8d9698, W2 = 0x767f82;
+            const sec = (x, y, z, c, t) => [[x, y + t, z - c / 2], [x, y + t, z + c / 2], [x, y - t, z + c / 2], [x, y - t, z - c / 2]];
+            // Flying wing: a flat body melting into swept wings with upright tips, pusher propeller, camera under the nose.
+            B.loft([sec(-.2, 0, -.05, 1.15, .1), sec(0, .02, -.08, 1.35, .14), sec(.2, 0, -.05, 1.15, .1)], W2); B.rod([0, -.1, -.45], [0, -.22, -.45], .1, .085, DARK, 10); B.rod([0, -.17, -.53], [0, -.17, -.57], .055, .055, GLASS, 8);
+            B.both(s => {
+                B.loft([sec(s * .2, 0, -.05, 1.1, .09), sec(s * .5, .01, .1, .6, .04), sec(s * 1.1, .03, .42, .4, .022)], W); B.loft([sec(s * 1.1, .03, .42, .4, .023), sec(s * 1.32, .04, .53, .34, .02)], 0xd8483c); B.loft([sec(s * 1.32, .04, .53, .34, .02), sec(s * 1.45, .05, .6, .3, .015)], W);
+                B.loft([[[s * 1.44, .05, .47], [s * 1.47, .05, .47], [s * 1.47, .05, .8], [s * 1.44, .05, .8]], [[s * 1.52, .36, .66], [s * 1.54, .36, .66], [s * 1.54, .36, .86], [s * 1.52, .36, .86]]], W2);
+            });
+            const prop = new Part(); blades(prop, .32, .08, 2, 0x2a2d31, true); prop.rod([0, 0, -.05], [0, 0, .08], .06, .02, DARK, 8);
+            return { hover: 11, body: B, rotors: [[prop, 0, .02, .68, 'z', .32]], shadow: 1.1 };
+        },
         fpv() {
             const B = new Part(), rotors = [];
             quadFrame(B, rotors, .74, .74, .09);
@@ -522,7 +651,7 @@ const Vehicles = (() => {
     }
 
     // ---------------------------------------------------------------- assembly
-    const HOME = { t64: 'UA', mtlb: 'UA', bohdana: 'UA', fpv: 'UA', t90: 'RU', btr: 'RU', ghoul: 'RU', lancet: 'RU' };
+    const HOME = { bradley: 'UA', gepard: 'UA', leleka: 'UA', bmd4: 'RU', msta: 'RU', zala: 'RU', t64: 'UA', mtlb: 'UA', bohdana: 'UA', fpv: 'UA', t90: 'RU', btr: 'RU', ghoul: 'RU', lancet: 'RU' };
     const plans = {}, baked = {};
     const plan = kind => plans[kind] || (plans[kind] = PLANS[kind]());
     // Geometry is built once per kind and side, then shared by every copy.
@@ -552,7 +681,7 @@ const Vehicles = (() => {
 
     function make(kind, faction) {
         const p = plan(kind), S = style(PAINT[faction] && faction !== 'WRECK' ? faction : HOME[kind]), group = new THREE.Group();
-        const u = group.userData = { kind, turret: null, gun: null, muzzle: null, mgMuzzle: null, coaxMuzzle: null, spin: [], track: null, body: null, lean: 0, time: Math.random() * 6 };
+        const u = group.userData = { kind, turret: null, gun: null, muzzle: null, missileMuzzle: null, mgMuzzle: null, coaxMuzzle: null, spin: [], track: null, body: null, lean: 0, time: Math.random() * 6 };
         const mesh = (key, part, parent, x = 0, y = 0, z = 0, shade = true) => { const m = new THREE.Mesh(geo(kind + key, part, S), S.mat); m.position.set(x, y, z); m.castShadow = shade; m.receiveShadow = shade; parent.add(m); return m; };
         const pivot = (parent, [, x, y, z]) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
         if (p.hover) {
@@ -573,19 +702,21 @@ const Vehicles = (() => {
         u.gun = pivot(u.turret, p.gun); mesh('gun', p.gun[0], u.gun);
         u.muzzle = mark(u.gun, ...p.muzzle);
         if (p.mg) u.mgMuzzle = mark(p.mg[0] === 'gun' ? u.gun : u.turret, ...p.mg.slice(1));
+        if (p.missile) u.missileMuzzle = mark(u.turret, ...p.missile);
         u.coaxMuzzle = p.coax ? mark(u.gun, ...p.coax) : u.mgMuzzle;
         return group;
     }
 
     // How each wreck sits: [turret yaw, turret tilt, turret shift x, y, z, gun droop, hull roll]
-    const RUIN = { t64: [.62, .1, .32, .02, .25, -.16, .025], t90: [-.75, -.11, -.38, .03, .3, -.17, -.025], btr: [.8, .12, .15, -.04, 0, -.13, .05], mtlb: [-.9, .16, .06, -.04, 0, -.25, -.04], bohdana: [.2, .05, 0, -.1, 0, -.075, .045] };
+    const RUIN = { t64: [.62, .1, .32, .02, .25, -.16, .025], t90: [-.75, -.11, -.38, .03, .3, -.17, -.025], btr: [.8, .12, .15, -.04, 0, -.13, .05], mtlb: [-.9, .16, .06, -.04, 0, -.25, -.04], bohdana: [.2, .05, 0, -.1, 0, -.075, .045],
+        bradley: [.75, .1, .2, -.04, .1, -.2, -.035], bmd4: [-.7, .12, -.15, -.04, .1, -.16, .04], gepard: [.55, -.08, .1, -.03, .1, -.22, .03], msta: [-.4, .07, -.15, -.03, .1, -.14, -.03] };
     function wreck(kind) {
         const group = new THREE.Group(), S = style('WRECK'), key = kind + 'wreck';
         group.userData = { kind, turret: null, gun: null, muzzle: null, mgMuzzle: null, coaxMuzzle: null, spin: [], wreck: true };
         if (!baked[key]) {
             const p = plan(kind), all = new Part(), M = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
             if (p.hover) { // crashed on the ground, two rotors torn off
-                const low = kind === 'lancet' ? M(0, .34, 0, .12, .3, .35) : M(0, .4, 0, -.2, .4, .22);
+                const low = p.rotors.length === 1 ? M(0, .34, 0, .12, .3, .35) : M(0, .4, 0, -.2, .4, .22);
                 all.absorb(p.body, low);
                 p.rotors.forEach(([part, x, y, z], i) => all.absorb(part, i % 2 ? M(x * 1.7, .06, z * 1.5 + .3, .1, i, 0) : low.clone().multiply(M(x, y, z))));
             } else {
@@ -611,7 +742,7 @@ const Vehicles = (() => {
         for (const s of u.spin) s.mesh.rotation[s.axis] = (s.mesh.rotation[s.axis] + (s.r ? -d / s.r : s.rate * dt)) % (Math.PI * 2);
         if (!u.body) return speed > 0;
         // Drones lean into their flight and drift a little up and down.
-        const want = speed > 0 ? (u.kind === 'lancet' ? -.06 : -.3) : 0; u.time += dt; u.lean += (want - u.lean) * Math.min(1, dt * 6);
+        const want = speed > 0 ? (plan(u.kind).rotors.length === 1 ? -.06 : -.3) : 0; u.time += dt; u.lean += (want - u.lean) * Math.min(1, dt * 6);
         u.body.rotation.x = u.lean; u.body.position.y = plan(u.kind).hover + Math.sin(u.time * 1.7) * .12;
         return speed > 0 || Math.abs(want - u.lean) > .01;
     }

@@ -1,7 +1,7 @@
-// Balance check: the computer against itself.  node tests/battle3d.js [battles = 40] [first seed = 1]
+// Balance check: the computer against itself.  node tests/battle3d.js [battles = 40] [first seed = 1] [full | skirmish]
 // The rules themselves are tested in tests/core:  node --test tests/core/*.test.js
 const { selfPlay, rules } = require('./core/load');
-const battles = +process.argv[2] || 40, firstSeed = +process.argv[3] || 1;
+const battles = +process.argv[2] || 40, firstSeed = +process.argv[3] || 1, size = process.argv[4] || 'full';
 
 const wins = { UA: 0, RU: 0 }, reasons = {}, weapons = {}, losses = {}, times = [];
 const add = (table, key) => { table[key] = (table[key] || 0) + 1; };
@@ -18,7 +18,7 @@ function record(state, events) {
 
 for (let i = 0; i < battles; i++) {
     last = performance.now();
-    const end = selfPlay(i % 2 ? 'UA' : 'RU', firstSeed + i, record), { winner, why } = end.over;
+    const end = selfPlay(i % 2 ? 'UA' : 'RU', firstSeed + i, record, size), { winner, why } = end.over;
     wins[end.sides[winner]]++; bottomWins += winner === 0; add(reasons, `${end.sides[winner]} ${why}`); rounds += end.turn;
 }
 

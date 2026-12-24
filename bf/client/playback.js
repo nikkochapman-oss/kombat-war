@@ -236,7 +236,11 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
             views.leaveRemains(view);
         } else {
             views.remove(view);
-            if (!KINDS[event.k].air) playVehicleLoss(battle, event);
+            if (KINDS[event.k].air) {
+                effects.blast(event.x, surface(event.x, event.z) + 32, event.z, [2, 4, 6], { air: 1 });
+                audio.play('grenade', event.x, event.z, 0.3);
+                labels.note('Shot down', event.x, event.z, event.side === Client.ENEMY ? 'good' : 'bad');
+            } else playVehicleLoss(battle, event);
         }
         await timeline.wait(350);
     }

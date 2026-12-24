@@ -398,6 +398,105 @@ const MILITARY_ASSETS = [
         nato: "AS-23A Kodiak",
         specs: { weight: "2,400 kg", warhead: "450 kg HE penetrating", speed: "Mach 0.6–0.78 (subsonic)", range: "2,500–3,500 km" },
         citation: "CSIS Missile Threat — Kh-101/Kh-102 Air-Launched Cruise Missile Profile, 2024; GlobalSecurity.org"
+    },
+    {
+        rank: 8,
+        name: "M2 Bradley",
+        country: "UA",
+        type: "Tracked Infantry Fighting Vehicle",
+        description: "The American fighting vehicle that Ukrainian crews made famous in close fights around Avdiivka. It carries six soldiers, a fast 25 mm chain gun and two TOW missiles that can stop a tank from three kilometres away. Its thermal sights let the crew see first at night. ODIN describes the base M2; Ukraine uses the later M2A2 ODS.",
+        stats: { fp: 72, def: 55, spd: 62, rng: 60, tec: 80 },
+        nato: "N/A",
+        specs: { weight: "22.6 tons", armaments: "25 mm M242, 2 x BGM-71 TOW, 7.62 mm M240C", speed: "68 km/h road", seats: "3 crew + 6 soldiers" },
+        citation: "US Army ODIN Worldwide Equipment Guide: M2 Bradley; Oryx for the variant in Ukraine"
+    },
+    {
+        rank: 8,
+        name: "Stugna-P",
+        country: "UA",
+        type: "Anti-Tank Missile Team",
+        description: "Ukraine's own laser-guided anti-tank missile, also called Skif. The launcher stands on a tripod while the crew sits up to 50 metres away with a remote control and a screen, so return fire hits an empty launcher. Its RK-2S tandem warhead goes through about 800 mm of armour.",
+        stats: { fp: 80, def: 15, spd: 22, rng: 70, tec: 74 },
+        nato: "N/A",
+        specs: { weight: "92.5 kg with launcher", armaments: "130 or 152 mm laser-guided missile", range: "5 km by day, 3 km at night", crew: "3" },
+        citation: "US Army ODIN Worldwide Equipment Guide: Stugna-P (Skif); Militarnyi"
+    },
+    {
+        rank: 8,
+        name: "Flakpanzer Gepard",
+        country: "UA",
+        type: "Self-Propelled Anti-Aircraft Gun",
+        description: "A German Cold War anti-aircraft tank that turned out to be one of the best answers to cheap drones. Its radar finds targets 15 km out, and twin 35 mm guns fire 1,100 rounds a minute, far cheaper than a missile. Ukraine uses it to protect cities, power stations and troops from Shahed-type drones.",
+        stats: { fp: 62, def: 50, spd: 58, rng: 55, tec: 72 },
+        nato: "N/A",
+        specs: { weight: "47.5 tons", armaments: "2 x 35 mm Oerlikon", speed: "65 km/h road", radar: "15 km search range" },
+        citation: "US Army ODIN Worldwide Equipment Guide: Flakpanzer Gepard"
+    },
+    {
+        rank: 3,
+        name: "Leleka-100M2R",
+        country: "UA",
+        type: "Reconnaissance UAV",
+        description: "A small Ukrainian fixed-wing spotter drone named after the stork. It circles for up to five hours with a zoom and a thermal camera, finds targets and corrects artillery fire. The M2R version switches to inertial navigation when satellite signals are jammed.",
+        stats: { fp: 15, def: 12, spd: 42, rng: 74, tec: 76 },
+        nato: "N/A",
+        specs: { weight: "12 kg take-off", wingspan: "3.3 m", speed: "60-70 km/h cruise", endurance: "5 h, 55 km video link" },
+        citation: "US Army ODIN Worldwide Equipment Guide: Leleka-100M2R"
+    },
+    {
+        rank: 8,
+        name: "BMD-4",
+        country: "RU",
+        type: "Airborne Infantry Fighting Vehicle",
+        description: "The Russian airborne troops' fighting vehicle: light enough to drop by parachute, able to swim, and armed like a much bigger machine with a 100 mm gun, a 30 mm autocannon and gun-launched missiles. The price is thin armour. Most of those seen in Ukraine are the modernised BMD-4M.",
+        stats: { fp: 76, def: 32, spd: 70, rng: 62, tec: 72 },
+        nato: "N/A",
+        specs: { weight: "13.5 tons", armaments: "100 mm 2A70, 30 mm 2A72, Arkan missile", speed: "70 km/h road", seats: "3 crew + 6 soldiers" },
+        citation: "US Army ODIN Worldwide Equipment Guide: BMD-4; Oryx for the variant in Ukraine"
+    },
+    {
+        rank: 8,
+        name: "9M133 Kornet",
+        country: "RU",
+        type: "Anti-Tank Missile Team",
+        description: "Russia's heavy portable anti-tank missile. It rides a laser beam to targets up to about five kilometres away, and its tandem warhead is built to defeat reactive armour. A thermobaric version is used against bunkers and buildings. A trained crew sets it up in under a minute.",
+        stats: { fp: 86, def: 15, spd: 22, rng: 72, tec: 72 },
+        nato: "AT-14 Spriggan",
+        specs: { weight: "63.7 kg with tripod", armaments: "Tandem HEAT or thermobaric missile", range: "100 m to 5 km", crew: "2 (3 in this game)" },
+        citation: "US Army ODIN Worldwide Equipment Guide: 9M133 Kornet"
+    },
+    {
+        rank: 6,
+        name: "9K333 Verba",
+        country: "RU",
+        type: "Portable Air Defence Missile",
+        description: "Russia's newest shoulder-fired anti-aircraft missile. Its seeker looks in three bands at once, which makes it harder to fool with flares and better at finding faint targets such as drones.",
+        stats: { fp: 48, def: 12, spd: 24, rng: 58, tec: 80 },
+        nato: "SA-29",
+        specs: { weight: "18 kg", warhead: "1.5 kg blast-fragmentation", range: "6 km", ceiling: "4.5 km" },
+        citation: "US Army ODIN Worldwide Equipment Guide: 9K333 Verba"
+    },
+    {
+        rank: 3,
+        name: "ZALA 421-16E2",
+        country: "RU",
+        type: "Reconnaissance UAV",
+        description: "A quiet Russian flying-wing spotter drone. It stays up for more than four hours, finds targets for artillery and Lancet drones, and films the result. Ukrainian air defence and interceptor drones hunt it because its absence blinds the guns behind it.",
+        stats: { fp: 15, def: 12, spd: 48, rng: 72, tec: 72 },
+        nato: "N/A",
+        specs: { weight: "7.5 kg", wingspan: "2.8 m", speed: "up to 110 km/h", endurance: "4+ h" },
+        citation: "US Army ODIN Worldwide Equipment Guide: ZALA 421-16E2; Militarnyi"
+    },
+    {
+        rank: 9,
+        name: "2S19M2 Msta-SM2",
+        country: "RU",
+        type: "Self-Propelled 152mm Howitzer",
+        description: "The backbone of Russian tube artillery: a tracked, turreted 152 mm howitzer with automated fire control that can fire up to ten rounds a minute. It uses ordinary high-explosive shells as well as the laser-guided Krasnopol, usually with a drone finding the target.",
+        stats: { fp: 80, def: 48, spd: 48, rng: 70, tec: 68 },
+        nato: "N/A",
+        specs: { weight: "43.2 tons", armaments: "152 mm 2A64 howitzer, 12.7 mm NSV", speed: "60 km/h road", range: "24.7 km, 29 km base-bleed" },
+        citation: "US Army ODIN Worldwide Equipment Guide: 2S19M2 (Msta-SM2)"
     }
 ];
 

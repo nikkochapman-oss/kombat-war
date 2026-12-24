@@ -8,7 +8,7 @@ const SQUAD_REACH = 20;         // no soldier stands further than this from the 
 const SMOKE_DENSE = .85;        // the thin outer edge of a cloud can be seen through
 
 /** Height above the ground of the point that others look and aim at. */
-const bodyHeight = kind => kind.air ? 20 : kind.inf ? 1.3 : 2;
+const bodyHeight = kind => kind.high ? 60 : kind.air ? 20 : kind.inf ? 1.3 : 2;
 
 function smokeBlocks(state, a, b, lowerEnd) {
     if (!state.smokes.length || lowerEnd >= SMOKE_HEIGHT || a.x === b.x && a.z === b.z) return false;
@@ -50,7 +50,7 @@ function hides(unit) {
 /** Would `observer`, standing at (x, z), see `target`? */
 function spotsFrom(state, observer, x, z, target) {
     const kind = KINDS[observer.k], targetKind = KINDS[target.k];
-    const range = kind.sight * (targetKind.air ? .7 : 1); // small drones are hard to notice
+    const range = targetKind.air ? kind.radar || kind.sight * .7 : kind.sight; // small drones are hard to notice
     if (Math.hypot(target.x - x, target.z - z) > range + (target.men ? SQUAD_REACH : 0)) return false;
     const eyes = observer.men && x === observer.x && z === observer.z ? eyesOf(observer, target) : [{ x, z }];
     if (!target.men) {

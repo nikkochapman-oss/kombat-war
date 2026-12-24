@@ -1,4 +1,4 @@
-// The menu: choice of side, new battle, short rules, sound. It is also the last page of a finished battle.
+// The menu: choice of side and size, new battle, short rules, sound. It is also the last page of a finished battle.
 // Its text stands in battlefield.html.
 /* global Client, GOAL_WIN */
 Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
@@ -7,11 +7,14 @@ Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
 
     const dialog = byId('menu');
     const sideButtons = [...dialog.querySelectorAll('[data-side]')];
+    const sizeButtons = [...dialog.querySelectorAll('[data-size]')];
     const hasBattle = () => state.phase !== Phase.MENU;
 
     function showSettings() {
         for (const button of sideButtons)
             button.setAttribute('aria-pressed', button.dataset.side === settings.side);
+        for (const button of sizeButtons)
+            button.setAttribute('aria-pressed', button.dataset.size === settings.size);
         byId('b-mute').textContent = `Sound: ${settings.mute ? 'off' : 'on'}`;
     }
 
@@ -33,6 +36,9 @@ Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
 
     for (const button of sideButtons) {
         button.addEventListener('click', () => changeSettings({ side: button.dataset.side }));
+    }
+    for (const button of sizeButtons) {
+        button.addEventListener('click', () => changeSettings({ size: button.dataset.size }));
     }
     byId('b-mute').addEventListener('click', () => changeSettings({ mute: !settings.mute }));
     byId('b-back').addEventListener('click', () => dialog.close());

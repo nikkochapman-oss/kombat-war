@@ -7,6 +7,8 @@ const isUnit = target => target.k !== undefined;
 const FRONT_ARC = .9, SIDE_ARC = 2.3; // radians away from straight ahead
 const WALL_LEAK = .15;                // share of a blast that gets past a building
 const MG_SCREEN_RANGE = 130;          // machine guns this close to a diving drone's target shoot at it
+const AIR_GUARD_RANGE = 280;          // anti-air weapons cover everything this close to them against diving drones
+const CORRECTED = .5;                 // share of its scatter that artillery keeps when a spotter drone watches the target
 const SMOKE_ROUNDS = 2;               // rest of this round and all of the next
 const SCAR_LIMIT = 40;
 
@@ -19,11 +21,19 @@ function whyNoWeapon(state, unit, weapon) {
     if (!unit[weapon.slot]) return weapon.slot === 'main' ? 'Action used' : 'Bonus action used';
     if (weapon.ammo && !unit.ammo[weapon.id]) return 'None left';
     if (weapon.still && unit.moved) return 'Can’t fire after moving';
+    if (weapon.setup && unit.left < weapon.setup) return `Setting up takes ${weapon.setup} m of movement`;
     return '';
 }
 
-/** Only machine guns and quick guns can hit something as small as a drone. */
-const canHitDrones = weapon => !weapon.suicide && !weapon.arc && (weapon.icon === 'mg' || weapon.shots !== 1);
+/** Only machine guns, quick guns and anti-air weapons can hit something as small as a drone. */
+const canHitDrones = weapon => weapon.antiAir || !weapon.suicide && !weapon.arc && (weapon.icon === 'mg' || weapon.shots !== 1);
+
+/** Why this weapon can never hit this kind of unit, or ''. */
+function whyNoMatch(weapon, kind) {
+    if (!kind.air) return weapon.airOnly ? 'Only hits drones' : '';
+    if (!canHitDrones(weapon)) return 'Can’t hit a drone';
+    return kind.high && !weapon.antiAir ? 'Flies too high' : '';
+}
 
 function whyNoShot(state, unit, weapon, target) {
     const aimsAtUnit = isUnit(target), distance = gap(unit, target);
@@ -33,7 +43,8 @@ function whyNoShot(state, unit, weapon, target) {
     if (!aimsAtUnit && !weapon.area) return 'Needs a target';
     if (aimsAtUnit && target.side === unit.side && !weapon.clouds) return 'Own unit';
     if (aimsAtUnit && !seen(state, unit.side, target)) return 'Not in sight';
-    if (aimsAtUnit && KINDS[target.k].air && !canHitDrones(weapon)) return 'Can’t hit a drone';
+    const mismatch = aimsAtUnit && !weapon.clouds && whyNoMatch(weapon, KINDS[target.k]);
+    if (mismatch) return mismatch;
     if (weapon.need === 'los' && !hasLine(state, unit, target)) return 'Line of fire blocked';
     return '';
 }
@@ -72,15 +83,30 @@ function hitChance(state, unit, weapon, target) {
     const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
     const men = target.men && weapon.need === 'los' ? exposedMen(state, unit, target) : null; // only those in view are shot at
     let chance = weapon.acc * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
-    if (kind.air) chance *= .45;
+    if (kind.air && !weapon.antiAir) chance *= .45;
+    if (weapon.arc && !weapon.flat && correctorOf(state, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
-    if (weapon.suicide) for (const other of state.units) if (screens(other, unit.side, target)) chance *= .92;
+    if (weapon.suicide) for (const other of state.units) {
+        if (guardsAir(other, unit.side, target)) chance *= .6;
+        else if (screens(other, unit.side, target)) chance *= .92;
+    }
     return mid(chance, .05, .95);
 }
 
 /** Is this one of the machine guns that shoot at a drone diving on `target`? */
 function screens(other, attackingSide, target) {
     return other.side !== attackingSide && !KINDS[other.k].air && gap(other, target) < MG_SCREEN_RANGE && KINDS[other.k].weapons.some(w => w.icon === 'mg');
+}
+
+/** Does this unit's anti-air weapon cover `target` against a diving drone? */
+function guardsAir(other, attackingSide, target) {
+    return other.side !== attackingSide && gap(other, target) < AIR_GUARD_RANGE && KINDS[other.k].weapons.some(w => w.antiAir && (!w.ammo || other.ammo[w.id]));
+}
+
+/** A spotter drone of this side that watches a unit or a point, and so corrects artillery fire on it. */
+function correctorOf(state, side, target) {
+    return state.units.find(unit => unit.side === side && KINDS[unit.k].high && gap(unit, target) <= KINDS[unit.k].sight
+        && clear(state, unit, KINDS[unit.k].eye, target, isUnit(target) ? bodyHeight(KINDS[target.k]) : 1));
 }
 
 // ── Blast ──
@@ -135,10 +161,13 @@ function forecastBlast(state, unit, weapon, target, out) {
  *   men   soldiers it should put down            dmg, shots, plate   hull damage per hit, rounds fired, armour side
  *   foes, own   everyone in the blast as { t: unit, n: soldiers or hull damage }
  *   inView, shooters   for a direct shot at a squad, how many of its men can be hit; for a squad's rifles, how many can fire
+ *   corrector   id of the spotter drone that makes artillery more accurate; guarded   anti-air covers the target of a dive
  *   spotter     id of the nearest teammate who sees the target when the firing unit does not, or null
  */
 function forecast(state, unit, weapon, target) {
-    return { ...expectedResult(state, unit, weapon, target), spotter: spotterFor(state, unit, target) };
+    const corrector = weapon.arc && weapon.scatter && !weapon.flat ? correctorOf(state, unit.side, target) : null;
+    const guarded = Boolean(weapon.suicide) && state.units.some(other => seen(state, unit.side, other) && guardsAir(other, unit.side, target));
+    return { ...expectedResult(state, unit, weapon, target), spotter: spotterFor(state, unit, target), corrector: corrector ? corrector.id : null, guarded };
 }
 
 function spotterFor(state, unit, target) {
@@ -240,9 +269,10 @@ function fireAtSoldier(state, target, inView, chance, shot, events) {
 }
 
 /** Where a round lands: on the mark, or some way off after a miss or from a weapon that scatters. */
-function landing(state, weapon, target, hit) {
+function landing(state, side, weapon, target, hit) {
     if (hit && (isUnit(target) || !weapon.scatter)) return { x: target.x, z: target.z };
-    const share = hit && weapon.flat ? .3 : .35 + random(state) * .65, off = (weapon.scatter || 9) * share, angle = random(state) * 7;
+    const share = hit && weapon.flat ? .3 : .35 + random(state) * .65, steadied = weapon.arc && !weapon.flat && correctorOf(state, side, target) ? CORRECTED : 1;
+    const off = (weapon.scatter || 9) * share * steadied, angle = random(state) * 7;
     return { x: target.x + Math.cos(angle) * off, z: target.z + Math.sin(angle) * off };
 }
 
@@ -254,7 +284,7 @@ function hitHull(state, unit, weapon, target, events) {
 
 /** One shell, rocket, missile or diving drone. Returns false if the drone was shot down on the way in. */
 function fireRound(state, unit, weapon, target, chance, shot, events) {
-    const hit = random(state) < chance, aimsAtUnit = isUnit(target), { x, z } = landing(state, weapon, target, hit);
+    const hit = random(state) < chance, aimsAtUnit = isUnit(target), { x, z } = landing(state, unit.side, weapon, target, hit);
     if (weapon.suicide && !hit && random(state) < .5) {
         events.push({ ...shot, x: unit.x + (target.x - unit.x) * .8, z: unit.z + (target.z - unit.z) * .8, hit, suicide: 1, shotDown: 1 });
         return false;
@@ -278,14 +308,15 @@ function doFire(state, unit, weapon, target) {
     state.orders.push({ do: 'fire', unit: unit.id, weapon: weapon.id, ...(isUnit(target) ? { target: target.id } : { x: target.x, z: target.z }) });
     unit[weapon.slot] = 0;
     if (weapon.ammo) unit.ammo[weapon.id]--;
-    unit.loud = 1;
+    if (weapon.setup) unit.left -= weapon.setup;
+    if (!weapon.quiet) unit.loud = 1;
     unit.aim = Math.atan2(target.x - unit.x, unit.z - target.z);
     const from = { x: unit.x, z: unit.z }, events = [];
     if (weapon.clouds) return laySmoke(state, unit, weapon, target, from);
 
     const chance = isUnit(target) ? hitChance(state, unit, weapon, target) : 1;
     const rounds = roundsOf(state, unit, weapon, target), gunners = weapon.perMan ? shootersAt(state, unit, target) : [];
-    const shot = { t: 'shot', id: unit.id, k: unit.k, w: weapon.id, icon: weapon.icon, from, quick: rounds > 2 };
+    const shot = { t: 'shot', id: unit.id, k: unit.k, w: weapon.id, icon: weapon.icon, from, quick: rounds > 2, up: isUnit(target) && KINDS[target.k].air };
     if (weapon.suicide) state.units.splice(state.units.indexOf(unit), 1); // it is gone, hit or miss
     for (let i = 0; i < rounds; i++) {
         if (isUnit(target) && !state.units.includes(target)) break;

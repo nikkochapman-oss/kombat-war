@@ -3,16 +3,17 @@
 // Everything is weighed in one currency: how much of whose worth is won or lost.
 // It knows only what its side can see, with one exception: a howitzer that fired gives away roughly where it is.
 
-const WORTH = { t64: 10, t90: 11, btr: 7, mtlb: 5, bohdana: 9, fpv: 2.5, ghoul: 2.5, lancet: 3.5, uaSquad: 5, ruSquad: 5 };
+const WORTH = { t64: 10, t90: 11, btr: 7, mtlb: 5, bohdana: 9, fpv: 2.5, ghoul: 2.5, lancet: 3.5, uaSquad: 5, ruSquad: 5,
+    bradley: 8.5, bmd4: 8, gepard: 7, msta: 9, leleka: 4, zala: 4, stugna: 5, kornet: 5, verba: 4 };
 const WORTH_FIRING = .12; // a shot must promise at least this much
-const isStill = kind => kind.weapons.some(weapon => weapon.still); // guns that must stand still to fire
+const isStill = kind => kind.weapons.some(weapon => weapon.still && weapon.arc); // artillery, which must stand still to fire
 
 // ── What is a shot worth? ──
 
 function valueOf(state, unit, weapon, target) {
     const result = expectedResult(state, unit, weapon, target);
     if (result.why) return -1;
-    const share = (t, n) => (t.men ? n / 6 : n / KINDS[t.k].hp * (n >= t.hp ? 1.6 : 1)) * WORTH[t.k]; // finishing a vehicle off counts extra
+    const share = (t, n) => (t.men ? n / t.men.length : n / KINDS[t.k].hp * (n >= t.hp ? 1.6 : 1)) * WORTH[t.k]; // finishing a vehicle off counts extra
     let value = 0;
     if (result.dmg) value += result.p * share(target, Math.min(target.hp, result.dmg * result.shots));
     if (result.men) value += share(target, result.men);
@@ -49,7 +50,7 @@ function menace(state, foe, unit) {
     const kind = KINDS[unit.k], distance = gap(foe, unit);
     let worst = 0;
     for (const weapon of KINDS[foe.k].weapons) {
-        if (weapon.slot !== 'main' || weapon.clouds || weapon.suicide || weapon.arc) continue;
+        if (weapon.slot !== 'main' || weapon.clouds || weapon.suicide || weapon.arc || whyNoMatch(weapon, kind)) continue;
         if (distance > weapon.range || distance < (weapon.min || 0)) continue;
         const chance = hitChance(state, foe, weapon, unit);
         let loss;
@@ -120,10 +121,12 @@ const pressing = (state, side) => state.hold[1 - side] >= GOAL_WIN - 2 || state.
 function destination(state, unit) {
     const kind = KINDS[unit.k], forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
     if (unit.k === 'lancet') { // hunts howitzers, as the real one does
-        const gun = state.units.find(other => other.side !== unit.side && KINDS[other.k].weapons.some(w => w.still) && other.loud);
+        const gun = state.units.find(other => other.side !== unit.side && isStill(KINDS[other.k]) && other.loud);
         if (gun) return { x: gun.x, z: gun.z - forward * 150 };
     }
+    if (kind.high) return { x: 500, z: GOAL.z - forward * kind.post };
     if (kind.air) return { x: unit.x < 500 ? 350 : 650, z: GOAL.z - forward * 60 };
+    if (kind.post) return { x: mid(unit.x, 380, 620), z: GOAL.z - forward * kind.post };
     return isStill(kind) ? { x: 500, z: unit.side ? 100 : 1300 } : GOAL;
 }
 
@@ -150,26 +153,27 @@ function flanks(foes) {
     return spots;
 }
 
+const airDefence = unit => KINDS[unit.k].weapons.some(weapon => weapon.antiAir);
+
 /** How good is it to be where the unit stands now? */
 function rateSpot(state, unit, foes, plan) {
     const kind = KINDS[unit.k], { goal, wary, prize, fear, mayFire } = plan;
     let value = -Math.max(wary ? 240 : 0, gap(unit, goal)) / (kind.inf ? 130 : 170);
-    if (!kind.air && !isStill(kind) && !wary && gap(unit, GOAL) < GOAL.r) value += prize;
+    if (!kind.air && !kind.post && !isStill(kind) && !wary && gap(unit, GOAL) < GOAL.r) value += prize;
     if (kind.inf) value += coverOf(state, unit) * 2;
     else if (hides(unit)) value += .3;
     if (mayFire) {
         const main = unit.main && bestShot(state, unit, 'main', foes), bonus = unit.bonus && bestShot(state, unit, 'bonus', foes);
         value += (main ? main.v * 1.3 : 0) + (bonus ? bonus.v : 0);
     }
-    if (kind.air) return value;
     let danger = 0;
-    for (const foe of foes) if (!KINDS[foe.k].air && gap(foe, unit) < 750 && eyes(state, foe, unit)) danger += menace(state, foe, unit);
+    for (const foe of foes) if (!KINDS[foe.k].air && (!kind.air || airDefence(foe)) && gap(foe, unit) < 750 && eyes(state, foe, unit)) danger += menace(state, foe, unit);
     return value - Math.min(danger, 1.3) * WORTH[unit.k] * fear;
 }
 
 /** Best place within reach; the unit's own place if nowhere is clearly better. */
 function pickSpot(state, unit, foes, reach) {
-    const kind = KINDS[unit.k], { side, x: startX, z: startZ, face } = unit, urgent = pressing(state, side), still = isStill(kind);
+    const kind = KINDS[unit.k], { side, x: startX, z: startZ, face, left, moved } = unit, urgent = pressing(state, side), still = isStill(kind);
     const heldByFriend = state.units.some(u => u !== unit && u.side === side && !KINDS[u.k].air && gap(u, GOAL) < GOAL.r);
     const plan = {
         goal: destination(state, unit),
@@ -179,20 +183,21 @@ function pickSpot(state, unit, foes, reach) {
         wary: !kind.air && !kind.inf && !still && state.turn < 4 && !foes.some(foe => !KINDS[foe.k].air),
     };
     const ownMen = unit.men && unit.men.map(man => ({ ...man }));
-    const rate = (x, z) => { // stand there for a moment, look round, and step back
+    const rate = (x, z, cost = 0) => { // stand there for a moment, look round, and step back
         const stays = x === startX && z === startZ;
         unit.x = x; unit.z = z;
+        if (!stays) { unit.moved = 1; if (!kind.air) unit.left = left - cost; } // some weapons need the time or a halt
         if (!stays) unit.face = Math.atan2(x - startX, startZ - z);
         if (unit.men && !stays) placeSquad(unit, x, z, guardFace(state, unit, x, z));
-        const value = rateSpot(state, unit, foes, { ...plan, mayFire: !still || stays && !unit.moved });
+        const value = rateSpot(state, unit, foes, { ...plan, mayFire: !still || stays && !moved });
         if (unit.men) unit.men.forEach((man, i) => Object.assign(man, ownMen[i]));
-        unit.x = startX; unit.z = startZ; unit.face = face;
+        unit.x = startX; unit.z = startZ; unit.face = face; unit.left = left; unit.moved = moved;
         return value;
     };
     let best = { v: rate(startX, startZ) + .1, x: startX, z: startZ };
     for (const { x, z } of candidates(unit, foes)) {
         if (reach.cost[cellAt(x, z)] > unit.left || crowded(state, unit, x, z)) continue;
-        const v = rate(x, z);
+        const v = rate(x, z, reach.cost[cellAt(x, z)]);
         if (v > best.v) best = { v, x, z };
     }
     return best;

@@ -48,7 +48,7 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
 
     function startNew() {
         audio.startAmbience();
-        begin(newBattle(settings.side));
+        begin(newBattle(settings.side, undefined, settings.size));
     }
 
     /** For the opening of the page: the saved battle, or else a fresh field behind the menu. */
@@ -57,7 +57,7 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
         if (saved) {
             begin(saved);
         } else {
-            setUpField(newBattle(settings.side), Phase.MENU);
+            setUpField(newBattle(settings.side, undefined, settings.size), Phase.MENU);
             menu.open();
         }
     }

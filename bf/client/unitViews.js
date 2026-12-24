@@ -6,6 +6,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     const BURNING_WRECKS = 4; // on a resumed battle only the latest wrecks still burn
     const VEHICLE_PIPS = 8;
     const WADING_DEPTH = 0.8;
+    const DRONE_HEIGHT = 35; // metres above the ground, where the models fly
     const UP = new THREE.Vector3(0, 1, 0);
 
     const views = [];
@@ -125,6 +126,21 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         }
     }
 
+    /** A crew's launcher stands in front of its first standing man. Nobody carries it in sight, so it is gone while they run. */
+    function placeLauncher(view) {
+        const { launcher } = view.model.userData;
+        const gunner = launcher && firstStanding(view);
+        if (!gunner) return;
+        const { x, z } = gunner.position;
+        const heading = -gunner.rotation.y;
+        const ahead = 2.4;
+        const aside = 1.1;
+        launcher.position.x = x + Math.sin(heading) * ahead - Math.cos(heading) * aside;
+        launcher.position.z = z - Math.cos(heading) * ahead - Math.sin(heading) * aside;
+        launcher.position.y = surface(launcher.position.x, launcher.position.z);
+        launcher.rotation.y = gunner.rotation.y;
+    }
+
     function placeVehicle(view) {
         const { model, x, z } = view;
         const under = kindAt(x, z);
@@ -143,8 +159,10 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
 
     /** Puts model, ring and bar where the view says. Called every frame while a unit moves. */
     function place(view) {
-        if (view.soldiers) placeSquad(view);
-        else placeVehicle(view);
+        if (view.soldiers) {
+            placeSquad(view);
+            placeLauncher(view);
+        } else placeVehicle(view);
         if (!view.soldiers && !(Math.hypot(view.ringX - view.x, view.ringZ - view.z) <= 0.4)) {
             view.ringX = view.x;
             view.ringZ = view.z;
@@ -188,6 +206,8 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
 
     function poseSquad(view, pose) {
         for (const soldier of view.soldiers) if (!soldier.userData.fallen) Infantry.pose(soldier, pose);
+        const { launcher } = view.model.userData;
+        if (launcher) launcher.visible = pose !== 'run';
     }
 
     const firstStanding = view => view.soldiers.find(soldier => !soldier.userData.fallen);
@@ -196,6 +216,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
 
     function syncSoldiers(view, unit) {
         view.formation = unit.men.map(({ x, z }) => ({ x, z }));
+        if (view.model.userData.launcher) view.model.userData.launcher.visible = true;
         view.soldiers.forEach((soldier, i) => {
             const isStanding = unit.men[i].hp > 0;
             if (!isStanding) soldier.userData.fallen = true;
@@ -253,7 +274,9 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
             const at = camera.project(x, surface(x, z) + lift, z);
             return Math.hypot(at.x - screenX, at.y - screenY);
         };
-        if (!view.soldiers) return reach(view.x, view.z, KINDS[view.kind].air ? 18 : 3);
+        // A drone answers to a tap on itself and on its shadow.
+        if (KINDS[view.kind].air) return Math.min(reach(view.x, view.z, DRONE_HEIGHT), reach(view.x, view.z, 0));
+        if (!view.soldiers) return reach(view.x, view.z, 3);
         const standing = view.soldiers.filter(soldier => !soldier.userData.fallen);
         return Math.min(...standing.map(({ position }) => reach(position.x, position.z, 1.5)));
     }
@@ -275,15 +298,24 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
 
     /** Where a shot leaves the unit. `turn` spreads a squad's shots over its soldiers, unless `by` names the one. */
     function muzzleOf(view, weapon, turn, out, by) {
+        const { launcher } = view.model.userData;
+        if (launcher && weapon.setup) {
+            launcher.updateWorldMatrix(true, false);
+            return launcher.userData.muzzle.getWorldPosition(out.set(0, 0, 0));
+        }
         if (view.soldiers) {
             const shooter = view.soldiers[by];
             if (shooter && !shooter.userData.fallen) return Infantry.muzzle(shooter, out);
             const standing = view.soldiers.filter(soldier => !soldier.userData.fallen);
             if (standing.length) return Infantry.muzzle(standing[turn % standing.length], out);
         }
-        const { muzzle, mgMuzzle, coaxMuzzle } = view.model.userData;
+        const { muzzle, mgMuzzle, coaxMuzzle, missileMuzzle } = view.model.userData;
         const isRoofGun = weapon.icon === 'mg' && weapon.id !== 'pkt'; // the MT-LB's only gun is its main one
-        const tip = (weapon.id === 'coax' && coaxMuzzle) || (isRoofGun && mgMuzzle) || muzzle;
+        const tip =
+            (weapon.id === 'tow' && missileMuzzle) ||
+            // twin guns fire in turn
+            (weapon.antiAir && turn % 2 && mgMuzzle) ||
+            (weapon.id === 'coax' && coaxMuzzle) || (isRoofGun && mgMuzzle) || muzzle;
         if (!tip) return out.set(view.x, surface(view.x, view.z) + 5, view.z);
         view.model.updateMatrixWorld(true);
         return tip.getWorldPosition(out);

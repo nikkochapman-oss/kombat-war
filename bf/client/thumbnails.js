@@ -4,25 +4,29 @@ Client.createThumbnails = ({ renderer }) => {
     const WIDTH = 192;
     const HEIGHT = 120;
     const VEHICLE_DISTANCE = 14;
-    const DISTANCE = { squad: 7, bohdana: 19, air: 5.5 };
+    const DISTANCE = { squad: 7, crew: 5, bohdana: 19, msta: 17, gepard: 15.5, air: 5.5, spotter: 6.5 };
     const pictures = {};
 
     function makeModel(kind) {
-        const { inf, side } = KINDS[kind];
+        const { inf, side, team } = KINDS[kind];
         // Real size here, unlike on the battlefield.
-        const model = inf ? Infantry.makeSquad(side) : Vehicles.make(kind, side);
+        const model = inf ? Infantry.makeSquad(side, team) : Vehicles.make(kind, side);
         if (inf) {
             model.userData.men.forEach((soldier, i) => {
                 soldier.position.set(((i % 3) - 1) * 1.5, 0, Math.floor(i / 3) * 1.4);
             });
+            if (team) model.userData.men.forEach((soldier, i) => soldier.position.set(i * 1.1 - 0.4, 0, 0.7 - i * 0.2));
+            model.userData.launcher?.position.set(-1, 0, -0.5);
         }
         model.rotation.y = -0.9;
         return model;
     }
 
     function aimAt(model, kind) {
-        const { inf, air } = KINDS[kind];
-        const distance = inf ? DISTANCE.squad : air ? DISTANCE.air : DISTANCE[kind] || VEHICLE_DISTANCE;
+        const { inf, air, high, team } = KINDS[kind];
+        const infantry = team ? DISTANCE.crew : DISTANCE.squad;
+        const aircraft = high ? DISTANCE.spotter : DISTANCE.air;
+        const distance = inf ? infantry : air ? aircraft : DISTANCE[kind] || VEHICLE_DISTANCE;
         const box = new THREE.Box3().setFromObject(model);
         const middle = box.getCenter(new THREE.Vector3());
         if (air) middle.y = box.max.y - 0.6; // the box also holds the shadow far below

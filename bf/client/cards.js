@@ -56,6 +56,7 @@ Client.createCards = ({ thumbnail }) => {
         const facts = [];
         if (weapon.suicide) facts.push('Uses its remaining flight distance');
         else facts.push(`Up to ${weapon.range >= WHOLE_MAP ? 'the whole map' : `${weapon.range} m`}`);
+        if (weapon.antiAir) facts.push('covers 280 m around it against diving drones');
         if (weapon.blast) facts.push(`blast ${weapon.blast.join(' / ')} m`);
         if (weapon.ammo) {
             const isOwn = unit?.side === Client.PLAYER; // what an enemy has left is not for the player to know
@@ -87,7 +88,7 @@ Client.createCards = ({ thumbnail }) => {
 
     /** `unit` may be missing, for a card about the kind in general. */
     function build(kind, battle, unit) {
-        const { weapons, move, sight, swims, seats, sense, senseNote, info } = KINDS[kind];
+        const { weapons, move, sight, swims, seats, radar, high, sense, senseNote, info } = KINDS[kind];
         const { stats, specs, description, citation } = info;
         const facts = Object.entries(specs || {});
         const guns = weapons.map(weapon => weaponLine(weapon, unit));
@@ -98,8 +99,9 @@ Client.createCards = ({ thumbnail }) => {
             title(info),
             unit && condition(kind, battle, unit),
             section('Weapons', element('ul', { class: 'guns' }, guns)),
-            element('p', {}, `Moves ${move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}${seats ? ` · seats ${seats} soldiers` : ''}`),
+            element('p', {}, `Moves ${move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}${seats ? ` · seats ${seats} soldiers` : ''}${radar ? ` · finds drones at ${radar} m` : ''}`),
             senseNote && element('p', {}, element('b', {}, `Sensors +${sense}.`), ` ${senseNote}`),
+            high && element('p', {}, 'Unarmed. Artillery lands closer to whatever it watches. Flies too high for anything but anti-air weapons.'),
             stats &&
                 element(
                     'div',

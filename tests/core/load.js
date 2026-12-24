@@ -34,8 +34,8 @@ const field = (() => {
 })();
 
 /** Play a whole battle, computer against computer. */
-function selfPlay(faction, seed, onStep = () => {}) {
-    const state = rules.newBattle(faction, seed);
+function selfPlay(faction, seed, onStep = () => {}, size = 'full') {
+    const state = rules.newBattle(faction, seed, size);
     while (!state.over) {
         let events, steps = 0;
         while ((events = rules.aiStep(state))) { onStep(state, events); if (++steps > 60) throw new Error('the computer never finishes its turn'); }

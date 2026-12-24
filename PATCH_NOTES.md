@@ -1,5 +1,15 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Nine new units
+
+Deck is now 45 cards. All nine new ones have a card, a 3D model and real weapons in the 3D battle, with facts from the US Army's ODIN guide.
+
+- **Ukraine:** M2 Bradley (25 mm gun, TOW missiles, 6 seats), Stugna-P team, Flakpanzer Gepard, Leleka-100M2R spotter drone.
+- **Russia:** BMD-4 (100 mm and 30 mm guns, Arkan missile, 6 seats, swims), Kornet team, Verba team, ZALA 421-16E2 spotter drone, 2S19M2 Msta-SM2 howitzer.
+- Spotter drones fly too high for machine guns and halve the scatter of your artillery. Gepard and Verba can shoot them down, and protect everything within 280 m from diving drones.
+- Missile teams need 40 m of movement to set up. Stugna-P is fired by remote control, so a shot does not reveal the crew.
+- The menu offers a skirmish (7 units a side) or a full battle (12 against 12).
+
 ## [December 2026] — Infantry update for the 3D battle
 
 - Squads take shape: take cover (along a trench, behind walls, among trees), firing line, spread out, or stack up behind a building. The four shapes are offered with every planned move, and on the spot for 10 m. Green rings show who will have cover.

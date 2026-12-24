@@ -145,6 +145,7 @@ const Infantry = (() => {
         mg: { muzzle: [0, .06, -.80], fore: [0, .0, -.25] },
         nlaw: { muzzle: [0, .15, -.52], fore: [0, .03, -.2] },
         rpg: { muzzle: [0, .13, -.72], fore: [0, .03, -.17] },
+        verba: { muzzle: [0, .15, -.95], fore: [0, .03, -.24] },
     };
     const buildWeapon = {
         rifle(b, side) {
@@ -173,6 +174,15 @@ const Infantry = (() => {
             b.box(TUBE, .11, .13, .24, dark, { at: [-.07, .1, -.09] });       // sight unit and grip
             b.box(TUBE, .045, .13, .05, dark, { at: [0, 0, 0] });
         },
+        verba(b) {
+            const green = 0x5f6a4a, dark = 0x2a2e29;
+            b.rod(TUBE, 0, .15, .55, -.85, .05, .05, green);
+            b.rod(TUBE, 0, .15, -.78, -.95, .072, .072, dark);
+            b.rod(TUBE, 0, .15, .6, .5, .066, .066, dark);
+            b.box(TUBE, .07, .15, .3, dark, { at: [0, .05, -.18] });          // grip stock and sight
+            b.rod(TUBE, 0, .07, -.32, -.46, .055, .055, 0xb9a45a);            // battery
+            b.box(TUBE, .05, .07, .12, dark, { at: [-.07, .22, -.25] });
+        },
         rpg(b) {
             const metal = 0x42463c, green = 0x68734a;
             b.rod(TUBE, 0, .13, .42, -.36, .034, .034, metal);
@@ -184,7 +194,10 @@ const Infantry = (() => {
     };
 
     // The anti-tank soldier comes first, so "first man standing" is the one with the tube for as long as he lives.
-    const roleOf = i => ['at', 'leader', 'mg', 'rifle', 'rifle', 'rifle'][i];
+    const TEAMS = {
+        squad: ['at', 'leader', 'mg', 'rifle', 'rifle', 'rifle'],
+        stugna: ['leader', 'rifle', 'rifle'], kornet: ['leader', 'rifle', 'rifle'], verba: ['verba', 'leader'],
+    };
 
     function buildSoldier(side, role) {
         const b = new Builder(side), L = LOOK[side], camo = { camo: 1 }, W = 0xffffff;
@@ -231,11 +244,11 @@ const Infantry = (() => {
             b.box(TORSO, .16, .2, .1, L.pouch, { at: [.24, .06, .15], rim: .018 });             // spare belts
         } else {
             b.box(TORSO, .26, .24, .09, L.pack, { at: [0, .24, .2] });                          // thin pack, the tube hangs on it
-            if (side === 'RU') for (const x of [-.09, .09]) {                                    // spare rockets
+            if (side === 'RU' && role === 'at') for (const x of [-.09, .09]) {                                    // spare rockets
                 b.loft(TORSO, [[0, .03, .03], [.22, .03, .03], [.3, .055, .055], [.36, .055, .055], [.47, .014, .014]], 0x68734a, { cut: .58, at: [x, .12, .24], rim: .015 });
             }
         }
-        const gun = role === 'mg' ? 'mg' : 'rifle', tube = role === 'at' ? (side === 'UA' ? 'nlaw' : 'rpg') : null;
+        const gun = role === 'mg' ? 'mg' : 'rifle', tube = role === 'at' ? (side === 'UA' ? 'nlaw' : 'rpg') : role === 'verba' ? 'verba' : null;
         buildWeapon[gun](b, side);
         if (tube) buildWeapon[tube](b, side);
         const geo = b.finish();
@@ -385,8 +398,8 @@ const Infantry = (() => {
     const NO_BIND = new THREE.Matrix4();                              // parts are modelled in bone space already
     const INVERSES = Array.from({ length: BONES }, () => new THREE.Matrix4());
 
-    function makeMan(side, i) {
-        const role = roleOf(i), k = kit(side, role), man = new THREE.Object3D(), bones = [];
+    function makeMan(side, role, i) {
+        const k = kit(side, role), man = new THREE.Object3D(), bones = [];
         for (let b = 0; b < BONES; b++) bones.push(new THREE.Bone());
         const mesh = new THREE.SkinnedMesh(k.geo, material);
         mesh.add(bones[HIPS]);
@@ -416,16 +429,44 @@ const Infantry = (() => {
     }
 
     // ---------------------------------------------------------------- contract
-    function makeSquad(faction) {
+    // The missile launchers stand on the ground beside the crew. Looking towards -z, feet at y = 0.
+    const launchers = {};
+    function launcherGeometry(team) {
+        const b = new Builder('RU'), dark = 0x2c302b, green = team === 'stugna' ? 0x76804f : 0x59634a, leg = (x, z) => {
+            const length = Math.hypot(x, z, .5);
+            b.loft(HIPS, [[0, .026, .026], [length, .022, .022]], dark, { at: [x, .02, z], rot: [-Math.atan2(z, Math.hypot(.5, x)), 0, Math.atan2(x, .5)] });
+        };
+        leg(-.42, .28); leg(.42, .28); leg(0, -.48);
+        b.box(HIPS, .16, .16, .16, dark, { at: [0, .56, 0] });
+        b.rod(HIPS, 0, .76, .62, -.66, .092, .092, green);                       // missile in its tube
+        b.rod(HIPS, 0, .76, -.6, -.7, .112, .112, dark); b.rod(HIPS, 0, .76, .66, .56, .112, .112, dark);
+        if (team === 'stugna') { b.box(HIPS, .17, .26, .3, 0x4a4f40, { at: [-.2, .72, -.08] }); b.rod(HIPS, -.2, .76, -.22, -.27, .05, .05, 0x2b4653); }
+        else { b.box(HIPS, .2, .2, .34, 0x3c4136, { at: [-.02, .5, .02] }); b.box(HIPS, .13, .16, .3, 0x4a4f40, { at: [-.2, .62, .02] }); b.rod(HIPS, -.2, .62, -.12, -.17, .05, .05, 0x2b4653); }
+        const geometry = b.finish();
+        geometry.deleteAttribute('skinIndex'); geometry.deleteAttribute('skinWeight');
+        return geometry;
+    }
+    function makeLauncher(team) {
+        const mesh = new THREE.Mesh(launchers[team] ||= launcherGeometry(team), material), tip = new THREE.Object3D();
+        mesh.castShadow = true;
+        tip.position.set(0, .76, -.75);
+        mesh.add(tip);
+        mesh.userData.muzzle = tip;
+        return mesh;
+    }
+
+    // team: 'squad' (six men), or a crew: 'stugna' and 'kornet' (three men and a launcher), 'verba' (two men).
+    function makeSquad(faction, team = 'squad') {
         if (!material) material = new THREE.MeshLambertMaterial({ map: camoTexture(), vertexColors: true });
         const side = faction === 'RU' ? 'RU' : 'UA', group = new THREE.Group(), men = [];
-        for (let i = 0; i < 6; i++) {
-            const man = makeMan(side, i);
+        TEAMS[team].forEach((role, i) => {
+            const man = makeMan(side, role, team === 'squad' ? i : i + 1); // a crew's first man kneels at the launcher
             man.position.set((i % 3 - 1) * 1.6, 0, i < 3 ? -.8 : .8);  // a tidy default until the assembler places them
             men.push(man);
             group.add(man);
-        }
+        });
         group.userData.men = men;
+        if (team === 'stugna' || team === 'kornet') group.add(group.userData.launcher = makeLauncher(team));
         return group;
     }
 

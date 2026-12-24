@@ -74,18 +74,27 @@ A unit stands at 3.6 m on a bridge, 1.2 m on water, and at the terrain height el
 ## Units
 
 <!-- table:units -->
-| id | Name | Side | hp | Armour front / side / rear / roof | move | drive | swims | seats | sight | sense | eye | size |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| t64 | T-64BV | UA | 100 | 70 / 38 / 22 / 20 | 300 | track |  |  | 430 | 2 (Older day and night sights) | 2.4 | 4.5 |
-| t90 | T-90M 'Proryv' | RU | 100 | 84 / 52 / 28 / 36 | 300 | track |  |  | 450 | 4 (Thermal sights and digital fire control) | 2.4 | 4.8 |
-| btr | BTR-82A | RU | 70 | 16 / 8 / 6 / 5 | 380 | wheel | yes | 7 | 400 | 3 (Thermal gunner’s sight) | 2.8 | 4.6 |
-| mtlb | MT-LB | UA | 65 | 10 / 7 / 6 / 4 | 360 | track | yes | 11 | 360 | 1 (Basic periscopes only) | 2 | 4.2 |
-| bohdana | 2S22 Bohdana | UA | 55 | 6 / 4 / 4 / 3 | 260 | wheel |  |  | 260 | 1 (Relies on others to find targets) | 3 | 6 |
-| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  |  | 330 | 3 (Live camera) | 30 | 2 |
-| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  |  | 330 | 3 (Live camera) | 30 | 2 |
-| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  |  | 380 | 4 (Stabilised camera with target tracking) | 45 | 2.4 |
-| uaSquad | Ukrainian rifle squad | UA | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
-| ruSquad | Russian motor rifle squad | RU | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
+| id | Name | Side | hp | Armour front / side / rear / roof | move | drive | swims | seats | sight | radar | high | sense | eye | size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t64 | T-64BV | UA | 100 | 70 / 38 / 22 / 20 | 300 | track |  |  | 430 |  |  | 2 (Older day and night sights) | 2.4 | 4.5 |
+| t90 | T-90M 'Proryv' | RU | 100 | 84 / 52 / 28 / 36 | 300 | track |  |  | 450 |  |  | 4 (Thermal sights and digital fire control) | 2.4 | 4.8 |
+| btr | BTR-82A | RU | 70 | 16 / 8 / 6 / 5 | 380 | wheel | yes | 7 | 400 |  |  | 3 (Thermal gunner’s sight) | 2.8 | 4.6 |
+| mtlb | MT-LB | UA | 65 | 10 / 7 / 6 / 4 | 360 | track | yes | 11 | 360 |  |  | 1 (Basic periscopes only) | 2 | 4.2 |
+| bohdana | 2S22 Bohdana | UA | 55 | 6 / 4 / 4 / 3 | 260 | wheel |  |  | 260 |  |  | 1 (Relies on others to find targets) | 3 | 6 |
+| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  |  | 330 |  |  | 3 (Live camera) | 30 | 2 |
+| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  |  | 330 |  |  | 3 (Live camera) | 30 | 2 |
+| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  |  | 380 |  |  | 4 (Stabilised camera with target tracking) | 45 | 2.4 |
+| bradley | M2 Bradley | UA | 85 | 32 / 20 / 9 / 6 | 340 | track |  | 6 | 440 |  |  | 4 (Thermal sight for gunner and commander) | 3 | 4.6 |
+| bmd4 | BMD-4 | RU | 60 | 12 / 7 / 6 / 4 | 380 | track | yes | 6 | 430 |  |  | 4 (Thermal sights for gunner and commander) | 2.5 | 4.4 |
+| gepard | Flakpanzer Gepard | UA | 75 | 14 / 10 / 8 / 4 | 310 | track |  |  | 360 | 750 |  | 5 (Search radar finds drones 750 m away) | 3.2 | 4.8 |
+| msta | 2S19M2 Msta-SM2 | RU | 72 | 10 / 8 / 6 / 4 | 240 | track |  |  | 260 |  |  | 1 (Relies on others to find targets) | 3 | 5.6 |
+| leleka | Leleka-100M2R | UA | 10 | 0 / 0 / 0 / 0 | 600 | air |  |  | 520 |  | yes | 5 (25x zoom camera with target tracking) | 70 | 2.6 |
+| zala | ZALA 421-16E2 | RU | 10 | 0 / 0 / 0 / 0 | 640 | air |  |  | 500 |  | yes | 5 (Stabilised zoom camera) | 70 | 2.6 |
+| stugna | Stugna-P | UA | 3 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 420 |  |  | 3 (Thermal sight on the launcher) | 1.7 | 4 |
+| kornet | 9M133 Kornet | RU | 3 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 420 |  |  | 3 (1PN79 thermal sight) | 1.7 | 4 |
+| verba | 9K333 Verba | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 550 |  | 3 (Infrared sight finds drones 550 m away) | 1.7 | 4 |
+| uaSquad | Ukrainian rifle squad | UA | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 |  |  | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
+| ruSquad | Russian motor rifle squad | RU | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 |  |  | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
 <!-- end:units -->
 
 A squad is six soldiers with 100 hp each. Each man has an offset from the squad's middle, set by the squad's shape (see Squads). It is alive while one soldier is. `health` is hp left over full hp, or soldiers standing over six.
@@ -93,22 +102,32 @@ A squad is six soldiers with 100 hp each. Each man has an offset from the squad'
 Starting forces, for side 0. Side 1 gets its places turned halfway round. Side 0 faces 0, side 1 faces pi. Units are created and numbered from 1 in this order, side 0 first.
 
 <!-- table:forces -->
-| Side | Unit | x | z |
-| --- | --- | --- | --- |
-| UA | t64 | 472.5 | 1212.5 |
-| UA | mtlb | 612.5 | 1237.5 |
-| UA | uaSquad | 402.5 | 1112.5 |
-| UA | uaSquad | 647.5 | 1212.5 |
-| UA | bohdana | 522.5 | 1347.5 |
-| UA | fpv | 352.5 | 1302.5 |
-| UA | fpv | 702.5 | 1302.5 |
-| RU | t90 | 472.5 | 1212.5 |
-| RU | btr | 612.5 | 1237.5 |
-| RU | ruSquad | 402.5 | 1112.5 |
-| RU | ruSquad | 647.5 | 1212.5 |
-| RU | ruSquad | 522.5 | 1152.5 |
-| RU | ghoul | 352.5 | 1302.5 |
-| RU | lancet | 702.5 | 1302.5 |
+| Side | Unit | x | z | Battle |
+| --- | --- | --- | --- | --- |
+| UA | t64 | 472.5 | 1212.5 | both |
+| UA | mtlb | 612.5 | 1237.5 | both |
+| UA | uaSquad | 402.5 | 1112.5 | both |
+| UA | uaSquad | 647.5 | 1212.5 | both |
+| UA | bohdana | 522.5 | 1347.5 | both |
+| UA | fpv | 352.5 | 1302.5 | both |
+| UA | fpv | 702.5 | 1302.5 | both |
+| UA | uaSquad | 522.5 | 1152.5 | full only |
+| UA | bradley | 552.5 | 1172.5 | full only |
+| UA | stugna | 332.5 | 1172.5 | full only |
+| UA | gepard | 572.5 | 1297.5 | full only |
+| UA | leleka | 452.5 | 1327.5 | full only |
+| RU | t90 | 472.5 | 1212.5 | both |
+| RU | btr | 612.5 | 1237.5 | both |
+| RU | ruSquad | 402.5 | 1112.5 | both |
+| RU | ruSquad | 647.5 | 1212.5 | both |
+| RU | ruSquad | 522.5 | 1152.5 | both |
+| RU | ghoul | 352.5 | 1302.5 | both |
+| RU | lancet | 702.5 | 1302.5 | both |
+| RU | bmd4 | 552.5 | 1172.5 | full only |
+| RU | kornet | 332.5 | 1172.5 | full only |
+| RU | verba | 572.5 | 1297.5 | full only |
+| RU | zala | 452.5 | 1327.5 | full only |
+| RU | msta | 522.5 | 1347.5 | full only |
 <!-- end:forces -->
 
 ## Rounds and turn order
@@ -191,16 +210,23 @@ A vehicle with `seats` carries one squad. Boarding costs the squad 15 m of movem
 
 The vehicle lets the squad out within 25 m, in its own turn. If the squad boarded during its own turn this round, it has no movement left. Otherwise it joins the vehicle's group at once with half its movement and both actions. When the vehicle is destroyed, each man gets out with a chance of 0.5.
 
+## Drones, air defence and missile teams
+
+- **Spotter drones** (`high`) carry no weapon and fly too high for anything but `antiAir` weapons. Artillery without its own guidance scatters half as far, and hits with 1.4 times the chance, when a spotter drone of its side has the target within its sight range and a clear line to it.
+- **Air defence** finds drones as far as its `radar` range instead of 0.7 times its sight, and its `antiAir` weapon hits them without the usual penalty. A drone that dives on a target within 280 m of an enemy unit with such a weapon, ammunition left, has its chance multiplied by 0.6 for each. `airOnly` weapons cannot be fired at anything on the ground.
+- **Missile teams** need `setup` metres of movement left to fire, which the shot uses up. A `quiet` weapon does not make its unit loud.
+- **Battle size**: a skirmish uses the first units of the list below, a full battle all of them.
+
 ## Sight and shared spotting
 
 `observer` sees `target` if the target is in range and the line between them is clear.
 
-- Range is the observer's `sight`, times 0.7 for a drone target.
+- Range is the observer's `sight`. For a drone target it is the observer's `radar`, or 0.7 times its `sight` if it has none.
 - A unit that is not loud is hidden, and only seen from closer: vehicle in woods 160 m, soldier in woods 90 m, soldier in a trench 130 m.
 - A squad is seen as soon as one of its standing men is; each man is tested where he stands. A squad looks from two of its men: the one nearest to the target and the one furthest out to the side of him.
 - Firing makes a unit loud.
 
-**Clear line.** From the observer's `eye` height above where it stands to the target's body height: 1.3 m for a squad, 2 m for a vehicle, 20 m for a drone, 1 m for a point on the ground. The line is tested at equal steps of at most 6 m, ends not included. It is blocked by:
+**Clear line.** From the observer's `eye` height above where it stands to the target's body height: 1.3 m for a squad, 2 m for a vehicle, 20 m for a drone, 60 m for a spotter drone, 1 m for a point on the ground. The line is tested at equal steps of at most 6 m, ends not included. It is blocked by:
 
 - terrain more than 0.3 m above the line;
 - a building, if the line is less than 8 m above the terrain there;
@@ -243,6 +269,31 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 | fpv | dive | PG-7VL shaped charge | main | metres left |  | spot | 0.88 | 1 | 55 | 64 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
 | ghoul | dive | PG-7VS rocket grenade | main | metres left |  | spot | 0.85 | 1 | 50 | 60 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
 | lancet | dive | 3 kg warhead | main | metres left |  | spot | 0.9 | 1 | 68 | 72 | 8 / 16 / 25 |  | no limit | area, top, suicide, flat |
+| bradley | ap | 25 mm M919 armour-piercing dart | main | 600 |  | los | 0.72 | 4 | 13 | 28 |  |  | no limit |  |
+| bradley | he | 25 mm M792 high-explosive | main | 600 |  | los | 0.74 | 4 | 8 | 7 | 1.5 / 3 / 6 |  | no limit | area |
+| bradley | tow | BGM-71 TOW missile | main | 1050 | 65 | los | 0.86 | 1 | 74 | 86 | 3 / 6 / 10 |  | 2 | still, flat |
+| bradley | coax | M240C 7.62 mm coaxial | bonus | 350 |  | los | 0.5 | 5 | 6 | 3 |  |  | no limit | mg |
+| bradley | smoke | M257 smoke launchers | bonus | 60 |  | any |  |  |  |  |  |  | 2 | area, clouds 3, radius 16, thrown 45 |
+| bmd4 | he100 | 2A70 100 mm high-explosive | main | 700 |  | los | 0.8 | 1 | 38 | 20 | 9 / 18 / 30 |  | no limit | area |
+| bmd4 | ap | 2A72 30 mm armour-piercing | main | 550 |  | los | 0.7 | 3 | 18 | 26 |  |  | no limit |  |
+| bmd4 | arkan | 9M117M1 Arkan missile | main | 1050 | 100 | los | 0.83 | 1 | 70 | 78 | 3 / 6 / 10 |  | 2 | flat |
+| bmd4 | coax | PKT 7.62 mm coaxial | bonus | 350 |  | los | 0.5 | 5 | 6 | 3 |  |  | no limit | mg |
+| bmd4 | smoke | 902V Tucha smoke | bonus | 60 |  | any |  |  |  |  |  |  | 2 | area, clouds 3, radius 16, thrown 45 |
+| gepard | flak | Twin 35 mm Oerlikon, high-explosive | main | 650 |  | los | 0.8 | 5 | 9 | 9 |  |  | no limit | antiAir |
+| gepard | ap | 35 mm armour-piercing | main | 600 |  | los | 0.72 | 3 | 17 | 30 |  |  | 1 |  |
+| gepard | smoke | 76 mm smoke launchers | bonus | 60 |  | any |  |  |  |  |  |  | 2 | area, clouds 3, radius 16, thrown 45 |
+| msta | he152 | 152 mm high-explosive | main | 1500 | 200 | spot | 0.45 | 1 | 72 | 46 | 14 / 29 / 48 | 28 | 3 | area, arc, still |
+| msta | krasnopol | Krasnopol guided shell | main | 1500 | 200 | spot | 0.9 | 1 | 78 | 52 | 13 / 27 / 45 | 5 | 1 | area, arc, still, flat |
+| msta | hmg | NSVT 12.7 mm roof gun | bonus | 420 |  | los | 0.45 | 3 | 14 | 11 |  |  | 6 | mg |
+| msta | smoke | 902B Tucha smoke | bonus | 60 |  | any |  |  |  |  |  |  | 2 | area, clouds 3, radius 16, thrown 45 |
+| stugna | stugna | Stugna-P RK-2S missile | main | 1100 | 100 | los | 0.87 | 1 | 74 | 90 | 3 / 6 / 10 |  | 3 | flat, quiet, setup 40 |
+| stugna | stugnaHe | Stugna-P RK-2OF high-explosive | main | 1100 | 100 | los | 0.87 | 1 | 34 | 14 | 7 / 14 / 24 |  | 1 | area, flat, quiet, setup 40 |
+| stugna | rifle | AK-74 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| kornet | kornet | 9M133 Kornet missile | main | 1150 | 100 | los | 0.88 | 1 | 78 | 98 | 3 / 6 / 10 |  | 3 | flat, setup 40 |
+| kornet | kornetTb | Kornet thermobaric missile | main | 1150 | 100 | los | 0.88 | 1 | 36 | 14 | 8 / 16 / 26 |  | 1 | area, flat, setup 40 |
+| kornet | rifle | AK-12 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| verba | verba | 9K333 Verba missile | main | 650 |  | los | 0.65 | 1 | 60 | 10 |  |  | 2 | flat, antiAir, airOnly |
+| verba | rifle | AK-12 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
 | uaSquad | rifle | AK-74 rifles and PKM | main | 280 |  | los | 0.5 | 1.2 per man | 1 | 2 |  |  | no limit | mg |
 | uaSquad | nlaw | NLAW anti-tank missile | main | 400 | 20 | los | 0.85 | 1 | 66 | 68 | 3 / 6 / 9 |  | 1 | top |
 | uaSquad | frag | M67 fragmentation grenade | bonus | 35 |  | los | 0.8 | 1 | 4 | 3 | 5 / 10 / 15 | 4 | 3 | area, arc |
@@ -264,9 +315,11 @@ Firing uses the slot and one round of ammunition, makes the unit loud, and turns
 ```
 falloff = flat ? 0 : 0.45 (distance / range)^1.6
 chance  = acc * (1 - falloff) * (1 - cover * (flat ? 0.4 : 1))
-target is a drone:                              * 0.45
+target is a drone, weapon not antiAir:          * 0.45
+unguided artillery corrected by a spotter drone: * 1.4
+drone dive: for each air defence unit that covers the target: * 0.6
 one shot without a blast at a squad:            * 0.5
-drone dive: for each enemy ground unit with an mg within 130 m of the target: * 0.92
+drone dive: for each other enemy ground unit with an mg within 130 m of the target: * 0.92
 limited to 0.05 .. 0.95
 ```
 
@@ -335,7 +388,7 @@ The battle state is plain data and can be saved as JSON. Its fields are listed a
 | --- | --- |
 | `move` | `id`, `pts` path as [x, z] points |
 | `say` | `text`, and `id` or `x`, `z` |
-| `shot` | `id`, `k` unit kind, `w` weapon id, `icon`, `from`, `x`, `z` where it landed, `hit`, `by` number of the soldier who fires, `quick` (burst), `arc`, `suicide`, `shotDown` |
+| `shot` | `id`, `k` unit kind, `w` weapon id, `icon`, `from`, `x`, `z` where it landed, `hit`, `by` number of the soldier who fires, `up` at a drone, `quick` (burst), `arc`, `suicide`, `shotDown` |
 | `smoke` | `id`, `from`, `x`, `z`, `r`, `arc` |
 | `blast` | `x`, `z`, `r` rings, `air` |
 | `hurt` | `id`, `n`, `x`, `z` |
@@ -358,7 +411,7 @@ Every accepted order is added to `state.orders`:
 { do: 'move', unit, x, z, shape? }    { do: 'fire', unit, weapon, target }    { do: 'fire', unit, weapon, x, z }    { do: 'end' }
 ```
 
-`replay(faction, seed, orders)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
+`replay(faction, seed, orders, size)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
 
 ## The computer
 

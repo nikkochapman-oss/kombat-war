@@ -280,14 +280,15 @@ async def no_undo_after_finding_an_enemy(game):
 
 @test
 async def every_weapon(game):
-    distances = {'frag': 25, 'smokeg': 25, 'smoke': 60, 'he155': 230, 'excal': 230, 'smoke155': 200}
+    distances = {'frag': 25, 'smokeg': 25, 'smoke': 60, 'he155': 230, 'excal': 230, 'smoke155': 200, 'he152': 230, 'krasnopol': 230}
     arsenal = await game.js(
-        'Object.entries(KINDS).map(([kind, K]) => [kind, K.side, K.weapons.map(w => [w.id, !!w.clouds, w.slot])])'
+        'Object.entries(KINDS).map(([kind, K]) => [kind, K.side, K.weapons.map(w => [w.id, !!w.clouds, w.slot, !!w.airOnly])])'
     )
     for kind, side, weapons in arsenal:
-        enemy = 'btr' if side == 'UA' else 'mtlb'
-        for weapon, is_smoke, slot in weapons:
+        tank = 'btr' if side == 'UA' else 'mtlb'
+        for weapon, is_smoke, slot, is_air_only in weapons:
             name = f'{kind} {weapon}'
+            enemy = 'leleka' if is_air_only else tank
             distance = distances.get(weapon, 120)
             await game.begin(side, [[0, kind, 0, 0], [0, 'uaSquad' if side == 'UA' else 'ruSquad', 0, 45], [1, enemy, distance, 0]])
             before = await game.unit(kind)

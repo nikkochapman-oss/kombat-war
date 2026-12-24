@@ -3,7 +3,7 @@
 //   node docs/generate-tables.js --check   fail if they are out of date
 const fs = require('fs'), path = require('path');
 const { rules } = require('../tests/core/load');
-const { KINDS, FORCES } = rules, FILE = path.join(__dirname, 'RULES.md');
+const { KINDS, FORCES, REINFORCEMENTS } = rules, FILE = path.join(__dirname, 'RULES.md');
 
 const row = cells => `| ${cells.join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
@@ -12,19 +12,20 @@ const plain = value => value === undefined || value === 0 ? '' : String(value);
 const name = kind => kind.info.name;
 
 const units = table(
-    ['id', 'Name', 'Side', 'hp', 'Armour front / side / rear / roof', 'move', 'drive', 'swims', 'seats', 'sight', 'sense', 'eye', 'size'],
-    Object.entries(KINDS).map(([id, k]) => [id, name(k), k.side, k.inf ? `${k.men} men x 100` : k.hp, [...k.armour].join(' / '), k.move, k.drive, yes(k.swims), plain(k.seats), k.sight, `${k.sense} (${k.senseNote})`, k.eye, k.size]));
+    ['id', 'Name', 'Side', 'hp', 'Armour front / side / rear / roof', 'move', 'drive', 'swims', 'seats', 'sight', 'radar', 'high', 'sense', 'eye', 'size'],
+    Object.entries(KINDS).map(([id, k]) => [id, name(k), k.side, k.inf ? `${k.men} men x 100` : k.hp, [...k.armour].join(' / '), k.move, k.drive, yes(k.swims), plain(k.seats), k.sight, plain(k.radar), yes(k.high), `${k.sense} (${k.senseNote})`, k.eye, k.size]));
 
-const FLAGS = { area: 'area', arc: 'arc', top: 'top', still: 'still', suicide: 'suicide', dart: 'dart', flat: 'flat', airburst: 'airburst' };
+const FLAGS = { area: 'area', arc: 'arc', top: 'top', still: 'still', suicide: 'suicide', dart: 'dart', flat: 'flat', airburst: 'airburst', antiAir: 'antiAir', airOnly: 'airOnly', quiet: 'quiet' };
 const weapons = table(
     ['Unit', 'id', 'Name', 'slot', 'range', 'min', 'need', 'acc', 'shots', 'dmg', 'pen', 'blast', 'scatter', 'ammo', 'Flags'],
     Object.entries(KINDS).flatMap(([id, k]) => k.weapons.map(w => [
         id, w.id, w.n, w.slot, w.suicide ? 'metres left' : w.range, plain(w.min), w.need, plain(w.acc), w.perMan ? `${w.perMan} per man` : plain(w.shots), plain(w.dmg), plain(w.pen),
         w.blast ? [...w.blast].join(' / ') : '', plain(w.scatter), w.ammo || 'no limit',
-        [...Object.keys(FLAGS).filter(f => w[f]), w.icon === 'mg' ? 'mg' : '', w.clouds ? `clouds ${w.clouds}, radius ${w.cloudR}${w.throwTo ? `, thrown ${w.throwTo}` : ''}` : ''].filter(Boolean).join(', '),
+        [...Object.keys(FLAGS).filter(f => w[f]), w.setup ? `setup ${w.setup}` : '', w.icon === 'mg' ? 'mg' : '', w.clouds ? `clouds ${w.clouds}, radius ${w.cloudR}${w.throwTo ? `, thrown ${w.throwTo}` : ''}` : ''].filter(Boolean).join(', '),
     ])));
 
-const forces = table(['Side', 'Unit', 'x', 'z'], Object.entries(FORCES).flatMap(([side, list]) => list.map(([k, x, z]) => [side, k, x, z])));
+const forces = table(['Side', 'Unit', 'x', 'z', 'Battle'], Object.keys(FORCES).flatMap(side =>
+    [...FORCES[side].map(unit => [side, ...unit, 'both']), ...REINFORCEMENTS[side].map(unit => [side, ...unit, 'full only'])]));
 
 const list = shapes => shapes.map(shape => JSON.stringify(shape, (key, v) => typeof v === 'number' ? +v.toFixed(3) : v)).join('<br>');
 const map = table(['Shape', 'Values'], [

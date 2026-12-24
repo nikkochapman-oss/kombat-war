@@ -132,7 +132,7 @@ Client.createHud = ({
 
     function describeUnit(unit) {
         const { battle } = state;
-        const { inf, move, hp } = KINDS[unit.k];
+        const { inf, move, hp, high } = KINDS[unit.k];
         if (!isActive(battle, unit)) {
             const hasActed = battle.order.findIndex(({ id }) => id === unit.id) < battle.at;
             const when = hasActed ? 'Has acted this round.' : 'Acts later this round.';
@@ -148,7 +148,7 @@ Client.createHud = ({
                 ` of ${move} m left · ${strength}${cover}`,
                 riders && bold(` · carries ${alive(riders)} soldiers`),
                 element('br'),
-                initiative(unit),
+                high ? 'Unarmed. Finds targets, and your artillery lands closer to what it watches.' : initiative(unit),
             ],
         };
     }
@@ -226,7 +226,7 @@ Client.createHud = ({
 
     /** What the shot would do, as the parts of one line. */
     function expectations(weapon, target, cast) {
-        const { p, dmg, plate, shots, men, foes, own, inView } = cast;
+        const { p, dmg, plate, shots, men, foes, own, inView, guarded } = cast;
         const parts = [];
         if (p) parts.push(bold(`${Math.round(p * 100)}% to hit`));
         if (dmg && dmg <= BOUNCE_DAMAGE) parts.push(warning(`likely to bounce off the ${plate}`));
@@ -234,7 +234,10 @@ Client.createHud = ({
             parts.push([bold(`${shots > 1 ? `${shots} × ` : ''}${dmg}`), ` damage to the ${plate}`]);
         if (men) parts.push(['about ', bold(men.toFixed(1)), ` of ${alive(target)} soldiers`]);
         if (inView && inView < alive(target)) parts.push(`only ${inView} in view`);
-        if (weapon.scatter > 10 && !target.k) parts.push(`lands within ${weapon.scatter} m`);
+        const corrector = cast.corrector && state.unitBy(cast.corrector);
+        if (weapon.scatter > 10 && !target.k) parts.push(`lands within ${corrector ? weapon.scatter / 2 : weapon.scatter} m`);
+        if (corrector) parts.push(['corrected by ', bold(nameOf(corrector))]);
+        if (guarded) parts.push(warning('covered by air defence'));
         const alsoHit = foes.filter(foe => !(foe.t === target && dmg));
         if (alsoHit.length) parts.push(`blast: ${alsoHit.map(blastVictim).join(', ')}`);
         if (own.length) parts.push(warning(`also hits your own ${own.map(({ t }) => nameOf(t)).join(', ')}`));

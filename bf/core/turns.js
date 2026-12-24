@@ -1,6 +1,7 @@
 // Kombat-War core — setting up a battle, the turn order, victory, and replaying a battle from its orders.
 //
 // The state is plain data (it survives JSON), so saving, undo and replays are simple copies:
+//   size          'skirmish' or 'full'
 //   seed, rng     where the dice started and where they are now
 //   sides         faction of side 0 (bottom of the map) and side 1 (top)
 //   turn, side    round number, and the side whose group is acting
@@ -28,13 +29,14 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 
 // ── Setting up ──
 
-/** Start a battle with `faction` as side 0. The same seed and orders always give the same battle. */
-function newBattle(faction, seed = Math.random() * 4294967296 >>> 0) {
+/** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle. The same seed and orders always give the same battle. */
+function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full') {
     const state = {
-        v: 3, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        v: 4, size, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
         units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
     };
-    for (const side of [0, 1]) for (const [kind, x, z] of FORCES[state.sides[side]]) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
+    const forceOf = side => [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
+    for (const side of [0, 1]) for (const [kind, x, z] of forceOf(state.sides[side])) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
     rollOrder(state);
     startGroup(state);
     return state;
@@ -181,8 +183,8 @@ function applyOrder(state, order) {
 }
 
 /** Play a battle again from its first faction, seed and orders. */
-function replay(faction, seed, orders) {
-    const state = newBattle(faction, seed);
+function replay(faction, seed, orders, size) {
+    const state = newBattle(faction, seed, size);
     orders.forEach((order, i) => { if (!applyOrder(state, order)) throw new Error('order ' + i + ' was refused'); });
     return state;
 }

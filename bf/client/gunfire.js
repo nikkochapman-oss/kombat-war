@@ -2,10 +2,10 @@
 // What the shot does to its target comes from the events that follow it (see playback.js).
 /* global Client, KINDS, Infantry, mid, surface */
 Client.createGunfire = ({ timeline, camera, viewport, views, effects, audio, labels }) => {
-    const ROCKETS = ['atgm', 'nlaw', 'rpg'];
-    const CANNON_SOUND = { t64: 'tank_gun', t90: 'tank_gun', btr: 'autocannon', bohdana: 'artillery' };
+    const ROCKETS = ['atgm', 'nlaw', 'rpg', 'tow', 'arkan', 'stugna', 'stugnaHe', 'kornet', 'kornetTb', 'verba'];
     const MG_SOUND = { hmg: 'hmg', rifle: 'rifles' };
     const HOWITZER_ELEVATION = 0.75; // radians
+    const DRONE_HEIGHT = 35; // metres above the ground, where the models fly
 
     const weaponOf = shot => KINDS[shot.k].weapons.find(weapon => weapon.id === shot.w);
     const isSameBurst = (a, b) => Boolean(a) && b.t === 'shot' && a.id === b.id && a.w === b.w;
@@ -112,7 +112,7 @@ Client.createGunfire = ({ timeline, camera, viewport, views, effects, audio, lab
     }
 
     async function fireCannon(scene, { shot, weapon, from, to, direction, isOpening, isVisible }) {
-        const sound = CANNON_SOUND[shot.k] || 'tank_gun';
+        const sound = weapon.shots > 1 ? 'autocannon' : 'tank_gun';
         if (isVisible) effects.muzzle(from, direction, shot.quick ? 0.35 : 1);
         if (shot.quick) {
             if (isOpening) audio.play(sound, from.x, from.z, 1, scene.burst);
@@ -179,6 +179,7 @@ Client.createGunfire = ({ timeline, camera, viewport, views, effects, audio, lab
 
         const from = muzzleOf(scene, shot, weapon, view);
         const to = Client.point(shot.x, surface(shot.x, shot.z) + (shot.hit ? 3 : 0.5), shot.z);
+        if (shot.up) to.y = surface(shot.x, shot.z) + DRONE_HEIGHT;
         const direction = to.clone().sub(from).normalize();
         const isVisible = !view || view.shown;
         return familyOf(weapon)(scene, { shot, weapon, view, from, to, direction, isOpening, isVisible });

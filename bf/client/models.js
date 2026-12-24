@@ -8,10 +8,11 @@ Client.models = {
     SOLDIER_SCALE: 1.9,
 
     make(kind, faction) {
-        const { inf, air } = KINDS[kind];
+        const { inf, air, team } = KINDS[kind];
         if (inf) {
-            const squad = Infantry.makeSquad(faction);
-            for (const soldier of squad.userData.men) soldier.scale.setScalar(Client.models.SOLDIER_SCALE);
+            const squad = Infantry.makeSquad(faction, team);
+            const { men, launcher } = squad.userData;
+            for (const part of [...men, launcher]) part?.scale.setScalar(Client.models.SOLDIER_SCALE);
             return squad;
         }
         const vehicle = Vehicles.make(kind, faction);
