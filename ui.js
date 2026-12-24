@@ -6,7 +6,7 @@ const NAMES = { UA: 'Ukraine', RU: 'Russia' }, esc = s => String(s).replace(/[&<
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 const sfx = n => { if (!prefs.mute) try { AudioController[n](); } catch { } };
 let prefs = { side: 'UA', map: 'coast', level: 'normal', mute: false, ...store.get(PREFS) };
-let S, T = 40, ground, groundKey, view = [], fx = [], sel = null, aim = null, mode = null, moves = null, hits = [], busy = false, undo = null, hoverId = null, run = 0;
+let S, T = 40, ground, groundKey, view = [], fx = [], sel = null, aim = null, mode = null, moves = null, hits = [], busy = false, undo = [], hoverId = null, run = 0;
 
 // ── PHOTOS ── real photo if there is one, otherwise the unit's own drawing
 const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -63,6 +63,7 @@ function draw() {
         if (v.id === sel) { c.fillStyle = '#ffe48a'; RR(c, v.x * T, v.y * T, T, T, T * .16); c.fill(); }
         drawPiece(c, d, S.factions[v.side], X, Y, T, v.face, !v.side && !S.side && v.acted);
         const w = T * .72, hp = v.hp / d.maxHp; c.fillStyle = '#14170e'; c.fillRect(X - w / 2 - 1, Y + T * .34, w + 2, T * .12); c.fillStyle = hp > .6 ? '#a7dc5b' : hp > .3 ? '#ffd24a' : '#ff6a4d'; c.fillRect(X - w / 2, Y + T * .355, w * hp, T * .09);
+        if (!v.side && !S.side && !v.acted) { const n = d.move, l = movesLeft(v), g = T * .14; for (let i = 0; i < n; i++) { c.beginPath(); c.arc(X + (i - (n - 1) / 2) * g, Y - T * .4, T * .055, 0, 7); c.fillStyle = i < l ? '#fff' : '#14170e'; c.fill(); c.lineWidth = Math.max(1, T * .02); c.strokeStyle = '#14170e'; c.stroke(); } }
         if (v.mark) { c.strokeStyle = '#ffe48a'; c.lineWidth = T * .05; c.beginPath(); c.arc(X, Y, T * .3, 0, 7); c.moveTo(X - T * .46, Y); c.lineTo(X + T * .46, Y); c.moveTo(X, Y - T * .46); c.lineTo(X, Y + T * .4); c.stroke(); }
     }
     for (const t of hits) { const a = aim === t.id; c.strokeStyle = a ? '#fff' : '#ff4a2e'; c.lineWidth = T * (a ? .1 : .07); c.strokeRect(t.x * T + 2, t.y * T + 2, T - 4, T - 4); }
@@ -122,10 +123,10 @@ function info() {
     } else if (mode?.d) {
         box.innerHTML = `${pic(mode.d)}<div><h2>${esc(mode.d.name)}</h2><p>${mode.d.role === 'strike' ? 'Tap an enemy outlined in red.' : 'Tap a highlighted tile to place it. It can act next turn.'}</p></div><button id="b-cancel">Cancel</button>`; $('b-cancel').onclick = clear;
     } else if (u) {
-        const d = defOf(u), mine = !u.side, tip = !mine ? 'Dashed line shows how far it can hit.' : u.acted ? 'Done for this turn.' : hits.length ? 'Tap a red target to see what an attack would do.' : canMove(S, u) ? (d.oneWay ? 'Tap a white tile to move. No target in reach.' : 'Tap a white tile to move.') : d.heavy && u.moved ? 'Moved, so it can’t fire until next turn.' : 'No target in range.';
-        box.innerHTML = `${pic(d)}<div><h2>${esc(d.name)}</h2><p>${ROLES[d.role].label} · Strength ${u.hp}/${d.maxHp}<br>Moves ${d.move} · Range ${reachText(d)} · Sees ${sightOf(S, u)}</p><p class="${mine && hits.length ? 'warn' : ''}">${tip}</p></div><button class="full" id="b-card">Full<br>card</button>`; $('b-card').onclick = () => openCard(d, u);
-    } else { box.className = 'plain'; const n = S.units.filter(o => !o.side && !o.acted && (canMove(S, o) || targets(S, o).length)).length; box.innerHTML = `<h2>${S.side ? `${NAMES[S.factions[1]]} is moving` : n ? `${n} unit${n > 1 ? 's' : ''} ready` : 'All units have acted'}</h2><p>Hold the round flag hubs: each one scores a point every turn. First to ${WIN_POINTS} wins, or drive a ground unit onto the enemy headquarters.</p>`; }
-    $('b-undo').disabled = !undo || busy; $('b-next').disabled = $('b-end').disabled = $('b-buy').disabled = busy || !!S.over;
+        const d = defOf(u), mine = !u.side, tip = !mine ? 'Dashed line shows how far it can hit.' : u.acted ? 'Done for this turn.' : hits.length ? 'Tap a red target to see what an attack would do.' : canStep(u) ? (u.moved ? 'Tap a white tile to keep moving.' : d.heavy ? 'Tap a white tile to move. It can’t attack after moving.' : 'Tap a white tile to move.') : d.heavy && u.moved ? 'Moved, so it can’t attack until next turn.' : 'No moves or targets left.';
+        box.innerHTML = `${pic(d)}<div><h2>${esc(d.name)}</h2><p>${ROLES[d.role].label} · Strength ${u.hp}/${d.maxHp}<br>${mine ? `<b style="color:var(--ink)">${movesLeft(u)} of ${d.move} moves left</b>` : `Moves ${d.move}`} · Range ${reachText(d)} · Sees ${sightOf(S, u)}</p><p class="${mine && hits.length ? 'warn' : ''}">${tip}</p></div><button class="full" id="b-card">Full<br>card</button>`; $('b-card').onclick = () => openCard(d, u);
+    } else { box.className = 'plain'; const n = S.units.filter(ready).length; box.innerHTML = `<h2>${S.side ? `${NAMES[S.factions[1]]} is moving` : n ? `${n} unit${n > 1 ? 's' : ''} ready` : 'All units have acted'}</h2><p>Hold the round flag hubs: each one scores a point every turn. First to ${WIN_POINTS} wins, or drive a ground unit onto the enemy headquarters.</p>`; }
+    $('b-undo').disabled = !undo.length || busy; $('b-next').disabled = $('b-end').disabled = $('b-buy').disabled = busy || !!S.over;
 }
 function side(d, u) { if (innerWidth >= 900) $('side').innerHTML = d ? cardHTML(d, u) : '<article class="card"><h2>Unit card</h2><p class="sub">Point at any unit on the map to see its full card here.</p></article>'; }
 function refresh() {
@@ -136,6 +137,8 @@ function refresh() {
     header(); info(); draw();
 }
 function clear() { sel = aim = mode = null; refresh(); }
+const canStep = u => canMove(S, u) && [...reach(S, u).values()].some(e => !e.pass && (e.x !== u.x || e.y !== u.y));
+const ready = u => !u.side && !u.acted && (canStep(u) || targets(S, u).length > 0);
 const save = () => store.set(SAVE, S);
 
 // ── PLAYER ACTIONS ──
@@ -145,23 +148,23 @@ async function act(ev) {
 }
 function select(u) { mode = aim = null; sel = u.id; sfx('beep'); refresh(); side(defOf(u), u); }
 function fire() {
-    const t = S.units.find(o => o.id === aim), u = S.units.find(o => o.id === sel); if (!t || busy) return; undo = null;
+    const t = S.units.find(o => o.id === aim), u = S.units.find(o => o.id === sel); if (!t || busy) return; undo = [];
     act(mode?.d ? doStrike(S, 0, mode.d, t) : doAttack(S, u, t));
 }
 function tap(x, y) {
     if (busy || S.over || S.side) return;
     const at = S.units.find(o => o.x === x && o.y === y && canSee(S, 0, o)), u = S.units.find(o => o.id === sel);
-    if (mode?.d && mode.d.role !== 'strike') { if (mode.tiles.some(p => p.x === x && p.y === y)) { undo = null; act(doDeploy(S, 0, mode.d, x, y)); } else clear(); return; }
+    if (mode?.d && mode.d.role !== 'strike') { if (mode.tiles.some(p => p.x === x && p.y === y)) { undo = []; act(doDeploy(S, 0, mode.d, x, y)); } else clear(); return; }
     if (at && hits.some(h => h.id === at.id)) { if (aim === at.id) return fire(); aim = at.id; sfx('beep'); side(defOf(at), at); return refresh(); }
     if (mode) return clear();
     if (at) return at.id === sel ? clear() : select(at);
     const e = moves?.get(y * W + x);
-    if (u && e && !e.pass) { const before = clone(S), ev = doMove(S, u, x, y); undo = ev && !ev.revealed ? before : null; return act(ev); }
+    if (u && e && !e.pass) { const before = clone(S), ev = doMove(S, u, x, y); if (ev) undo = ev.revealed ? [] : [...undo, before]; return act(ev); }
     clear();
 }
-$('b-next').onclick = () => { const r = S.units.filter(o => !o.side && !o.acted && (canMove(S, o) || targets(S, o).length)); if (r.length) select(r[(r.findIndex(o => o.id === sel) + 1) % r.length]); };
-$('b-undo').onclick = () => { if (!undo || busy) return; S = undo; undo = null; view = clone(S.units); save(); refresh(); };
-$('b-end').onclick = async () => { if (busy || S.over || S.side) return; undo = null; sel = aim = mode = null; endTurn(S); save(); enemyTurn(); };
+$('b-next').onclick = () => { const r = S.units.filter(ready); if (r.length) select(r[(r.findIndex(o => o.id === sel) + 1) % r.length]); };
+$('b-undo').onclick = () => { if (!undo.length || busy) return; S = undo.pop(); aim = mode = null; view = clone(S.units); save(); refresh(); };
+$('b-end').onclick = async () => { if (busy || S.over || S.side) return; undo = []; sel = aim = mode = null; endTurn(S); save(); enemyTurn(); };
 async function enemyTurn() {
     const token = run; busy = true; refresh(); await banner(`${NAMES[S.factions[1]]}’s turn`);
     let ev, n = 0;
@@ -197,7 +200,7 @@ function menu(result) {
     <button class="go" id="b-start" style="min-height:54px;font-size:21px">Start new battle</button>
     ${S?.started && !S.over ? '<button id="b-resume">Back to battle</button>' : ''}
     <ul><li><b>Goal:</b> hold hubs to score. First to ${WIN_POINTS} points wins. Starting your turn with a ground unit on the enemy headquarters wins at once.</li>
-    <li><b>Each turn:</b> every unit can move, then attack. Artillery, submarines and one-way drones do one or the other.</li>
+    <li><b>Each turn:</b> each unit has movement points to spend in as many steps as you like, shown as dots above it. Forests and hills cost ground units 2. Attacking ends that unit’s turn. Artillery, submarines and one-way drones can’t attack after moving.</li>
     <li><b>Fog:</b> you only see what your units can see. Forest hides ground units until you are 2 tiles away.</li>
     <li><b>Air defence:</b> each battery stops one drone or missile near it per round, so a cheap drone can clear the way for a costly missile.</li>
     <li><b>Cover:</b> towns, forests and hills cut damage. Ground units on a town or your own hub repair 15 a turn.</li>
@@ -219,7 +222,7 @@ function finish() {
     const why = { hq: w ? 'Your ground forces took the enemy headquarters.' : 'The enemy took your headquarters.', points: w ? 'You held the hubs long enough to win.' : 'The enemy held the hubs for longer.', time: 'The battle ran out of turns, so points decided it.' }[S.over.why];
     menu(`<h1>${w ? 'Victory' : 'Defeat'} on turn ${S.turn}</h1><p>${why} You lost ${S.stats.lost[0]} unit${S.stats.lost[0] === 1 ? '' : 's'} and destroyed ${S.stats.lost[1]}. You came across ${S.stats.seen.length} of the ${DEFS.length} different units.</p>`);
 }
-function start(s) { run++; S = s; S.started = true; busy = false; undo = null; fx = []; view = clone(S.units); $('banner').classList.remove('on'); clear(); side(); fit(); save(); if (S.over) finish(); else if (S.side) enemyTurn(); }
+function start(s) { run++; S = s; S.started = true; busy = false; undo = []; fx = []; view = clone(S.units); $('banner').classList.remove('on'); clear(); side(); fit(); save(); if (S.over) finish(); else if (S.side) enemyTurn(); }
 
 // ── POINTER ── tap to act, hover (mouse) or press and hold (touch) for the full card
 const spot = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * W), Math.floor((e.clientY - b.top) / b.height * H)]; };

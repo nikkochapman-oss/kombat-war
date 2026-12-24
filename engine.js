@@ -108,7 +108,7 @@ function passable(s, d, x, y) {
     return d.dom === 'air' ? true : d.dom === 'naval' ? t === 'W' || t === 'B' : t !== 'W';
 }
 function spawn(s, side, d, x, y, ready) {
-    const u = { id: s.nid++, d: d.id, side, x, y, hp: d.maxHp, moved: !ready, acted: !ready, charge: true, mark: false, face: side ? 2 : 0 };
+    const u = { id: s.nid++, d: d.id, side, x, y, hp: d.maxHp, moved: !ready, acted: !ready, mp: ready ? d.move : 0, charge: true, mark: false, face: side ? 2 : 0 };
     s.units.push(u);
     return u;
 }
@@ -134,9 +134,10 @@ function canSee(s, side, t, vis) {
     return !hidden || s.units.some(u => u.side === side && dist(u, t) <= 2);
 }
 
-// ── MOVEMENT ──
+// ── MOVEMENT ── each unit has movement points (mp) to spend in as many steps as it likes until it attacks
+const movesLeft = u => u.mp ?? (u.moved ? 0 : defOf(u).move);
 function reach(s, u) {
-    const d = defOf(u), vis = visibleTiles(s, u.side);
+    const d = defOf(u), left = movesLeft(u), vis = visibleTiles(s, u.side);
     const best = new Map([[u.y * W + u.x, { x: u.x, y: u.y, c: 0, from: null }]]), open = [best.get(u.y * W + u.x)];
     while (open.length) {
         open.sort((a, b) => a.c - b.c);
@@ -147,7 +148,7 @@ function reach(s, u) {
             const o = unitAt(s, x, y);
             if (o && o.side !== u.side && canSee(s, u.side, o, vis)) continue;
             const c = n.c + (d.dom === 'ground' ? TERRAIN[tile(s, x, y)].cost : 1), k = y * W + x;
-            if (c > d.move || (best.has(k) && best.get(k).c <= c)) continue;
+            if (c > left || (best.has(k) && best.get(k).c <= c)) continue;
             const e = { x, y, c, from: n }; best.set(k, e); open.push(e);
         }
     }
@@ -155,7 +156,7 @@ function reach(s, u) {
     return best;
 }
 function pathTo(r, x, y) { const p = []; for (let n = r.get(y * W + x); n; n = n.from) p.unshift([n.x, n.y]); return p; }
-const canMove = (s, u) => !s.over && u.side === s.side && !u.moved && !u.acted;
+const canMove = (s, u) => !s.over && u.side === s.side && !u.acted && movesLeft(u) > 0;
 const canFire = (s, u) => !s.over && u.side === s.side && !u.acted && !(defOf(u).heavy && u.moved);
 
 function doMove(s, u, x, y) {
@@ -171,7 +172,8 @@ function doMove(s, u, x, y) {
     }
     while (path.length > 1 && unitAt(s, ...path[path.length - 1])) path.pop(); // never stop on a friend
     const end = path[path.length - 1];
-    [u.x, u.y] = end; u.moved = true;
+    u.mp = movesLeft(u) - r.get(end[1] * W + end[0]).c;
+    [u.x, u.y] = end; if (path.length > 1) u.moved = true;
     if (path.length > 1) { const a = path[path.length - 2]; u.face = faceTo(a[0], a[1], ...end); }
     const ev = [{ t: 'move', id: u.id, side: u.side, path, face: u.face }];
     if (ambush) ev.push({ t: 'note', x: u.x, y: u.y, text: 'Blocked!', side: u.side });
@@ -229,7 +231,7 @@ function hurt(s, t, dmg, ev, by) {
 function doAttack(s, u, t) {
     if (!targets(s, u).includes(t)) return null;
     const d = defOf(u), ev = [];
-    u.acted = u.moved = true; u.face = faceTo(u.x, u.y, t.x, t.y);
+    u.acted = u.moved = true; u.mp = 0; u.face = faceTo(u.x, u.y, t.x, t.y);
     ev.push({ t: 'fire', id: u.id, d: d.id, side: u.side, from: [u.x, u.y], to: [t.x, t.y], face: u.face, tid: t.id });
     if (d.oneWay) {
         const ad = interceptors(s, d, u.side, t)[0];
@@ -301,7 +303,7 @@ function endTurn(s) {
     s.cp[me] = Math.min(30, s.cp[me] + income(s, me));
     s.vp[me] += s.hubs.filter(o => o === me).length;
     for (const u of s.units) if (u.side === me) {
-        u.moved = u.acted = false; u.charge = true; 
+        u.moved = u.acted = false; u.mp = defOf(u).move; u.charge = true;
         const home = tile(s, u.x, u.y) === 'T' || m.hubs.some(([x, y], i) => s.hubs[i] === me && x === u.x && y === u.y);
         if (home && defOf(u).dom === 'ground' && u.hp < defOf(u).maxHp) { u.hp = Math.min(defOf(u).maxHp, u.hp + 15); ev.push({ t: 'heal', id: u.id, x: u.x, y: u.y, hp: u.hp, side: me }); }
     } else u.mark = false;

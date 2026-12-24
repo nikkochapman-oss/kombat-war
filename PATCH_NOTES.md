@@ -6,6 +6,7 @@ The card duel is now a top-down, turn-based tactics game.
 
 - All 36 cards are playable: 31 as units on the map, 5 as one-shot missile strikes. Movement, range, sight, damage and cost come from each card's existing stats.
 - Hover, or press and hold on a phone, shows the full card: photo, stats, specifications, description and source.
+- Units have movement points to spend in as many separate steps as you like each turn. Undo steps back through them.
 - Three maps, fog of war, supply hubs, reinforcements, three difficulty levels, undo and automatic saving.
 - Card data stays in `game.js` in the same format. New cards get a role automatically from their `type`.
 - Photos now load one at a time from `photos/` instead of a 13 MB file at startup. Name a new photo after the card, e.g. `photos/f-16am.jpg`. Cards without one use a drawn picture.
