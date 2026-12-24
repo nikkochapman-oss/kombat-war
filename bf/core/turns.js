@@ -2,6 +2,8 @@
 //
 // The state is plain data (it survives JSON), so saving, undo and replays are simple copies:
 //   size          'skirmish' or 'full'
+//   plan          null, or what campaign.js laid down for this battle: { stage, goal, forces }
+//   goal          the place to hold: { n: name, x, z, r, win: rounds each side needs (0: cannot win so), limit: last round, holder: who wins then }
 //   seed, rng     where the dice started and where they are now
 //   sides         faction of side 0 (bottom of the map) and side 1 (top)
 //   turn, side    round number, and the side whose group is acting
@@ -29,17 +31,27 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 
 // ── Setting up ──
 
-/** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle. The same seed and orders always give the same battle. */
-function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full') {
+/** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle, or with the forces and goal of a campaign's plan. The same seed and orders always give the same battle. */
+function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full', plan = null) {
     const state = {
-        v: 4, size, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        v: 5, size, plan, goal: plan ? plan.goal : { ...GOAL, n: 'the bridge', win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
         units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
     };
-    const forceOf = side => [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
+    if (plan) plan.forces.forEach((force, side) => force.forEach(entry => addPlanned(state, side, entry)));
+    const forceOf = side => plan ? [] : [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
     for (const side of [0, 1]) for (const [kind, x, z] of forceOf(state.sides[side])) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
     rollOrder(state);
     startGroup(state);
     return state;
+}
+
+/** A unit of a campaign, which may start with losses, experience, and an id (uid) that lets its army find it again. */
+function addPlanned(state, side, { k, x, z, id, hp, men, skill }) {
+    const unit = addUnit(state, side, k, ...(side ? flip([x, z]) : [x, z]));
+    unit.skill = skill;
+    if (id !== undefined) unit.uid = id;
+    if (unit.men && men) unit.men.forEach((man, i) => { if (i >= men) man.hp = 0; });
+    else if (hp) unit.hp = hp;
 }
 
 function addUnit(state, side, k, x, z) {
@@ -71,6 +83,7 @@ function readiness(state, unit) {
     const add = (points, reason) => { score += points; why.push(reason + (points < 0 ? ' \u2212' : ' +') + Math.abs(points)); };
 
     add(kind.sense, 'Sensors');
+    if (unit.skill) add(unit.skill, 'Experience');
     add(1 + (random(state) * 4 | 0), 'Roll');
     if (foes.some(foe => spotsFrom(state, unit, unit.x, unit.z, foe))) add(4, 'Eyes on');
     else if (foes.some(foe => seen(state, unit.side, foe))) add(2, 'Shared spot');
@@ -125,7 +138,7 @@ function endRound(state) {
     state.turn++;
     for (const cloud of state.smokes) cloud.t--;
     state.smokes = state.smokes.filter(cloud => cloud.t > 0);
-    const [ours, theirs] = [0, 1].map(side => state.units.some(unit => unit.side === side && !KINDS[unit.k].air && gap(unit, GOAL) < GOAL.r));
+    const [ours, theirs] = [0, 1].map(side => state.units.some(unit => unit.side === side && !KINDS[unit.k].air && gap(unit, state.goal) < state.goal.r));
     if (ours !== theirs) state.hold[ours ? 0 : 1]++;
     check(state);
 }
@@ -152,12 +165,14 @@ function endSide(state) {
 const standing = (state, side) => state.hold[side] * 100 + state.units.reduce((sum, unit) => sum + (unit.side === side ? health(unit) : 0), 0);
 
 function check(state) {
+    if (state.over) return;
+    const { win, limit, holder } = state.goal;
     for (const side of [0, 1]) {
         const canFight = state.units.some(unit => unit.side === side && !KINDS[unit.k].air); // drones alone hold nothing
         if (!canFight) state.over = { winner: 1 - side, why: 'wiped' };
-        else if (state.hold[side] >= GOAL_WIN) state.over = { winner: side, why: 'goal' };
+        else if (win[side] && state.hold[side] >= win[side]) state.over = { winner: side, why: 'goal' };
     }
-    if (!state.over && state.turn > ROUND_LIMIT) state.over = { winner: standing(state, 0) >= standing(state, 1) ? 0 : 1, why: 'time' };
+    if (!state.over && state.turn > limit) state.over = { winner: holder ?? (standing(state, 0) >= standing(state, 1) ? 0 : 1), why: 'time' };
 }
 
 // ── Orders as data ──
@@ -166,10 +181,12 @@ function check(state) {
  * Carry out one recorded order. Returns its events, or null if it is not allowed.
  *   { do: 'form', unit, shape, face? }   { do: 'board', unit, carrier }   { do: 'unload', unit: carrier, x, z }
  *   { do: 'move', unit, x, z, shape? }   { do: 'fire', unit, weapon, target } or { do: 'fire', unit, weapon, x, z }   { do: 'end' }
+ *   { do: 'retreat' }   campaign only
  */
 function applyOrder(state, order) {
     if (state.over || !order) return null;
     if (order.do === 'end') return endSide(state);
+    if (order.do === 'retreat') return doRetreat(state);
     const unit = state.units.find(u => u.id === order.unit);
     if (!unit) return null;
     if (order.do === 'move') return doMove(state, unit, order.x, order.z, order.shape);
@@ -183,8 +200,8 @@ function applyOrder(state, order) {
 }
 
 /** Play a battle again from its first faction, seed and orders. */
-function replay(faction, seed, orders, size) {
-    const state = newBattle(faction, seed, size);
+function replay(faction, seed, orders, size, plan) {
+    const state = newBattle(faction, seed, size, plan);
     orders.forEach((order, i) => { if (!applyOrder(state, order)) throw new Error('order ' + i + ' was refused'); });
     return state;
 }

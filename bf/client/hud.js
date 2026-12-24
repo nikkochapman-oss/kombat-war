@@ -1,6 +1,6 @@
 // The panels: score at the top; turn order, the picked unit and its weapons in the dock at the bottom.
 // render() rebuilds them from the game state. It runs after each step of play, never per frame.
-/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GOAL_WIN, GROUND_NAME, alive, coverOf, forecast, gap, health, isActive,
+/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GROUND_NAME, RANKS, alive, coverOf, forecast, gap, health, isActive,
    kindAt, manCover, previewSquad, seatsOf, seen, spotOf, whyNoBoarding, whyNoWeapon */
 Client.createHud = ({
     state,
@@ -45,6 +45,7 @@ Client.createHud = ({
     const bold = text => element('b', {}, text);
     const warning = text => element('span', { class: 'bad' }, text);
     const nameOf = unit => KINDS[unit.k].info.name;
+    const titleOf = unit => nameOf(unit) + (unit.skill ? ` · ${RANKS[unit.skill].n}` : '');
     const shortNameOf = unit => nameOf(unit).replace(/ (motor )?rifle squad/, ' squad');
 
     /** "T-64BV, Ukrainian squad ×2": each name once, in the order given. */
@@ -63,14 +64,15 @@ Client.createHud = ({
     // ── Top ──
 
     function renderScore() {
-        const { sides, hold, turn } = state.battle;
+        const { sides, hold, turn, goal, plan } = state.battle;
         for (const side of [PLAYER, ENEMY]) {
             byId(`s${side}`).replaceChildren(
                 element('b', { class: sides[side] }, Client.FACTIONS[sides[side]].name),
-                element('div', { class: `pips ${sides[side]}` }, pips(GOAL_WIN, hold[side]))
+                element('div', { class: `pips ${sides[side]}` }, pips(goal.win[side], hold[side]))
             );
         }
-        byId('turn').textContent = `Turn ${turn}`;
+        byId('turn').textContent = `Turn ${turn}${plan ? ` of ${goal.limit}` : ''}`;
+        byId('goal').textContent = `${goal.win[PLAYER] ? 'Hold' : 'Defend'} ${goal.n}`;
     }
 
     // ── Turn order ──
@@ -127,7 +129,7 @@ Client.createHud = ({
         const text = [`${strength} · ${place}`, element('br'), initiative(unit)];
         const spotters = state.spottersFor(unit);
         if (spotters.length) text.push(element('br'), `Seen by ${listNames(spotters)}`);
-        return { title: nameOf(unit), text };
+        return { title: titleOf(unit), text };
     }
 
     function describeUnit(unit) {
@@ -136,13 +138,13 @@ Client.createHud = ({
         if (!isActive(battle, unit)) {
             const hasActed = battle.order.findIndex(({ id }) => id === unit.id) < battle.at;
             const when = hasActed ? 'Has acted this round.' : 'Acts later this round.';
-            return { title: nameOf(unit), text: [bold(when), element('br'), initiative(unit)] };
+            return { title: titleOf(unit), text: [bold(when), element('br'), initiative(unit)] };
         }
         const strength = inf ? `${alive(unit)} soldiers` : `strength ${Math.ceil(unit.hp)}/${hp}`;
         const cover = inf ? coverNote(unit) : coverOf(battle, unit) ? ' · in cover' : '';
         const [riders] = unit.riders || [];
         return {
-            title: nameOf(unit),
+            title: titleOf(unit),
             text: [
                 bold(`${Math.round(unit.left)} m`),
                 ` of ${move} m left · ${strength}${cover}`,

@@ -1,5 +1,5 @@
 // Builds every part of the client, connects them and starts the game. This is the only file that knows them all.
-/* global Client, Effects, GOAL, Terrain */
+/* global Client, Effects, Terrain */
 (() => {
     const { byId } = Client;
 
@@ -109,12 +109,23 @@
             settings,
             state,
             onStart: () => battles.startNew(),
+            onCampaign: () => battles.resumeCampaign(),
+            onRetreat: () => battles.retreat(),
+            getProgress: () => headquarters.progress(),
             onSettingsChanged() {
                 audio.unlock();
                 audio.applyMute();
                 audio.startAmbience();
                 storage.saveSettings(settings);
             },
+        });
+        const headquarters = Client.createHeadquarters({
+            storage,
+            thumbnail,
+            audio,
+            onMarch: battle => battles.startCampaignBattle(battle),
+            onMenu: () => menu.open(),
+            onCard: kind => cards.open(kind, null, null, { isOverPage: true }),
         });
         const battles = Client.createBattles({
             state,
@@ -125,6 +136,7 @@
             banner,
             turns,
             menu,
+            headquarters,
             refresh,
         });
         const hud = Client.createHud({
@@ -187,7 +199,10 @@
             onBack: orders.goBack,
         });
         byId('b-left').addEventListener('click', () => camera.turn(Math.PI / 4));
-        byId('b-goal').addEventListener('click', () => camera.lookAt(GOAL.x, GOAL.z, { distance: 300 }));
+        byId('b-goal').addEventListener('click', () => {
+            const { x, z } = state.battle.goal;
+            camera.lookAt(x, z, { distance: 300 });
+        });
         byId('b-menu').addEventListener('click', () => menu.open());
         // A phone opens its speaker when a finger lifts, a PC when a button or key goes down. Every press counts, on the
         // map and on the buttons, because the sound has to start afresh after the page was in the background.

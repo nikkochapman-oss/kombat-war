@@ -114,20 +114,23 @@ const TRENCH_SPOTS = TRENCHES.flatMap(line => line.slice(1).flatMap(([bx, bz], i
     return [.05, .35, .65, .95].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
 }));
 
-/** Must this side take the bridge now, whatever it costs? */
-const pressing = (state, side) => state.hold[1 - side] >= GOAL_WIN - 2 || state.turn > 16;
+/** Must this side take the goal now, whatever it costs? */
+function pressing({ goal, hold, turn }, side) {
+    const theirs = goal.win[1 - side];
+    return theirs > 0 && hold[1 - side] >= theirs - 2 || turn > goal.limit - 9 && goal.holder !== side;
+}
 
 /** The place a unit is drawn towards. */
 function destination(state, unit) {
-    const kind = KINDS[unit.k], forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
+    const { goal } = state, kind = KINDS[unit.k], forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
     if (unit.k === 'lancet') { // hunts howitzers, as the real one does
         const gun = state.units.find(other => other.side !== unit.side && isStill(KINDS[other.k]) && other.loud);
         if (gun) return { x: gun.x, z: gun.z - forward * 150 };
     }
-    if (kind.high) return { x: 500, z: GOAL.z - forward * kind.post };
-    if (kind.air) return { x: unit.x < 500 ? 350 : 650, z: GOAL.z - forward * 60 };
-    if (kind.post) return { x: mid(unit.x, 380, 620), z: GOAL.z - forward * kind.post };
-    return isStill(kind) ? { x: 500, z: unit.side ? 100 : 1300 } : GOAL;
+    if (kind.high) return { x: goal.x, z: goal.z - forward * kind.post };
+    if (kind.air) return { x: goal.x + (unit.x < 500 ? -150 : 150), z: goal.z - forward * 60 };
+    if (kind.post) return { x: mid(unit.x, goal.x - 120, goal.x + 120), z: goal.z - forward * kind.post };
+    return isStill(kind) ? { x: 500, z: unit.side ? 100 : 1300 } : goal;
 }
 
 /** A spiral of places all round, with extra ones that suit the unit. */
@@ -159,7 +162,7 @@ const airDefence = unit => KINDS[unit.k].weapons.some(weapon => weapon.antiAir);
 function rateSpot(state, unit, foes, plan) {
     const kind = KINDS[unit.k], { goal, wary, prize, fear, mayFire } = plan;
     let value = -Math.max(wary ? 240 : 0, gap(unit, goal)) / (kind.inf ? 130 : 170);
-    if (!kind.air && !kind.post && !isStill(kind) && !wary && gap(unit, GOAL) < GOAL.r) value += prize;
+    if (!kind.air && !kind.post && !isStill(kind) && !wary && gap(unit, state.goal) < state.goal.r) value += prize;
     if (kind.inf) value += coverOf(state, unit) * 2;
     else if (hides(unit)) value += .3;
     if (mayFire) {
@@ -174,7 +177,7 @@ function rateSpot(state, unit, foes, plan) {
 /** Best place within reach; the unit's own place if nowhere is clearly better. */
 function pickSpot(state, unit, foes, reach) {
     const kind = KINDS[unit.k], { side, x: startX, z: startZ, face, left, moved } = unit, urgent = pressing(state, side), still = isStill(kind);
-    const heldByFriend = state.units.some(u => u !== unit && u.side === side && !KINDS[u.k].air && gap(u, GOAL) < GOAL.r);
+    const heldByFriend = state.units.some(u => u !== unit && u.side === side && !KINDS[u.k].air && gap(u, state.goal) < state.goal.r);
     const plan = {
         goal: destination(state, unit),
         prize: (heldByFriend ? 1 : 3) * (urgent ? 2 : 1),
@@ -234,7 +237,7 @@ const DANGER_WITHIN = 420;
 
 /** Board an empty vehicle close by that has yet to move this round. */
 function catchLift(state, unit) {
-    if (!unit.men || unit.moved || gap(unit, GOAL) < RIDE_BEYOND) return null;
+    if (!unit.men || unit.moved || gap(unit, state.goal) < RIDE_BEYOND) return null;
     const lift = state.units.find(other => other.side === unit.side && seatsOf(other) && gap(other, unit) < 90
         && !whyNoBoarding(state, unit, other) && (other.acted !== state.turn || isActive(state, other) && !other.moved));
     return lift ? doBoard(state, unit, lift) : null;
@@ -244,7 +247,7 @@ function catchLift(state, unit) {
 function dropOff(state, unit, foes) {
     if (!unit.riders?.length) return null;
     const inDanger = foes.some(foe => !KINDS[foe.k].air && gap(foe, unit) < DANGER_WITHIN && eyes(state, foe, unit));
-    if (!inDanger && gap(unit, GOAL) > DROP_WITHIN) return null;
+    if (!inDanger && gap(unit, state.goal) > DROP_WITHIN) return null;
     const threat = guardFace(state, unit, unit.x, unit.z);
     for (const turn of [Math.PI, 2.4, -2.4, 1.6, -1.6, .8, -.8, 0]) { // the far side of the vehicle first
         const point = { x: unit.x + Math.sin(threat + turn) * 16, z: unit.z - Math.cos(threat + turn) * 16 };

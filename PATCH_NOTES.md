@@ -1,5 +1,13 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Campaign
+
+- Eight linked battles for Ukraine at seven places on the map, from a farm patrol to the enemy's headquarters. Some places have to be taken, others held until time runs out.
+- The army carries over with its damage, losses and experience. Four ranks improve aim and turn order.
+- Headquarters between battles: repairs, refills and recruitment with points earned in battle. Soldiers and drones can always be replaced. Each vehicle comes once, and a destroyed one is gone for good. Captured Russian vehicles join the offer later.
+- Two defeats in a row end the campaign. A retreat counts as a defeat, but saves the units that are left.
+- Campaign and single battles are saved separately.
+
 ## [December 2026] — Nine new units
 
 Deck is now 45 cards. All nine new ones have a card, a 3D model and real weapons in the 3D battle, with facts from the US Army's ODIN guide.

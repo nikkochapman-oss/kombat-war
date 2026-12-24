@@ -116,7 +116,7 @@ function guardFace(state, unit, x, z) {
         const distance = Math.hypot(other.x - x, other.z - z);
         if (other.side !== unit.side && !KINDS[other.k].air && distance < best && seen(state, unit.side, other)) { best = distance; nearest = other; }
     }
-    const ahead = nearest || (Math.hypot(GOAL.x - x, GOAL.z - z) > 90 ? GOAL : { x, z: unit.side ? MH : 0 });
+    const ahead = nearest || (Math.hypot(state.goal.x - x, state.goal.z - z) > 90 ? state.goal : { x, z: unit.side ? MH : 0 });
     return Math.atan2(ahead.x - x, z - ahead.z);
 }
 

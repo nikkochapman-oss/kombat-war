@@ -30,6 +30,6 @@ test('the core has no browser, drawing or timing code, and only the default seed
     for (const file of FILES.filter(f => f.startsWith('bf/'))) {
         const code = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         assert.doesNotMatch(code, /\b(document|window|THREE|localStorage|setTimeout|requestAnimationFrame|Date|performance)\b/, file);
-        assert.equal((code.match(/Math\.random/g) || []).length, file.endsWith('turns.js') ? 1 : 0, file);
+        assert.equal((code.match(/Math\.random/g) || []).length, /turns\.js|campaign\.js/.test(file) ? 1 : 0, file);
     }
 });

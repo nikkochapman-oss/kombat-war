@@ -380,6 +380,84 @@ async def sound_after_another_tab(game):
 
 
 @test
+async def campaign(game):
+    await game.page.click('#b-campaign')
+    check('Battle 1 of 8' in await game.page.inner_text('#hq'), 'headquarters should show the first battle')
+    await game.page.click('.face')  # the card of an enemy opens on top and closes again
+    check(await game.js('document.getElementById("sheet").open'), 'a picture should open the card')
+    await game.page.click('#b-close')
+    await game.page.click('[data-recruit="uaSquad"]')
+    check(await game.page.inner_text('#points') == '2 points', 'the squad was not paid for')
+    check(await game.page.is_disabled('[data-recruit="uaSquad"]'), 'a second one is too dear')
+    await game.page.reload()
+    await game.ready()
+    check(await game.page.inner_text('#points') == '2 points', 'headquarters should come back after a reload')
+
+    await game.page.click('#b-march')
+    await game.idle()
+    check(await game.js('KW.S.plan.stage === 0 && KW.S.units.filter(unit => unit.side === 0).length') == 6, 'the army is not on the field')
+    check(await game.page.inner_text('#goal') == 'Defend the farm', 'the goal should be named')
+    seed = await game.js('KW.S.seed')
+    await game.page.reload()
+    await game.ready()
+    check(await game.js('KW.S.seed') == seed, 'the campaign battle was not taken up again')
+    await game.idle()
+
+    # The tank is lost and the battle won. The page closes before the army is home.
+    await game.js("""() => {
+        const { units } = KW.S;
+        units.splice(units.indexOf(Smoke.unit('t64')), 1);
+        Smoke.unit('mtlb').hp = 20;
+        KW.S.over = { winner: 0, why: 'time' };
+        localStorage.setItem('kombat-3d-campaign-battle', JSON.stringify(KW.S));
+    }""")
+    await game.page.reload()
+    await game.ready()
+    text = await game.page.inner_text('#hq')
+    check('Won: First contact' in text and 'T-64BV cannot be replaced' in text, f'the report is wrong: {text[:200]}')
+    check('Battle 2 of 8' in text, 'the next battle should be up')
+    check(not await game.page.query_selector('[data-recruit="t64"]'), 'a lost vehicle must not be on offer')
+    await game.page.click('[data-repair]')
+    check(not await game.page.query_selector('[data-repair]'), 'the MT-LB was not repaired')
+
+    # a single battle in between leaves the campaign alone
+    await game.page.click('#b-hq-menu')
+    check('Battle 2 of 8' in await game.page.inner_text('#b-campaign'), 'the menu should show the campaign')
+    await game.page.click('#b-start')
+    await game.idle()
+    check(await game.js('KW.S.plan') is None, 'this should be a single battle')
+    await game.js('document.getElementById("b-menu").click()')
+    await game.page.click('#b-campaign')
+    await game.page.click('#b-march')
+    await game.idle()
+    await game.js('document.getElementById("b-menu").click()')
+    await game.page.click('#b-retreat')
+    check(not await game.js('document.getElementById("hq").open'), 'retreat should ask first')
+    await game.page.click('#b-retreat')
+    text = await game.page.inner_text('#hq')
+    check('Withdrawn from: The west bridge' in text and 'campaign is over' in text, f'the retreat is not reported: {text[:200]}')
+
+
+@test
+async def damaged_campaign(game):
+    whole = await game.js('JSON.stringify(newCampaign(1))')
+    strange = json.loads(whole)
+    strange['army'][0]['k'] = 'unknown'
+    for text in ('not json', 'null', '{"v":1}', json.dumps({**json.loads(whole), 'v': 0}), json.dumps(strange)):
+        await game.js(
+            """text => {
+                localStorage.setItem('kombat-3d-campaign', text);
+                localStorage.setItem('kombat-3d-prefs', JSON.stringify({ isCampaign: true }));
+            }""",
+            text,
+        )
+        await game.page.reload()
+        await game.ready()
+        check(await game.js('document.getElementById("menu").open'), f'the menu should open for {text[:40]}')
+        check('Eight linked battles' in await game.page.inner_text('#b-campaign'), 'the campaign should start anew')
+
+
+@test
 async def smoke_blocks_sight(game):
     await game.begin('UA', [[0, 't64', 0, 0], [1, 't90', 200, 0]])
     tank = await game.unit('t64')

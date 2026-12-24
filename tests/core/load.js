@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
-const FILES = ['game.js', 'bf/data.js', 'bf/core/map.js', 'bf/core/sight.js', 'bf/core/movement.js', 'bf/core/squads.js', 'bf/core/combat.js', 'bf/core/turns.js', 'bf/core/ai.js'];
+const FILES = ['game.js', 'bf/data.js', 'bf/core/map.js', 'bf/core/sight.js', 'bf/core/movement.js', 'bf/core/squads.js', 'bf/core/combat.js', 'bf/core/turns.js', 'bf/core/ai.js', 'bf/core/campaign.js'];
 
 const context = vm.createContext({ console });
 for (const file of FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
@@ -34,8 +34,8 @@ const field = (() => {
 })();
 
 /** Play a whole battle, computer against computer. */
-function selfPlay(faction, seed, onStep = () => {}, size = 'full') {
-    const state = rules.newBattle(faction, seed, size);
+const selfPlay = (faction, seed, onStep, size = 'full') => playOut(rules.newBattle(faction, seed, size), onStep);
+function playOut(state, onStep = () => {}) {
     while (!state.over) {
         let events, steps = 0;
         while ((events = rules.aiStep(state))) { onStep(state, events); if (++steps > 60) throw new Error('the computer never finishes its turn'); }
@@ -44,4 +44,4 @@ function selfPlay(faction, seed, onStep = () => {}, size = 'full') {
     return state;
 }
 
-module.exports = { rules, copy, weapon, scene, field, selfPlay, ROOT, FILES };
+module.exports = { rules, copy, weapon, scene, field, selfPlay, playOut, ROOT, FILES };

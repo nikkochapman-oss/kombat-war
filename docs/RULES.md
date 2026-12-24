@@ -142,6 +142,7 @@ At the start of every round each living unit rolls for initiative, in the order 
 | Shared spot: only a teammate sees one | +2 |
 | Surprised: an enemy sees it, and its side sees none of the enemies that do | -4 |
 | In smoke: within a cloud's radius + 8 m | -2 |
+| Experience: | the unit's rank |
 | High ground: terrain above 13 m, not drones | +1 |
 
 Scores are sorted high to low; for equal scores the higher tie-breaker goes first. Neighbours in the order from the same side form a group and act together in any order. The entry of a unit that has died stays in the order, so a group never grows during a round.
@@ -320,6 +321,7 @@ unguided artillery corrected by a spotter drone: * 1.4
 drone dive: for each air defence unit that covers the target: * 0.6
 one shot without a blast at a squad:            * 0.5
 drone dive: for each other enemy ground unit with an mg within 130 m of the target: * 0.92
+rank of the firing unit:                        * (1 + 0.05 rank), within acc
 limited to 0.05 .. 0.95
 ```
 
@@ -411,7 +413,19 @@ Every accepted order is added to `state.orders`:
 { do: 'move', unit, x, z, shape? }    { do: 'fire', unit, weapon, target }    { do: 'fire', unit, weapon, x, z }    { do: 'end' }
 ```
 
-`replay(faction, seed, orders, size)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
+`replay(faction, seed, orders, size, plan)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.
+
+## Campaign
+
+`campaign.js` links eight battles (`MISSIONS`) for Ukraine as side 0. The army of at most 12 units is carried from each to the next.
+
+- **A battle** is started with `newBattle('UA', seed, 'full', plan)`. The plan gives both forces and the goal. `state.goal` is the place to hold: `win` holds the rounds that each side needs alone there (0: it cannot win that way), `limit` the last round, `holder` the side that wins when time runs out. Without a holder the longer hold wins.
+- **Afterwards** (`settle`) damage, fallen soldiers and experience come home, also from squads inside vehicles. A destroyed unit is gone. Kinds with `inf` or `air` can be recruited again at any time; every other kind is issued once in a campaign.
+- **Points** for a win: 11 + 3 per battle already won, for a loss: 7. On top comes a quarter of the price of each enemy destroyed. A full repair costs half the price of the unit, in proportion to the damage. An army with nobody left on the ground has at least 8 points.
+- **Experience**: 1 for coming home, 1 for a win, 2 for each unit destroyed. Ranks at 4, 9 and 16. Each rank adds 1 to initiative and 5% to the chance to hit.
+- **Losing** repeats the battle; two losses in a row end the campaign. `{ do: 'retreat' }` loses at once and saves what is left.
+
+`node tests/campaign.js 40` plays whole campaigns, computer against computer, and prints how hard each battle is.
 
 ## The computer
 

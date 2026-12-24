@@ -1,13 +1,14 @@
 // The menu: choice of side and size, new battle, short rules, sound. It is also the last page of a finished battle.
 // Its text stands in battlefield.html.
 /* global Client, GOAL_WIN */
-Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
+Client.createMenu = ({ settings, state, onStart, onCampaign, onRetreat, getProgress, onSettingsChanged }) => {
     const { byId, Phase } = Client;
     const TITLE = 'Kombat-War 3D battle';
 
     const dialog = byId('menu');
     const sideButtons = [...dialog.querySelectorAll('[data-side]')];
     const sizeButtons = [...dialog.querySelectorAll('[data-size]')];
+    let isLeaving = false; // for headquarters, the one place to go to without a battle
     const hasBattle = () => state.phase !== Phase.MENU;
 
     function showSettings() {
@@ -18,12 +19,36 @@ Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
         byId('b-mute').textContent = `Sound: ${settings.mute ? 'off' : 'on'}`;
     }
 
+    function showCampaign() {
+        const progress = getProgress();
+        const isRunning = progress && !progress.over;
+        const battle = progress && Math.min(progress.stage + 1, progress.count);
+        const place = progress?.atBase ? 'at headquarters' : 'in the field';
+        byId('b-campaign').firstChild.data = isRunning ? 'Continue campaign' : 'Campaign';
+        byId('campaign-note').textContent = isRunning
+            ? `Battle ${battle} of ${progress.count}, ${place}`
+            : 'Eight linked battles for Ukraine. Your army carries over, and what is destroyed stays destroyed.';
+        // In the campaign's own battle there is nothing to continue, but there is a way out.
+        const isInBattle = Boolean(state.battle?.plan) && hasBattle() && state.phase !== Phase.OVER;
+        byId('b-campaign').hidden = isInBattle;
+        byId('b-retreat').hidden = !isInBattle;
+        byId('b-retreat').disabled = !state.takesOrders();
+        askRetreat(false);
+    }
+
+    let isRetreatAsked = false;
+    function askRetreat(isAsked) {
+        isRetreatAsked = isAsked;
+        byId('b-retreat').firstChild.data = isAsked ? 'Tap again to retreat' : 'Retreat';
+    }
+
     function open({ title = TITLE, message = '' } = {}) {
         byId('menu-title').textContent = title;
         byId('menu-message').textContent = message;
         byId('menu-message').hidden = !message;
         byId('b-back').hidden = !hasBattle() || state.phase === Phase.OVER;
         showSettings();
+        showCampaign();
         if (!dialog.open) dialog.showModal();
         dialog.scrollTop = 0;
     }
@@ -42,9 +67,21 @@ Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
     }
     byId('b-mute').addEventListener('click', () => changeSettings({ mute: !settings.mute }));
     byId('b-back').addEventListener('click', () => dialog.close());
-    byId('b-start').addEventListener('click', () => {
-        onStart();
+    /** The dialog closes last, once there is a battle behind it. */
+    const leaveWith = action => () => {
+        action();
         dialog.close();
+    };
+    byId('b-start').addEventListener('click', leaveWith(onStart));
+    byId('b-campaign').addEventListener('click', () => {
+        isLeaving = true;
+        dialog.close();
+        onCampaign();
+    });
+    byId('b-retreat').addEventListener('click', () => {
+        if (!isRetreatAsked) return askRetreat(true);
+        dialog.close();
+        return onRetreat();
     });
     byId('menu-goal').textContent = GOAL_WIN;
 
@@ -55,7 +92,8 @@ Client.createMenu = ({ settings, state, onStart, onSettingsChanged }) => {
         if (!hasBattle()) event.preventDefault();
     });
     dialog.addEventListener('close', () => {
-        if (!hasBattle()) open();
+        if (!hasBattle() && !isLeaving) open();
+        isLeaving = false;
     });
 
     return { open };

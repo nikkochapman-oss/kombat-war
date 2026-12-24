@@ -5,6 +5,7 @@
 const isUnit = target => target.k !== undefined;
 
 const FRONT_ARC = .9, SIDE_ARC = 2.3; // radians away from straight ahead
+const SKILL_AIM = .05;                // each rank of experience adds this share to the chance to hit
 const WALL_LEAK = .15;                // share of a blast that gets past a building
 const MG_SCREEN_RANGE = 130;          // machine guns this close to a diving drone's target shoot at it
 const AIR_GUARD_RANGE = 280;          // anti-air weapons cover everything this close to them against diving drones
@@ -82,7 +83,7 @@ function hitChance(state, unit, weapon, target) {
     const kind = KINDS[target.k];
     const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
     const men = target.men && weapon.need === 'los' ? exposedMen(state, unit, target) : null; // only those in view are shot at
-    let chance = weapon.acc * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
+    let chance = weapon.acc * (1 + SKILL_AIM * (unit.skill || 0)) * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
     if (kind.air && !weapon.antiAir) chance *= .45;
     if (weapon.arc && !weapon.flat && correctorOf(state, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
@@ -314,6 +315,7 @@ function doFire(state, unit, weapon, target) {
     const from = { x: unit.x, z: unit.z }, events = [];
     if (weapon.clouds) return laySmoke(state, unit, weapon, target, from);
 
+    const foes = state.units.filter(other => other.side !== unit.side);
     const chance = isUnit(target) ? hitChance(state, unit, weapon, target) : 1;
     const rounds = roundsOf(state, unit, weapon, target), gunners = weapon.perMan ? shootersAt(state, unit, target) : [];
     const shot = { t: 'shot', id: unit.id, k: unit.k, w: weapon.id, icon: weapon.icon, from, quick: rounds > 2, up: isUnit(target) && KINDS[target.k].air };
@@ -327,6 +329,8 @@ function doFire(state, unit, weapon, target) {
             fireAtSoldier(state, target, inView, chance, shot, events);
         } else if (!fireRound(state, unit, weapon, target, chance, shot, events)) break;
     }
+    const kills = foes.filter(foe => !state.units.includes(foe)).length;
+    if (kills) unit.kills = (unit.kills || 0) + kills;
     check(state);
     return events;
 }

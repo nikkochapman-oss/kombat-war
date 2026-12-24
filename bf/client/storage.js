@@ -1,8 +1,10 @@
 // Saved battle and settings. Storage may be missing, full or blocked (a sandboxed frame throws on the first touch
 // of localStorage), so every access is guarded and the game simply plays on without saving.
-/* global Client, BATTLE_SIZES, KINDS, FORCES, newBattle */
+/* global Client, BATTLE_SIZES, KINDS, FORCES, MISSIONS, newBattle, newCampaign */
 Client.createStorage = () => {
     const BATTLE_KEY = 'kombat-3d-1';
+    const CAMPAIGN_BATTLE_KEY = 'kombat-3d-campaign-battle'; // apart, so that a single battle never costs a campaign its own
+    const CAMPAIGN_KEY = 'kombat-3d-campaign';
     const SETTINGS_KEY = 'kombat-3d-prefs';
 
     function read(key) {
@@ -25,31 +27,59 @@ Client.createStorage = () => {
     const isUnit = unit =>
         Boolean(KINDS[unit?.k] && Number.isFinite(unit.x) && Number.isFinite(unit.z) && unit.ammo);
 
+    const hasSameFields = (saved, fresh) =>
+        saved.v === fresh.v && Object.keys(fresh).every(name => typeOf(saved[name]) === typeOf(fresh[name]));
+
     /**
      * A save from other rules, or a damaged one, must never stop the page from starting. A fresh battle shows which
      * version and which fields the rules work with now.
      */
-    function isPlayable(battle) {
-        if (!battle?.started || battle.over) return false;
+    function isIntact(battle) {
+        if (!battle?.started) return false;
         const fresh = newBattle('UA');
         return (
-            battle.v === fresh.v &&
-            Object.keys(fresh).every(name => typeOf(battle[name]) === typeOf(fresh[name])) &&
+            hasSameFields(battle, fresh) &&
             battle.units.every(isUnit) &&
             battle.sides.every(faction => FORCES[faction])
         );
     }
 
+    function isCampaign(saved) {
+        if (!saved) return false;
+        const fresh = newCampaign(1);
+        // These two are null or something else, whichever the campaign has come to.
+        const { fighting, over, ...fields } = fresh;
+        return (
+            hasSameFields(saved, fields) &&
+            saved.stage >= 0 &&
+            saved.stage <= MISSIONS.length &&
+            saved.army.every(unit => KINDS[unit?.k] && Number.isFinite(unit.hp) && Number.isFinite(unit.men)) &&
+            saved.issued.every(kind => KINDS[kind])
+        );
+    }
+
     return {
+        /** A single battle that is still going on, or null. */
         loadBattle() {
             const battle = read(BATTLE_KEY);
-            return isPlayable(battle) ? battle : null;
+            return isIntact(battle) && !battle.over ? battle : null;
         },
-        saveBattle: battle => write(BATTLE_KEY, battle),
+        /** The campaign's battle, which may be over but not settled yet, or null. */
+        loadCampaignBattle() {
+            const battle = read(CAMPAIGN_BATTLE_KEY);
+            return isIntact(battle) && battle.plan ? battle : null;
+        },
+        saveBattle: battle => write(battle.plan ? CAMPAIGN_BATTLE_KEY : BATTLE_KEY, battle),
+        loadCampaign() {
+            const campaign = read(CAMPAIGN_KEY);
+            return isCampaign(campaign) ? campaign : null;
+        },
+        saveCampaign: campaign => write(CAMPAIGN_KEY, campaign),
         loadSettings() {
             const saved = read(SETTINGS_KEY);
             return {
                 side: FORCES[saved?.side] ? saved.side : 'UA',
+                isCampaign: Boolean(saved?.isCampaign), // what the player did last: the campaign or a single battle
                 size: BATTLE_SIZES.includes(saved?.size) ? saved.size : 'full',
                 mute: Boolean(saved?.mute),
             };

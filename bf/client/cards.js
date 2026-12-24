@@ -124,9 +124,10 @@ Client.createCards = ({ thumbnail }) => {
 
     // ── Showing it ──
 
-    function open(kind, battle, unit) {
+    /** `isOverPage` opens the card on top of another dialog, where it was asked for by a button. */
+    function open(kind, battle, unit, { isOverPage = false } = {}) {
         hideHover();
-        if (document.querySelector('dialog[open]')) return;
+        if (!isOverPage && document.querySelector('dialog[open]')) return;
         sheetBody.replaceChildren(build(kind, battle, unit));
         sheet.showModal();
         sheet.scrollTop = 0;

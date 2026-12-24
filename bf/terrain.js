@@ -128,7 +128,7 @@ const Terrain = (() => {
 
     // ── SHADERS ──
     const HEAD = `
-        varying vec3 vWP; uniform sampler2D uNoise, uFogA, uFogB, uReach, uScar; uniform vec2 uMap; uniform float uFogMix, uFogOn, uReachOn;
+        varying vec3 vWP; uniform sampler2D uNoise, uFogA, uFogB, uReach, uScar; uniform vec2 uMap; uniform vec3 uGoal; uniform float uFogMix, uFogOn, uReachOn;
         vec4 softTap(sampler2D t, vec2 uv, vec2 size) { // smooth curve through a coarse picture, no blocky corners
             vec2 p = uv * size - .5, f = fract(p); p -= f; vec2 f2 = f * f, f3 = f2 * f;
             vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3;
@@ -208,8 +208,8 @@ const Terrain = (() => {
         // scorch marks
         float s = texture2D(uScar, U).r; if (s > .01) { float v = s + ragged * .16 + (n1.r - .5) * .12; c = mix(c, ${glsl('#6b5138')} * (.7 + .6 * n1.g), smoothstep(.16, .34, v) * .85); c = mix(c, ${glsl('#2a2420')} * (.7 + .6 * n1.r), smoothstep(.36, .62, v) * .92); c = mix(c, ${glsl('#4a3c30')}, smoothstep(.84, .95, v) * .7); }
         // the objective: a chalk ring on the ground
-        float gd = abs(length(P - vec2(${GOAL.x}., ${GOAL.z}.)) - ${GOAL.r}.); float ga = atan(P.y - ${GOAL.z}., P.x - ${GOAL.x}.); float gw = max(mpp * 1.1, .8);
-        c = mix(c, ${glsl('#fff6dd')}, (1. - smoothstep(gw * .7, gw * 1.2, gd)) * smoothstep(.1, .16, abs(fract(ga * 36. / 6.2832) - .5)) * (.5 + .35 * n1.r)); c = mix(c, ${glsl('#fff6dd')}, step(length(P - vec2(${GOAL.x}., ${GOAL.z}.)), ${GOAL.r}.) * .05);
+        float gd = abs(length(P - uGoal.xy) - uGoal.z); float ga = atan(P.y - uGoal.y, P.x - uGoal.x); float gw = max(mpp * 1.1, .8);
+        c = mix(c, ${glsl('#fff6dd')}, (1. - smoothstep(gw * .7, gw * 1.2, gd)) * smoothstep(.1, .16, abs(fract(ga * 36. / 6.2832) - .5)) * (.5 + .35 * n1.r)); c = mix(c, ${glsl('#fff6dd')}, step(length(P - uGoal.xy), uGoal.z) * .05);
         #endif
         // wet dark earth at the waterline
         c = mix(c, c * vec3(.55, .52, .45), smoothstep(2.0, 1.0, vWP.y)); diffuseColor.rgb = c; }`;
@@ -362,7 +362,7 @@ const Terrain = (() => {
         const low = quality < 1, group = new T.Group(); group.name = 'terrain'; scene.add(group);
         const fields = makeFields(), blank = dataTexture(new Uint8Array([255]), 1, 1, T.RedFormat), none = dataTexture(new Uint8Array([0]), 1, 1, T.RedFormat);
         const sw = low ? 500 : 1000, sh = sw * MH / MW, scarData = new Uint8Array(sw * sh), scarMap = dataTexture(scarData, sw, sh, T.RedFormat);
-        const shared = { uNoise: { value: noiseTexture() }, uFogA: { value: blank }, uFogB: { value: blank }, uReach: { value: none }, uScar: { value: scarMap }, uMap: { value: new T.Vector2(MW, MH) }, uFogMix: { value: 1 }, uFogOn: { value: 0 }, uReachOn: { value: 0 } };
+        const shared = { uNoise: { value: noiseTexture() }, uFogA: { value: blank }, uFogB: { value: blank }, uReach: { value: none }, uScar: { value: scarMap }, uMap: { value: new T.Vector2(MW, MH) }, uGoal: { value: new T.Vector3(GOAL.x, GOAL.z, GOAL.r) }, uFogMix: { value: 1 }, uFogOn: { value: 0 }, uReachOn: { value: 0 } };
         const box = { x: 0, z: 0, w: MW, h: MH }, mapScale = (low ? 1024 : 2048) / MW, rowScale = low ? .75 : 1.024;
 
         // the playable ground, and the plain land around it that shares its edge exactly
@@ -409,6 +409,7 @@ const Terrain = (() => {
                 else { fogA = load(fogA, next.slice(), w, h); fogB = load(fogB, next, w, h); fade = 1; }
                 shared.uFogA.value = fogA; shared.uFogB.value = fogB; shared.uFogMix.value = fade; shared.uFogOn.value = 1;
             },
+            setGoal({ x, z, r }) { shared.uGoal.value.set(x, z, r); },
             setReach(F) {
                 if (!F) { wantReach = 0; return; } const m = new Uint8Array(GX * GZ); for (let c = 0; c < m.length; c++) m[c] = F.cost[c] <= F.limit ? 255 : 0;
                 reachMap = load(reachMap, blur(m, GX, GZ), GX, GZ); shared.uReach.value = reachMap; wantReach = 1; shared.uReachOn.value = Math.min(shared.uReachOn.value, .3);

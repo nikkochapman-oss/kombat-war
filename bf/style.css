@@ -654,6 +654,179 @@ dialog::backdrop {
     font: 400 13px/1.3 Saira, sans-serif;
 }
 
+#menu h2 {
+    margin-bottom: -6px;
+    font: 800 22px/1.1 var(--head);
+}
+
+#b-campaign,
+#b-retreat {
+    min-height: 64px;
+    font-size: 21px;
+}
+
+#b-campaign small,
+#b-retreat small {
+    display: block;
+    font: 400 13px/1.3 var(--body);
+}
+
+/* ── Headquarters ── */
+
+#hq {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+}
+
+#hq-body {
+    display: grid;
+    gap: 20px;
+    padding: calc(16px + env(safe-area-inset-top)) 16px 0;
+}
+
+#hq h1 {
+    outline: 0;
+    font: 800 36px/1 var(--head);
+}
+
+#hq h2 {
+    margin-bottom: 6px;
+    color: var(--gold);
+    font: 800 21px/1.15 var(--head);
+}
+
+#hq section > p + p {
+    margin-top: 6px;
+}
+
+.report {
+    padding: 12px;
+    border-left: 5px solid var(--ru);
+    border-radius: 8px;
+    background: var(--raise);
+}
+
+.report.won {
+    border-color: var(--action);
+}
+
+.report dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 12px;
+}
+
+.report dt {
+    color: var(--dim);
+}
+
+.faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.face {
+    flex: none;
+    width: 64px;
+    height: 48px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border-top: 3px solid var(--ua);
+    background: #59653f;
+}
+
+.face.RU {
+    border-color: var(--ru);
+}
+
+.face img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.roster {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.roster li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.roster li > div {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.roster li > div > b,
+.roster li > div > span {
+    display: block;
+}
+
+.roster li > div > span {
+    color: var(--dim);
+    font-size: 14px;
+}
+
+.roster .hp {
+    position: static;
+    display: flex;
+    width: 84px;
+    margin: 4px 0 0;
+}
+
+.roster li > button:not(.face) {
+    flex: none;
+    min-width: 76px;
+    min-height: 48px;
+    padding: 4px 8px;
+}
+
+.roster small {
+    display: block;
+    font: 400 12px/1.2 var(--body);
+}
+
+#b-repair {
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* Points and the way to battle stay in sight while the lists scroll. */
+#hq footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 -16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel-solid);
+    box-shadow: 0 -1px 0 var(--raise);
+}
+
+#points {
+    flex: none;
+    color: var(--gold);
+    font: 800 22px/1 var(--head);
+}
+
+#b-march {
+    flex: 1;
+    min-height: 54px;
+    font-size: 21px;
+}
+
 /* ── Other screens ── */
 
 @media (min-width: 820px) {

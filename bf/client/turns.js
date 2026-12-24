@@ -96,14 +96,14 @@ Client.createTurns = ({
     }
 
     async function announceRound(heldBefore) {
-        const { hold, sides, turn } = state.battle;
+        const { hold, sides, turn, goal } = state.battle;
         const scorer = [PLAYER, ENEMY].find(side => hold[side] !== heldBefore[side]);
         if (scorer === undefined) {
             audio.play('turn');
             await banner.show(`Round ${turn}`, 650);
         } else {
             audio.play('hub');
-            await banner.show(`${Client.FACTIONS[sides[scorer]].name} holds the bridge`, 950);
+            await banner.show(`${Client.FACTIONS[sides[scorer]].name} holds ${goal.n}`, 950);
         }
     }
 
