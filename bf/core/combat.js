@@ -1,0 +1,296 @@
+// Kombat-War core — firing: who can be hit, how hard, and what a blast does to everything around it.
+//
+// A target `p` is either a unit or a spare point { x, z } on the ground.
+
+const isUnit = target => target.k !== undefined;
+
+const FRONT_ARC = .9, SIDE_ARC = 2.3; // radians away from straight ahead
+const HOUSE_COVER_RANGE = 26;         // infantry this close to a building's middle use it as cover
+const WALL_LEAK = .15;                // share of a blast that gets past a building
+const MG_SCREEN_RANGE = 130;          // machine guns this close to a diving drone's target shoot at it
+const SMOKE_ROUNDS = 2;               // rest of this round and all of the next
+const SCAR_LIMIT = 40;
+
+// ── May it fire? Each returns the reason why not, or '' ──
+
+/** A one-way drone's range is the flight distance it has left. */
+const reachOf = (unit, weapon) => weapon.suicide ? unit.left : weapon.range;
+
+function whyNoWeapon(state, unit, weapon) {
+    if (!unit[weapon.slot]) return weapon.slot === 'main' ? 'Action used' : 'Bonus action used';
+    if (weapon.ammo && !unit.ammo[weapon.id]) return 'None left';
+    if (weapon.still && unit.moved) return 'Can’t fire after moving';
+    return '';
+}
+
+/** Only machine guns and quick guns can hit something as small as a drone. */
+const canHitDrones = weapon => !weapon.suicide && !weapon.arc && (weapon.icon === 'mg' || weapon.shots !== 1);
+
+function whyNoShot(state, unit, weapon, target) {
+    const aimsAtUnit = isUnit(target), distance = gap(unit, target);
+    if (!aimsAtUnit && !isPoint(target)) return 'Off the map';
+    if (distance > reachOf(unit, weapon) + .5) return weapon.suicide ? 'Too far to fly' : 'Out of range';
+    if (weapon.min && distance < weapon.min) return 'Too close';
+    if (!aimsAtUnit && !weapon.area) return 'Needs a target';
+    if (aimsAtUnit && target.side === unit.side && !weapon.clouds) return 'Own unit';
+    if (aimsAtUnit && !seen(state, unit.side, target)) return 'Not in sight';
+    if (aimsAtUnit && KINDS[target.k].air && !canHitDrones(weapon)) return 'Can’t hit a drone';
+    const aimHeight = aimsAtUnit ? bodyHeight(KINDS[target.k]) : 1;
+    if (weapon.need === 'los' && !clear(state, unit, KINDS[unit.k].eye, target, aimHeight)) return 'Line of fire blocked';
+    return '';
+}
+
+// ── Cover and armour ──
+
+const nearHouse = unit => HOUSES.some(([x, z]) => Math.hypot(x - unit.x, z - unit.z) < HOUSE_COVER_RANGE);
+
+/** Share of fire that the ground stops, 0 to 1. */
+function coverOf(state, target, weapon = {}) {
+    const kind = KINDS[target.k], under = kindAt(target.x, target.z);
+    if (kind.air) return 0;
+    if (!kind.inf) return under === G.WOODS ? .2 : 0;
+    if (under === G.TRENCH) return weapon.airburst ? .3 : .6; // an airburst comes from above
+    if (under === G.WOODS) return .4;
+    return nearHouse(target) ? .35 : 0;
+}
+
+/** Armour that a hit meets: [thickness, 'front' | 'side' | 'rear' | 'roof']. It depends on the hull's facing, not the turret's. */
+function plateOf(unit, target, weapon) {
+    const [front, side, rear, roof] = KINDS[target.k].armour;
+    if (weapon.top || weapon.arc) return [roof, 'roof'];
+    const bearing = Math.atan2(unit.x - target.x, target.z - unit.z), turn = 2 * Math.PI;
+    const offNose = Math.abs(((bearing - target.face) % turn + 3 * Math.PI) % turn - Math.PI);
+    return offNose < FRONT_ARC ? [front, 'front'] : offNose < SIDE_ARC ? [side, 'side'] : [rear, 'rear'];
+}
+
+/** Share of its damage that a hit does through armour. Far too weak a hit just bounces. */
+const bite = (pen, armour) => pen <= armour * .7 ? .04 : mid(.35 + (pen - armour) / 60, .1, 1);
+const BOUNCE = .06;
+
+/** Average hull damage of one hit. A dart passes straight through thin armour and wrecks less inside. */
+const hullHit = (weapon, armour) => weapon.dmg * bite(weapon.pen, armour) * (weapon.dart && armour < 20 ? .7 : 1);
+
+// ── Chance to hit ──
+
+function hitChance(state, unit, weapon, target) {
+    const kind = KINDS[target.k];
+    const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
+    let chance = weapon.acc * (1 - falloff) * (1 - coverOf(state, target, weapon) * (weapon.flat ? .4 : 1));
+    if (kind.air) chance *= .45;
+    if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
+    if (weapon.suicide) for (const other of state.units) if (screens(other, unit.side, target)) chance *= .92;
+    return mid(chance, .05, .95);
+}
+
+/** Is this one of the machine guns that shoot at a drone diving on `target`? */
+function screens(other, attackingSide, target) {
+    return other.side !== attackingSide && !KINDS[other.k].air && gap(other, target) < MG_SCREEN_RANGE && KINDS[other.k].weapons.some(w => w.icon === 'mg');
+}
+
+// ── Blast ──
+
+/** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
+function ringDamage([lethal, severe, light], distance) {
+    if (distance <= lethal) return 1;
+    if (distance <= severe) return 1 - (distance - lethal) / (severe - lethal) * .55;
+    if (distance <= light) return .45 - (distance - severe) / (light - severe) * .37;
+    return 0;
+}
+
+/** Share of a blast at (x, z) that reaches (toX, toZ): most of it stops at a building. */
+function pastWalls(x, z, toX, toZ) {
+    const steps = Math.ceil(Math.hypot(toX - x, toZ - z) / 3);
+    for (let i = 1; i < steps; i++) if (kindAt(x + (toX - x) * i / steps, z + (toZ - z) * i / steps) === G.HOUSE) return WALL_LEAK;
+    return 1;
+}
+
+/** What a blast at (x, z) does to a unit: a list with each soldier's damage, hull damage for a vehicle, or null out of reach. */
+function blastOn(state, weapon, x, z, target) {
+    const kind = KINDS[target.k], distance = gap({ x, z }, target);
+    if (kind.air && !weapon.airburst || distance > weapon.blast[2] + 9) return null;
+    if (target.men) {
+        const exposed = 1 - coverOf(state, target, weapon) * .85;
+        return target.men.map(man => {
+            const manX = target.x + man.x, manZ = target.z + man.z;
+            return man.hp > 0 ? 100 * ringDamage(weapon.blast, Math.hypot(manX - x, manZ - z)) * pastWalls(x, z, manX, manZ) * exposed : 0;
+        });
+    }
+    const lethal = weapon.blast[0], strength = ringDamage(weapon.blast, Math.max(0, distance - kind.size * .6));
+    return strength && strength * lethal * 3.2 * bite(lethal * 1.6, kind.armour[3]) * pastWalls(x, z, target.x, target.z);
+}
+
+// ── What a shot would do, for the player and the computer ──
+
+/** Soldiers a blast is expected to put down. */
+const expectedFallen = (unit, damage) => unit.men.reduce((sum, man, i) => sum + (man.hp > 0 ? Math.min(1, damage[i] / man.hp) : 0), 0);
+
+function forecastBlast(state, unit, weapon, target, out) {
+    for (const other of state.units) {
+        if (!seen(state, unit.side, other) || other === unit && weapon.suicide) continue;
+        const damage = blastOn(state, weapon, target.x, target.z, other);
+        if (!damage) continue;
+        const n = other.men ? expectedFallen(other, damage) : damage;
+        if (n > .15) (other.side === unit.side ? out.own : out.foes).push({ t: other, n: other.men ? n : Math.round(n) });
+    }
+}
+
+/**
+ * Expected result of a shot, before it is fired:
+ *   why   reason it is not allowed, or ''        p      chance to hit
+ *   men   soldiers it should put down            dmg, shots, plate   hull damage per hit, rounds fired, armour side
+ *   foes, own   everyone in the blast as { t: unit, n: soldiers or hull damage }
+ *   spotter     id of the nearest teammate who sees the target when the firing unit does not, or null
+ */
+function forecast(state, unit, weapon, target) {
+    return { ...expectedResult(state, unit, weapon, target), spotter: spotterFor(state, unit, target) };
+}
+
+function spotterFor(state, unit, target) {
+    if (!isUnit(target) || target.side === unit.side) return null;
+    const spotters = spottersOf(state, unit.side, target);
+    return spotters.length && !spotters.includes(unit) ? spotters[0].id : null;
+}
+
+/** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */
+function expectedResult(state, unit, weapon, target) {
+    const out = { why: whyNoWeapon(state, unit, weapon) || whyNoShot(state, unit, weapon, target), own: [], foes: [] };
+    if (weapon.clouds) return out;
+    if (isUnit(target)) {
+        out.p = hitChance(state, unit, weapon, target);
+        if (!KINDS[target.k].inf) {
+            const [armour, plate] = plateOf(unit, target, weapon);
+            out.plate = plate; out.dmg = Math.min(target.hp, Math.round(hullHit(weapon, armour))); out.shots = weapon.shots || 1;
+        } else if (!weapon.blast) {
+            const rounds = weapon.perMan ? alive(unit) * weapon.perMan : weapon.shots;
+            out.men = Math.min(alive(target), rounds * out.p * (weapon.shots === 1 ? 1 : .8)); // some hits only wound
+        }
+    }
+    if (weapon.blast) forecastBlast(state, unit, weapon, target, out);
+    return out;
+}
+
+// ── Damage ──
+
+/** Hurt a vehicle, or soldier number `man` of a squad. */
+function wound(state, target, amount, events, man) {
+    if (target.men) {
+        const soldier = target.men[man];
+        if (soldier.hp <= 0) return;
+        soldier.hp -= amount;
+        if (soldier.hp <= 0) events.push({ t: 'down', id: target.id, man });
+    } else {
+        target.hp -= amount;
+        events.push({ t: 'hurt', id: target.id, n: Math.round(amount), x: target.x, z: target.z });
+    }
+    if (!alive(target) && state.units.includes(target)) destroy(state, target, events);
+}
+
+function destroy(state, unit, events) {
+    state.units.splice(state.units.indexOf(unit), 1);
+    if (!unit.men && !KINDS[unit.k].air) state.wrecks.push({ k: unit.k, x: unit.x, z: unit.z, face: unit.face });
+    events.push({ t: 'dead', id: unit.id, x: unit.x, z: unit.z, side: unit.side, k: unit.k });
+}
+
+function explode(state, weapon, x, z, events) {
+    events.push({ t: 'blast', x, z, r: weapon.blast, air: weapon.airburst });
+    if (weapon.blast[0] > 2) {
+        state.scars.push([x, z, weapon.blast[0] * .55]);
+        if (state.scars.length > SCAR_LIMIT) state.scars.shift();
+    }
+    for (const unit of [...state.units]) {
+        const damage = blastOn(state, weapon, x, z, unit);
+        if (!damage) continue;
+        if (!unit.men) { if (damage >= 1) wound(state, unit, damage, events); continue; }
+        damage.forEach((amount, man) => {
+            if (amount <= 1 || !state.units.includes(unit)) return;
+            wound(state, unit, amount >= 99 ? 100 : amount * spread(state), events, man); // nobody in the open survives the lethal ring
+        });
+    }
+}
+
+// ── Firing ──
+
+/** Middles of the clouds this weapon would lay when aimed at a point: a fan in front of the vehicle, or one cloud on the spot. */
+function cloudSpots(unit, weapon, target) {
+    if (!weapon.throwTo) return [{ x: target.x, z: target.z }];
+    const aim = Math.atan2(target.x - unit.x, unit.z - target.z), spots = [];
+    for (let i = 0; i < weapon.clouds; i++) {
+        const angle = aim + (i - (weapon.clouds - 1) / 2) * .55;
+        spots.push({ x: unit.x + Math.sin(angle) * weapon.throwTo, z: unit.z - Math.cos(angle) * weapon.throwTo });
+    }
+    return spots;
+}
+
+function laySmoke(state, unit, weapon, target, from) {
+    return cloudSpots(unit, weapon, target).map(spot => {
+        state.smokes.push({ ...spot, r: weapon.cloudR, t: SMOKE_ROUNDS });
+        return { t: 'smoke', id: unit.id, from, ...spot, r: weapon.cloudR, arc: weapon.arc };
+    });
+}
+
+/** One bullet at a squad: it picks a standing soldier, and a hit usually puts him down. */
+function fireAtSoldier(state, target, chance, shot, events) {
+    const hit = random(state) < chance, standing = target.men.map((man, i) => i).filter(i => target.men[i].hp > 0);
+    const man = standing[random(state) * standing.length | 0];
+    let x = target.x + target.men[man].x, z = target.z + target.men[man].z;
+    if (!hit) { x += random(state) * 10 - 5; z += random(state) * 10 - 5; }
+    events.push({ ...shot, x, z, hit });
+    if (hit) wound(state, target, 70 + random(state) * 70, events, man);
+}
+
+/** Where a round lands: on the mark, or some way off after a miss or from a weapon that scatters. */
+function landing(state, weapon, target, hit) {
+    if (hit && (isUnit(target) || !weapon.scatter)) return { x: target.x, z: target.z };
+    const share = hit && weapon.flat ? .3 : .35 + random(state) * .65, off = (weapon.scatter || 9) * share, angle = random(state) * 7;
+    return { x: target.x + Math.cos(angle) * off, z: target.z + Math.sin(angle) * off };
+}
+
+function hitHull(state, unit, weapon, target, events) {
+    const [armour] = plateOf(unit, target, weapon);
+    wound(state, target, hullHit(weapon, armour) * spread(state), events);
+    if (bite(weapon.pen, armour) < BOUNCE) events.push({ t: 'say', x: target.x, z: target.z, text: 'Bounced' });
+}
+
+/** One shell, rocket, missile or diving drone. Returns false if the drone was shot down on the way in. */
+function fireRound(state, unit, weapon, target, chance, shot, events) {
+    const hit = random(state) < chance, aimsAtUnit = isUnit(target), { x, z } = landing(state, weapon, target, hit);
+    if (weapon.suicide && !hit && random(state) < .5) {
+        events.push({ ...shot, x: unit.x + (target.x - unit.x) * .8, z: unit.z + (target.z - unit.z) * .8, hit, suicide: 1, shotDown: 1 });
+        return false;
+    }
+    events.push({ ...shot, x, z, hit: hit && aimsAtUnit, arc: weapon.arc, suicide: weapon.suicide });
+    if (aimsAtUnit && !hit) events.push({ t: 'say', x, z, text: 'Missed' });
+    if (aimsAtUnit && hit && !target.men) hitHull(state, unit, weapon, target, events);
+    if (weapon.blast) explode(state, weapon, x, z, events);
+    return true;
+}
+
+/** Is this a weapon the unit carries and a target that exists? The rest is up to whyNoWeapon and whyNoShot. */
+function validShot(state, unit, weapon, target) {
+    return isActive(state, unit) && KINDS[unit.k].weapons.includes(weapon) && !!target && (isUnit(target) ? state.units.includes(target) : isPoint(target));
+}
+
+/** Order a unit to fire. Returns the events, or null with nothing changed if the order is not allowed. */
+function doFire(state, unit, weapon, target) {
+    if (state.over || !validShot(state, unit, weapon, target)) return null;
+    if (whyNoWeapon(state, unit, weapon) || whyNoShot(state, unit, weapon, target)) return null;
+    state.orders.push({ do: 'fire', unit: unit.id, weapon: weapon.id, ...(isUnit(target) ? { target: target.id } : { x: target.x, z: target.z }) });
+    unit[weapon.slot] = 0;
+    if (weapon.ammo) unit.ammo[weapon.id]--;
+    unit.loud = 1;
+    unit.aim = Math.atan2(target.x - unit.x, unit.z - target.z);
+    const from = { x: unit.x, z: unit.z }, events = [];
+    if (weapon.clouds) return laySmoke(state, unit, weapon, target, from);
+
+    const chance = isUnit(target) ? hitChance(state, unit, weapon, target) : 1;
+    const rounds = weapon.perMan ? Math.round(alive(unit) * weapon.perMan) : weapon.shots;
+    const shot = { t: 'shot', id: unit.id, k: unit.k, w: weapon.id, icon: weapon.icon, from, quick: rounds > 2 };
+    if (weapon.suicide) state.units.splice(state.units.indexOf(unit), 1); // it is gone, hit or miss
+    for (let i = 0; i < rounds; i++) {
+        if (isUnit(target) && !state.units.includes(target)) break;
+        if (isUnit(target) && target.men && !weapon.blast) fireAtSoldier(state, target, chance, shot, events);
+        else if (!fireRound(state, unit, weapon, target, chance, shot, events)) break;
+    }
+    check(state);
+    return events;
+}

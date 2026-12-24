@@ -1,5 +1,12 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — 3D battle, first test (`battlefield.html`)
+
+- Free movement in metres on a scrolling 1 x 1.4 km map, with 3D vehicles, infantry squads and drones.
+- Every unit chooses from its own real weapons. An action, a bonus action and movement can be used in any order.
+- Blast rings (lethal, severe, light) that can hurt your own side, armour that is weaker at the side, rear and roof, cover, smoke and line of sight.
+- Turn order from sensors, spotting and surprise. A forward unit spots targets for artillery and drones behind it.
+
 ## [December 2026] — v2.0 Frontline
 
 The card duel is now a top-down, turn-based tactics game.

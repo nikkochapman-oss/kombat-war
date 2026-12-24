@@ -15,7 +15,7 @@ const KINDS = {
         { id: 'he', n: '3OF26 high-explosive', short: 'High explosive', icon: 'he', slot: 'main', range: 700, acc: .85, shots: 1, dmg: 45, pen: 24, blast: [10, 20, 34], area: 1, need: 'los', tip: 'For soldiers and light vehicles. Can be aimed at the ground.' },
         { id: 'atgm', n: '9M112 Kobra missile', short: 'Kobra missile', icon: 'missile', slot: 'main', range: 1000, min: 100, acc: .8, flat: 1, shots: 1, dmg: 75, pen: 80, blast: [3, 6, 10], need: 'los', ammo: 2, tip: 'Fired through the gun. Stays accurate at any range.' },
         COAX(), FIFTY('NSVT 12.7 mm roof gun'), TUCHA('902B Tucha smoke')] },
-    t90: { card: "T-90M 'Proryv'", side: 'RU', hp: 100, armour: [84, 46, 26, 32], move: 300, drive: 'track', sight: 450, sense: 4, senseNote: 'Thermal sights and digital fire control', eye: 2.4, size: 4.8, weapons: [
+    t90: { card: "T-90M 'Proryv'", side: 'RU', hp: 100, armour: [84, 52, 28, 36], move: 300, drive: 'track', sight: 450, sense: 4, senseNote: 'Thermal sights and digital fire control', eye: 2.4, size: 4.8, weapons: [
         { id: 'ap', n: '3BM60 armour-piercing dart', short: 'AP dart', icon: 'ap', slot: 'main', range: 750, acc: .94, shots: 1, dmg: 70, pen: 95, dart: 1, need: 'los', tip: 'Best against tanks. Passes straight through thin armour, so use HEAT on light vehicles.' },
         { id: 'heat', n: '3BK31 shaped charge', short: 'HEAT', icon: 'heat', slot: 'main', range: 600, acc: .87, shots: 1, dmg: 62, pen: 78, blast: [3, 6, 10], need: 'los', tip: 'Punches armour and has a small blast.' },
         { id: 'he', n: '3OF82 programmable airburst', short: 'Airburst HE', icon: 'he', slot: 'main', range: 700, acc: .87, shots: 1, dmg: 40, pen: 20, blast: [10, 22, 38], airburst: 1, area: 1, need: 'los', tip: 'Bursts overhead, so trenches give half their usual protection.' },
@@ -53,7 +53,8 @@ const SQUAD_CARDS = {
     ruSquad: { name: 'Russian motor rifle squad', country: 'RU', type: 'Infantry', description: 'Six soldiers on foot. They hide well in woods and trenches, and their RPG-7V2 is dangerous to armour from the side at close range.' },
 };
 for (const k in KINDS) { KINDS[k].id = k; KINDS[k].info = SQUAD_CARDS[k] || MILITARY_ASSETS.find(c => c.name === KINDS[k].card); }
+// Starting places on cell centres, for the side at the bottom. The top side gets them turned halfway round.
 const FORCES = {
-    UA: [['t64', 470, 1210], ['mtlb', 610, 1235], ['uaSquad', 400, 1110], ['uaSquad', 640, 1120], ['bohdana', 520, 1345], ['fpv', 350, 1300], ['fpv', 700, 1300]],
-    RU: [['t90', 470, 1210], ['btr', 610, 1235], ['ruSquad', 400, 1110], ['ruSquad', 640, 1120], ['ruSquad', 520, 1150], ['ghoul', 350, 1300], ['lancet', 700, 1300]],
+    UA: [['t64', 472.5, 1212.5], ['mtlb', 612.5, 1237.5], ['uaSquad', 402.5, 1112.5], ['uaSquad', 642.5, 1122.5], ['bohdana', 522.5, 1347.5], ['fpv', 352.5, 1302.5], ['fpv', 702.5, 1302.5]],
+    RU: [['t90', 472.5, 1212.5], ['btr', 612.5, 1237.5], ['ruSquad', 402.5, 1112.5], ['ruSquad', 642.5, 1122.5], ['ruSquad', 522.5, 1152.5], ['ghoul', 352.5, 1302.5], ['lancet', 702.5, 1302.5]],
 };

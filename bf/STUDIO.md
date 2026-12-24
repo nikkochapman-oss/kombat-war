@@ -1,5 +1,11 @@
 # Kombat-War 3D — studio spec
 
+> **Where things live now**
+> - `bf/data.js` units and weapons. `bf/core/` the rules: no browser, drawing or timing code, runs in Node, replayable from a seed. This is what the PC version should match; `docs/RULES.md` describes every formula.
+> - `bf/client/` camera, touch, panels and playback. `bf/terrain.js`, `vehicles.js`, `infantry.js`, `effects.js`, `sound.js` make everything you see and hear. A PC version replaces all of these.
+> - Tests: `node --test tests/core/*.test.js`, `python3 tests/client/smoke.py`, balance `node tests/battle3d.js 150`.
+> - Where this spec says `sim.js` or `main.js`, read `bf/core/` and `bf/client/`.
+
 A top-down, turn-based tactics game in the browser: movement in metres (Baldur's Gate 3 style), no grid, 3D models, a 1000 x 1400 m scrolling map. **The main device is a phone (390 px wide).** Look wanted by the owner: *clean graphics*, real vehicle models seen from above, terrain that looks as it should in a top-down game. Clean and stylised, not photoreal. Think a well-made modern mobile strategy game: solid shapes, clear silhouettes, natural summer colours of Ukrainian farmland, soft sun and shadows.
 
 ## Ground rules for every team
