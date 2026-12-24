@@ -1,11 +1,14 @@
 // The panels: score at the top; turn order, the picked unit and its weapons in the dock at the bottom.
 // render() rebuilds them from the game state. It runs after each step of play, never per frame.
-/* global Client, KINDS, GOAL_WIN, GROUND_NAME, alive, coverOf, forecast, health, isActive, kindAt, seen, whyNoWeapon */
+/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GOAL_WIN, GROUND_NAME, alive, coverOf, forecast, gap, health, isActive,
+   kindAt, manCover, previewSquad, seatsOf, seen, spotOf, whyNoBoarding, whyNoWeapon */
 Client.createHud = ({
     state,
     thumbnail,
     onUnit,
     onWeapon,
+    onTask,
+    onShape,
     onConfirm,
     onCancel,
     onCard,
@@ -23,6 +26,14 @@ Client.createHud = ({
         he: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3',
         missile: 'M4 20l4-4M8 16L18 6l2-2-2 6L11 17zM6 12l-2 1M12 18l-1 2',
         mg: 'M3 9h7M13 9h2M18 9h3M3 15h2M8 15h7M18 15h3',
+        // four men each: along a wall, abreast, apart, in a column
+        cover: 'M3 6h18M5 12h2M10 12h2M15 12h2M7 17h2M13 17h2',
+        line: 'M4 12h2M9 12h2M14 12h2M19 12h2M12 8V4M9.5 6.5L12 4l2.5 2.5',
+        spread: 'M4 5h2M18 6h2M11 12h2M4 19h2M18 18h2',
+        stack: 'M5 4v16M9 6h2M9 11h2M9 16h2M14 8h2M14 13h2',
+        board: 'M3 17V10l4-3h12l2 5v5zM12 2v4M10 4.5L12 6.5l2-2',
+        unload: 'M3 12V6l4-2h12l2 4v4zM12 14v7M9.5 18.5L12 21l2.5-2.5',
+        back: 'M20 12H5M11 6l-6 6 6 6',
         smoke: 'M7 18a4 4 0 0 1-.5-8A5 5 0 0 1 16 8.5 4.5 4.5 0 0 1 17 18z',
     };
 
@@ -128,24 +139,73 @@ Client.createHud = ({
             return { title: nameOf(unit), text: [bold(when), element('br'), initiative(unit)] };
         }
         const strength = inf ? `${alive(unit)} soldiers` : `strength ${Math.ceil(unit.hp)}/${hp}`;
-        const cover = coverOf(battle, unit) ? ' · in cover' : '';
+        const cover = inf ? coverNote(unit) : coverOf(battle, unit) ? ' · in cover' : '';
+        const [riders] = unit.riders || [];
         return {
             title: nameOf(unit),
             text: [
                 bold(`${Math.round(unit.left)} m`),
                 ` of ${move} m left · ${strength}${cover}`,
+                riders && bold(` · carries ${alive(riders)} soldiers`),
                 element('br'),
                 initiative(unit),
             ],
         };
     }
 
+    /** " · 4 in cover", for the men of a squad where they stand, or would stand. */
+    function coverNote(unit, spots = unit.men.filter(man => man.hp > 0).map(man => spotOf(unit, man))) {
+        const covered = spots.filter(({ x, z }) => manCover(x, z)).length;
+        if (!covered) return ' · in the open';
+        return covered === spots.length ? ' · all in cover' : ` · ${covered} in cover`;
+    }
+
+    function describeForming(unit, { shape, face }) {
+        const spots = previewSquad(state.battle, unit, unit.x, unit.z, shape, face);
+        return {
+            title: SHAPES[shape].n,
+            text: [`${SHAPES[shape].tip} Costs ${FORM_COST} m${coverNote(unit, spots)}. `, bold('Tap the map to face that way.')],
+            confirm: 'Form up',
+        };
+    }
+
+    function describeBoarding(unit, carrier) {
+        if (!carrier) return { title: 'Board a vehicle', text: ['Tap one of your vehicles.'] };
+        const metres = Math.round(gap(unit, carrier));
+        const walk = Math.max(0, metres - BOARD_RANGE);
+        const isNear = walk + BOARD_COST <= unit.left;
+        return {
+            title: `Board ${nameOf(carrier)}`,
+            text: [
+                isNear
+                    ? `${metres} m away. Safe from rifles inside, but if the vehicle is destroyed only about half get out.`
+                    : `${metres} m away: too far for this turn. The squad walks towards it.`,
+            ],
+            confirm: isNear ? 'Board' : 'Go there',
+        };
+    }
+
+    function describeUnloading(carrier, spot) {
+        const [squad] = carrier.riders;
+        if (!spot) return { title: 'Let the squad out', text: ['Tap a spot inside the ring.'] };
+        return {
+            title: 'Let the squad out',
+            text: [`${alive(squad)} soldiers${coverNote(squad, previewSquad(state.battle, squad, spot.x, spot.z))}`],
+            confirm: 'Get out',
+        };
+    }
+
     function describeMove(unit, plan) {
-        const place = KINDS[unit.k].air ? 'in the air' : `on ${GROUND_NAME[kindAt(plan.x, plan.z)]}`;
+        const { shape } = state.choice;
+        const place = unit.men
+            ? coverNote(unit, previewSquad(state.battle, unit, plan.x, plan.z, shape))
+            : KINDS[unit.k].air
+              ? ' · ends in the air'
+              : ` · ends on ${GROUND_NAME[kindAt(plan.x, plan.z)]}`;
         const left = bold(`${Math.round(unit.left - plan.cost)} m`);
         return {
             title: `Move ${Math.round(plan.cost)} m`,
-            text: ['Leaves ', left, ` · ends ${place}`],
+            text: ['Leaves ', left, place],
             confirm: 'Move',
         };
     }
@@ -166,13 +226,14 @@ Client.createHud = ({
 
     /** What the shot would do, as the parts of one line. */
     function expectations(weapon, target, cast) {
-        const { p, dmg, plate, shots, men, foes, own } = cast;
+        const { p, dmg, plate, shots, men, foes, own, inView } = cast;
         const parts = [];
         if (p) parts.push(bold(`${Math.round(p * 100)}% to hit`));
         if (dmg && dmg <= BOUNCE_DAMAGE) parts.push(warning(`likely to bounce off the ${plate}`));
         else if (dmg)
             parts.push([bold(`${shots > 1 ? `${shots} × ` : ''}${dmg}`), ` damage to the ${plate}`]);
         if (men) parts.push(['about ', bold(men.toFixed(1)), ` of ${alive(target)} soldiers`]);
+        if (inView && inView < alive(target)) parts.push(`only ${inView} in view`);
         if (weapon.scatter > 10 && !target.k) parts.push(`lands within ${weapon.scatter} m`);
         const alsoHit = foes.filter(foe => !(foe.t === target && dmg));
         if (alsoHit.length) parts.push(`blast: ${alsoHit.map(blastVictim).join(', ')}`);
@@ -195,6 +256,9 @@ Client.createHud = ({
     function describeChoice(unit) {
         const { mode, weapon, plan } = state.choice;
         if (mode === Mode.MOVE) return describeMove(unit, plan);
+        if (mode === Mode.FORM) return describeForming(unit, state.choice);
+        if (mode === Mode.BOARD) return describeBoarding(unit, state.unitBy(state.choice.carrierId));
+        if (mode === Mode.UNLOAD) return describeUnloading(unit, state.choice.spot);
         if (mode !== Mode.AIM) return describeUnit(unit);
         const target = state.target();
         return target ? describeShot(unit, weapon, target) : describeWeapon(weapon);
@@ -213,7 +277,7 @@ Client.createHud = ({
 
     function choiceButton(unit, confirm) {
         if (confirm) return element('button', { class: 'go', id: 'b-do', onclick: onConfirm }, confirm);
-        if (state.choice.mode === Mode.AIM)
+        if (state.choice.mode === Mode.AIM || state.choice.mode === Mode.UNLOAD)
             return element('button', { id: 'b-cancel', onclick: onCancel }, 'Cancel');
         const label = ['Full', element('br'), 'card'];
         return element('button', { id: 'b-card', onclick: () => onCard(unit) }, label);
@@ -264,11 +328,56 @@ Client.createHud = ({
         return element('button', attributes, icon(WEAPON_ICONS[weapon.icon]), label, ammo);
     }
 
+    function taskButton(task, label, attributes) {
+        const { path = task, ...rest } = attributes;
+        const isPressed = state.choice.mode === task;
+        return element(
+            'button',
+            { class: 'task', 'data-task': task, 'aria-pressed': String(isPressed), ...rest },
+            icon(WEAPON_ICONS[path]),
+            label
+        );
+    }
+
+    /** What a unit can do besides shooting: a squad takes shape or gets into a vehicle, a vehicle lets a squad out. */
+    function taskButtons(unit) {
+        const { battle } = state;
+        const cannotAct = !isActive(battle, unit) || state.isBusy();
+        if (unit.riders?.length) return [taskButton(Mode.UNLOAD, 'Get out', { disabled: cannotAct })];
+        if (!unit.men) return [];
+        const buttons = [
+            taskButton(Mode.FORM, 'Formation', { path: unit.shape, disabled: cannotAct || unit.left < FORM_COST }),
+        ];
+        const hasVehicle = battle.units.some(other => other.side === unit.side && seatsOf(other));
+        const canBoard = battle.units.some(other => !whyNoBoarding(battle, unit, other));
+        if (hasVehicle) buttons.push(taskButton(Mode.BOARD, 'Board', { disabled: cannotAct || !canBoard }));
+        return buttons;
+    }
+
+    function shapeButtons(unit) {
+        const chosen = state.choice.shape || unit.shape;
+        const shapes = Object.entries(SHAPES).map(([shape, { n, tip }]) =>
+            element(
+                'button',
+                { class: 'task', 'data-shape': shape, 'aria-pressed': String(shape === chosen), title: tip },
+                icon(WEAPON_ICONS[shape]),
+                n
+            )
+        );
+        return [...shapes, taskButton('back', 'Back', {})];
+    }
+
     function renderWeapons() {
         const unit = state.battle.side === PLAYER ? state.selectedUnit() : null;
-        weaponBar.replaceChildren(
-            ...(unit ? KINDS[unit.k].weapons.map(weapon => weaponButton(unit, weapon)) : [])
-        );
+        const { mode } = state.choice;
+        const isShaping = unit?.men && (mode === Mode.MOVE || mode === Mode.FORM);
+        if (!unit) weaponBar.replaceChildren();
+        else if (isShaping) weaponBar.replaceChildren(...shapeButtons(unit));
+        else
+            weaponBar.replaceChildren(
+                ...taskButtons(unit),
+                ...KINDS[unit.k].weapons.map(weapon => weaponButton(unit, weapon))
+            );
     }
 
     function render() {
@@ -288,7 +397,11 @@ Client.createHud = ({
             if (button && !button.disabled && !state.isBusy()) action(button.dataset);
         });
     pressedIn(strip, ({ id }) => onUnit(Number(id)));
-    pressedIn(weaponBar, ({ w }) => onWeapon(w));
+    pressedIn(weaponBar, ({ w, task, shape }) => {
+        if (w) onWeapon(w);
+        else if (shape) onShape(shape);
+        else onTask(task);
+    });
     byId('b-undo').addEventListener('click', onUndo);
     byId('b-end').addEventListener('click', onEndTurn);
 

@@ -18,6 +18,9 @@ Client.Mode = Object.freeze({
     UNIT: 'unit', // one of his own: { unitId }
     MOVE: 'move', // with a planned path: { unitId, plan }
     AIM: 'aim', // with a weapon and perhaps a target: { unitId, weapon, aim: null | { unitId } | { x, z } }
+    FORM: 'form', // a squad about to change shape on the spot: { unitId, shape, face: undefined | radians }
+    BOARD: 'board', // a squad about to get into a vehicle: { unitId, carrierId: null | id }
+    UNLOAD: 'unload', // a vehicle about to let its squad out: { unitId, spot: null | { x, z } }
 });
 
 Client.createGameState = () => {
@@ -32,8 +35,7 @@ Client.createGameState = () => {
     let reachCache = null; // { unitId, field } for the battle as it is now
 
     const unitBy = id => battle?.units.find(unit => unit.id === id);
-    const isOwnChoice = () =>
-        choice.mode === Mode.UNIT || choice.mode === Mode.MOVE || choice.mode === Mode.AIM;
+    const isOwnChoice = () => choice.mode !== Mode.NOTHING && choice.mode !== Mode.INSPECT;
     const selectedUnit = () => (isOwnChoice() ? unitBy(choice.unitId) : undefined);
     const inspectedUnit = () => (choice.mode === Mode.INSPECT ? unitBy(choice.unitId) : undefined);
 
@@ -113,7 +115,12 @@ Client.createGameState = () => {
         pickNothing: () => (choice = NOTHING),
         inspect: unitId => (choice = { mode: Mode.INSPECT, unitId }),
         pickUnit: unitId => (choice = { mode: Mode.UNIT, unitId }),
-        planMove: plan => (choice = { mode: Mode.MOVE, unitId: choice.unitId, plan }),
+        /** `shape` is what a squad does when it gets there; it stays while the player tries other spots. */
+        planMove: (plan, shape = choice.shape) =>
+            (choice = { mode: Mode.MOVE, unitId: choice.unitId, plan, shape }),
+        planForm: (shape, face) => (choice = { mode: Mode.FORM, unitId: choice.unitId, shape, face }),
+        planBoarding: carrierId => (choice = { mode: Mode.BOARD, unitId: choice.unitId, carrierId }),
+        planUnloading: spot => (choice = { mode: Mode.UNLOAD, unitId: choice.unitId, spot }),
         pickWeapon: (weapon, aim = null) => (choice = { mode: Mode.AIM, unitId: choice.unitId, weapon, aim }),
         aimAt: aim => (choice = { ...choice, aim }),
         dropPlans,

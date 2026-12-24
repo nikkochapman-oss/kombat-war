@@ -34,7 +34,7 @@ test('blast fades over the M67 rings of 5, 10 and 15 m', () => {
 test('nobody in the open survives the lethal ring; further out men are only hurt', () => {
     const state = scene([1, 'ruSquad', field.x, field.z], [1, 't90', 500, 60]), squad = state.units[0];
     squad.men.forEach((man, i) => { man.x = [0, 4.9, 9, 14, 16, 40][i]; man.z = 0; });
-    explode(state, weapon('uaSquad', 'frag'), field.x, field.z, []);
+    explode(state, weapon('uaSquad', 'frag'), squad.x, squad.z, []);
     const hp = squad.men.map(man => man.hp);
     assert.ok(hp[0] <= 0 && hp[1] <= 0); assert.ok(hp[2] > 20 && hp[2] < 60); assert.ok(hp[3] > 70 && hp[3] < 100); assert.deepEqual(copy(hp.slice(4)), [100, 100]);
 });

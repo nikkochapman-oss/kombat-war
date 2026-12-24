@@ -1,6 +1,6 @@
 // Kombat-War 3D — sound. Everything is synthesised with Web Audio; there are no audio files.
 //
-//   Sound.unlock()               call inside the first tap; safe to call on every tap
+//   Sound.unlock()               call inside every tap: starts the sound, or starts it afresh after the page was hidden
 //   Sound.play(name, opts)       near 0..1, pan -1..1, size 0..1
 //                                optional: shots (rounds in a burst), dur (seconds, for incoming and drone_dive)
 //                                returns { stop() }; one call plays a whole burst; calls for each round merge into it
@@ -521,30 +521,45 @@ const Sound = (() => {
     let rig = null, broken = false, muted = false, unlockedAt = -1e9;
     const wanted = {};                       // loops asked for, so they can start once audio is allowed
     const quiet = p => { if (p && p.catch) p.catch(() => {}); };
+    // Phones take the speaker away when the page goes to the background or a call comes in. Afterwards the old context
+    // may stay silent or crackle for good while claiming to run, so it is never woken again: the next tap builds a new one.
+    let stale = false;
+    function retire() {
+        if (!rig) return;
+        stale = true;
+        try { quiet(rig.ctx.suspend()); } catch (e) { /* already gone */ }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) retire(); });
+    window.addEventListener('pagehide', retire);
+
+    function build() {
+        const AC = window.AudioContext || window.webkitAudioContext, old = rig;
+        if (!AC) { broken = true; return; }
+        rig = new Rig(new AC({ latencyHint: 'interactive' }));
+        stale = false;
+        const { ctx } = rig;
+        ctx.addEventListener('statechange', () => { if (ctx.state === 'interrupted' && rig.ctx === ctx) retire(); });
+        if (old) { try { quiet(old.ctx.close()); } catch (e) { /* already closed */ } }
+        for (const n in wanted) rig.loop(n, true, wanted[n]);
+    }
     function wake() {
-        if (!rig || muted) return;
-        try { if (rig.ctx.state !== 'running') quiet(rig.ctx.resume()); } catch (e) { /* still blocked */ }
+        if (!rig || stale || muted || rig.ctx.state === 'running') return;
+        try {
+            // iPhones only open the speaker once something is started inside a tap.
+            const s = rig.ctx.createBufferSource(); s.buffer = rig.ctx.createBuffer(1, 1, 22050); s.connect(rig.ctx.destination); s.start();
+            quiet(rig.ctx.resume());
+        } catch (e) { /* still blocked */ }
     }
     function unlock() {
-        if (broken) return;
+        if (broken || document.hidden) return;
         try {
-            if (!rig) {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) { broken = true; return; }
-                rig = new Rig(new AC({ latencyHint: 'interactive' }));
-                // iPhones only open the speaker once something is started inside a tap.
-                const s = rig.ctx.createBufferSource(); s.buffer = rig.ctx.createBuffer(1, 1, 22050); s.connect(rig.ctx.destination); s.start();
-                document.addEventListener('visibilitychange', () => {
-                    try { document.hidden ? quiet(rig.ctx.suspend()) : wake(); } catch (e) { /* ignore */ }
-                });
-                for (const n in wanted) rig.loop(n, true, wanted[n]);
-            }
-            if (rig.ctx.state !== 'running') unlockedAt = Date.now();
+            if (!rig || stale) build();
+            if (rig && rig.ctx.state !== 'running') unlockedAt = Date.now();
             wake();
         } catch (e) { if (!rig) broken = true; }
     }
     // While the context is asleep nothing is queued, except just after a tap when it is about to start.
-    const ready = () => rig && !muted && (rig.ctx.state === 'running' || Date.now() - unlockedAt < 800);
+    const ready = () => rig && !stale && !muted && (rig.ctx.state === 'running' || Date.now() - unlockedAt < 800);
     return {
         unlock,
         get muted() { return muted; },
@@ -567,6 +582,7 @@ const Sound = (() => {
         names: Object.keys(S),
         loops: Object.keys(LOOPS),
         get voices() { return rig ? rig.voices.size : 0; },
+        get state() { return !rig ? 'none' : stale ? 'stale' : rig.ctx.state; }, // for tests
         // list: a name, or [[name, opts, atSeconds], ...] to test a mix.
         async render(list, opts, seconds = 5, raw = false, rate = 44100) {
             const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(seconds * rate), rate), r = new Rig(ctx, raw);

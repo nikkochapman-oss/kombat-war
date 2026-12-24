@@ -4,6 +4,7 @@ const SIGHT_STEP = 6;           // a sight line is tested every 6 m
 const HOUSE_HEIGHT = 8, TREE_HEIGHT = 9;
 const LEAVES_LIMIT = 32;        // metres of wood that a sight line can pass through
 const SMOKE_HEIGHT = 25;        // smoke hides the line if either end is below this
+const SQUAD_REACH = 20;         // no soldier stands further than this from the middle of his squad
 const SMOKE_DENSE = .85;        // the thin outer edge of a cloud can be seen through
 
 /** Height above the ground of the point that others look and aim at. */
@@ -49,8 +50,19 @@ function hides(unit) {
 /** Would `observer`, standing at (x, z), see `target`? */
 function spotsFrom(state, observer, x, z, target) {
     const kind = KINDS[observer.k], targetKind = KINDS[target.k];
-    const range = Math.min(kind.sight * (targetKind.air ? .7 : 1), hides(target) || Infinity); // small drones are hard to notice
-    return Math.hypot(target.x - x, target.z - z) <= range && clear(state, { x, z }, kind.eye, target, bodyHeight(targetKind));
+    const range = kind.sight * (targetKind.air ? .7 : 1); // small drones are hard to notice
+    if (Math.hypot(target.x - x, target.z - z) > range + (target.men ? SQUAD_REACH : 0)) return false;
+    const eyes = observer.men && x === observer.x && z === observer.z ? eyesOf(observer, target) : [{ x, z }];
+    if (!target.men) {
+        const limit = Math.min(range, hides(target) || Infinity);
+        return eyes.some(from => gap(from, target) <= limit && clear(state, from, kind.eye, target, bodyHeight(targetKind)));
+    }
+    // A squad is found as soon as one of its men is.
+    return target.men.some(man => {
+        if (man.hp <= 0) return false;
+        const spot = spotOf(target, man), limit = Math.min(range, manHides(target, spot.x, spot.z));
+        return eyes.some(from => gap(from, spot) <= limit && clear(state, from, kind.eye, spot, MAN_HEIGHT));
+    });
 }
 
 // While the computer weighs up places it could go, it may only use the enemies it had already found.

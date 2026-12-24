@@ -4,6 +4,7 @@ Client.createGroundMarks = ({ scene, requestFrame }) => {
     const LIFT = 0.7; // metres above the ground, so the shape does not sink into a slope
     const RING_STEPS = 72;
     const UNIT_RING_STEPS = 48;
+    const MAN_RING_STEPS = 14;
     const DASH = 5; // metres
     const DASH_GAP = 4;
     const RIBBON_STEP = 6; // metres between the points of a ribbon, to follow the ground
@@ -26,6 +27,8 @@ Client.createGroundMarks = ({ scene, requestFrame }) => {
         lethal: paint(0xff3a22, 0.42),
         severe: paint(0xff8a2a, 0.3),
         light: paint(0xffd45c, 0.2),
+        covered: paint(0x7dff8a, 0.95),
+        uncovered: paint(0xffffff, 0.9),
         smoke: paint(0xffffff, 0.35),
         selected: paint(0xffffff, 0.95),
         UA: paint(Client.FACTIONS.UA.color, 0.75),
@@ -139,23 +142,53 @@ Client.createGroundMarks = ({ scene, requestFrame }) => {
         requestFrame();
     }
 
-    /** The ring that follows one unit. It keeps its buffers for life, since it is rewritten while the unit moves. */
-    function makeUnitRing(material) {
-        const mesh = makeRing(0, 0, 0, 0, UNIT_RING_STEPS, material, 3);
-        scene.add(mesh);
-        return mesh;
+    /** Small rings that show where each man of a squad will stand, green where he has cover. */
+    function men(spots, isCovered) {
+        for (const spot of spots) {
+            const material = isCovered(spot) ? PAINT.covered : PAINT.uncovered;
+            addMark(makeRing(spot.x, spot.z, 0.7, 1.7, MAN_RING_STEPS, material, 7));
+        }
+    }
+
+    /**
+     * The rings that follow one unit: one round a vehicle, one round each soldier of a squad. They keep their buffers
+     * for life, since they are rewritten while the unit moves.
+     */
+    function makeUnitRings(material, count) {
+        const meshes = Array.from({ length: count }, () =>
+            makeRing(0, 0, 0, 0, count > 1 ? MAN_RING_STEPS : UNIT_RING_STEPS, material, 3)
+        );
+        const group = new THREE.Group();
+        group.add(...meshes);
+        scene.add(group);
+        return group;
     }
 
     function moveUnitRing(mesh, x, z, inner, outer) {
         const { position } = mesh.geometry.attributes;
-        writeRing(position.array, x, z, inner, outer, UNIT_RING_STEPS);
+        writeRing(position.array, x, z, inner, outer, position.count / 2 - 1);
         position.needsUpdate = true;
     }
 
-    function removeUnitRing(mesh) {
-        scene.remove(mesh);
-        mesh.geometry.dispose();
+    function paintUnitRings(group, material) {
+        for (const mesh of group.children) mesh.material = material;
     }
 
-    return { PAINT, ring, ribbon, dashes, clear, makeUnitRing, moveUnitRing, removeUnitRing };
+    function removeUnitRings(group) {
+        scene.remove(group);
+        for (const mesh of group.children) mesh.geometry.dispose();
+    }
+
+    return {
+        PAINT,
+        ring,
+        ribbon,
+        dashes,
+        men,
+        clear,
+        makeUnitRings,
+        moveUnitRing,
+        paintUnitRings,
+        removeUnitRings,
+    };
 };

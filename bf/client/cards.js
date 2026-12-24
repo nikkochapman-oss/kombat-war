@@ -47,7 +47,9 @@ Client.createCards = ({ thumbnail }) => {
             ? `${alive(unit)} of ${unit.men.length} soldiers standing`
             : `Strength ${Math.ceil(unit.hp)} of ${hp}`;
         const shelter = cover ? `, ${Math.round(cover * 100)}% harder to hit` : '';
-        return element('p', {}, element('b', {}, strength), element('br'), place + shelter);
+        const [riders] = (unit.side === Client.PLAYER && unit.riders) || []; // nobody can see into an enemy's vehicle
+        const load = riders ? `. Carries ${alive(riders)} soldiers` : '';
+        return element('p', {}, element('b', {}, strength), element('br'), place + shelter + load);
     }
 
     function weaponLine(weapon, unit) {
@@ -85,7 +87,7 @@ Client.createCards = ({ thumbnail }) => {
 
     /** `unit` may be missing, for a card about the kind in general. */
     function build(kind, battle, unit) {
-        const { weapons, move, sight, swims, sense, senseNote, info } = KINDS[kind];
+        const { weapons, move, sight, swims, seats, sense, senseNote, info } = KINDS[kind];
         const { stats, specs, description, citation } = info;
         const facts = Object.entries(specs || {});
         const guns = weapons.map(weapon => weaponLine(weapon, unit));
@@ -96,7 +98,7 @@ Client.createCards = ({ thumbnail }) => {
             title(info),
             unit && condition(kind, battle, unit),
             section('Weapons', element('ul', { class: 'guns' }, guns)),
-            element('p', {}, `Moves ${move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}`),
+            element('p', {}, `Moves ${move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}${seats ? ` · seats ${seats} soldiers` : ''}`),
             senseNote && element('p', {}, element('b', {}, `Sensors +${sense}.`), ` ${senseNote}`),
             stats &&
                 element(

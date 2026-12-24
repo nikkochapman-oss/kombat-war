@@ -177,6 +177,10 @@ class Game:
     async def pick_weapon(self, weapon):
         await self.js('id => document.querySelector(`#bar [data-w="${id}"]`).click()', weapon)
 
+    async def press(self, name, value):
+        """Presses the button in the weapon bar with data-task or data-shape."""
+        await self.js('([name, value]) => document.querySelector(`#bar [data-${name}="${value}"]`).click()', [name, value])
+
     async def confirm(self):
         await self.page.click('#b-do')
 
@@ -302,6 +306,76 @@ async def every_weapon(game):
                 check(after['ammo'][weapon] == before['ammo'][weapon] - 1, f'{name}: no round was spent')
             if is_smoke:
                 check(await game.js('KW.S.smokes.length') > 0, f'{name}: no smoke')
+
+
+@test
+async def squad_shapes(game):
+    await game.begin('UA', [[0, 'uaSquad', 0, 0], [1, 'ruSquad', 600, -700]])
+    squad = await game.unit('uaSquad')
+    spread = '(squad => Math.max(...squad.men.map(man => Math.hypot(man.x, man.z))))(Smoke.unit("uaSquad"))'
+    await game.press('task', 'form')
+    await game.press('shape', 'stack')
+    check('Stack up' in await game.info(), f'no word of the shape: {await game.info()}')
+    await game.confirm()
+    await game.idle()
+    tight = await game.js(spread)
+    check((await game.unit('uaSquad'))['left'] == squad['left'] - 10, 'changing shape costs 10 m')
+
+    # a planned move offers the shapes too, at no cost; undo brings the old one back
+    await game.tap(squad['x'] + 60, squad['z'], 0)
+    await game.press('shape', 'spread')
+    await game.confirm()
+    await game.idle()
+    moved = await game.unit('uaSquad')
+    check(moved['shape'] == 'spread' and await game.js(spread) > tight * 2, 'the squad did not spread out')
+    await game.page.click('#b-undo')
+    check((await game.unit('uaSquad'))['shape'] == 'stack', 'undo did not bring back the shape')
+
+
+@test
+async def ride_in_a_vehicle(game):
+    await game.begin('UA', [[0, 'uaSquad', 0, 0], [0, 'mtlb', 60, 0], [1, 'ruSquad', 600, -700]])
+    await game.select('uaSquad')
+    await game.press('task', 'board')
+    check('Board MT-LB' in await game.info(), f'no vehicle was offered: {await game.info()}')
+    await game.confirm()
+    await game.idle()
+    check(await game.unit('uaSquad') is None, 'the squad should be inside')
+    check((await game.saved())['units'][0]['riders'][0]['k'] == 'uaSquad', 'the ride was not saved')
+    await game.reload()
+    await game.idle()
+    await game.select('mtlb')
+    check('6 soldiers' in await game.info(), f'no word of the squad inside: {await game.info()}')
+    vehicle = await game.unit('mtlb')
+    await game.press('task', 'unload')
+    await game.tap(vehicle['x'], vehicle['z'] + 16, 0)
+    await game.confirm()
+    await game.idle()
+    check((await game.unit('uaSquad')) is not None, 'the squad did not get out')
+    is_shown = await game.js('[...KW.looks].find(view => view.kind === "uaSquad").shown')
+    check(is_shown, 'the squad is not drawn')
+
+
+@test
+async def sound_after_another_tab(game):
+    """A phone takes the speaker away from a hidden page. The next tap has to build the sound afresh."""
+    await game.begin('UA', [[0, 't64', 0, 0], [1, 'ruSquad', 600, -700]])
+    await game.page.touchscreen.tap(195, 300)
+    await game.until('Sound.state === "running"')
+    await game.js("""() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.isAway });
+        window.isAway = true;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    check(await game.js('Sound.state') == 'stale', 'the old sound should be given up')
+    await game.js("""() => {
+        window.isAway = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    await game.page.touchscreen.tap(195, 300)
+    await game.until('Sound.state === "running"')
+    await game.js('Sound.play("tank_gun")')
+    check(await game.js('Sound.voices') >= 2, 'the wind or the gun is missing after the return')
 
 
 @test

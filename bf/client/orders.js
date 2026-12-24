@@ -1,6 +1,7 @@
 // What the player can do in his turn: pick a unit, plan and make a move, pick a weapon, aim and fire.
 // Taps on the map are worked out here, in the light of what is already picked.
-/* global Client, KINDS, bestShot, doFire, doMove, forecast, isActive, route */
+/* global Client, KINDS, FORM_COST, bestShot, doBoard, doFire, doForm, doMove, doUnload, forecast,
+   isActive, route, whyNoBoarding, whyNoUnloading */
 Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) => {
     const { Mode, PLAYER } = Client;
     const { pose } = camera;
@@ -53,11 +54,10 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         return accept();
     }
 
-    function makeMove() {
-        const { battle, choice } = state;
-        const unit = state.selectedUnit();
-        const before = Client.cloneState(battle);
-        const events = doMove(battle, unit, choice.plan.x, choice.plan.z, state.reach());
+    /** Carries out an order that can be taken back, as long as it has not found anything out. */
+    function giveOrder(order) {
+        const before = Client.cloneState(state.battle);
+        const events = order(state.battle, state.selectedUnit());
         if (!events) return refuse();
         // What has been seen cannot be unseen: no taking back a move that found something out.
         const learnedSomething = events.revealed || events.some(event => event.t === 'say');
@@ -65,6 +65,79 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         else state.rememberForUndo(before);
         audio.play('confirm');
         return turns.act(events);
+    }
+
+    function makeMove() {
+        const { plan, shape } = state.choice;
+        return giveOrder((battle, unit) => doMove(battle, unit, plan.x, plan.z, shape));
+    }
+
+    // ── Squads: shape, and riding in vehicles ──
+
+    /** Vehicles that the squad could get into, nearest first. */
+    function carriersFor(unit) {
+        const distance = other => Math.hypot(other.x - unit.x, other.z - unit.z);
+        return state.battle.units
+            .filter(other => !whyNoBoarding(state.battle, unit, other))
+            .sort((a, b) => distance(a) - distance(b));
+    }
+
+    /** The buttons beside the weapons. Pressing one again puts it away. */
+    function pickTask(task) {
+        const unit = state.selectedUnit();
+        if (!unit || !isActive(state.battle, unit)) return refuse();
+        if (state.choice.mode === task || task === 'back') {
+            state.dropPlans();
+            return accept();
+        }
+        if (task === Mode.FORM) {
+            if (unit.left < FORM_COST) return refuse();
+            state.planForm(unit.shape);
+        } else if (task === Mode.BOARD) {
+            const [nearest] = carriersFor(unit);
+            if (!nearest) return refuse();
+            state.planBoarding(nearest.id);
+            camera.bringIntoView(nearest.x, nearest.z);
+        } else if (task === Mode.UNLOAD) {
+            state.planUnloading(null);
+        }
+        return accept();
+    }
+
+    /** Shapes are offered both for a planned move and on the spot. */
+    function pickShape(shape) {
+        const { mode, plan, face } = state.choice;
+        if (mode === Mode.MOVE) state.planMove(plan, shape);
+        else state.planForm(shape, face);
+        accept();
+    }
+
+    function boardingTap(unit, tapped) {
+        if (!tapped || whyNoBoarding(state.battle, unit, state.unitBy(tapped.id))) return refuse();
+        if (state.choice.carrierId === tapped.id) return board();
+        state.planBoarding(tapped.id);
+        return accept();
+    }
+
+    const board = () =>
+        giveOrder((battle, unit) => doBoard(battle, unit, state.unitBy(state.choice.carrierId)));
+
+    function unloadingTap(unit, spot) {
+        const { spot: chosen } = state.choice;
+        if (!spot || whyNoUnloading(state.battle, unit, spot)) return refuse();
+        if (chosen && isSameSpot(chosen, spot, 4)) return unload();
+        state.planUnloading({ x: spot.x, z: spot.z });
+        return accept();
+    }
+
+    const unload = () => giveOrder((battle, unit) => doUnload(battle, unit, state.choice.spot));
+    const formUp = () =>
+        giveOrder((battle, unit) => doForm(battle, unit, state.choice.shape, state.choice.face));
+
+    function formingTap(unit, spot) {
+        if (!spot) return refuse();
+        state.planForm(state.choice.shape, Math.atan2(spot.x - unit.x, unit.z - spot.z));
+        return accept();
     }
 
     function undoMove() {
@@ -145,6 +218,9 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         const spot = camera.groundAt(screenX, screenY);
 
         if (mode === Mode.AIM) return aimTap(unit, tapped, spot);
+        if (mode === Mode.FORM) return formingTap(unit, spot);
+        if (mode === Mode.BOARD) return boardingTap(unit, tapped);
+        if (mode === Mode.UNLOAD) return unloadingTap(unit, spot);
         if (tapped && tapped.side !== PLAYER) return enemyTap(unit, tapped.id);
         if (tapped && tapped.id !== unit?.id) return selectUnit(tapped.id);
         if (tapped || !unit || !spot) {
@@ -159,17 +235,21 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
     /** The yellow button. */
     function confirm() {
         if (!state.takesOrders()) return undefined;
-        if (state.choice.mode === Mode.MOVE) return makeMove();
-        return state.choice.mode === Mode.AIM ? fire() : undefined;
+        const { mode, spot } = state.choice;
+        if (mode === Mode.MOVE) return makeMove();
+        if (mode === Mode.FORM) return formUp();
+        if (mode === Mode.BOARD) return board();
+        if (mode === Mode.UNLOAD) return spot ? unload() : undefined;
+        return mode === Mode.AIM ? fire() : undefined;
     }
 
     /** One step back: from a weapon or a path to the unit, from the unit to nothing. */
     function goBack() {
         if (!state.takesOrders()) return;
-        if (state.choice.mode === Mode.AIM) state.dropPlans();
-        else state.pickNothing();
+        if (state.choice.mode === Mode.UNIT || state.choice.mode === Mode.INSPECT) state.pickNothing();
+        else state.dropPlans();
         refresh();
     }
 
-    return { selectUnit, pickFromStrip, pickWeapon, undoMove, tapAt, confirm, goBack };
+    return { selectUnit, pickFromStrip, pickWeapon, pickTask, pickShape, undoMove, tapAt, confirm, goBack };
 };

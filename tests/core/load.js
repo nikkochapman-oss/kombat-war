@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
-const FILES = ['game.js', 'bf/data.js', 'bf/core/map.js', 'bf/core/sight.js', 'bf/core/movement.js', 'bf/core/combat.js', 'bf/core/turns.js', 'bf/core/ai.js'];
+const FILES = ['game.js', 'bf/data.js', 'bf/core/map.js', 'bf/core/sight.js', 'bf/core/movement.js', 'bf/core/squads.js', 'bf/core/combat.js', 'bf/core/turns.js', 'bf/core/ai.js'];
 
 const context = vm.createContext({ console });
 for (const file of FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });

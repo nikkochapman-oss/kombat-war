@@ -132,6 +132,8 @@
             thumbnail,
             onUnit: orders.pickFromStrip,
             onWeapon: orders.pickWeapon,
+            onTask: orders.pickTask,
+            onShape: orders.pickShape,
             onConfirm: orders.confirm,
             onCancel: orders.goBack,
             onCard: unit => cards.open(unit.k, state.battle, unit),
@@ -168,7 +170,6 @@
             canvas: renderer.domElement,
             camera,
             onTouched() {
-                audio.unlock();
                 audio.startAmbience();
                 loop.wake();
             },
@@ -181,13 +182,18 @@
         Client.createKeyboard({
             camera,
             onTouched: loop.wake,
-            onWeaponNumber: number => byId('bar').children[number - 1]?.click(),
+            onWeaponNumber: number => byId('bar').querySelectorAll('[data-w]')[number - 1]?.click(),
             onConfirm: orders.confirm,
             onBack: orders.goBack,
         });
         byId('b-left').addEventListener('click', () => camera.turn(Math.PI / 4));
         byId('b-goal').addEventListener('click', () => camera.lookAt(GOAL.x, GOAL.z, { distance: 300 }));
         byId('b-menu').addEventListener('click', () => menu.open());
+        // A phone opens its speaker when a finger lifts, a PC when a button or key goes down. Every press counts, on the
+        // map and on the buttons, because the sound has to start afresh after the page was in the background.
+        for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+            document.addEventListener(type, audio.unlock, { capture: true, passive: true });
+        }
         for (const type of ['pointerdown', 'pointermove']) {
             document.addEventListener(type, loop.wake, { capture: true, passive: true });
         }

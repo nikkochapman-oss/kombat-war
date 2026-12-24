@@ -5,7 +5,6 @@
 const isUnit = target => target.k !== undefined;
 
 const FRONT_ARC = .9, SIDE_ARC = 2.3; // radians away from straight ahead
-const HOUSE_COVER_RANGE = 26;         // infantry this close to a building's middle use it as cover
 const WALL_LEAK = .15;                // share of a blast that gets past a building
 const MG_SCREEN_RANGE = 130;          // machine guns this close to a diving drone's target shoot at it
 const SMOKE_ROUNDS = 2;               // rest of this round and all of the next
@@ -35,23 +34,19 @@ function whyNoShot(state, unit, weapon, target) {
     if (aimsAtUnit && target.side === unit.side && !weapon.clouds) return 'Own unit';
     if (aimsAtUnit && !seen(state, unit.side, target)) return 'Not in sight';
     if (aimsAtUnit && KINDS[target.k].air && !canHitDrones(weapon)) return 'Can’t hit a drone';
-    const aimHeight = aimsAtUnit ? bodyHeight(KINDS[target.k]) : 1;
-    if (weapon.need === 'los' && !clear(state, unit, KINDS[unit.k].eye, target, aimHeight)) return 'Line of fire blocked';
+    if (weapon.need === 'los' && !hasLine(state, unit, target)) return 'Line of fire blocked';
     return '';
 }
 
 // ── Cover and armour ──
 
-const nearHouse = unit => HOUSES.some(([x, z]) => Math.hypot(x - unit.x, z - unit.z) < HOUSE_COVER_RANGE);
-
-/** Share of fire that the ground stops, 0 to 1. */
-function coverOf(state, target, weapon = {}) {
+/** Share of fire that the ground stops, 0 to 1. For a squad it is the average over `men`, or over everyone standing. */
+function coverOf(state, target, weapon = {}, men = null) {
     const kind = KINDS[target.k], under = kindAt(target.x, target.z);
     if (kind.air) return 0;
     if (!kind.inf) return under === G.WOODS ? .2 : 0;
-    if (under === G.TRENCH) return weapon.airburst ? .3 : .6; // an airburst comes from above
-    if (under === G.WOODS) return .4;
-    return nearHouse(target) ? .35 : 0;
+    const counted = men ? men.map(i => target.men[i]) : target.men.filter(man => man.hp > 0);
+    return counted.reduce((sum, man) => sum + manCover(target.x + man.x, target.z + man.z, weapon), 0) / (counted.length || 1);
 }
 
 /** Armour that a hit meets: [thickness, 'front' | 'side' | 'rear' | 'roof']. It depends on the hull's facing, not the turret's. */
@@ -75,7 +70,8 @@ const hullHit = (weapon, armour) => weapon.dmg * bite(weapon.pen, armour) * (wea
 function hitChance(state, unit, weapon, target) {
     const kind = KINDS[target.k];
     const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
-    let chance = weapon.acc * (1 - falloff) * (1 - coverOf(state, target, weapon) * (weapon.flat ? .4 : 1));
+    const men = target.men && weapon.need === 'los' ? exposedMen(state, unit, target) : null; // only those in view are shot at
+    let chance = weapon.acc * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
     if (kind.air) chance *= .45;
     if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) for (const other of state.units) if (screens(other, unit.side, target)) chance *= .92;
@@ -107,12 +103,11 @@ function pastWalls(x, z, toX, toZ) {
 /** What a blast at (x, z) does to a unit: a list with each soldier's damage, hull damage for a vehicle, or null out of reach. */
 function blastOn(state, weapon, x, z, target) {
     const kind = KINDS[target.k], distance = gap({ x, z }, target);
-    if (kind.air && !weapon.airburst || distance > weapon.blast[2] + 9) return null;
+    if (kind.air && !weapon.airburst || distance > weapon.blast[2] + SQUAD_REACH) return null;
     if (target.men) {
-        const exposed = 1 - coverOf(state, target, weapon) * .85;
         return target.men.map(man => {
             const manX = target.x + man.x, manZ = target.z + man.z;
-            return man.hp > 0 ? 100 * ringDamage(weapon.blast, Math.hypot(manX - x, manZ - z)) * pastWalls(x, z, manX, manZ) * exposed : 0;
+            return man.hp > 0 ? 100 * ringDamage(weapon.blast, Math.hypot(manX - x, manZ - z)) * pastWalls(x, z, manX, manZ) * (1 - manCover(manX, manZ, weapon) * .85) : 0;
         });
     }
     const lethal = weapon.blast[0], strength = ringDamage(weapon.blast, Math.max(0, distance - kind.size * .6));
@@ -139,6 +134,7 @@ function forecastBlast(state, unit, weapon, target, out) {
  *   why   reason it is not allowed, or ''        p      chance to hit
  *   men   soldiers it should put down            dmg, shots, plate   hull damage per hit, rounds fired, armour side
  *   foes, own   everyone in the blast as { t: unit, n: soldiers or hull damage }
+ *   inView, shooters   for a direct shot at a squad, how many of its men can be hit; for a squad's rifles, how many can fire
  *   spotter     id of the nearest teammate who sees the target when the firing unit does not, or null
  */
 function forecast(state, unit, weapon, target) {
@@ -151,18 +147,23 @@ function spotterFor(state, unit, target) {
     return spotters.length && !spotters.includes(unit) ? spotters[0].id : null;
 }
 
+/** Rounds in one attack. In a squad only the men with a clear line fire. */
+const roundsOf = (state, unit, weapon, target) => weapon.perMan ? Math.round(shootersAt(state, unit, target).length * weapon.perMan) : weapon.shots;
+
 /** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */
 function expectedResult(state, unit, weapon, target) {
     const out = { why: whyNoWeapon(state, unit, weapon) || whyNoShot(state, unit, weapon, target), own: [], foes: [] };
     if (weapon.clouds) return out;
     if (isUnit(target)) {
         out.p = hitChance(state, unit, weapon, target);
+        if (target.men && weapon.need === 'los') out.inView = exposedMen(state, unit, target).length;
+        if (weapon.perMan) out.shooters = shootersAt(state, unit, target).length;
         if (!KINDS[target.k].inf) {
             const [armour, plate] = plateOf(unit, target, weapon);
             out.plate = plate; out.dmg = Math.min(target.hp, Math.round(hullHit(weapon, armour))); out.shots = weapon.shots || 1;
         } else if (!weapon.blast) {
-            const rounds = weapon.perMan ? alive(unit) * weapon.perMan : weapon.shots;
-            out.men = Math.min(alive(target), rounds * out.p * (weapon.shots === 1 ? 1 : .8)); // some hits only wound
+            const rounds = roundsOf(state, unit, weapon, target);
+            out.men = Math.min(out.inView, rounds * out.p * (weapon.shots === 1 ? 1 : .8)); // some hits only wound
         }
     }
     if (weapon.blast) forecastBlast(state, unit, weapon, target, out);
@@ -187,6 +188,7 @@ function wound(state, target, amount, events, man) {
 
 function destroy(state, unit, events) {
     state.units.splice(state.units.indexOf(unit), 1);
+    if (unit.riders?.length) bailOut(state, unit, events);
     if (!unit.men && !KINDS[unit.k].air) state.wrecks.push({ k: unit.k, x: unit.x, z: unit.z, face: unit.face });
     events.push({ t: 'dead', id: unit.id, x: unit.x, z: unit.z, side: unit.side, k: unit.k });
 }
@@ -228,10 +230,9 @@ function laySmoke(state, unit, weapon, target, from) {
     });
 }
 
-/** One bullet at a squad: it picks a standing soldier, and a hit usually puts him down. */
-function fireAtSoldier(state, target, chance, shot, events) {
-    const hit = random(state) < chance, standing = target.men.map((man, i) => i).filter(i => target.men[i].hp > 0);
-    const man = standing[random(state) * standing.length | 0];
+/** One bullet at a squad: it picks a soldier in view, and a hit usually puts him down. */
+function fireAtSoldier(state, target, inView, chance, shot, events) {
+    const hit = random(state) < chance, man = inView[random(state) * inView.length | 0];
     let x = target.x + target.men[man].x, z = target.z + target.men[man].z;
     if (!hit) { x += random(state) * 10 - 5; z += random(state) * 10 - 5; }
     events.push({ ...shot, x, z, hit });
@@ -283,13 +284,17 @@ function doFire(state, unit, weapon, target) {
     if (weapon.clouds) return laySmoke(state, unit, weapon, target, from);
 
     const chance = isUnit(target) ? hitChance(state, unit, weapon, target) : 1;
-    const rounds = weapon.perMan ? Math.round(alive(unit) * weapon.perMan) : weapon.shots;
+    const rounds = roundsOf(state, unit, weapon, target), gunners = weapon.perMan ? shootersAt(state, unit, target) : [];
     const shot = { t: 'shot', id: unit.id, k: unit.k, w: weapon.id, icon: weapon.icon, from, quick: rounds > 2 };
     if (weapon.suicide) state.units.splice(state.units.indexOf(unit), 1); // it is gone, hit or miss
     for (let i = 0; i < rounds; i++) {
         if (isUnit(target) && !state.units.includes(target)) break;
-        if (isUnit(target) && target.men && !weapon.blast) fireAtSoldier(state, target, chance, shot, events);
-        else if (!fireRound(state, unit, weapon, target, chance, shot, events)) break;
+        if (gunners.length) shot.by = gunners[i % gunners.length]; // which soldier fires, for the picture
+        if (isUnit(target) && target.men && !weapon.blast) {
+            const inView = exposedMen(state, unit, target);
+            if (!inView.length) break; // the rest are behind cover
+            fireAtSoldier(state, target, inView, chance, shot, events);
+        } else if (!fireRound(state, unit, weapon, target, chance, shot, events)) break;
     }
     check(state);
     return events;

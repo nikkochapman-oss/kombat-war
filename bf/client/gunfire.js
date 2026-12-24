@@ -161,7 +161,7 @@ Client.createGunfire = ({ timeline, camera, viewport, views, effects, audio, lab
     }
 
     function muzzleOf(scene, shot, weapon, view) {
-        if (view) return views.muzzleOf(view, weapon, scene.shotsFired++, Client.point(0, 0, 0));
+        if (view) return views.muzzleOf(view, weapon, scene.shotsFired++, Client.point(0, 0, 0), shot.by);
         return Client.point(shot.from.x, surface(shot.from.x, shot.from.z) + 4, shot.from.z);
     }
 

@@ -26,7 +26,7 @@ function valueOf(state, unit, weapon, target) {
 
 /** Best weapon and target from where the unit stands: { v, w, p }, or null if nothing is worth it. */
 function bestShot(state, unit, slot, foes) {
-    const kind = KINDS[unit.k], inView = foes.map(foe => clear(state, unit, kind.eye, foe, bodyHeight(KINDS[foe.k])));
+    const kind = KINDS[unit.k], inView = foes.map(foe => hasLine(state, unit, foe));
     let best = null;
     const consider = (v, w, p) => { if (v > WORTH_FIRING && (!best || v > best.v)) best = { v, w, p }; };
     for (const weapon of kind.weapons) {
@@ -62,7 +62,7 @@ function menace(state, foe, unit) {
     return Math.min(1, worst);
 }
 
-const eyes = (state, foe, unit) => clear(state, foe, KINDS[foe.k].eye, unit, bodyHeight(KINDS[unit.k]));
+const eyes = hasLine; // (state, foe, unit)
 
 // ── Smoke ──
 
@@ -178,11 +178,14 @@ function pickSpot(state, unit, foes, reach) {
         // Vehicles wait short of the bridge until someone has found the enemy.
         wary: !kind.air && !kind.inf && !still && state.turn < 4 && !foes.some(foe => !KINDS[foe.k].air),
     };
+    const ownMen = unit.men && unit.men.map(man => ({ ...man }));
     const rate = (x, z) => { // stand there for a moment, look round, and step back
         const stays = x === startX && z === startZ;
         unit.x = x; unit.z = z;
         if (!stays) unit.face = Math.atan2(x - startX, startZ - z);
+        if (unit.men && !stays) placeSquad(unit, x, z, guardFace(state, unit, x, z));
         const value = rateSpot(state, unit, foes, { ...plan, mayFire: !still || stays && !unit.moved });
+        if (unit.men) unit.men.forEach((man, i) => Object.assign(man, ownMen[i]));
         unit.x = startX; unit.z = startZ; unit.face = face;
         return value;
     };
@@ -218,8 +221,37 @@ function moveToBetterSpot(state, unit, foes, weigh) {
     return spot.x === unit.x && spot.z === unit.z ? null : doMove(state, unit, spot.x, spot.z);
 }
 
+// ── Riding ──
+
+const RIDE_BEYOND = 300; // a squad further than this from where it is going looks for a lift
+const DROP_WITHIN = 190; // the vehicle lets it out this close to the bridge
+const DANGER_WITHIN = 420;
+
+/** Board an empty vehicle close by that has yet to move this round. */
+function catchLift(state, unit) {
+    if (!unit.men || unit.moved || gap(unit, GOAL) < RIDE_BEYOND) return null;
+    const lift = state.units.find(other => other.side === unit.side && seatsOf(other) && gap(other, unit) < 90
+        && !whyNoBoarding(state, unit, other) && (other.acted !== state.turn || isActive(state, other) && !other.moved));
+    return lift ? doBoard(state, unit, lift) : null;
+}
+
+/** Let the squad out near the bridge or before the vehicle is shot at. */
+function dropOff(state, unit, foes) {
+    if (!unit.riders?.length) return null;
+    const inDanger = foes.some(foe => !KINDS[foe.k].air && gap(foe, unit) < DANGER_WITHIN && eyes(state, foe, unit));
+    if (!inDanger && gap(unit, GOAL) > DROP_WITHIN) return null;
+    const threat = guardFace(state, unit, unit.x, unit.z);
+    for (const turn of [Math.PI, 2.4, -2.4, 1.6, -1.6, .8, -.8, 0]) { // the far side of the vehicle first
+        const point = { x: unit.x + Math.sin(threat + turn) * 16, z: unit.z - Math.cos(threat + turn) * 16 };
+        if (!whyNoUnloading(state, unit, point)) return doUnload(state, unit, point);
+    }
+    return null;
+}
+
 /** First pass: move, then main weapon, then bonus weapon. */
 function act(state, unit, foes, weigh) {
+    const ride = catchLift(state, unit) || dropOff(state, unit, foes);
+    if (ride) return ride;
     const kind = KINDS[unit.k], shot = unit.main ? weigh(() => bestShot(state, unit, 'main', foes)) : null;
     const ready = shot && shot.v > strikeBar(state, unit, false);
     if (!unit.moved && unit.left > 20 && !isStill(kind) && !(kind.air && ready)) {
@@ -238,6 +270,8 @@ function act(state, unit, foes, weigh) {
 
 /** Second pass, once everyone has moved and seen what there is to see: late shots, smoke, and moving a howitzer that was found. */
 function finish(state, unit, foes, weigh) {
+    const out = dropOff(state, unit, foes);
+    if (out) return out;
     const shot = unit.main ? weigh(() => bestShot(state, unit, 'main', foes)) : null;
     if (shot && shot.v > strikeBar(state, unit, true)) {
         const events = doFire(state, unit, shot.w, shot.p);

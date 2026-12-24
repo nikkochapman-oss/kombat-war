@@ -1,5 +1,12 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Infantry update for the 3D battle
+
+- Squads take shape: take cover (along a trench, behind walls, among trees), firing line, spread out, or stack up behind a building. The four shapes are offered with every planned move, and on the spot for 10 m. Green rings show who will have cover.
+- Every soldier now has his own cover and line of sight. Men behind a wall cannot be hit, and only men with a clear view fire.
+- Squads can ride in the BTR-82A (7 seats) and MT-LB (11 seats). If the vehicle is destroyed, about half of them get out. The computer uses this too.
+- Sound starts afresh after you switch to another app or tab and come back.
+
 ## [December 2026] — 3D battle, first test (`battlefield.html`)
 
 - Free movement in metres on a scrolling 1 x 1.4 km map, with 3D vehicles, infantry squads and drones.

@@ -5,14 +5,13 @@
 //   sides         faction of side 0 (bottom of the map) and side 1 (top)
 //   turn, side    round number, and the side whose group is acting
 //   order, at     this round's turn order, and where the acting group starts in it
-//   units         living units only; smokes, scars and wrecks lie on the map
+//   units         living units only, without squads riding in a vehicle (see carrier.riders); smokes, scars and wrecks lie on the map
 //   hold          rounds each side has held the bridge
 //   orders        every order given so far, enough to replay the battle from its seed
 //   over          null, or { winner, why }
 
 const ROUND_LIMIT = 25;
 const HIGH_GROUND = 13;
-const SQUAD_SPREAD = [[-6, -2], [-2, -6], [3, -4], [6, 1], [1, 3], [-4, 5]]; // where the six soldiers stand
 
 // ── Dice ──
 
@@ -32,7 +31,7 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 /** Start a battle with `faction` as side 0. The same seed and orders always give the same battle. */
 function newBattle(faction, seed = Math.random() * 4294967296 >>> 0) {
     const state = {
-        v: 2, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        v: 3, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
         units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
     };
     for (const side of [0, 1]) for (const [kind, x, z] of FORCES[state.sides[side]]) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
@@ -44,7 +43,11 @@ function newBattle(faction, seed = Math.random() * 4294967296 >>> 0) {
 function addUnit(state, side, k, x, z) {
     const kind = KINDS[k];
     const unit = { id: state.nid++, side, k, x, z, face: side ? Math.PI : 0, aim: 0, hp: kind.hp, left: kind.move, main: 1, bonus: 1, moved: 0, loud: 0, ammo: {} };
-    if (kind.inf) unit.men = SQUAD_SPREAD.map(([dx, dz]) => ({ x: dx, z: dz, hp: 100 }));
+    if (kind.seats) unit.riders = [];
+    if (kind.inf) {
+        unit.men = Array.from({ length: kind.men }, () => ({ x: 0, z: 0, hp: 100 }));
+        placeSquad(unit, x, z, unit.face, 'cover');
+    }
     for (const weapon of kind.weapons) if (weapon.ammo) unit.ammo[weapon.id] = weapon.ammo;
     state.units.push(unit);
     return unit;
@@ -99,11 +102,20 @@ function active(state) {
 }
 const isActive = (state, unit) => active(state).includes(unit);
 
+/** Let a unit that has just come onto the field act with the current group, at half its movement. */
+function joinGroup(state, unit, companion) {
+    const { score } = state.order.find(entry => entry.id === companion.id);
+    state.order = state.order.filter((entry, i) => entry.id !== unit.id || i < state.at);
+    state.order.splice(groupEnd(state), 0, { id: unit.id, side: unit.side, score, why: ['Dismounted'] });
+    refresh(unit);
+    unit.left /= 2; unit.acted = state.turn;
+}
+
 /** Give the group at state.at its turn. Returns how many of its units are still alive. */
 function startGroup(state) {
     if (state.order[state.at]) state.side = state.order[state.at].side;
     const group = active(state);
-    group.forEach(refresh);
+    for (const unit of group) { refresh(unit); unit.acted = state.turn; }
     return group.length;
 }
 
@@ -150,14 +162,18 @@ function check(state) {
 
 /**
  * Carry out one recorded order. Returns its events, or null if it is not allowed.
- *   { do: 'move', unit, x, z }   { do: 'fire', unit, weapon, target } or { do: 'fire', unit, weapon, x, z }   { do: 'end' }
+ *   { do: 'form', unit, shape, face? }   { do: 'board', unit, carrier }   { do: 'unload', unit: carrier, x, z }
+ *   { do: 'move', unit, x, z, shape? }   { do: 'fire', unit, weapon, target } or { do: 'fire', unit, weapon, x, z }   { do: 'end' }
  */
 function applyOrder(state, order) {
     if (state.over || !order) return null;
     if (order.do === 'end') return endSide(state);
     const unit = state.units.find(u => u.id === order.unit);
     if (!unit) return null;
-    if (order.do === 'move') return doMove(state, unit, order.x, order.z);
+    if (order.do === 'move') return doMove(state, unit, order.x, order.z, order.shape);
+    if (order.do === 'form') return doForm(state, unit, order.shape, order.face);
+    if (order.do === 'board') return doBoard(state, unit, state.units.find(u => u.id === order.carrier));
+    if (order.do === 'unload') return doUnload(state, unit, { x: order.x, z: order.z });
     if (order.do !== 'fire') return null;
     const weapon = KINDS[unit.k].weapons.find(w => w.id === order.weapon);
     const target = order.target === undefined ? { x: order.x, z: order.z } : state.units.find(u => u.id === order.target);

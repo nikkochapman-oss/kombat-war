@@ -50,9 +50,9 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
             dive: 0, // how far a drone has come down from its flying height, 0..1
             shown: true,
             aimAt: null, // the point that a squad's soldiers turn to
-            ring: marks.makeUnitRing(marks.PAINT[faction]),
-            ringInner: kind.inf ? 11 : kind.size * 1.5,
-            ringOuter: kind.inf ? 11.8 : kind.size * 1.5 + 0.7,
+            rings: marks.makeUnitRings(marks.PAINT[faction], kind.inf ? kind.men : 1),
+            ringInner: kind.inf ? 1.5 : kind.size * 1.5,
+            ringOuter: kind.inf ? 2 : kind.size * 1.5 + 0.7,
             ringX: NaN,
             ringZ: NaN,
             bar,
@@ -66,7 +66,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     }
 
     function detach(view) {
-        marks.removeUnitRing(view.ring);
+        marks.removeUnitRings(view.rings);
         labels.remove(view.label);
         views.splice(views.indexOf(view), 1);
         viewById.delete(view.id);
@@ -114,10 +114,13 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     function placeSquad(view) {
         for (let i = 0; i < view.formation.length; i++) {
             const soldier = view.soldiers[i];
+            const ring = view.rings.children[i];
+            ring.visible = !soldier.userData.fallen;
             if (soldier.userData.fallen) continue; // stays where he fell
             const x = view.x + view.formation[i].x;
             const z = view.z + view.formation[i].z;
             soldier.position.set(x, surface(x, z), z);
+            marks.moveUnitRing(ring, x, z, view.ringInner, view.ringOuter);
             soldier.rotation.y = -(view.aimAt ? Math.atan2(view.aimAt.x - x, z - view.aimAt.z) : view.face);
         }
     }
@@ -142,10 +145,10 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     function place(view) {
         if (view.soldiers) placeSquad(view);
         else placeVehicle(view);
-        if (!(Math.hypot(view.ringX - view.x, view.ringZ - view.z) <= 0.4)) {
+        if (!view.soldiers && !(Math.hypot(view.ringX - view.x, view.ringZ - view.z) <= 0.4)) {
             view.ringX = view.x;
             view.ringZ = view.z;
-            marks.moveUnitRing(view.ring, view.x, view.z, view.ringInner, view.ringOuter);
+            marks.moveUnitRing(view.rings.children[0], view.x, view.z, view.ringInner, view.ringOuter);
         }
         view.label.x = view.x;
         view.label.y = surface(view.x, view.z) + view.labelHeight;
@@ -155,7 +158,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
 
     function show(view, isShown) {
         view.shown = view.label.shown = isShown;
-        view.model.visible = view.ring.visible = isShown;
+        view.model.visible = view.rings.visible = isShown;
         view.bar.style.display = isShown ? '' : 'none';
         requestFrame();
     }
@@ -192,14 +195,27 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     // ── Following the rules ──
 
     function syncSoldiers(view, unit) {
-        const isDugIn = kindAt(unit.x, unit.z) === G.TRENCH;
         view.formation = unit.men.map(({ x, z }) => ({ x, z }));
         view.soldiers.forEach((soldier, i) => {
             const isStanding = unit.men[i].hp > 0;
             if (!isStanding) soldier.userData.fallen = true;
             soldier.visible = isStanding;
+            const isDugIn = kindAt(unit.x + unit.men[i].x, unit.z + unit.men[i].z) === G.TRENCH;
             if (isStanding) Infantry.pose(soldier, isDugIn ? 'prone' : 'idle');
         });
+    }
+
+    /** A squad that steps out of a vehicle: all its men start at the vehicle's door. */
+    function enter(battle, unit, { x, z }) {
+        const view = get(unit.id) || create(battle, unit);
+        syncSoldiers(view, unit);
+        view.x = x;
+        view.z = z;
+        view.formation = unit.men.map(() => ({ x: 0, z: 0 }));
+        place(view);
+        showHealth(view, unit);
+        show(view, seen(battle, Client.PLAYER, unit));
+        return view;
     }
 
     /** Makes the picture match the rules exactly. */
@@ -226,9 +242,20 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         for (const view of views) {
             const isSelected = view.id === selectedId;
             view.bar.classList.toggle('big', isSelected);
-            view.ring.material = isSelected ? marks.PAINT.selected : marks.PAINT[view.faction];
+            marks.paintUnitRings(view.rings, isSelected ? marks.PAINT.selected : marks.PAINT[view.faction]);
         }
         requestFrame();
+    }
+
+    /** From a tap to a vehicle, or to the nearest standing soldier of a squad. */
+    function distanceOnScreen(view, screenX, screenY) {
+        const reach = (x, z, lift) => {
+            const at = camera.project(x, surface(x, z) + lift, z);
+            return Math.hypot(at.x - screenX, at.y - screenY);
+        };
+        if (!view.soldiers) return reach(view.x, view.z, KINDS[view.kind].air ? 18 : 3);
+        const standing = view.soldiers.filter(soldier => !soldier.userData.fallen);
+        return Math.min(...standing.map(({ position }) => reach(position.x, position.z, 1.5)));
     }
 
     /** The unit nearest to a tap. While aiming, a tap between two units is more likely meant for the enemy. */
@@ -237,10 +264,8 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         let best = TAP_RADIUS;
         for (const view of views) {
             if (!view.shown) continue;
-            const height = surface(view.x, view.z) + (KINDS[view.kind].air ? 18 : 3);
-            const at = camera.project(view.x, height, view.z);
             const handicap = preferEnemy && view.side === Client.PLAYER ? 1.6 : 1;
-            const distance = Math.hypot(at.x - screenX, at.y - screenY) * handicap;
+            const distance = distanceOnScreen(view, screenX, screenY) * handicap;
             if (distance >= best) continue;
             best = distance;
             nearest = view;
@@ -248,9 +273,11 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         return nearest;
     }
 
-    /** Where a shot leaves the unit. `turn` spreads a squad's shots over its soldiers. */
-    function muzzleOf(view, weapon, turn, out) {
+    /** Where a shot leaves the unit. `turn` spreads a squad's shots over its soldiers, unless `by` names the one. */
+    function muzzleOf(view, weapon, turn, out, by) {
         if (view.soldiers) {
+            const shooter = view.soldiers[by];
+            if (shooter && !shooter.userData.fallen) return Infantry.muzzle(shooter, out);
             const standing = view.soldiers.filter(soldier => !soldier.userData.fallen);
             if (standing.length) return Infantry.muzzle(standing[turn % standing.length], out);
         }
@@ -283,6 +310,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         all: views,
         get,
         sync,
+        enter,
         place,
         show,
         showHealth,

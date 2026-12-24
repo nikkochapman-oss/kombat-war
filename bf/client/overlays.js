@@ -1,6 +1,6 @@
 // Draws the player's current choice on the ground: how far a unit can go, its planned path, or where a weapon
 // reaches and what it would hit.
-/* global Client, KINDS, forecast, reachOf */
+/* global Client, KINDS, BOARD_RANGE, UNLOAD_RANGE, exposedMen, forecast, manCover, previewSquad, reachOf, spotOf */
 Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
     const { Mode } = Client;
     const { PAINT } = marks;
@@ -20,8 +20,28 @@ Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
     function drawPath(unit, plan) {
         const { size } = KINDS[unit.k];
         marks.ribbon(plan.pts, Math.max(0.9, pose.distance / 260), PAINT.path);
-        marks.ring(plan.x, plan.z, size * 0.9, size * 1.15 + 1, PAINT.path, 6);
         labels.showPathTag(`${Math.round(plan.cost)} m`, plan.x, plan.z);
+        if (unit.men) drawMen(unit, plan, state.choice.shape);
+        else marks.ring(plan.x, plan.z, size * 0.9, size * 1.15 + 1, PAINT.path, 6);
+    }
+
+    /** Where each man would stand, green where he has cover. */
+    function drawMen(squad, { x, z }, shape, face) {
+        const spots = previewSquad(state.battle, squad, x, z, shape, face);
+        marks.men(spots, spot => manCover(spot.x, spot.z) > 0);
+    }
+
+    function drawBoarding(unit, carrier) {
+        if (!carrier) return;
+        const { size } = KINDS[carrier.k];
+        marks.ring(carrier.x, carrier.z, size * 1.8, size * 1.8 + 1.2, PAINT.covered, 6);
+        if (Math.hypot(unit.x - carrier.x, unit.z - carrier.z) > BOARD_RANGE / 2)
+            marks.dashes(unit, carrier, Math.max(0.4, pose.distance / 700), PAINT.path);
+    }
+
+    function drawUnloading(carrier, spot) {
+        marks.ring(carrier.x, carrier.z, UNLOAD_RANGE - 0.8, UNLOAD_RANGE, PAINT.path);
+        if (spot) drawMen(carrier.riders[0], spot);
     }
 
     function drawRange(unit, weapon) {
@@ -73,17 +93,30 @@ Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
         if (cast.spotter) drawSighting(state.unitBy(cast.spotter), target);
         if (weapon.clouds) drawSmoke(unit, weapon, target);
         else if (weapon.blast) drawBlast(weapon.blast, target);
+        else if (target.men) drawMenInView(unit, target, linePaint);
         else marks.ring(target.x, target.z, 6, 7.2, linePaint, 6);
+    }
+
+    /** Marks the soldiers of a squad that can be hit; the others are behind cover. */
+    function drawMenInView(unit, target, paint) {
+        for (const i of exposedMen(state.battle, unit, target)) {
+            const { x, z } = spotOf(target, target.men[i]);
+            marks.ring(x, z, 2.2, 3, paint, 6);
+        }
     }
 
     function draw() {
         marks.clear();
         labels.showPathTag(null);
         const unit = state.isBusy() ? null : state.selectedUnit();
-        const { mode, plan, weapon } = state.choice;
-        showReach(unit && mode !== Mode.AIM ? state.reach() : null);
+        const { mode, plan, weapon, shape, face, carrierId, spot } = state.choice;
+        const isMoving = mode === Mode.UNIT || mode === Mode.MOVE;
+        showReach(unit && isMoving ? state.reach() : null);
         if (!unit) return;
         if (mode === Mode.MOVE) drawPath(unit, plan);
+        if (mode === Mode.FORM) drawMen(unit, unit, shape, face);
+        if (mode === Mode.BOARD) drawBoarding(unit, state.unitBy(carrierId));
+        if (mode === Mode.UNLOAD) drawUnloading(unit, spot);
         if (mode === Mode.AIM) {
             drawRange(unit, weapon);
             const target = state.target();

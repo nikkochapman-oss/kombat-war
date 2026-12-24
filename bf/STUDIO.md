@@ -31,6 +31,8 @@ A top-down, turn-based tactics game in the browser: movement in metres (Baldur's
 
 **Effects** `bf/effects.js` -> `Effects.create(scene)` returns `{ update(dt, camera) -> bool, muzzle(pos, dir, size), tracer(from, to, {color, size}) -> Promise, shell(from, to, {arc, time, smoke}) -> Promise, blast(x, y, z, rings /*[lethal, severe, light] m*/, {air}) , impact(pos, kind /*'dirt'|'metal'*/), syncSmokes(list /*{x,z,r,t}*/), burn(x, y, z) , dust(x, y, z, size), clearAll() }`. Promises resolve when the projectile arrives. Vectors are THREE.Vector3.
 
+**Squads and riding** `bf/core/squads.js`: shapes, each man's cover and line of sight, boarding. A squad inside a vehicle is in `carrier.riders`, not in `state.units`.
+
 **Sound** `bf/sound.js` -> `Sound = { unlock(), muted, setMuted(b), play(name, {near: 0..1, pan: -1..1, size: 0..1}), loop(name, on), names }`, all synthesised with Web Audio.
 Names: tank_gun, autocannon, hmg, mg, rifles, rocket, missile, artillery, incoming, blast_small, blast_big, airburst, grenade, smoke_pop, bounce, hit_metal, drone_dive, move_track, move_wheel, move_foot, move_drone, select, tap, confirm, denied, turn, hub, win, lose. Loops: ambient, engine_track, engine_wheel, drone, steps.
 

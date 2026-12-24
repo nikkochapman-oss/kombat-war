@@ -410,6 +410,16 @@ header b {
     border-bottom-color: var(--bonus);
 }
 
+#bar button.task {
+    border-bottom-color: var(--dim);
+}
+
+/* four shapes and the way back fit side by side on a phone */
+#bar button[data-shape],
+#bar button[data-task='back'] {
+    flex: 1 1 60px;
+}
+
 #bar button[aria-pressed='true'] {
     background: var(--gold);
     color: var(--on-gold);

@@ -228,11 +228,12 @@ function pathCost(kind, pts) {
  * A place out of reach is allowed: the unit goes as near as it can.
  * `events.revealed` is true if the move uncovered an enemy, so the interface knows it cannot be taken back.
  */
-function doMove(state, unit, x, z) {
+function doMove(state, unit, x, z, shape) {
+    if (shape !== undefined && !(unit.men && Object.hasOwn(SHAPES, shape))) return null;
     if (state.over || !isActive(state, unit) || !isPoint({ x, z }) || unit.left < MIN_MOVE) return null;
     const path = route(state, unit, flood(unit, unit.left, state), x, z);
     if (!path) return null;
-    const known = new Set(state.units.filter(other => other.side !== unit.side && seen(state, unit.side, other)).map(enemy => enemy.id));
+    const known = knownEnemies(state, unit.side);
     const walked = walk(state, unit, path.pts, known);
     if (!walked) return null;
 
@@ -240,12 +241,13 @@ function doMove(state, unit, x, z) {
     const spent = stopped ? Math.min(pathCost(KINDS[unit.k], pts), path.cost) : path.cost;
     unit.x = end[0]; unit.z = end[1];
     unit.face = Math.atan2(end[0] - before[0], before[1] - end[1]);
+    if (unit.men) placeSquad(unit, unit.x, unit.z, guardFace(state, unit, unit.x, unit.z), shape); // everyone finds his place
     unit.left = Math.max(0, unit.left - spent);
     unit.moved = 1;
-    state.orders.push({ do: 'move', unit: unit.id, x, z });
+    state.orders.push({ do: 'move', unit: unit.id, x, z, ...(shape === undefined ? {} : { shape }) });
 
     const events = [{ t: 'move', id: unit.id, pts }];
     if (stopped) events.push({ t: 'say', id: unit.id, text: stopped });
-    events.revealed = state.units.some(other => other.side !== unit.side && !known.has(other.id) && seen(state, unit.side, other));
+    events.revealed = findsNewEnemy(state, unit.side, known);
     return events;
 }

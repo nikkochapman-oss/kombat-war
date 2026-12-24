@@ -21,11 +21,11 @@ const KINDS = {
         { id: 'he', n: '3OF82 programmable airburst', short: 'Airburst HE', icon: 'he', slot: 'main', range: 700, acc: .87, shots: 1, dmg: 40, pen: 20, blast: [10, 22, 38], airburst: 1, area: 1, need: 'los', tip: 'Bursts overhead, so trenches give half their usual protection.' },
         { id: 'atgm', n: '9M119M1 Refleks missile', short: 'Refleks missile', icon: 'missile', slot: 'main', range: 1100, min: 100, acc: .88, flat: 1, shots: 1, dmg: 78, pen: 92, blast: [3, 6, 10], need: 'los', ammo: 2, tip: 'Fired through the gun. Stays accurate at any range.' },
         COAX('PKTM 7.62 mm coaxial'), FIFTY('12.7 mm remote gun'), TUCHA('Smoke grenade launchers')] },
-    btr: { card: 'BTR-82A', side: 'RU', hp: 70, armour: [16, 8, 6, 5], move: 380, drive: 'wheel', swims: 1, sight: 400, sense: 3, senseNote: 'Thermal gunner’s sight', eye: 2.8, size: 4.6, weapons: [
+    btr: { card: 'BTR-82A', side: 'RU', hp: 70, armour: [16, 8, 6, 5], move: 380, drive: 'wheel', swims: 1, seats: 7, sight: 400, sense: 3, senseNote: 'Thermal gunner’s sight', eye: 2.8, size: 4.6, weapons: [
         { id: 'ap', n: '2A72 30 mm armour-piercing', short: '30 mm AP', icon: 'ap', slot: 'main', range: 550, acc: .7, shots: 3, dmg: 18, pen: 26, need: 'los', tip: 'Shreds light vehicles. Can hurt a tank from behind.' },
         { id: 'he', n: '2A72 30 mm high-explosive', short: '30 mm HE', icon: 'he', slot: 'main', range: 600, acc: .72, shots: 3, dmg: 10, pen: 9, blast: [2, 4, 7], area: 1, need: 'los', tip: 'A three-round burst with small blasts.' },
         COAX('PKTM 7.62 mm coaxial'), TUCHA('902V Tucha smoke')] },
-    mtlb: { card: 'MT-LB', side: 'UA', hp: 65, armour: [10, 7, 6, 4], move: 360, drive: 'track', swims: 1, sight: 360, sense: 1, senseNote: 'Basic periscopes only', eye: 2, size: 4.2, weapons: [
+    mtlb: { card: 'MT-LB', side: 'UA', hp: 65, armour: [10, 7, 6, 4], move: 360, drive: 'track', swims: 1, seats: 11, sight: 360, sense: 1, senseNote: 'Basic periscopes only', eye: 2, size: 4.2, weapons: [
         { ...COAX('PKT 7.62 mm turret gun'), id: 'pkt', slot: 'main', shots: 7, tip: 'Its only weapon. Good against soldiers.' }] },
     bohdana: { card: '2S22 Bohdana', side: 'UA', hp: 55, armour: [6, 4, 4, 3], move: 260, drive: 'wheel', sight: 260, sense: 1, senseNote: 'Relies on others to find targets', eye: 3, size: 6, weapons: [
         { id: 'he155', n: '155 mm high-explosive', short: '155 mm HE', icon: 'he', slot: 'main', range: 1500, min: 200, acc: .45, scatter: 28, shots: 1, dmg: 75, pen: 48, blast: [15, 30, 50], area: 1, arc: 1, still: 1, ammo: 4, need: 'spot', tip: 'Big blast, but lands up to 28 m off. Any friendly unit can spot for it.' },
@@ -55,6 +55,6 @@ const SQUAD_CARDS = {
 for (const k in KINDS) { KINDS[k].id = k; KINDS[k].info = SQUAD_CARDS[k] || MILITARY_ASSETS.find(c => c.name === KINDS[k].card); }
 // Starting places on cell centres, for the side at the bottom. The top side gets them turned halfway round.
 const FORCES = {
-    UA: [['t64', 472.5, 1212.5], ['mtlb', 612.5, 1237.5], ['uaSquad', 402.5, 1112.5], ['uaSquad', 642.5, 1122.5], ['bohdana', 522.5, 1347.5], ['fpv', 352.5, 1302.5], ['fpv', 702.5, 1302.5]],
-    RU: [['t90', 472.5, 1212.5], ['btr', 612.5, 1237.5], ['ruSquad', 402.5, 1112.5], ['ruSquad', 642.5, 1122.5], ['ruSquad', 522.5, 1152.5], ['ghoul', 352.5, 1302.5], ['lancet', 702.5, 1302.5]],
+    UA: [['t64', 472.5, 1212.5], ['mtlb', 612.5, 1237.5], ['uaSquad', 402.5, 1112.5], ['uaSquad', 647.5, 1212.5], ['bohdana', 522.5, 1347.5], ['fpv', 352.5, 1302.5], ['fpv', 702.5, 1302.5]],
+    RU: [['t90', 472.5, 1212.5], ['btr', 612.5, 1237.5], ['ruSquad', 402.5, 1112.5], ['ruSquad', 647.5, 1212.5], ['ruSquad', 522.5, 1152.5], ['ghoul', 352.5, 1302.5], ['lancet', 702.5, 1302.5]],
 };

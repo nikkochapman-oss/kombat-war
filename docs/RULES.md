@@ -74,21 +74,21 @@ A unit stands at 3.6 m on a bridge, 1.2 m on water, and at the terrain height el
 ## Units
 
 <!-- table:units -->
-| id | Name | Side | hp | Armour front / side / rear / roof | move | drive | swims | sight | sense | eye | size |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| t64 | T-64BV | UA | 100 | 70 / 38 / 22 / 20 | 300 | track |  | 430 | 2 (Older day and night sights) | 2.4 | 4.5 |
-| t90 | T-90M 'Proryv' | RU | 100 | 84 / 52 / 28 / 36 | 300 | track |  | 450 | 4 (Thermal sights and digital fire control) | 2.4 | 4.8 |
-| btr | BTR-82A | RU | 70 | 16 / 8 / 6 / 5 | 380 | wheel | yes | 400 | 3 (Thermal gunner’s sight) | 2.8 | 4.6 |
-| mtlb | MT-LB | UA | 65 | 10 / 7 / 6 / 4 | 360 | track | yes | 360 | 1 (Basic periscopes only) | 2 | 4.2 |
-| bohdana | 2S22 Bohdana | UA | 55 | 6 / 4 / 4 / 3 | 260 | wheel |  | 260 | 1 (Relies on others to find targets) | 3 | 6 |
-| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  | 330 | 3 (Live camera) | 30 | 2 |
-| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  | 330 | 3 (Live camera) | 30 | 2 |
-| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  | 380 | 4 (Stabilised camera with target tracking) | 45 | 2.4 |
-| uaSquad | Ukrainian rifle squad | UA | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
-| ruSquad | Russian motor rifle squad | RU | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
+| id | Name | Side | hp | Armour front / side / rear / roof | move | drive | swims | seats | sight | sense | eye | size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t64 | T-64BV | UA | 100 | 70 / 38 / 22 / 20 | 300 | track |  |  | 430 | 2 (Older day and night sights) | 2.4 | 4.5 |
+| t90 | T-90M 'Proryv' | RU | 100 | 84 / 52 / 28 / 36 | 300 | track |  |  | 450 | 4 (Thermal sights and digital fire control) | 2.4 | 4.8 |
+| btr | BTR-82A | RU | 70 | 16 / 8 / 6 / 5 | 380 | wheel | yes | 7 | 400 | 3 (Thermal gunner’s sight) | 2.8 | 4.6 |
+| mtlb | MT-LB | UA | 65 | 10 / 7 / 6 / 4 | 360 | track | yes | 11 | 360 | 1 (Basic periscopes only) | 2 | 4.2 |
+| bohdana | 2S22 Bohdana | UA | 55 | 6 / 4 / 4 / 3 | 260 | wheel |  |  | 260 | 1 (Relies on others to find targets) | 3 | 6 |
+| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  |  | 330 | 3 (Live camera) | 30 | 2 |
+| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  |  | 330 | 3 (Live camera) | 30 | 2 |
+| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  |  | 380 | 4 (Stabilised camera with target tracking) | 45 | 2.4 |
+| uaSquad | Ukrainian rifle squad | UA | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
+| ruSquad | Russian motor rifle squad | RU | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
 <!-- end:units -->
 
-A squad is six soldiers with 100 hp each, standing at fixed offsets from the squad's middle: (-6, -2), (-2, -6), (3, -4), (6, 1), (1, 3), (-4, 5). It is alive while one soldier is. `health` is hp left over full hp, or soldiers standing over six.
+A squad is six soldiers with 100 hp each. Each man has an offset from the squad's middle, set by the squad's shape (see Squads). It is alive while one soldier is. `health` is hp left over full hp, or soldiers standing over six.
 
 Starting forces, for side 0. Side 1 gets its places turned halfway round. Side 0 faces 0, side 1 faces pi. Units are created and numbered from 1 in this order, side 0 first.
 
@@ -98,14 +98,14 @@ Starting forces, for side 0. Side 1 gets its places turned halfway round. Side 0
 | UA | t64 | 472.5 | 1212.5 |
 | UA | mtlb | 612.5 | 1237.5 |
 | UA | uaSquad | 402.5 | 1112.5 |
-| UA | uaSquad | 642.5 | 1122.5 |
+| UA | uaSquad | 647.5 | 1212.5 |
 | UA | bohdana | 522.5 | 1347.5 |
 | UA | fpv | 352.5 | 1302.5 |
 | UA | fpv | 702.5 | 1302.5 |
 | RU | t90 | 472.5 | 1212.5 |
 | RU | btr | 612.5 | 1237.5 |
 | RU | ruSquad | 402.5 | 1112.5 |
-| RU | ruSquad | 642.5 | 1122.5 |
+| RU | ruSquad | 647.5 | 1212.5 |
 | RU | ruSquad | 522.5 | 1152.5 |
 | RU | ghoul | 352.5 | 1302.5 |
 | RU | lancet | 702.5 | 1302.5 |
@@ -172,12 +172,32 @@ Multiply by `1 + slope` on foot and `1 + 1.8 slope` for vehicles. Vehicles that 
 
 An early stop costs only the part travelled. The hull ends up facing along the last leg.
 
+## Squads
+
+A squad takes one of four shapes around the place it is sent to, and forms up again after every move. It faces the nearest enemy its side sees, else the bridge, else the enemy's side of the map.
+
+| Shape | Men stand |
+| --- | --- |
+| `cover` (default) | in trench posts, on the sheltered side of walls and in woods within 18 m; in the open, a loose line 18 m wide |
+| `line` | side by side, 4 m apart |
+| `spread` | 7 m or more apart, 30 m wide |
+| `stack` | tight along the sheltered side of a building within 18 m, else in a narrow column |
+
+If fewer than half the men find shelter, the shape for open ground is used. Nobody stands in water or inside a building. A move may name a new shape for free. Changing shape on the spot costs 10 m of movement; a facing may be given.
+
+### Riding
+
+A vehicle with `seats` carries one squad. Boarding costs the squad 15 m of movement and must be done from within 30 m; the order walks the squad up first if needed. A squad on board is not on the field: it cannot be seen, shot at or fire.
+
+The vehicle lets the squad out within 25 m, in its own turn. If the squad boarded during its own turn this round, it has no movement left. Otherwise it joins the vehicle's group at once with half its movement and both actions. When the vehicle is destroyed, each man gets out with a chance of 0.5.
+
 ## Sight and shared spotting
 
 `observer` sees `target` if the target is in range and the line between them is clear.
 
 - Range is the observer's `sight`, times 0.7 for a drone target.
-- A unit that is not loud is hidden, and only seen from closer: squad in woods 90 m, vehicle in woods 160 m, squad in a trench 130 m.
+- A unit that is not loud is hidden, and only seen from closer: vehicle in woods 160 m, soldier in woods 90 m, soldier in a trench 130 m.
+- A squad is seen as soon as one of its standing men is; each man is tested where he stands. A squad looks from two of its men: the one nearest to the target and the one furthest out to the side of him.
 - Firing makes a unit loud.
 
 **Clear line.** From the observer's `eye` height above where it stands to the target's body height: 1.3 m for a squad, 2 m for a vehicle, 20 m for a drone, 1 m for a point on the ground. The line is tested at equal steps of at most 6 m, ends not included. It is blocked by:
@@ -256,12 +276,12 @@ A shot at the ground always "hits". The chance is worked out once per order.
 
 | Target | Where | Cover |
 | --- | --- | --- |
-| squad | trench | 0.6 (0.3 against airburst) |
-| squad | woods | 0.4 |
-| squad | within 26 m of the middle of a building | 0.35 |
+| soldier | trench | 0.6 (0.3 against airburst) |
+| soldier | woods | 0.4 |
+| soldier | within 4 m of a wall | 0.35 |
 | vehicle | woods | 0.2 |
 
-Drones never have cover.
+Drones never have cover. For the chance to hit a squad, cover is the average over the men in view (`los` weapons) or over all standing men (the others).
 
 ### Armour
 
@@ -276,9 +296,9 @@ A bite below 0.06 is reported as "Bounced".
 
 ### One order, round by round
 
-The number of rounds is `shots`, or `round(perMan * soldiers standing)`. A one-way drone is removed before its round. Rounds stop when a target unit is destroyed.
+The number of rounds is `shots`, or `round(perMan * soldiers with a clear line to the target)`. A one-way drone is removed before its round. Rounds stop when a target unit is destroyed.
 
-**A round without a blast at a squad.** Draw for the hit (`random < chance`), then for which standing soldier. On a miss, draw twice for where it lands. On a hit, the soldier takes `70 + 70 random`.
+**A round without a blast at a squad.** Draw for the hit (`random < chance`), then for which soldier among those the firing unit has a clear line to; the others cannot be hit, and the burst stops when none is left in view. On a miss, draw twice for where it lands. On a hit, the soldier takes `70 + 70 random`.
 
 **Any other round.**
 
@@ -296,7 +316,7 @@ Strength at distance d for rings a / b / c:
 d <= a: 1      d <= b: 1 - 0.55 (d - a) / (b - a)      d <= c: 0.45 - 0.37 (d - b) / (c - b)      beyond: 0
 ```
 
-If a building lies between the blast and what it reaches (sampled in equal steps of at most 3 m, ends not included), multiply by 0.15. Units further than c + 9 m are ignored, and drones are only hurt by airbursts. Own units are hurt like any other. Units are worked through in the order of the unit list.
+If a building lies between the blast and what it reaches (sampled in equal steps of at most 3 m, ends not included), multiply by 0.15. Each soldier's own cover counts: his damage is multiplied by `1 - 0.85 cover`. Units further than c + 20 m are ignored, and drones are only hurt by airbursts. Own units are hurt like any other. Units are worked through in the order of the unit list.
 
 - Each soldier takes `100 * strength * wall * (1 - 0.85 cover)`, measured from where he stands. 99 or more kills. More than 1 is multiplied by `spread` (one draw per soldier). 1 or less does nothing.
 - A vehicle takes `3.2 a * strength * wall * bite(pen = 1.6 a, roof armour)`, with d measured from its middle less 0.6 of its size, and not below 0. There is no draw, and less than 1 does nothing.
@@ -309,18 +329,22 @@ A cloud lasts for the rest of the round and all of the next. Launchers lay their
 
 ## State and orders
 
-The battle state is plain data and can be saved as JSON. Its fields are listed at the top of `turns.js`. Orders are functions that return a list of events for the interface, or null with nothing changed if the order is not allowed: `doMove(state, unit, x, z)`, `doFire(state, unit, weapon, target)`. `endSide(state)` ends a group's turn; it returns `[{ t: 'round' }]` when a new round began and an empty list otherwise.
+The battle state is plain data and can be saved as JSON. Its fields are listed at the top of `turns.js`. Orders are functions that return a list of events for the interface, or null with nothing changed if the order is not allowed: `doMove(state, unit, x, z, shape?)`, `doForm(state, unit, shape, face?)`, `doBoard(state, unit, carrier)`, `doUnload(state, carrier, point)`, `doFire(state, unit, weapon, target)`. `endSide(state)` ends a group's turn; it returns `[{ t: 'round' }]` when a new round began and an empty list otherwise.
 
 | Event | Fields |
 | --- | --- |
 | `move` | `id`, `pts` path as [x, z] points |
 | `say` | `text`, and `id` or `x`, `z` |
-| `shot` | `id`, `k` unit kind, `w` weapon id, `icon`, `from`, `x`, `z` where it landed, `hit`, `quick` (burst), `arc`, `suicide`, `shotDown` |
+| `shot` | `id`, `k` unit kind, `w` weapon id, `icon`, `from`, `x`, `z` where it landed, `hit`, `by` number of the soldier who fires, `quick` (burst), `arc`, `suicide`, `shotDown` |
 | `smoke` | `id`, `from`, `x`, `z`, `r`, `arc` |
 | `blast` | `x`, `z`, `r` rings, `air` |
 | `hurt` | `id`, `n`, `x`, `z` |
 | `down` | `id`, `man` |
 | `dead` | `id`, `k`, `side`, `x`, `z` |
+| `form` | `id` |
+| `board` | `id`, `carrier` |
+| `unload` | `id`, `carrier`, `x`, `z` |
+| `bail` | `id`, `x`, `z`, `side`, `n` men who got out |
 | `round` | none |
 
 ### Replays
@@ -328,7 +352,10 @@ The battle state is plain data and can be saved as JSON. Its fields are listed a
 Every accepted order is added to `state.orders`:
 
 ```
-{ do: 'move', unit, x, z }    { do: 'fire', unit, weapon, target }    { do: 'fire', unit, weapon, x, z }    { do: 'end' }
+{ do: 'form', unit, shape, face? }
+{ do: 'board', unit, carrier }
+{ do: 'unload', unit: carrier, x, z }
+{ do: 'move', unit, x, z, shape? }    { do: 'fire', unit, weapon, target }    { do: 'fire', unit, weapon, x, z }    { do: 'end' }
 ```
 
 `replay(faction, seed, orders)` plays a battle again and gives an identical state. Another engine's sines and powers may differ in the last digits, so compare positions and damage with a small tolerance. A difference that small can in rare cases still change a sight line or a hit; the first order where the two states differ shows which rule to look at.

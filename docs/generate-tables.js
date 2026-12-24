@@ -12,8 +12,8 @@ const plain = value => value === undefined || value === 0 ? '' : String(value);
 const name = kind => kind.info.name;
 
 const units = table(
-    ['id', 'Name', 'Side', 'hp', 'Armour front / side / rear / roof', 'move', 'drive', 'swims', 'sight', 'sense', 'eye', 'size'],
-    Object.entries(KINDS).map(([id, k]) => [id, name(k), k.side, k.inf ? `${k.men} men x 100` : k.hp, [...k.armour].join(' / '), k.move, k.drive, yes(k.swims), k.sight, `${k.sense} (${k.senseNote})`, k.eye, k.size]));
+    ['id', 'Name', 'Side', 'hp', 'Armour front / side / rear / roof', 'move', 'drive', 'swims', 'seats', 'sight', 'sense', 'eye', 'size'],
+    Object.entries(KINDS).map(([id, k]) => [id, name(k), k.side, k.inf ? `${k.men} men x 100` : k.hp, [...k.armour].join(' / '), k.move, k.drive, yes(k.swims), plain(k.seats), k.sight, `${k.sense} (${k.senseNote})`, k.eye, k.size]));
 
 const FLAGS = { area: 'area', arc: 'arc', top: 'top', still: 'still', suicide: 'suicide', dart: 'dart', flat: 'flat', airburst: 'airburst' };
 const weapons = table(

@@ -71,7 +71,12 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
         const gait = gaitOf(KINDS[view.kind]);
         audio.loop(gait.sound, true);
         if (view.soldiers) views.poseSquad(view, 'run');
-        await walk(view, path, lengths, gait, isEnemy ? (x, z) => isWatched(battle, probe, x, z) : null);
+        const [endX, endZ] = path[path.length - 1];
+        const reform = unit && view.soldiers ? formationTween(view, unit, endX, endZ) : null;
+        await walk(view, path, lengths, gait, {
+            reform,
+            isSeenAt: isEnemy ? (x, z) => isWatched(battle, probe, x, z) : null,
+        });
         view.speed = 0;
         audio.loop(gait.sound, false);
         if (unit) view.face = unit.face;
@@ -79,8 +84,77 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
         views.place(view);
     }
 
-    /** Moves the view along the path. `isSeenAt` is given for enemies only, which come and go behind cover. */
-    function walk(view, path, lengths, gait, isSeenAt) {
+    /**
+     * Lets the men of a squad go from where they stand to their new places. The offsets are counted from (x, z), where
+     * the view will be at the end.
+     */
+    function formationTween(view, unit, x = view.x, z = view.z) {
+        const from = view.formation.map(offset => ({ ...offset }));
+        const to = unit.men.map(man => ({ x: unit.x + man.x - x, z: unit.z + man.z - z }));
+        return share => {
+            view.formation.forEach((offset, i) => {
+                offset.x = from[i].x + (to[i].x - from[i].x) * share;
+                offset.z = from[i].z + (to[i].z - from[i].z) * share;
+            });
+        };
+    }
+
+    /** Runs the men of a standing squad to their new places. */
+    async function regroup(view, unit, ms = 650) {
+        const reform = formationTween(view, unit);
+        views.poseSquad(view, 'run');
+        if (view.shown) audio.play('steps', view.x, view.z);
+        await timeline.tween(ms, share => {
+            reform(share);
+            views.place(view);
+        });
+        views.poseSquad(view, 'idle');
+    }
+
+    const unitOf = ({ battle }, id) => battle.units.find(unit => unit.id === id);
+
+    async function playForming(scene, event) {
+        const view = views.get(event.id);
+        const unit = unitOf(scene, event.id);
+        if (view && unit) await regroup(view, unit);
+    }
+
+    /** The squad runs to the vehicle and is gone from the field. */
+    async function playBoarding(scene, event) {
+        const view = views.get(event.id);
+        const carrier = views.get(event.carrier);
+        if (!view) return;
+        if (view.shown && carrier) {
+            const inside = { x: carrier.x, z: carrier.z, men: view.formation.map(() => ({ x: 0, z: 0 })) };
+            await regroup(view, inside);
+            labels.note('Aboard', carrier.x, carrier.z, 'good');
+        }
+        views.remove(view);
+    }
+
+    async function playUnloading(scene, event) {
+        const unit = unitOf(scene, event.id);
+        const carrier = views.get(event.carrier);
+        if (!unit || !carrier) return;
+        const view = views.enter(scene.battle, unit, carrier);
+        if (view.shown) await regroup(view, unit);
+    }
+
+    /** The crew compartment of a burning vehicle empties, more or less. */
+    async function playBailOut(scene, event) {
+        const unit = unitOf(scene, event.id);
+        const text = event.n ? `${event.n} got out` : 'Nobody got out';
+        labels.note(text, event.x, event.z, event.side === Client.ENEMY ? 'good' : 'bad');
+        if (!unit) return;
+        const view = views.enter(scene.battle, unit, event);
+        if (view.shown) await regroup(view, unit);
+    }
+
+    /**
+     * Moves the view along the path. `isSeenAt` is given for enemies only, which come and go behind cover; `reform`
+     * for squads, whose men are in their new places on arrival.
+     */
+    function walk(view, path, lengths, gait, { isSeenAt, reform }) {
         const total = lengths[lengths.length - 1];
         const ms = mid(total / gait.metresPerMs, 350, 3200);
         let leg = 1;
@@ -101,6 +175,7 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
             view.turretYaw *= 1 - Client.easeShare(0.1, dt);
             view.speed = (total / ms) * 1000 * 4 * share * (1 - share) + 0.5;
             view.aimAt = null;
+            reform?.(share);
             views.place(view);
 
             if (gait.raisesDust && view.shown && (untilDust -= dt) <= 0) {
@@ -208,6 +283,10 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
 
     const PLAYERS = {
         move: playMove,
+        form: playForming,
+        board: playBoarding,
+        unload: playUnloading,
+        bail: playBailOut,
         shot: gunfire.playShot,
         blast: playBlast,
         down: playSoldierDown,
