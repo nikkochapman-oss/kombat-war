@@ -43,6 +43,7 @@ function draw() {
     const key = S.map + T; if (key !== groundKey) { ground = paintTerrain(S, T); groundKey = key; }
     const vis = seenNow(), m = mapOf(S), C = f => SIDE_COLOR[S.factions[f]][0], c = cx;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground, 0, 0);
+    for (const [x, y] of S.scars || []) if (!'WB'.includes(tile(S, x, y))) for (const [r, a] of [[.42, .22], [.28, .3], [.14, .35]]) { c.fillStyle = `rgba(22,18,10,${a})`; c.beginPath(); c.ellipse(px(x), px(y), T * r, T * r * .85, .4, 0, 7); c.fill(); }
     // headquarters and hubs
     m.hqs.forEach(([x, y], i) => { c.lineWidth = T * .07; c.strokeStyle = C(i); c.strokeRect(x * T + T * .05, y * T + T * .05, T * .9, T * .9); flag(x, y, C(i)); });
     m.hubs.forEach(([x, y], i) => { const o = S.hubs[i]; c.beginPath(); c.arc(px(x), px(y), T * .45, 0, 7); c.fillStyle = o === null ? 'rgba(255,250,225,.55)' : C(o) + 'aa'; c.fill(); c.lineWidth = T * .06; c.strokeStyle = o === null ? '#fffbe6' : C(o); c.stroke(); flag(x, y, o === null ? '#fffbe6' : C(o)); });
@@ -81,9 +82,24 @@ function tween(ms, f) { return new Promise(ok => { if (calm) ms = Math.min(ms, 6
 async function effect(ms, paint) { let k = 0; const f = c => paint(c, k); fx.push(f); await tween(ms, v => k = v); fx.splice(fx.indexOf(f), 1); }
 function floatText(x, y, text, col = '#fff') { return effect(650, (c, k) => { c.globalAlpha = 1 - k * k; c.font = `800 ${T * .44}px "Saira Condensed", "Arial Narrow", sans-serif`; c.textAlign = 'center'; c.lineWidth = T * .1; c.lineJoin = 'round'; c.strokeStyle = '#14170e'; const X = clamp(px(x), T, T * (W - 1)), Y = px(y) - T * (.1 + k * .5); c.strokeText(text, X, Y); c.fillStyle = col; c.fillText(text, X, Y); c.globalAlpha = 1; }); }
 function boom(x, y, size) { return effect(420, (c, k) => { for (const [r, col] of [[1, '#ff8a3c'], [.65, '#ffe48a'], [.3, '#fff']]) { c.globalAlpha = 1 - k; c.fillStyle = col; c.beginPath(); c.arc(px(x), px(y), T * size * r * (.3 + k * .7), 0, 7); c.fill(); } c.globalAlpha = 1; }); }
+// One-way drones and missiles: flash, fireball, shockwave, debris and smoke, leaving a scorch mark
+function blast(x, y, size) {
+    const bits = Array.from({ length: 16 }, (_, i) => [i * .393 + Math.random() * .3, .7 + Math.random() * .9, .04 + Math.random() * .06]), puffs = Array.from({ length: 7 }, (_, i) => [i * .9 + Math.random(), .25 + Math.random() * .35, .2 + Math.random() * .18]);
+    try { navigator.vibrate?.(prefs.mute ? 0 : 40); } catch { }
+    return effect(800, (c, k) => {
+        const X = px(x), Y = px(y), R = T * size, out = 1 - (1 - k) ** 3, disc = (a, b, q, col, al) => { c.globalAlpha = Math.max(0, al); c.fillStyle = col; c.beginPath(); c.arc(a, b, Math.max(0, q), 0, 7); c.fill(); };
+        for (const [a, d, q] of puffs) disc(X + Math.cos(a) * d * R * out, Y + Math.sin(a) * d * R * out - k * T * .35, R * q * (1 + out), '#2c2a24', .75 * (1 - k));
+        if (k < .6) { const f = 1 - k / .6; disc(X, Y, R * (.35 + out * .6), '#ff7a2c', f); disc(X, Y, R * (.25 + out * .4), '#ffd45c', f); disc(X, Y, R * (.3 + out * .1) * f, '#fff', f); }
+        c.globalAlpha = (1 - k) * .8; c.strokeStyle = '#fff3cf'; c.lineWidth = T * .1 * (1 - k); c.beginPath(); c.arc(X, Y, R * 1.5 * out, 0, 7); c.stroke();
+        for (const [a, d, q] of bits) disc(X + Math.cos(a) * d * R * out, Y + Math.sin(a) * d * R * out + k * k * T * .3, T * q, k < .35 ? '#ffe48a' : '#3a342a', 1 - k * k);
+        c.globalAlpha = 1;
+    });
+}
+const scorch = (x, y) => { S.scars = [...(S.scars || []), [x, y]].slice(-30); };
 async function banner(text, ms = 750) { $('banner').textContent = text; $('banner').classList.add('on'); await new Promise(r => setTimeout(r, ms)); $('banner').classList.remove('on'); }
 async function play(evs) {
-    const token = run, V = id => view.find(v => v.id === id), vis = seenNow(), lit = (x, y) => vis.has(Math.round(y) * W + Math.round(x));
+    const token = run, stopped = evs.some(e => e.t === 'stop'), bang = evs[0]?.t === 'fire' && DEFS[evs[0].d].oneWay, V = id => view.find(v => v.id === id), vis = seenNow(), lit = (x, y) => vis.has(Math.round(y) * W + Math.round(x));
+    let hitYet = false;
     for (const e of evs) {
         if (token !== run) return;
         const v = V(e.id);
@@ -94,11 +110,11 @@ async function play(evs) {
         } else if (e.t === 'fire') {
             sfx(e.big ? 'war' : 'draw'); if (v) v.face = e.face ?? v.face;
             const d = DEFS[e.d], [a, b] = [e.from, e.to], ride = d.oneWay && !e.big, ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-            if (ride && v) await tween(90 * dist({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }) + 80, k => { v.x = a[0] + (b[0] - a[0]) * k; v.y = a[1] + (b[1] - a[1]) * k; });
+            if (ride && v) await tween((stopped ? 60 : 90) * dist({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }) + 80, k => { const n = k * (stopped ? .7 : 1); v.x = a[0] + (b[0] - a[0]) * n; v.y = a[1] + (b[1] - a[1]) * n; });
             else await effect(e.big ? 620 : 240, (c, k) => { const X = px(a[0] + (b[0] - a[0]) * k), Y = px(a[1] + (b[1] - a[1]) * k), L = T * (e.big ? 1 : .4); c.lineCap = 'round'; c.lineWidth = T * (e.big ? .22 : .12); c.strokeStyle = '#ff8a3c'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - Math.cos(ang) * L, Y - Math.sin(ang) * L); c.stroke(); c.lineWidth *= .5; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - Math.cos(ang) * L / 2, Y - Math.sin(ang) * L / 2); c.stroke(); });
         } else if (e.t === 'spent') view = view.filter(o => o.id !== e.id);
-        else if (e.t === 'stop') { sfx('beep'); boom(e.x, e.y - .4, .45); effect(300, (c, k) => { c.globalAlpha = 1 - k; c.strokeStyle = '#d6f3ff'; c.lineWidth = T * .09; c.beginPath(); c.moveTo(px(e.from[0]), px(e.from[1])); c.lineTo(px(e.x), px(e.y - .4)); c.stroke(); c.globalAlpha = 1; }); await floatText(e.x, e.y, 'Shot down', '#d6f3ff'); }
-        else if (e.t === 'hit') { if (v) v.hp = e.hp; if (lit(e.x, e.y) || !e.side) { boom(e.x, e.y, .5); if (v) tween(250, k => v.shake = Math.sin(k * 25) * (1 - k) * T * .07); await floatText(e.x, e.y, '−' + e.dmg, e.side ? '#ffe48a' : '#ff9c86'); } }
+        else if (e.t === 'stop') { sfx('beep'); const o = evs[0].from, n = evs[0].big ? .85 : .7; e.x = o[0] + (e.x - o[0]) * n; e.y = o[1] + (e.y - o[1]) * n + .4; blast(e.x, e.y - .4, .5); effect(300, (c, k) => { c.globalAlpha = 1 - k; c.strokeStyle = '#d6f3ff'; c.lineWidth = T * .09; c.beginPath(); c.moveTo(px(e.from[0]), px(e.from[1])); c.lineTo(px(e.x), px(e.y - .4)); c.stroke(); c.globalAlpha = 1; }); await floatText(e.x, e.y, 'Shot down', '#d6f3ff'); }
+        else if (e.t === 'hit') { if (v) v.hp = e.hp; if (lit(e.x, e.y) || !e.side) { if (bang && !hitYet) { hitYet = true; sfx('war'); scorch(e.x, e.y); const big = evs[0].big ? 1.5 : 1; blast(e.x, e.y, big); tween(350, k => { cv.style.transform = calm || k === 1 ? '' : `translate(${Math.sin(k * 40) * (1 - k) * 5 * big}px,${Math.cos(k * 33) * (1 - k) * 4 * big}px)`; }); } else boom(e.x, e.y, .5); if (v) tween(250, k => v.shake = Math.sin(k * 25) * (1 - k) * T * .07); await floatText(e.x, e.y, '−' + e.dmg, e.side ? '#ffe48a' : '#ff9c86'); } }
         else if (e.t === 'die') { sfx(e.side ? 'win' : 'lose'); view = view.filter(o => o.id !== e.id); await boom(e.x, e.y, .95); }
         else if (e.t === 'spawn') { if (!e.side || lit(e.x, e.y)) { view = clone(S.units); await boom(e.x, e.y, .4); } }
         else if (e.t === 'hub') { const [x, y] = mapOf(S).hubs[e.i]; sfx('beep'); if (!e.side || lit(x, y)) await floatText(x, y, e.side ? 'Hub lost' : 'Hub taken', e.side ? '#ff9c86' : '#c9f28a'); else header(); }
@@ -144,7 +160,7 @@ const save = () => store.set(SAVE, S);
 // ── PLAYER ACTIONS ──
 async function act(ev) {
     if (!ev) return; const token = run; busy = true; aim = null; mode = null; hits = []; moves = null; hoverOff(); header(); info(); save();
-    await play(ev); if (token !== run) return; busy = false; refresh(); if (S.over) finish();
+    await play(ev); if (token !== run) return; busy = false; save(); refresh(); if (S.over) finish();
 }
 function select(u) { mode = aim = null; sel = u.id; sfx('beep'); refresh(); side(defOf(u), u); }
 function fire() {
