@@ -52,3 +52,9 @@ What the rules will need for this, to settle when the time comes:
 - Walls in sections, each with strength. A shell's penetration and blast decide whether it makes a hole. A hole opens a line of sight, a way in, and takes away cover. Enough damage brings a floor or the whole building down on those inside.
 - Holes and collapsed parts belong to the battle state, like shell craters now, so that saving, undo and replays keep working.
 - A reason to clear a house: grenades through openings, close combat indoors, and weapons whose backblast makes them dangerous to fire from a room.
+
+## Models made by script
+
+Models that cannot be licensed are built in Blender by script, so every one can be rebuilt and changed. `tools/models/village_house.py` is the first: a village house with walls in 2 m sections, one of them breached. It needs `pip install bpy` and writes a picture, a GLB and an FBX.
+
+Still to do: its colours, rust and wear exist only inside Blender and must be baked to image files before the export carries them. Nothing has been loaded into Unreal yet.
