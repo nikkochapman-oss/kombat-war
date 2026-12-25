@@ -35,9 +35,9 @@ test('things that lie about stand free, and never close a road', () => onEveryMa
     }
 }));
 
-test('starting places are on cell centres, so turning them round changes nothing', () => {
-    for (const force of [...Object.values(rules.FORCES), ...Object.values(rules.REINFORCEMENTS)]) for (const [kind, x, z] of force) { assert.equal(x % 5, 2.5, kind); assert.equal(z % 5, 2.5, kind); }
-});
+test('starting places are on cell centres, so turning them round changes nothing', () => onEveryMap(() => {
+    for (const side of ['UA', 'RU']) for (const [kind, x, z] of lineUp([...rules.FORCES[side], ...rules.REINFORCEMENTS[side]])) { assert.equal(x % 5, 2.5, kind); assert.equal(z % 5, 2.5, kind); }
+}));
 
 test('there is room to start on every map, and every way of moving leads to the goal', () => onEveryMap((shapes, id) => {
     const goals = [MAPS[id].goal, ...MISSIONS.filter(mission => mission.map === id).map(mission => mission.goal)];

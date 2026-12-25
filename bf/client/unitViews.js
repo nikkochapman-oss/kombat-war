@@ -226,6 +226,10 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         });
     }
 
+    /** Enemies only show once the battle has begun: set-up is no time for scouting. */
+    const isVisible = (battle, unit) =>
+        unit.side === Client.PLAYER || (!battle.setup && seen(battle, Client.PLAYER, unit));
+
     /** A squad that steps out of a vehicle: all its men start at the vehicle's door. */
     function enter(battle, unit, { x, z }) {
         const view = get(unit.id) || create(battle, unit);
@@ -235,7 +239,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         view.formation = unit.men.map(() => ({ x: 0, z: 0 }));
         place(view);
         showHealth(view, unit);
-        show(view, seen(battle, Client.PLAYER, unit));
+        show(view, isVisible(battle, unit));
         return view;
     }
 
@@ -255,7 +259,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
             if (view.soldiers) syncSoldiers(view, unit);
             place(view);
             showHealth(view, unit);
-            show(view, seen(battle, Client.PLAYER, unit));
+            show(view, isVisible(battle, unit));
         }
     }
 

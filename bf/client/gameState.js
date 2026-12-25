@@ -5,6 +5,7 @@
 /** What the game is doing. Orders are only taken in ORDERS. */
 Client.Phase = Object.freeze({
     MENU: 'menu', // no battle yet; the field behind the menu is only a backdrop
+    SETUP: 'setup', // the player is placing his units before the first round
     ORDERS: 'orders', // waiting for the player
     ACTION: 'action', // showing an order of the player
     ENEMY: 'enemy', // the turn passes on: groups change over and the computer plays
@@ -109,7 +110,8 @@ Client.createGameState = () => {
         enter: nextPhase => (phase = nextPhase),
         /** True while something plays and orders have to wait. */
         isBusy: () => phase === Phase.ACTION || phase === Phase.ENEMY,
-        takesOrders: () => phase === Phase.ORDERS && battle.side === Client.PLAYER,
+        isSettingUp: () => phase === Phase.SETUP,
+        takesOrders: () => phase === Phase.SETUP || (phase === Phase.ORDERS && battle.side === Client.PLAYER),
         ownActiveUnits: () => active(battle).filter(unit => unit.side === Client.PLAYER),
 
         pickNothing: () => (choice = NOTHING),

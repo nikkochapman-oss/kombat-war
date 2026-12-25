@@ -151,7 +151,7 @@
             onCancel: orders.goBack,
             onCard: unit => cards.open(unit.k, state.battle, unit),
             onUndo: orders.undoMove,
-            onEndTurn: () => state.takesOrders() && turns.endGroup(),
+            onEndTurn: () => state.takesOrders() && turns.goOn(),
         });
 
         /** Shows a change of the game state in the panels and on the ground. */

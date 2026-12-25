@@ -105,36 +105,49 @@ A unit stands at 3.6 m on a bridge, 1.2 m on water, and at the terrain height el
 
 A squad is six soldiers with 100 hp each. Each man has an offset from the squad's middle, set by the squad's shape (see Squads). It is alive while one soldier is. `health` is hp left over full hp, or soldiers standing over six.
 
-Starting forces, for side 0. Side 1 gets its places turned halfway round. Side 0 faces 0, side 1 faces pi. Units are created and numbered from 1 in this order, side 0 first.
+Starting forces. Their places are worked out by `lineUp`, see [Set-up](#set-up). Side 1 gets its places turned halfway round. Side 0 faces 0, side 1 faces pi. Units are created and numbered from 1 in this order, side 0 first.
 
 <!-- table:forces -->
-| Side | Unit | x | z | Battle |
-| --- | --- | --- | --- | --- |
-| UA | t64 | 472.5 | 1212.5 | both |
-| UA | mtlb | 612.5 | 1237.5 | both |
-| UA | uaSquad | 402.5 | 1112.5 | both |
-| UA | uaSquad | 647.5 | 1212.5 | both |
-| UA | bohdana | 522.5 | 1347.5 | both |
-| UA | fpv | 352.5 | 1302.5 | both |
-| UA | fpv | 702.5 | 1302.5 | both |
-| UA | uaSquad | 522.5 | 1152.5 | full only |
-| UA | bradley | 552.5 | 1172.5 | full only |
-| UA | stugna | 332.5 | 1172.5 | full only |
-| UA | gepard | 572.5 | 1297.5 | full only |
-| UA | leleka | 452.5 | 1327.5 | full only |
-| RU | t90 | 472.5 | 1212.5 | both |
-| RU | btr | 612.5 | 1237.5 | both |
-| RU | ruSquad | 402.5 | 1112.5 | both |
-| RU | ruSquad | 647.5 | 1212.5 | both |
-| RU | ruSquad | 522.5 | 1152.5 | both |
-| RU | ghoul | 352.5 | 1302.5 | both |
-| RU | lancet | 702.5 | 1302.5 | both |
-| RU | bmd4 | 552.5 | 1172.5 | full only |
-| RU | kornet | 332.5 | 1172.5 | full only |
-| RU | verba | 572.5 | 1297.5 | full only |
-| RU | zala | 452.5 | 1327.5 | full only |
-| RU | msta | 522.5 | 1347.5 | full only |
+| Side | Unit | Battle |
+| --- | --- | --- |
+| UA | t64 | both |
+| UA | mtlb | both |
+| UA | uaSquad | both |
+| UA | uaSquad | both |
+| UA | bohdana | both |
+| UA | fpv | both |
+| UA | fpv | both |
+| UA | uaSquad | full only |
+| UA | bradley | full only |
+| UA | stugna | full only |
+| UA | gepard | full only |
+| UA | leleka | full only |
+| RU | t90 | both |
+| RU | btr | both |
+| RU | ruSquad | both |
+| RU | ruSquad | both |
+| RU | ruSquad | both |
+| RU | ghoul | both |
+| RU | lancet | both |
+| RU | bmd4 | full only |
+| RU | kornet | full only |
+| RU | verba | full only |
+| RU | zala | full only |
+| RU | msta | full only |
 <!-- end:forces -->
+
+## Set-up
+
+`deploy.js`. Each side starts in the last eighth of its end of the map (175 m), at least 20 m from the edges. `lineUp` gives every unit a place there: vehicles at z = 1242.5, soldiers at 1287.5, drones at 1332.5, howitzers at 1367.5, each as near to x = 502.5 as it finds free field or road, 40 m apart.
+
+**Flank.** Village, tree lines and slag heaps have a covered place further forward on the wing: a circle of 60 m, `flank` in `maps.js`, for side 0. At most 2 units of a side may start there, no drones and no howitzers. When a battle is made on such a map, side 1 draws one die; below 0.5 its first two squads start on its flank.
+
+**The set-up phase** belongs to side 0 and is optional. It is made of orders, so it replays with the battle:
+
+- `{ do: 'setup' }`, only as the very first order. `state.setup` is true and nobody has a turn.
+- `{ do: 'place', unit, x, z }` puts a unit in the starting area or on the flank, on ground it can stand on and not against another unit. It faces what it should guard.
+- `form`, `board` and `unload` work for all units of side 0, cost nothing, and boarding needs no walking.
+- `{ do: 'begin' }` ends it and rolls the first round's turn order with fresh dice.
 
 ## Rounds and turn order
 
@@ -413,6 +426,7 @@ The battle state is plain data and can be saved as JSON. Its fields are listed a
 Every accepted order is added to `state.orders`:
 
 ```
+{ do: 'setup' }   { do: 'place', unit, x, z }   { do: 'begin' }      before the first round
 { do: 'form', unit, shape, face? }
 { do: 'board', unit, carrier }
 { do: 'unload', unit: carrier, x, z }

@@ -1,7 +1,7 @@
 // What the player can do in his turn: pick a unit, plan and make a move, pick a weapon, aim and fire.
 // Taps on the map are worked out here, in the light of what is already picked.
-/* global Client, KINDS, FORM_COST, bestShot, doBoard, doFire, doForm, doMove, doUnload, forecast,
-   isActive, route, whyNoBoarding, whyNoUnloading */
+/* global Client, KINDS, FORM_COST, bestShot, canOrder, doBoard, doFire, doForm, doMove, doPlace, doUnload, flankOf, forecast,
+   gap, HOME_DEPTH, isActive, MH, MW, nearestPlace, route, whyNoBoarding, whyNoPlace, whyNoUnloading */
 Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) => {
     const { Mode, PLAYER } = Client;
     const { pose } = camera;
@@ -35,6 +35,33 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         state.inspect(id);
         accept('select');
         return camera.lookAt(unit.x, unit.z, { ms: 350 });
+    }
+
+    // ── Placing units before the battle ──
+
+    /** Puts the picked unit where the player tapped, or on the nearest free spot. */
+    function placeAt(unit, spot) {
+        const place = nearestPlace(state.battle, unit, spot.x, spot.z);
+        if (place) return giveOrder(battle => doPlace(battle, unit, place.x, place.z));
+        labels.note(whyNoPlace(state.battle, unit, spot.x, spot.z), spot.x, spot.z);
+        return refuse();
+    }
+
+    const isLookingAtFlank = () => gap(pose, flankOf(PLAYER)) < flankOf(PLAYER).r * 2;
+
+    /** Moves the view to the flank, or from there back to the rear. */
+    function lookAtFlank() {
+        const rear = { x: MW / 2, z: MH - HOME_DEPTH / 2 };
+        const { x, z } = isLookingAtFlank() ? rear : flankOf(PLAYER);
+        accept();
+        return camera.lookAt(x, z, { ms: 400 });
+    }
+
+    function setupTap(unit, tapped, spot) {
+        if (tapped && tapped.id !== unit?.id) return selectUnit(tapped.id);
+        if (unit && spot && !tapped) return placeAt(unit, spot);
+        state.pickNothing();
+        return refresh();
     }
 
     // ── Moving ──
@@ -84,8 +111,9 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
 
     /** The buttons beside the weapons. Pressing one again puts it away. */
     function pickTask(task) {
+        if (task === 'flank') return lookAtFlank();
         const unit = state.selectedUnit();
-        if (!unit || !isActive(state.battle, unit)) return refuse();
+        if (!unit || !canOrder(state.battle, unit)) return refuse();
         if (state.choice.mode === task || task === 'back') {
             state.dropPlans();
             return accept();
@@ -221,6 +249,7 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         if (mode === Mode.FORM) return formingTap(unit, spot);
         if (mode === Mode.BOARD) return boardingTap(unit, tapped);
         if (mode === Mode.UNLOAD) return unloadingTap(unit, spot);
+        if (state.isSettingUp()) return setupTap(unit, tapped, spot);
         if (tapped && tapped.side !== PLAYER) return enemyTap(unit, tapped.id);
         if (tapped && tapped.id !== unit?.id) return selectUnit(tapped.id);
         if (tapped || !unit || !spot) {

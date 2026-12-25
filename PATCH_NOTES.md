@@ -1,5 +1,12 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Set-up before the battle
+
+- Every new battle opens with a set-up phase. Place your units anywhere in the last eighth of your end of the map, choose squad shapes and put squads into vehicles, all for free. **Start battle** begins the first round.
+- On the village, tree lines and slag heaps maps up to 2 squads or vehicles can start on a covered flank. In about half of those battles the enemy sends two squads round its own flank. A red ring shows where.
+- Both sides now start further back, vehicles in front.
+- Fixed: the menu could come back over a single battle that was started on another map.
+
 ## [December 2026] — Four new maps
 
 - **The village:** one long street through sunflower fields, a church at the crossroads, sandbags and tank traps.

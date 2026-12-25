@@ -81,7 +81,7 @@ def fence(palette, rng, x0, x1, y, style, gate):
     from_bmesh('fence', bm, palette(colour))
 
 
-def trees(palette, rng, spots):
+def trees(palette, rng, spots, colours=((.13, .12, .02), (.45, .25, .04))):
     leaves, trunks = bmesh.new(), bmesh.new()
     for x, y, tall, wide in spots:
         bmesh.ops.create_cone(trunks, cap_ends=True, segments=7, radius1=.17, radius2=.05, depth=tall * .8, matrix=Matrix.Translation((x, y, tall * .4)))
@@ -91,11 +91,11 @@ def trees(palette, rng, spots):
             turn = Matrix.Translation((x + math.cos(a) * r, y + math.sin(a) * r, tall * (.2 + .8 * t))) @ Matrix.Rotation(rng.uniform(0, 6.3), 4, 'Z') @ Matrix.Rotation(rng.uniform(0, 3), 4, 'X')
             s = rng.uniform(.10, .19)
             leaves.faces.new([leaves.verts.new(turn @ Vector(c)) for c in ((-s, 0, 0), (0, -s * .7, 0), (s, 0, 0), (0, s * .7, 0))])
-    from_bmesh('leaves', leaves, stained('autumn leaves', (.13, .12, .02), (.45, .25, .04), .4, .8))
+    from_bmesh('leaves', leaves, stained('leaf colour', *colours, .4, .8))
     from_bmesh('trunks', trunks, palette('old wood'))
 
 
-def evening(scene):
+def evening(scene, sun_angle=-42):
     world = scene.world = bpy.data.worlds.new('evening')
     world.use_nodes = True
     nodes = world.node_tree.nodes
@@ -106,17 +106,32 @@ def evening(scene):
     light = bpy.data.lights.new('sun', 'SUN')
     light.energy, light.color, light.angle = 4.8, (1, .69, .42), math.radians(.8)
     sun = bpy.data.objects.new('sun', light)
-    sun.rotation_euler = math.radians(64), 0, math.radians(-42)
+    sun.rotation_euler = math.radians(64), 0, math.radians(sun_angle)
     scene.collection.objects.link(sun)
 
 
 def camera(scene, at, target, lens):
-    lense = bpy.data.cameras.new('camera')
-    lense.lens, lense.clip_end = lens, 400
-    c = scene.camera = bpy.data.objects.new('camera', lense)
+    view = bpy.data.cameras.new('camera')
+    view.lens, view.clip_end = lens, 400
+    c = scene.camera = bpy.data.objects.new('camera', view)
     c.location = at
     c.rotation_euler = (Vector(target) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
     scene.collection.objects.link(c)
+
+
+def render(scene, path, width, samples, exposure=.85):
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = samples, True, 5
+    scene.render.resolution_x, scene.render.resolution_y = width, width * 9 // 16
+    scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = 'AgX', 'AgX - Medium High Contrast', exposure
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+
+
+def export(building, folder):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in building.parts: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(folder / f"{building.spec.kind.replace(' ', '_')}.glb"), use_selection=True, export_apply=True)
 
 
 def main(out, width=1600, samples=72, seed=4):
@@ -143,16 +158,8 @@ def main(out, width=1600, samples=72, seed=4):
     spots += [(5, 21, 5, 1.9), (-10.5, 23, 5.5, 2), (24.5, 11, 6, 2.1), (-30, 24, 8, 1.6), (15.5, 41, 6.5, 2), (-4, 27, 4, 1.7)]
     trees(palette, rng, spots)
     evening(scene); camera(scene, (25, -33, 27), (.6, 14.8, 0), 35)
-    scene.render.engine = 'CYCLES'
-    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = samples, True, 5
-    scene.render.resolution_x, scene.render.resolution_y = width, width * 9 // 16
-    scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = 'AgX', 'AgX - Medium High Contrast', .85
-    scene.render.filepath = str(out / 'street.png')
-    bpy.ops.render.render(write_still=True)
-    for b, _, _ in buildings:
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in b.parts: o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=str(out / f"{b.spec.kind.replace(' ', '_')}.glb"), use_selection=True, export_apply=True)
+    render(scene, out / 'street.png', width, samples)
+    for b, _, _ in buildings: export(b, out)
 
 
 if __name__ == '__main__':

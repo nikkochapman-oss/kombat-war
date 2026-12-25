@@ -1,6 +1,6 @@
 // The panels: score at the top; turn order, the picked unit and its weapons in the dock at the bottom.
 // render() rebuilds them from the game state. It runs after each step of play, never per frame.
-/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GROUND_NAME, RANKS, alive, coverOf, forecast, gap, health, isActive,
+/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GROUND_NAME, RANKS, alive, canOrder, coverOf, flankOf, flankers, FLANK_ROOM, forecast, gap, health, isActive,
    kindAt, manCover, previewSquad, seatsOf, seen, spotOf, whyNoBoarding, whyNoWeapon */
 Client.createHud = ({
     state,
@@ -33,6 +33,7 @@ Client.createHud = ({
         stack: 'M5 4v16M9 6h2M9 11h2M9 16h2M14 8h2M14 13h2',
         board: 'M3 17V10l4-3h12l2 5v5zM12 2v4M10 4.5L12 6.5l2-2',
         unload: 'M3 12V6l4-2h12l2 4v4zM12 14v7M9.5 18.5L12 21l2.5-2.5',
+        flank: 'M20 20H9a4 4 0 0 1-4-4V5M1.5 8.5L5 5l3.5 3.5',
         back: 'M20 12H5M11 6l-6 6 6 6',
         smoke: 'M7 18a4 4 0 0 1-.5-8A5 5 0 0 1 16 8.5 4.5 4.5 0 0 1 17 18z',
     };
@@ -71,7 +72,7 @@ Client.createHud = ({
                 element('div', { class: `pips ${sides[side]}` }, pips(goal.win[side], hold[side]))
             );
         }
-        byId('turn').textContent = `Turn ${turn}${plan ? ` of ${goal.limit}` : ''}`;
+        byId('turn').textContent = state.battle.setup ? 'Set-up' : `Turn ${turn}${plan ? ` of ${goal.limit}` : ''}`;
         byId('goal').textContent = `${goal.win[PLAYER] ? 'Hold' : 'Defend'} ${goal.n}`;
     }
 
@@ -81,7 +82,7 @@ Client.createHud = ({
         const { battle, choice } = state;
         const unit = state.unitBy(entry.id);
         if (!unit) return null;
-        const isTurn = isActive(battle, unit);
+        const isTurn = canOrder(battle, unit);
         const isKnown = unit.side === PLAYER || seen(battle, PLAYER, unit);
         const faction = battle.sides[unit.side];
         const classes = [faction, isTurn && 'on', index < battle.at && !isTurn && 'gone'].filter(Boolean);
@@ -101,9 +102,11 @@ Client.createHud = ({
         );
     }
 
+    /** The turn order, or in the set-up phase simply all of the player's units. */
     function renderStrip() {
-        const { order, turn, at } = state.battle;
-        strip.replaceChildren(...order.map(stripButton).filter(Boolean));
+        const { order, turn, at, setup, units } = state.battle;
+        const entries = setup ? units.filter(unit => unit.side === PLAYER) : order;
+        strip.replaceChildren(...entries.map(stripButton).filter(Boolean));
         const group = `${turn}:${at}`;
         const first = strip.querySelector('.on');
         if (!first || group === stripGroup) return;
@@ -130,6 +133,21 @@ Client.createHud = ({
         const spotters = state.spottersFor(unit);
         if (spotters.length) text.push(element('br'), `Seen by ${listNames(spotters)}`);
         return { title: titleOf(unit), text };
+    }
+
+    /** A unit that the player is placing before the battle. */
+    function describePlacing(unit) {
+        const [riders] = unit.riders || [];
+        const place = unit.men ? coverNote(unit) : ` · on ${underFoot(unit)}`;
+        return {
+            title: titleOf(unit),
+            text: [
+                bold('Tap the yellow area to place it.'),
+                element('br'),
+                `Now ${flankers(state.battle, PLAYER).includes(unit) ? 'on the flank' : 'at the rear'}${KINDS[unit.k].air ? '' : place}`,
+                riders && ` · carries ${alive(riders)} soldiers`,
+            ],
+        };
     }
 
     function describeUnit(unit) {
@@ -166,7 +184,7 @@ Client.createHud = ({
         const spots = previewSquad(state.battle, unit, unit.x, unit.z, shape, face);
         return {
             title: SHAPES[shape].n,
-            text: [`${SHAPES[shape].tip} Costs ${FORM_COST} m${coverNote(unit, spots)}. `, bold('Tap the map to face that way.')],
+            text: [`${SHAPES[shape].tip}${state.battle.setup ? '' : ` Costs ${FORM_COST} m`}${coverNote(unit, spots)}. `, bold('Tap the map to face that way.')],
             confirm: 'Form up',
         };
     }
@@ -175,12 +193,12 @@ Client.createHud = ({
         if (!carrier) return { title: 'Board a vehicle', text: ['Tap one of your vehicles.'] };
         const metres = Math.round(gap(unit, carrier));
         const walk = Math.max(0, metres - BOARD_RANGE);
-        const isNear = walk + BOARD_COST <= unit.left;
+        const isNear = state.battle.setup || walk + BOARD_COST <= unit.left;
         return {
             title: `Board ${nameOf(carrier)}`,
             text: [
                 isNear
-                    ? `${metres} m away. Safe from rifles inside, but if the vehicle is destroyed only about half get out.`
+                    ? `${state.battle.setup ? '' : `${metres} m away. `}Safe from rifles inside, but if the vehicle is destroyed only about half get out.`
                     : `${metres} m away: too far for this turn. The squad walks towards it.`,
             ],
             confirm: isNear ? 'Board' : 'Go there',
@@ -264,12 +282,29 @@ Client.createHud = ({
         if (mode === Mode.FORM) return describeForming(unit, state.choice);
         if (mode === Mode.BOARD) return describeBoarding(unit, state.unitBy(state.choice.carrierId));
         if (mode === Mode.UNLOAD) return describeUnloading(unit, state.choice.spot);
+        if (state.battle.setup) return describePlacing(unit);
         if (mode !== Mode.AIM) return describeUnit(unit);
         const target = state.target();
         return target ? describeShot(unit, weapon, target) : describeWeapon(weapon);
     }
 
+    function describeSetup() {
+        const flank = flankOf(PLAYER);
+        const used = flankers(state.battle, PLAYER).length;
+        return {
+            title: 'Place your units',
+            text: flank
+                ? [
+                      'Tap a unit, then the yellow area. ',
+                      bold(`Flank ${used} of ${FLANK_ROOM}`),
+                      `: squads or vehicles can start ${flank.n}. The enemy may come from the red ring.`,
+                  ]
+                : ['Tap a unit, then a spot in the yellow area.'],
+        };
+    }
+
     function describeWaiting() {
+        if (state.battle.setup) return describeSetup();
         const count = state.ownActiveUnits().length;
         return {
             title: count > 1 ? `${count} of your units can act` : 'Your unit can act',
@@ -347,7 +382,7 @@ Client.createHud = ({
     /** What a unit can do besides shooting: a squad takes shape or gets into a vehicle, a vehicle lets a squad out. */
     function taskButtons(unit) {
         const { battle } = state;
-        const cannotAct = !isActive(battle, unit) || state.isBusy();
+        const cannotAct = !canOrder(battle, unit) || state.isBusy();
         if (unit.riders?.length) return [taskButton(Mode.UNLOAD, 'Get out', { disabled: cannotAct })];
         if (!unit.men) return [];
         const buttons = [
@@ -375,13 +410,16 @@ Client.createHud = ({
     function renderWeapons() {
         const unit = state.battle.side === PLAYER ? state.selectedUnit() : null;
         const { mode } = state.choice;
+        const canFlank = state.battle.setup && flankOf(PLAYER);
+        const flankButton = canFlank ? [taskButton('flank', 'Flank or rear', { disabled: state.isBusy() })] : [];
         const isShaping = unit?.men && (mode === Mode.MOVE || mode === Mode.FORM);
-        if (!unit) weaponBar.replaceChildren();
+        if (!unit) weaponBar.replaceChildren(...flankButton);
         else if (isShaping) weaponBar.replaceChildren(...shapeButtons(unit));
         else
             weaponBar.replaceChildren(
+                ...flankButton,
                 ...taskButtons(unit),
-                ...KINDS[unit.k].weapons.map(weapon => weaponButton(unit, weapon))
+                ...(state.battle.setup ? [] : KINDS[unit.k].weapons.map(weapon => weaponButton(unit, weapon)))
             );
     }
 
@@ -390,6 +428,8 @@ Client.createHud = ({
         renderStrip();
         renderInfo();
         renderWeapons();
+        byId('b-undo').textContent = state.battle.setup ? 'Undo' : 'Undo move';
+        byId('b-end').textContent = state.battle.setup ? 'Start battle' : 'End turn';
         byId('b-undo').disabled = !state.canUndo() || state.isBusy();
         byId('b-end').disabled = state.isBusy() || state.phase === Phase.OVER;
     }

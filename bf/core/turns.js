@@ -7,6 +7,7 @@
 //   goal          the place to hold: { n: name, x, z, r, win: rounds each side needs (0: cannot win so), limit: last round, holder: who wins then }
 //   seed, rng     where the dice started and where they are now
 //   sides         faction of side 0 (bottom of the map) and side 1 (top)
+//   setup         true while the player is still placing his units, see deploy.js
 //   turn, side    round number, and the side whose group is acting
 //   order, at     this round's turn order, and where the acting group starts in it
 //   units         living units only, without squads riding in a vehicle (see carrier.riders); smokes, scars and wrecks lie on the map
@@ -32,43 +33,17 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 
 // ── Setting up ──
 
-// ── Starting places ──
-
-// Rows where each sort of unit starts, for the side at the bottom of the map.
-const ROWS = { inf: 1147.5, vehicle: 1222.5, air: 1302.5, gun: 1347.5 };
-const START_SPACING = 40;
-
-/** Starting places [kind, x, z] for a list of kinds: soldiers in front, guns in the rear, each on free ground near the middle of its row. */
-function lineUp(kinds) {
-    const taken = [];
-    return kinds.map(kind => {
-        const { inf, air, weapons } = KINDS[kind];
-        const row = inf ? ROWS.inf : air ? ROWS.air : weapons.some(weapon => weapon.still && weapon.arc) ? ROWS.gun : ROWS.vehicle;
-        const isFree = (x, z) => (air || [G.FIELD, G.ROAD].includes(kindAt(x, z))) && taken.every(([, tx, tz]) => Math.hypot(tx - x, tz - z) >= START_SPACING);
-        for (let back = 0; back < 60; back += 20) for (let aside = 0; aside < 420; aside += 20) for (const x of [502.5 - aside, 502.5 + aside]) {
-            const z = Math.min(row + back, 1377.5);
-            if (!isFree(x, z)) continue;
-            const place = [kind, x, z];
-            taken.push(place);
-            return place;
-        }
-        throw new Error('no room for ' + kind);
-    });
-}
-
 /** Start a battle with `faction` as side 0, as a 'skirmish' or a 'full' battle, or with the forces and goal of a campaign's plan, on one of the MAPS. The same seed and orders always give the same battle. */
 function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full', plan = null, map = 'river') {
     useMap(plan ? plan.map : map);
     const state = {
-        v: 6, map: MAP.id, size, plan, goal: plan ? plan.goal : { ...GOAL, win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        v: 7, map: MAP.id, size, plan, goal: plan ? plan.goal : { ...GOAL, win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, setup: false, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
         units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
     };
     if (plan) plan.forces.forEach((force, side) => force.forEach(entry => addPlanned(state, side, entry)));
-    const forceOf = side => {
-        const force = plan ? [] : [...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])];
-        return MAP.id === 'river' ? force : lineUp(force.map(([kind]) => kind)); // the places in FORCES were picked on the river map
-    };
+    const forceOf = side => plan ? [] : lineUp([...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])]);
     for (const side of [0, 1]) for (const [kind, x, z] of forceOf(state.sides[side])) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
+    sendFlankers(state, 1);
     rollOrder(state);
     startGroup(state);
     return state;
@@ -211,14 +186,18 @@ function check(state) {
  *   { do: 'form', unit, shape, face? }   { do: 'board', unit, carrier }   { do: 'unload', unit: carrier, x, z }
  *   { do: 'move', unit, x, z, shape? }   { do: 'fire', unit, weapon, target } or { do: 'fire', unit, weapon, x, z }   { do: 'end' }
  *   { do: 'retreat' }   campaign only
+ *   { do: 'setup' }   { do: 'place', unit, x, z }   { do: 'begin' }   before the first round, see deploy.js
  */
 function applyOrder(state, order) {
     if (state.over || !order) return null;
-    if (order.do === 'end') return endSide(state);
+    if (order.do === 'setup') return doSetup(state);
+    if (order.do === 'begin') return doBegin(state);
+    if (order.do === 'end') return state.setup ? null : endSide(state);
     if (order.do === 'retreat') return doRetreat(state);
     const unit = state.units.find(u => u.id === order.unit);
     if (!unit) return null;
     if (order.do === 'move') return doMove(state, unit, order.x, order.z, order.shape);
+    if (order.do === 'place') return doPlace(state, unit, order.x, order.z);
     if (order.do === 'form') return doForm(state, unit, order.shape, order.face);
     if (order.do === 'board') return doBoard(state, unit, state.units.find(u => u.id === order.carrier));
     if (order.do === 'unload') return doUnload(state, unit, { x: order.x, z: order.z });

@@ -1,8 +1,9 @@
 // Starting, resuming and finishing battles. Everything that belongs to one battle is set up and cleared away here.
-/* global Client, KINDS, MAPS, doRetreat, newBattle, useMap */
+/* global Client, KINDS, MAPS, doRetreat, doSetup, newBattle, useMap */
 Client.createBattles = ({ state, storage, settings, picture, audio, banner, turns, menu, headquarters, refresh }) => {
     const { Phase, PLAYER } = Client;
     const OPENING_DISTANCE = 430; // metres; shows most of the player's force
+    const SETUP_DISTANCE = 600; // a wider view, to choose places in
     const { timeline, camera, terrain, effects, labels, views, fog } = picture;
 
     /**
@@ -51,13 +52,13 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
         lookAtOwnForce(battle);
     }
 
-    function lookAtOwnForce({ units, goal }) {
+    function lookAtOwnForce({ units, goal, setup }) {
         const force = units.filter(unit => unit.side === PLAYER && !KINDS[unit.k].air);
         const middle = axis => force.reduce((sum, unit) => sum + unit[axis], 0) / force.length;
         camera.stopGlide();
         camera.pose.x = force.length ? middle('x') : goal.x;
         camera.pose.z = force.length ? middle('z') : goal.z;
-        camera.pose.distance = OPENING_DISTANCE;
+        camera.pose.distance = setup ? SETUP_DISTANCE : OPENING_DISTANCE;
         camera.pose.yaw = 0;
         camera.apply();
     }
@@ -70,6 +71,12 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
         return turns.carryOn();
     }
 
+    /** Starts a new battle with the player placing his units. */
+    function prepare(battle) {
+        doSetup(battle);
+        return begin(battle);
+    }
+
     /** Notes what the player is busy with, so that the page opens there the next time. */
     function remember(isCampaign) {
         if (settings.isCampaign === isCampaign) return;
@@ -80,7 +87,7 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
     function startNew() {
         remember(false);
         audio.startAmbience();
-        onMap(settings.map, () => begin(newBattle(settings.side, undefined, settings.size, null, settings.map)));
+        onMap(settings.map, () => prepare(newBattle(settings.side, undefined, settings.size, null, settings.map)));
     }
 
     /** Goes on with the campaign where it stands: in the middle of a battle or at headquarters. */
@@ -100,7 +107,7 @@ Client.createBattles = ({ state, storage, settings, picture, audio, banner, turn
 
     function startCampaignBattle(battle) {
         audio.startAmbience();
-        onMap(battle.map, () => begin(battle));
+        onMap(battle.map, () => prepare(battle));
     }
 
     /** Gives up a campaign battle to save what is left of the army. */

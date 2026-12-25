@@ -102,6 +102,9 @@ class Palette:
         'green tin': lambda n: stained(n, (.12, .10, .06), (.08, .19, .12), 1, .5, .2, detail=14, spread=(.28, .42), stretch=(4, .8, .8)),
         'red tin': lambda n: stained(n, (.10, .05, .035), (.29, .065, .04), 1, .5, .2, detail=14, spread=(.28, .46), stretch=(4, .8, .8)),
         'slate': lambda n: stained(n, (.10, .12, .07), (.33, .33, .31), 1.4, .95, detail=14, spread=(.33, .55)),       # wavy cement sheets with moss
+        'gold': lambda n: stained(n, (.42, .23, .05), (.86, .55, .16), 1.6, .27, 1, bump=.04, detail=12, spread=(.22, .5)),
+        'bronze': lambda n: stained(n, (.05, .07, .05), (.24, .15, .06), 3, .45, .9),
+        'lime wash': lambda n: stained(n, (.60, .57, .50), (.80, .78, .71), .7, spread=(.25, .5), detail=13),
         'tiles': lambda n: stained(n, (.17, .055, .03), (.42, .15, .07), 3.5, .85, detail=12),
     }
 
@@ -134,6 +137,7 @@ class Spec:
     depth: float
     wall: str                      # a material: 'render:white', 'brick:red', 'paint:green', 'old wood'
     build: str = 'solid'           # solid, siding (level boards) or boards (upright)
+    lining: str = 'wallpaper'      # what the inside of the walls is covered with
     trim: str = 'paint:blue'
     storey: float = 2.8
     roof: str = 'gable'            # gable, hip, flat or burnt
@@ -163,16 +167,12 @@ def _mesh_of(items):
     return bm
 
 
-class Building:
-    """Builds one Spec. `parts` holds every object that belongs to it."""
+class Builder:
+    """Puts parts in the scene and knows how walls break. `parts` holds every object of the building."""
 
     def __init__(self, spec, palette, place=Matrix.Identity(4), index=0, seed=0):
         self.spec, self.paint, self.place, self.index = spec, palette, place, index
         self.rng, self.parts = random.Random(seed), []
-        self.half_length, self.half_depth = spec.length / 2, spec.depth / 2
-        self._walls(); self._inside(); self._roof()
-        if spec.porch: self._porch(*spec.porch)
-        for x, y in spec.chimneys: self._chimney(x, y)
 
     # placing
 
@@ -196,82 +196,11 @@ class Building:
             edge.width, edge.segments = bevel, 2
         return o
 
-    # walls: each side has its own frame, with x along the wall, -y outward and z up
-
-    def _walls(self):
-        s, quarter = self.spec, math.pi / 2
-        inset = THICK / 2
-        for storey, patterns in enumerate(zip(s.front, s.back, s.ends, s.ends)):
-            sides = zip(('front', 'back', 'right', 'left'), patterns, (0, 2, 1, -1),
-                        (self.half_depth, self.half_depth, self.half_length, self.half_length),
-                        (s.length, s.length, s.depth - 2 * THICK, s.depth - 2 * THICK))   # end walls stop at the long ones
-            for side, pattern, turns, out, wide in sides:
-                at = Matrix.Rotation(turns * quarter, 4, 'Z') @ Matrix.Translation((0, inset - out, storey * s.storey))
-                step = wide / len(pattern)
-                for i, what in enumerate(pattern):
-                    self._section(f'{side} {storey + 1}.{i + 1}', what, -wide / 2 + (i + .5) * step, step, at)
-
-    OPENINGS = {'w': (1.05, 1.3, .9), 's': (1.6, 1.75, .6), 'd': (.95, 2.08, 0), 'g': (1.9, 2.35, 0), 'o': (.6, .5, 1.5)}   # width, height, sill
-
-    def _section(self, name, what, x, wide, at):
-        tall = self.spec.storey
-        if what == 'x': return self._breach(name, x, wide, at)
-        if what == '.': return self._clad(name, [(x - wide / 2, x + wide / 2, 0, tall)], at)
-        w, h, sill = self.OPENINGS[what]
-        w = min(w, wide - .1)
-        l, r = x - w / 2, x + w / 2
-        self._clad(name, [(x - wide / 2, l, 0, tall), (r, x + wide / 2, 0, tall), (l, r, 0, sill), (l, r, sill + h, tall)], at)
-        if what in 'ws': self._window(x, w, h, sill, at, self.spec.shutters and what == 'w')
-        if what in 'dg': self._door(x, w, h, at)
-
-    def _clad(self, name, areas, at):
-        """Fills upright rectangles (x0, x1, z0, z1) with whatever this wall is built of."""
-        areas = [a for a in areas if a[1] - a[0] > .01 and a[3] - a[2] > .01]
-        if self.spec.build == 'solid':
-            items = [slab(((a + b) / 2, 0, (c + d) / 2), (b - a, THICK, d - c)) for a, b, c, d in areas]
-            return self._boxes(name, self.spec.wall, items, at)
-        items = [plank for area in areas for plank in self._planks(*area)]
-        self._boxes(name, self.spec.wall, items, at)
-
-    def _planks(self, a, b, c, d, wide=.17):
-        level = self.spec.build == 'siding'
-        low, high = (c, d) if level else (a, b)
-        first, last = math.floor(low / wide), math.ceil(high / wide)
-        for i in range(first, last):                       # counted from the wall's corner, so boards line up between sections
-            p, q = max(low, i * wide), min(high, (i + 1) * wide)
-            if q - p < .012: continue
-            out = -THICK / 2 + .03 + self.rng.uniform(-.004, .004)
-            if level: yield slab(((a + b) / 2, out, (p + q) / 2), (b - a, .035, q - p + .015), Matrix.Rotation(-.09, 4, 'X'))
-            else: yield slab(((p + q) / 2, out, (c + d) / 2), (q - p - .008, .035, d - c))
-        yield slab(((a + b) / 2, .05, (c + d) / 2), (b - a, .2, d - c))                                    # the timber frame behind
-
-    def _window(self, x, w, h, sill, at, shutters):
-        face, mid, bar = -THICK / 2, sill + h / 2, .08
-        self._boxes('window frame', self.spec.trim, [
-            slab((x - w / 2, face, mid), (bar, .14, h + bar)), slab((x + w / 2, face, mid), (bar, .14, h + bar)),
-            slab((x, face, sill), (w + .28, .22, bar)), slab((x, face, sill + h), (w + .26, .18, .12)),
-            slab((x, face + .03, mid), (.05, .07, h)), slab((x, face + .03, mid + h * .16), (w, .07, .05))], at, .008)
-        self._boxes('window glass', 'glass', [slab((x, face + .08, mid), (w, .015, h))], at)
-        if not shutters: return
-        for side in (-1, 1):
-            cx = x + side * (w / 2 + .3)
-            self._boxes('shutter', self.spec.trim,
-                        [slab((cx + k * .12, face - .04, mid), (.11, .035, h)) for k in (-1.5, -.5, .5, 1.5)]
-                        + [slab((cx, face - .065, mid + k * .42), (.46, .03, .08)) for k in (-1, 1)], at, .006)
-
-    def _door(self, x, w, h, at):
-        face, n = -THICK / 2, round(w / .19)
-        self._boxes('door', self.spec.trim, [slab((x + (i + .5 - n / 2) * w / n, .02, h / 2), (w / n - .01, .05, h)) for i in range(n)]
-                    + [slab((x, -.02, h * k), (w - .06, .03, .1)) for k in (.2, .78)], at, .006)
-        self._boxes('door frame', 'old wood', [slab((x + k * (w / 2 + .03), face, h / 2), (.1, .1, h)) for k in (-1, 1)]
-                    + [slab((x, face, h + .05), (w + .25, .12, .12))], at)
-        self._boxes('step', 'concrete', [slab((x, face - .3, .07), (w + .5, .6, .14))], at, .02)
-
     # damage
 
-    def _breach(self, name, x, wide, at):
+    def _breach(self, name, x, wide, tall, at):
         """A section with a shell hole: real bricks or splintered boards around it, and what fell out below."""
-        s, tall = self.spec, self.spec.storey
+        s = self.spec
         hx, hz, salt = x + self.rng.uniform(-.1, .1), tall * .45, self.rng.uniform(0, 90)
         rx, rz = wide * self.rng.uniform(.33, .39), tall * self.rng.uniform(.30, .35)
 
@@ -298,12 +227,12 @@ class Building:
                 mid = (a + b) / 2
                 for y in (-.09, .09):
                     if gone(mid, z, 1 if y < 0 else 1.1): continue
-                    loose = .02 if gone(mid, z, 1.25) else .002
+                    loose = .012 if gone(mid, z, 1.25) else .002                      # never enough to poke through the render
                     bricks.append(slab((mid, y + rng.uniform(-loose, loose), z), (b - a, .172, .066), Matrix.Rotation(rng.uniform(-loose, loose) * 3, 4, 'Z')))
                     if not gone(mid, z, 1.3): mortar.append(slab((mid, y * .8, z), (b - a + .014, .15, .078)))
         self._boxes(f'{name} breached', f'loose brick:{colour}', bricks, at, .005)
         self._boxes('mortar', 'rubble', mortar, at)
-        skins = [('torn wallpaper', 'wallpaper', THICK / 2)]
+        skins = [('torn lining', s.lining, THICK / 2)]
         if not s.wall.startswith('brick'): skins.append(('torn render', s.wall, -THICK / 2))
         for label, material, y in skins:
             skin = self._boxes(label, material, [slab((x, y, tall / 2), (wide, .025, tall))], at)
@@ -363,6 +292,88 @@ class Building:
             turn = Matrix.Rotation(rng.uniform(0, math.tau), 4, 'Z') @ Matrix.Rotation(rng.gauss(0, .3), 4, 'X') @ Matrix.Rotation(rng.gauss(0, .25), 4, 'Y')
             items.append(slab((x + math.cos(a) * d, y, z), (size[0] * k, size[1], size[2]), turn))
         self._boxes('fallen ' + material.replace(':', ' '), material, items, at, .004)
+
+
+class Building(Builder):
+    """Builds one Spec."""
+
+    def __init__(self, spec, palette, place=Matrix.Identity(4), index=0, seed=0):
+        super().__init__(spec, palette, place, index, seed)
+        self.half_length, self.half_depth = spec.length / 2, spec.depth / 2
+        self._walls(); self._inside(); self._roof()
+        if spec.porch: self._porch(*spec.porch)
+        for x, y in spec.chimneys: self._chimney(x, y)
+
+    # walls: each side has its own frame, with x along the wall, -y outward and z up
+
+    def _walls(self):
+        s, quarter = self.spec, math.pi / 2
+        inset = THICK / 2
+        for storey, patterns in enumerate(zip(s.front, s.back, s.ends, s.ends)):
+            sides = zip(('front', 'back', 'right', 'left'), patterns, (0, 2, 1, -1),
+                        (self.half_depth, self.half_depth, self.half_length, self.half_length),
+                        (s.length, s.length, s.depth - 2 * THICK, s.depth - 2 * THICK))   # end walls stop at the long ones
+            for side, pattern, turns, out, wide in sides:
+                at = Matrix.Rotation(turns * quarter, 4, 'Z') @ Matrix.Translation((0, inset - out, storey * s.storey))
+                step = wide / len(pattern)
+                for i, what in enumerate(pattern):
+                    self._section(f'{side} {storey + 1}.{i + 1}', what, -wide / 2 + (i + .5) * step, step, at)
+
+    OPENINGS = {'w': (1.05, 1.3, .9), 's': (1.6, 1.75, .6), 'd': (.95, 2.08, 0), 'g': (1.9, 2.35, 0), 'o': (.6, .5, 1.5)}   # width, height, sill
+
+    def _section(self, name, what, x, wide, at):
+        tall = self.spec.storey
+        if what == 'x': return self._breach(name, x, wide, tall, at)
+        if what == '.': return self._clad(name, [(x - wide / 2, x + wide / 2, 0, tall)], at)
+        w, h, sill = self.OPENINGS[what]
+        w = min(w, wide - .1)
+        l, r = x - w / 2, x + w / 2
+        self._clad(name, [(x - wide / 2, l, 0, tall), (r, x + wide / 2, 0, tall), (l, r, 0, sill), (l, r, sill + h, tall)], at)
+        if what in 'ws': self._window(x, w, h, sill, at, self.spec.shutters and what == 'w')
+        if what in 'dg': self._door(x, w, h, at)
+
+    def _clad(self, name, areas, at):
+        """Fills upright rectangles (x0, x1, z0, z1) with whatever this wall is built of."""
+        areas = [a for a in areas if a[1] - a[0] > .01 and a[3] - a[2] > .01]
+        if self.spec.build == 'solid':
+            items = [slab(((a + b) / 2, 0, (c + d) / 2), (b - a, THICK, d - c)) for a, b, c, d in areas]
+            return self._boxes(name, self.spec.wall, items, at)
+        items = [plank for area in areas for plank in self._planks(*area)]
+        self._boxes(name, self.spec.wall, items, at)
+
+    def _planks(self, a, b, c, d, wide=.17):
+        level = self.spec.build == 'siding'
+        low, high = (c, d) if level else (a, b)
+        first, last = math.floor(low / wide), math.ceil(high / wide)
+        for i in range(first, last):                       # counted from the wall's corner, so boards line up between sections
+            p, q = max(low, i * wide), min(high, (i + 1) * wide)
+            if q - p < .012: continue
+            out = -THICK / 2 + .03 + self.rng.uniform(-.004, .004)
+            if level: yield slab(((a + b) / 2, out, (p + q) / 2), (b - a, .035, q - p + .015), Matrix.Rotation(-.09, 4, 'X'))
+            else: yield slab(((p + q) / 2, out, (c + d) / 2), (q - p - .008, .035, d - c))
+        yield slab(((a + b) / 2, .05, (c + d) / 2), (b - a, .2, d - c))                                    # the timber frame behind
+
+    def _window(self, x, w, h, sill, at, shutters):
+        face, mid, bar = -THICK / 2, sill + h / 2, .08
+        self._boxes('window frame', self.spec.trim, [
+            slab((x - w / 2, face, mid), (bar, .14, h + bar)), slab((x + w / 2, face, mid), (bar, .14, h + bar)),
+            slab((x, face, sill), (w + .28, .22, bar)), slab((x, face, sill + h), (w + .26, .18, .12)),
+            slab((x, face + .03, mid), (.05, .07, h)), slab((x, face + .03, mid + h * .16), (w, .07, .05))], at, .008)
+        self._boxes('window glass', 'glass', [slab((x, face + .08, mid), (w, .015, h))], at)
+        if not shutters: return
+        for side in (-1, 1):
+            cx = x + side * (w / 2 + .3)
+            self._boxes('shutter', self.spec.trim,
+                        [slab((cx + k * .12, face - .04, mid), (.11, .035, h)) for k in (-1.5, -.5, .5, 1.5)]
+                        + [slab((cx, face - .065, mid + k * .42), (.46, .03, .08)) for k in (-1, 1)], at, .006)
+
+    def _door(self, x, w, h, at):
+        face, n = -THICK / 2, round(w / .19)
+        self._boxes('door', self.spec.trim, [slab((x + (i + .5 - n / 2) * w / n, .02, h / 2), (w / n - .01, .05, h)) for i in range(n)]
+                    + [slab((x, -.02, h * k), (w - .06, .03, .1)) for k in (.2, .78)], at, .006)
+        self._boxes('door frame', 'old wood', [slab((x + k * (w / 2 + .03), face, h / 2), (.1, .1, h)) for k in (-1, 1)]
+                    + [slab((x, face, h + .05), (w + .25, .12, .12))], at)
+        self._boxes('step', 'concrete', [slab((x, face - .3, .07), (w + .5, .6, .14))], at, .02)
 
     # inside
 

@@ -5,6 +5,7 @@
 //   id, n, text   text says what it should look like, for the player and for whoever builds the detailed version
 //   mood          colours and light, see terrain.js and stage.js
 //   goal          { x, z, r, n }: where a single battle is decided
+//   flank         { x, z, r, n }: covered ground on the wing where a few of side 0's units may start, or missing. See deploy.js
 //   river(x), road(z)   middle line of the river and of the paved main road, or missing
 //   eastOf(z), southOf(x)   lines that split the farmland into four parts with their own field pattern
 //   shapes:
@@ -81,7 +82,7 @@ const addMap = map => { MAPS[map.id] = { ...map, shapes: { ...EMPTY, ...map.shap
     const backLane = [[120, 640], [142, 762], [330, 802], [522, 818], [700, 836], [880, 760]], fieldTrack = [[330, 802], [318, 930], [232, 1090], [205, 1400]];
     addMap({
         id: 'village', n: 'The village', text: 'One long street of low houses with painted fences, vegetable gardens and fruit trees, between blooming sunflower fields. A white church with a golden dome looks over the crossroads. Sandbags and tank traps close the road into the village.',
-        goal: { x: 500, z: 700, r: 75, n: 'the village square' }, road, eastOf: road, southOf: x => 700 + (x - 500) * .16,
+        goal: { x: 500, z: 700, r: 75, n: 'the village square' }, flank: { x: 135, z: 985, r: 60, n: 'by the western wood' }, road, eastOf: road, southOf: x => 700 + (x - 500) * .16,
         mood: { crops: { sun: 9, wheat: 3, green: 2, plough: 1, stubble: 1, grass: 1.5 }, sky: 0xc9d6d4, sun: 0xffe6b0, sunPower: 2.8, fill: 0xe6eef2 },
         shapes: {
             ROADS: [sampled(road), street, ...withTurned([backLane, fieldTrack])], streets: 1,
@@ -114,7 +115,7 @@ const addMap = map => { MAPS[map.id] = { ...map, shapes: { ...EMPTY, ...map.shap
     const track = [[322, 1400], [338, 1240], [362, 1060], [352, 905], [286, 760], [268, 640], [300, 500], [350, 330], [330, 160], [345, 0]];
     addMap({
         id: 'treelines', n: 'Tree lines', text: 'Wide ploughed fields under a grey autumn sky, divided by planted windbreaks of thin poplars. Trenches run through the tree lines, the ground between is torn by shells, and burnt-out tanks mark how far earlier attacks got.',
-        goal: { x: 500, z: 700, r: 75, n: 'the central trench' }, eastOf: z => 500 + (z - 700) * .1, southOf: x => 700 + (x - 500) * .06,
+        goal: { x: 500, z: 700, r: 75, n: 'the central trench' }, flank: { x: 125, z: 925, r: 60, n: 'between the western tree lines' }, eastOf: z => 500 + (z - 700) * .1, southOf: x => 700 + (x - 500) * .06,
         mood: {
             crops: { plough: 8, stubble: 5, grass: 3, green: 1.2 }, ground: '#8d8a58', sky: 0xb4bcc0, sun: 0xffe2c0, sunPower: 1.9, fill: 0xcfd9e2, fillPower: 1.75, fogFrom: 650, fogTo: 1900,
             leaves: [1.32, .98, .62], // red, green and blue of the leaves against summer
@@ -192,7 +193,7 @@ const addMap = map => { MAPS[map.id] = { ...map, shapes: { ...EMPTY, ...map.shap
     const mineRoad = [[road(860), 860], [660, 822], [760, 850], [900, 905], [1000, 925]], settlement = [[road(1010), 1010], [470, 1028], [300, 1036], [140, 1012], [0, 1022]];
     addMap({
         id: 'mine', n: 'Slag heaps', text: 'Two dark slag heaps, bare and steep, stand over a coal mine with a steel winding tower, conveyor sheds and rows of miners’ cottages. Dry grass, coal dust and warm low light.',
-        goal: { x: 500, z: 700, r: 75, n: 'the mine yard' }, road, eastOf: road, southOf: x => 700 - (x - 500) * .25,
+        goal: { x: 500, z: 700, r: 75, n: 'the mine yard' }, flank: { x: 135, z: 940, r: 60, n: 'behind the slag heap' }, road, eastOf: road, southOf: x => 700 - (x - 500) * .25,
         mood: { crops: { grass: 6, stubble: 5, wheat: 3, plough: 1 }, ground: '#a59a5c', sky: 0xd6cdb8, sun: 0xffd9a0, sunPower: 2.9, fill: 0xe3dccb, fogFrom: 700, fogTo: 2100, leaves: [1.15, .95, .7] },
         shapes: {
             ROADS: [sampled(road), ...withTurned([mineRoad, settlement])],

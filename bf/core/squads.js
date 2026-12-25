@@ -139,13 +139,13 @@ function placeSquad(unit, x, z, face, shape = unit.shape) {
 /** Where the men would stand after a move to (x, z), for the player to see beforehand. */
 const previewSquad = (state, unit, x, z, shape = unit.shape, face = guardFace(state, unit, x, z)) => formation(shape, x, z, face, alive(unit));
 
-/** Order a squad to change shape on the spot, facing `face` or whatever it should guard. Returns events or null. */
+/** Order a squad to change shape on the spot, facing `face` or whatever it should guard. Free in the set-up phase. Returns events or null. */
 function doForm(state, unit, shape, face) {
-    if (state.over || !isActive(state, unit) || !unit.men || !Object.hasOwn(SHAPES, shape) || unit.left < FORM_COST) return null;
+    if (state.over || !canOrder(state, unit) || !unit.men || !Object.hasOwn(SHAPES, shape) || unit.left < FORM_COST) return null;
     if (face !== undefined && !Number.isFinite(face)) return null;
     const known = knownEnemies(state, unit.side);
     placeSquad(unit, unit.x, unit.z, face ?? guardFace(state, unit, unit.x, unit.z), shape);
-    unit.left -= FORM_COST;
+    if (!state.setup) unit.left -= FORM_COST;
     state.orders.push({ do: 'form', unit: unit.id, shape, ...(face === undefined ? {} : { face }) });
     const events = [{ t: 'form', id: unit.id }];
     events.revealed = findsNewEnemy(state, unit.side, known);
@@ -251,17 +251,17 @@ function whyNoBoarding(state, unit, carrier) {
     return unit.left < BOARD_COST ? 'Not enough movement left' : '';
 }
 
-/** Order a squad into a vehicle, walking up to it first if need be. Returns events or null. */
+/** Order a squad into a vehicle, walking up to it first if need be. In the set-up phase it is simply put inside. Returns events or null. */
 function doBoard(state, unit, carrier) {
-    if (state.over || !isActive(state, unit) || whyNoBoarding(state, unit, carrier)) return null;
+    if (state.over || !canOrder(state, unit) || whyNoBoarding(state, unit, carrier)) return null;
     let events = [];
-    if (gap(unit, carrier) > BOARD_RANGE) {
+    if (!state.setup && gap(unit, carrier) > BOARD_RANGE) {
         events = doMove(state, unit, carrier.x, carrier.z);
         if (!events) return null;
         if (gap(unit, carrier) > BOARD_RANGE || unit.left < BOARD_COST) return events; // held up on the way
     }
     const { revealed } = events;
-    unit.left -= BOARD_COST;
+    if (!state.setup) unit.left -= BOARD_COST;
     state.units.splice(state.units.indexOf(unit), 1);
     carrier.riders.push(unit);
     state.orders.push({ do: 'board', unit: unit.id, carrier: carrier.id });
@@ -282,11 +282,12 @@ function whyNoUnloading(state, carrier, point) {
  * once with half its movement. One that boarded in its own turn this round has no movement left: the ride was its move.
  */
 function doUnload(state, carrier, point) {
-    if (state.over || !isActive(state, carrier) || whyNoUnloading(state, carrier, point)) return null;
+    if (state.over || !canOrder(state, carrier) || whyNoUnloading(state, carrier, point)) return null;
     const known = knownEnemies(state, carrier.side), squad = carrier.riders.pop();
     placeSquad(squad, point.x, point.z, guardFace(state, squad, point.x, point.z));
     state.units.push(squad);
-    if (squad.acted === state.turn) squad.left = 0; // the ride was its movement
+    if (state.setup) refresh(squad);
+    else if (squad.acted === state.turn) squad.left = 0; // the ride was its movement
     else joinGroup(state, squad, carrier);
     state.orders.push({ do: 'unload', unit: carrier.id, x: point.x, z: point.z });
     const events = [{ t: 'unload', id: squad.id, carrier: carrier.id, x: squad.x, z: squad.z }];

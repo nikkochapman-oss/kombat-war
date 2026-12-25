@@ -160,6 +160,14 @@ class Game:
         """Waits until the player may give orders again, or the battle is over."""
         await self.until('!KW.busy')
 
+    async def start_fighting(self):
+        """Leaves the units where they are and starts the first round."""
+        await self.until('KW.S.started && !KW.busy')
+        check(await self.js('KW.S.setup'), 'a new battle should open with the set-up phase')
+        await self.page.click('#b-end')
+        await self.until('!KW.S.setup')
+        await self.idle()
+
     async def tap(self, x, z, height=3):
         at = await self.js('([x, z, height]) => Smoke.screenOf(x, z, height)', [x, z, height])
         await self.page.touchscreen.tap(at['x'], at['y'])
@@ -389,6 +397,7 @@ async def every_map(game):
         await game.page.click(f'[data-map="{map_id}"]')
         await game.page.click('#b-start')
         await game.until(f'KW.S.map === "{map_id}" && KW.S.started && !KW.busy && document.getElementById("loading").hidden')
+        await game.start_fighting()
         check(await game.js('MAP.id') == map_id, f'the rules are not on {map_id}')
         check(await game.page.inner_text('#goal') == f"Hold {await game.js('MAP.goal.n')}", f'the goal of {map_id} is not named')
         unit = await game.first_mover()
@@ -403,6 +412,7 @@ async def every_map(game):
     await game.page.click('[data-map="town"]')
     await game.page.click('#b-start')
     await game.until('KW.S.map === "town" && KW.S.started && !KW.busy')
+    await game.start_fighting()
     await game.reload()
     check(await game.js('MAP.id') == 'town', 'the battle should come back on its own map')
 
@@ -545,6 +555,67 @@ async def drone_strike_empties_the_group(game):
 
 
 @test
+async def set_up(game):
+    await game.page.click('[data-map="treelines"]')
+    await game.page.click('#b-start')
+    await game.until('KW.S.map === "treelines" && KW.S.started && !KW.busy && document.getElementById("loading").hidden')
+    check(not await game.js('document.getElementById("menu").open'), 'the menu came back over the battle')
+    check('Flank 0 of 2' in await game.info(), f'the flank should be explained: {await game.info()}')
+    check(await game.page.inner_text('#b-end') == 'Start battle', 'the big button should start the battle')
+    check(await game.js('KW.looks.every(view => view.side === 0 || !view.shown)'), 'the enemy shows before the battle')
+    await check_buttons(game, 'set-up')
+
+    flank = await game.js('flankOf(0)')
+    await game.press('task', 'flank')
+    await game.until(f'Math.abs(KW.cam.x - {flank["x"]}) < 3 && Math.abs(KW.cam.z - {flank["z"]}) < 3')
+    await game.press('task', 'flank')
+    await game.until('KW.cam.x === 500 && KW.cam.z > 1300')
+    await game.select('t64')
+    check(not await game.page.query_selector('#bar [data-w]'), 'no weapons before the battle')
+    await game.tap(flank['x'], flank['z'], 0)
+    await game.idle()
+    tank = await game.unit('t64')
+    check(near(tank['x'], flank['x'], 45) and near(tank['z'], flank['z'], 45), f'the tank is not on the flank: {tank}')
+    check('on the flank' in await game.info(), f'the panel should say so: {await game.info()}')
+    await game.tap(500, 900, 0)  # far outside
+    check((await game.unit('t64'))['x'] == tank['x'], 'a tap outside the area must not move it')
+    await game.page.click('#b-undo')
+    check((await game.unit('t64'))['z'] > 1200, 'undo should bring it back')
+
+    await game.select('uaSquad')
+    await game.press('task', 'form')
+    await game.press('shape', 'line')
+    await game.confirm()
+    await game.idle()
+    check((await game.unit('uaSquad'))['shape'] == 'line', 'the squad did not take shape')
+    await game.press('task', 'board')
+    await game.confirm()
+    await game.idle()
+    check(await game.js('KW.S.units.some(unit => unit.riders?.length)'), 'the squad did not get in')
+
+    before = await game.js('JSON.stringify(KW.S)')
+    await game.reload()
+    await game.idle()
+    check(await game.js('JSON.stringify(KW.S)') == before, 'the set-up should come back after a reload')
+    await game.start_fighting()
+    check(await game.page.inner_text('#b-end') == 'End turn', 'the battle should be on')
+    check(await game.js('KW.S.over || (KW.S.side === 0 && active(KW.S).length > 0)'), 'the player should have a group')
+
+
+@test
+async def older_save(game):
+    """A battle saved before there was a set-up phase goes on as it was."""
+    await game.begin('UA', [[0, 't64', 0, 0], [1, 't90', 200, 0]])
+    await game.js("""key => {
+        const { setup, ...battle } = KW.S;
+        localStorage.setItem(key, JSON.stringify({ ...battle, v: 6 }));
+    }""", SAVE_KEY)
+    await game.reload()
+    await game.idle()
+    check(await game.js('KW.S.v === 7 && KW.S.setup === false && KW.S.units.length === 2'), 'the older battle did not come back')
+
+
+@test
 async def enemy_group(game):
     await game.begin('UA', [[0, 't64', 0, 0], [0, 'uaSquad', 0, 45], [1, 't90', 200, 0], [1, 'ruSquad', 200, 40]])
     before = await game.js('[KW.S.turn, KW.S.at]')
@@ -562,7 +633,7 @@ async def enemy_group(game):
 @test
 async def save_and_reload(game):
     await game.page.click('#b-start')
-    await game.idle()
+    await game.start_fighting()
     unit = await game.first_mover()
     await game.js('id => KW.select(id)', unit['id'])
     await game.tap(unit['x'], unit['z'] - 40, 0)
@@ -853,7 +924,7 @@ async def five_restarts(game):
     for round_number in range(5):
         await game.js('document.getElementById("b-menu").click()') if round_number else None
         await game.page.click('#b-start')
-        await game.idle()
+        await game.start_fighting()
         unit = await game.first_mover()
         await game.js('id => KW.select(id)', unit['id'])
         await game.tap(unit['x'], unit['z'] - 60, 0)
@@ -887,6 +958,7 @@ async def full_battle(game):
     for number in range(game.battles):
         await game.js('() => { window.autoplayDone = false; }')
         await game.page.click('#b-start')
+        await game.start_fighting()
         await game.js(AUTOPLAY)
         await game.page.wait_for_function('window.autoplayDone', timeout=900_000, polling=500)
         check(await game.js('document.getElementById("menu").open'), 'the result should be shown')

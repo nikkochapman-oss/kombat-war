@@ -3,7 +3,7 @@
 // The battle is saved each time the rules have changed it, before anything is shown. So a page that is closed at any
 // moment, even halfway through the enemy's turn, comes back to exactly that point, and reloading never gives a
 // second roll of the dice.
-/* global Client, active, aiStep, endSide, seen */
+/* global Client, active, aiStep, doBegin, endSide, seen */
 Client.createTurns = ({
     state,
     storage,
@@ -53,6 +53,29 @@ Client.createTurns = ({
         await carryOn();
     }
 
+    function startSetup() {
+        state.enter(Phase.SETUP);
+        refresh();
+    }
+
+    /** The player's units are in place: the first round begins. */
+    async function startFirstRound() {
+        if (!doBegin(state.battle)) return;
+        state.enter(Phase.ENEMY); // until carryOn() has worked out who comes first
+        state.pickNothing();
+        state.forgetUndo();
+        state.rulesChanged();
+        save();
+        showBattle();
+        refresh();
+        audio.play('turn');
+        await banner.show('Round 1', 650);
+        await carryOn();
+    }
+
+    /** The big button: ends the set-up phase or the turn. */
+    const goOn = () => (state.isSettingUp() ? startFirstRound() : endGroup());
+
     function startOrders() {
         state.enter(Phase.ORDERS);
         const [first] = state.ownActiveUnits();
@@ -65,6 +88,7 @@ Client.createTurns = ({
     async function carryOn() {
         const { battle } = state;
         if (battle.over) return finish();
+        if (battle.setup) return startSetup();
         if (battle.side === ENEMY) return playEnemyGroups();
         // The last unit of a group can go down with its own attack, as a drone does.
         if (!active(battle).length) return endGroup();
@@ -141,5 +165,5 @@ Client.createTurns = ({
         onOver(state.battle);
     }
 
-    return { act, carryOn, endGroup, showBattle, save };
+    return { act, carryOn, endGroup, goOn, showBattle, save };
 };

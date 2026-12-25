@@ -1,6 +1,6 @@
 // Draws the player's current choice on the ground: how far a unit can go, its planned path, or where a weapon
 // reaches and what it would hit.
-/* global Client, KINDS, BOARD_RANGE, UNLOAD_RANGE, exposedMen, forecast, manCover, previewSquad, reachOf, spotOf */
+/* global Client, KINDS, BOARD_RANGE, HOME_DEPTH, MAP_MARGIN, MH, MW, UNLOAD_RANGE, exposedMen, flankOf, forecast, manCover, previewSquad, reachOf, spotOf */
 Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
     const { Mode } = Client;
     const { PAINT } = marks;
@@ -105,9 +105,42 @@ Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
         }
     }
 
+    /** Where units may start: the player's end of the map and his flank, and in red where the enemy may turn up. */
+    function drawStartingAreas() {
+        const width = Math.max(1.2, pose.distance / 220);
+        const [left, right, top, bottom] = [MAP_MARGIN, MW - MAP_MARGIN, MH - HOME_DEPTH, MH - MAP_MARGIN];
+        const middle = (top + bottom) / 2;
+        const corners = [
+            [left, top],
+            [right, top],
+            [right, bottom],
+            [left, bottom],
+            [left, top],
+        ];
+        marks.ribbon(
+            [
+                [left, middle],
+                [right, middle],
+            ],
+            (bottom - top) / 2,
+            PAINT.area
+        );
+        marks.ribbon(corners, width / 2, PAINT.areaEdge);
+        for (const [side, fill, edge] of [
+            [Client.PLAYER, PAINT.area, PAINT.areaEdge],
+            [Client.ENEMY, PAINT.danger, PAINT.dangerEdge],
+        ]) {
+            const flank = flankOf(side);
+            if (!flank) continue;
+            marks.ring(flank.x, flank.z, 0, flank.r, fill);
+            marks.ring(flank.x, flank.z, flank.r - width, flank.r, edge);
+        }
+    }
+
     function draw() {
         marks.clear();
         labels.showPathTag(null);
+        if (state.battle?.setup && !state.isBusy()) drawStartingAreas();
         const unit = state.isBusy() ? null : state.selectedUnit();
         const { mode, plan, weapon, shape, face, carrierId, spot } = state.choice;
         const isMoving = mode === Mode.UNIT || mode === Mode.MOVE;

@@ -87,14 +87,13 @@ const SQUAD_CARDS = {
     ruSquad: { name: 'Russian motor rifle squad', country: 'RU', type: 'Infantry', description: 'Six soldiers on foot. They hide well in woods and trenches, and their RPG-7V2 is dangerous to armour from the side at close range.' },
 };
 for (const k in KINDS) { KINDS[k].id = k; KINDS[k].info = SQUAD_CARDS[k] || MILITARY_ASSETS.find(c => c.name === KINDS[k].card); }
-// Starting places on cell centres, for the side at the bottom. The top side gets them turned halfway round.
-// A skirmish is fought with FORCES alone; a full battle adds the REINFORCEMENTS.
+// A skirmish is fought with FORCES alone; a full battle adds the REINFORCEMENTS. deploy.js gives them their places.
 const FORCES = {
-    UA: [['t64', 472.5, 1212.5], ['mtlb', 612.5, 1237.5], ['uaSquad', 402.5, 1112.5], ['uaSquad', 647.5, 1212.5], ['bohdana', 522.5, 1347.5], ['fpv', 352.5, 1302.5], ['fpv', 702.5, 1302.5]],
-    RU: [['t90', 472.5, 1212.5], ['btr', 612.5, 1237.5], ['ruSquad', 402.5, 1112.5], ['ruSquad', 647.5, 1212.5], ['ruSquad', 522.5, 1152.5], ['ghoul', 352.5, 1302.5], ['lancet', 702.5, 1302.5]],
+    UA: ['t64', 'mtlb', 'uaSquad', 'uaSquad', 'bohdana', 'fpv', 'fpv'],
+    RU: ['t90', 'btr', 'ruSquad', 'ruSquad', 'ruSquad', 'ghoul', 'lancet'],
 };
 const REINFORCEMENTS = {
-    UA: [['uaSquad', 522.5, 1152.5], ['bradley', 552.5, 1172.5], ['stugna', 332.5, 1172.5], ['gepard', 572.5, 1297.5], ['leleka', 452.5, 1327.5]],
-    RU: [['bmd4', 552.5, 1172.5], ['kornet', 332.5, 1172.5], ['verba', 572.5, 1297.5], ['zala', 452.5, 1327.5], ['msta', 522.5, 1347.5]],
+    UA: ['uaSquad', 'bradley', 'stugna', 'gepard', 'leleka'],
+    RU: ['bmd4', 'kornet', 'verba', 'zala', 'msta'],
 };
 const BATTLE_SIZES = ['skirmish', 'full'];

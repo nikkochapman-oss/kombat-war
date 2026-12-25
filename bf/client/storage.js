@@ -30,6 +30,11 @@ Client.createStorage = () => {
     const hasSameFields = (saved, fresh) =>
         saved.v === fresh.v && Object.keys(fresh).every(name => typeOf(saved[name]) === typeOf(fresh[name]));
 
+    /** Battles saved before there was a set-up phase only lack its field. */
+    function upgrade(battle) {
+        return battle?.v === 6 ? { ...battle, v: 7, setup: false } : battle;
+    }
+
     /**
      * A save from other rules, or a damaged one, must never stop the page from starting. A fresh battle shows which
      * version and which fields the rules work with now.
@@ -62,12 +67,12 @@ Client.createStorage = () => {
     return {
         /** A single battle that is still going on, or null. */
         loadBattle() {
-            const battle = read(BATTLE_KEY);
+            const battle = upgrade(read(BATTLE_KEY));
             return isIntact(battle) && !battle.over ? battle : null;
         },
         /** The campaign's battle, which may be over but not settled yet, or null. */
         loadCampaignBattle() {
-            const battle = read(CAMPAIGN_BATTLE_KEY);
+            const battle = upgrade(read(CAMPAIGN_BATTLE_KEY));
             return isIntact(battle) && battle.plan ? battle : null;
         },
         saveBattle: battle => write(battle.plan ? CAMPAIGN_BATTLE_KEY : BATTLE_KEY, battle),

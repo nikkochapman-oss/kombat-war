@@ -24,8 +24,8 @@ const weapons = table(
         [...Object.keys(FLAGS).filter(f => w[f]), w.setup ? `setup ${w.setup}` : '', w.icon === 'mg' ? 'mg' : '', w.clouds ? `clouds ${w.clouds}, radius ${w.cloudR}${w.throwTo ? `, thrown ${w.throwTo}` : ''}` : ''].filter(Boolean).join(', '),
     ])));
 
-const forces = table(['Side', 'Unit', 'x', 'z', 'Battle'], Object.keys(FORCES).flatMap(side =>
-    [...FORCES[side].map(unit => [side, ...unit, 'both']), ...REINFORCEMENTS[side].map(unit => [side, ...unit, 'full only'])]));
+const forces = table(['Side', 'Unit', 'Battle'], Object.keys(FORCES).flatMap(side =>
+    [...FORCES[side].map(unit => [side, unit, 'both']), ...REINFORCEMENTS[side].map(unit => [side, unit, 'full only'])]));
 
 const list = shapes => shapes.map(shape => JSON.stringify(shape, (key, v) => typeof v === 'number' ? +v.toFixed(3) : v)).join('<br>');
 const map = table(['Shape', 'Values'], [

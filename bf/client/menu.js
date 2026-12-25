@@ -8,7 +8,7 @@ Client.createMenu = ({ settings, state, onStart, onCampaign, onRetreat, getProgr
     const dialog = byId('menu');
     const sideButtons = [...dialog.querySelectorAll('[data-side]')];
     const sizeButtons = [...dialog.querySelectorAll('[data-size]')];
-    let isLeaving = false; // for headquarters, the one place to go to without a battle
+    let isLeaving = false; // for headquarters, or for a battle that is still being set up
     const mapButtons = Object.values(MAPS).map(({ id, n }) =>
         Client.element(
             'button',
@@ -78,17 +78,14 @@ Client.createMenu = ({ settings, state, onStart, onCampaign, onRetreat, getProgr
     }
     byId('b-mute').addEventListener('click', () => changeSettings({ mute: !settings.mute }));
     byId('b-back').addEventListener('click', () => dialog.close());
-    /** The dialog closes last, once there is a battle behind it. */
-    const leaveWith = action => () => {
-        action();
-        dialog.close();
-    };
-    byId('b-start').addEventListener('click', leaveWith(onStart));
-    byId('b-campaign').addEventListener('click', () => {
+    /** Drawing another map takes a moment, so there may be no battle yet when the dialog closes. It must not come back then. */
+    const leaveFor = action => () => {
         isLeaving = true;
         dialog.close();
-        onCampaign();
-    });
+        action();
+    };
+    byId('b-start').addEventListener('click', leaveFor(onStart));
+    byId('b-campaign').addEventListener('click', leaveFor(onCampaign));
     byId('b-retreat').addEventListener('click', () => {
         if (!isRetreatAsked) return askRetreat(true);
         dialog.close();
