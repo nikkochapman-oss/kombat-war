@@ -211,6 +211,9 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
     }
 
     const firstStanding = view => view.soldiers.find(soldier => !soldier.userData.fallen);
+    /** The man with the launch tube for as long as he stands, then somebody else. */
+    const gunnerOf = view =>
+        view.soldiers.find(({ userData }) => !userData.fallen && userData.soldier.kit.tube) || firstStanding(view);
 
     // ── Following the rules ──
 
@@ -243,6 +246,17 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         return view;
     }
 
+    /** A drone that has just been launched, still down at its pilot's hands. */
+    function enterLow(battle, drone) {
+        const view = get(drone.id) || create(battle, drone);
+        view.face = drone.face;
+        view.dive = 1;
+        place(view);
+        showHealth(view, drone);
+        show(view, isVisible(battle, drone));
+        return view;
+    }
+
     /** Makes the picture match the rules exactly. */
     function sync(battle) {
         for (let i = views.length - 1; i >= 0; i--) {
@@ -254,6 +268,7 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
             view.z = unit.z;
             view.face = unit.face;
             view.speed = 0;
+            view.dive = 0;
             view.aimAt = null;
             if (view.model.userData.gun) view.model.userData.gun.rotation.x = 0;
             if (view.soldiers) syncSoldiers(view, unit);
@@ -347,12 +362,14 @@ Client.createUnitViews = ({ scene, camera, labels, marks, effects, requestFrame 
         get,
         sync,
         enter,
+        enterLow,
         place,
         show,
         showHealth,
         dropSoldier,
         poseSquad,
         firstStanding,
+        gunnerOf,
         remove,
         leaveRemains,
         addWreck,

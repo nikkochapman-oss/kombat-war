@@ -13,13 +13,13 @@ function fight(campaign, winner, change = () => {}) {
 const lose = (state, unit) => state.units.splice(state.units.indexOf(unit), 1);
 const kindsOf = campaign => campaign.army.map(unit => unit.k);
 
-test('a destroyed vehicle is gone for good, soldiers and drones can be recruited again', () => {
+test('a destroyed vehicle is gone for good, soldiers can be recruited again', () => {
     const campaign = newCampaign(1);
-    fight(campaign, 0, (state, own) => { lose(state, own('t64')); lose(state, own('uaSquad')); lose(state, own('fpv')); });
-    assert.deepEqual(copy(campaign.report.lost).sort(), ['fpv', 't64', 'uaSquad']);
+    fight(campaign, 0, (state, own) => { lose(state, own('t64')); lose(state, own('uaSquad')); lose(state, own('fpvTeam')); });
+    assert.deepEqual(copy(campaign.report.lost).sort(), ['fpvTeam', 't64', 'uaSquad']);
     campaign.points = 100;
     assert.equal(recruit(campaign, 't64'), false); assert.equal(whyNoRecruit(campaign, 't64'), 'Not on offer');
-    for (const kind of ['uaSquad', 'uaSquad', 'fpv', 'fpv']) assert.ok(recruit(campaign, kind), kind);
+    for (const kind of ['uaSquad', 'uaSquad', 'fpvTeam', 'fpvTeam']) assert.ok(recruit(campaign, kind), kind);
     campaign.stage = MISSIONS.length - 1;
     assert.ok(!offers(campaign).includes('t64'), 'not later either');
 });
@@ -42,8 +42,8 @@ test('damage, losses and experience come home, also from inside a vehicle', () =
         carrier.riders.push(squad); lose(state, squad);
     });
     const [tank, carrier, squad] = campaign.army;
-    assert.equal(tank.hp, 40); assert.equal(tank.xp, 6); assert.equal(carrier.hp, 10); assert.equal(squad.men, 4); assert.equal(squad.xp, 2);
-    assert.deepEqual(copy(campaign.report.promoted), [{ k: 't64', rank: 1 }]);
+    assert.equal(tank.hp, 40); assert.equal(tank.xp, 6); assert.equal(carrier.hp, 10); assert.equal(squad.crew.length, 4); assert.equal(squad.xp, 2);
+    assert.deepEqual(copy(campaign.report.promoted), [{ n: 'Marko Hrytsenko', k: 't64', rank: 1 }]);
     const next = march(campaign), own = k => next.units.find(unit => unit.side === 0 && unit.k === k);
     assert.equal(own('t64').hp, 40); assert.equal(own('t64').skill, 1); assert.equal(alive(own('uaSquad')), 4);
 });
@@ -51,22 +51,22 @@ test('damage, losses and experience come home, also from inside a vehicle', () =
 test('repairs cost points and bring a unit back to full strength', () => {
     const campaign = newCampaign(1), [tank, , squad] = campaign.army;
     assert.equal(repairCost(tank), 0); assert.equal(repair(campaign, tank.id), false);
-    tank.hp = 50; squad.men = 3; campaign.points = 4;
+    tank.hp = 50; squad.crew.length = 3; campaign.points = 4;
     assert.equal(repairCost(tank), 3); assert.ok(repair(campaign, tank.id)); assert.equal(tank.hp, 100); assert.equal(campaign.points, 1);
-    assert.ok(repair(campaign, squad.id)); assert.equal(squad.men, 6); assert.equal(campaign.points, 0);
+    assert.ok(repair(campaign, squad.id)); assert.equal(squad.crew.length, 6); assert.equal(campaign.points, 0);
     tank.hp = 50; assert.equal(repair(campaign, tank.id), false); assert.equal(tank.hp, 50);
 });
 
 test('nothing can be bought without points, room, or during a battle', () => {
     const campaign = newCampaign(1);
     campaign.points = PRICE.uaSquad - 1; assert.equal(recruit(campaign, 'uaSquad'), false);
-    campaign.points = 500; while (campaign.army.length < ARMY_LIMIT) assert.ok(recruit(campaign, 'fpv'));
-    assert.match(whyNoRecruit(campaign, 'fpv'), /limit/);
-    assert.ok(dismiss(campaign, campaign.army[4].id)); assert.ok(recruit(campaign, 'fpv'));
+    campaign.points = 500; while (campaign.army.length < ARMY_LIMIT) assert.ok(recruit(campaign, 'fpvTeam'));
+    assert.match(whyNoRecruit(campaign, 'fpvTeam'), /limit/);
+    assert.ok(dismiss(campaign, campaign.army[4].id)); assert.ok(recruit(campaign, 'fpvTeam'));
     assert.equal(recruit(campaign, 'toString'), false);
     march(campaign);
     const before = JSON.stringify(campaign);
-    assert.equal(recruit(campaign, 'fpv'), false); assert.equal(repair(campaign, 1), false); assert.equal(dismiss(campaign, 1), false); assert.equal(march(campaign), null);
+    assert.equal(recruit(campaign, 'fpvTeam'), false); assert.equal(repair(campaign, 1), false); assert.equal(dismiss(campaign, 1), false); assert.equal(march(campaign), null);
     assert.equal(JSON.stringify(campaign), before);
 });
 

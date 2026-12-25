@@ -1,6 +1,6 @@
 // What the player can do in his turn: pick a unit, plan and make a move, pick a weapon, aim and fire.
 // Taps on the map are worked out here, in the light of what is already picked.
-/* global Client, KINDS, FORM_COST, bestShot, canOrder, doBoard, doFire, doForm, doMove, doPlace, doUnload, flankOf, forecast,
+/* global Client, KINDS, FORM_COST, bestShot, canOrder, doBoard, doFire, doForm, doLaunch, doMove, doPlace, doRecall, doUnload, droneOf, flankOf, forecast,
    gap, HOME_DEPTH, isActive, MH, MW, nearestPlace, route, whyNoBoarding, whyNoPlace, whyNoUnloading */
 Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) => {
     const { Mode, PLAYER } = Client;
@@ -114,6 +114,8 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         if (task === 'flank') return lookAtFlank();
         const unit = state.selectedUnit();
         if (!unit || !canOrder(state.battle, unit)) return refuse();
+        if (task === 'launch') return launch(unit);
+        if (task === 'recall') return recall(unit);
         if (state.choice.mode === task || task === 'back') {
             state.dropPlans();
             return accept();
@@ -166,6 +168,23 @@ Client.createOrders = ({ state, camera, views, audio, labels, turns, refresh }) 
         if (!spot) return refuse();
         state.planForm(state.choice.shape, Math.atan2(spot.x - unit.x, unit.z - spot.z));
         return accept();
+    }
+
+    // ── Drone pilots ──
+
+    /** Launches the next drone and hands it to the player at once. */
+    async function launch(team) {
+        await giveOrder(battle => doLaunch(battle, team));
+        const pilot = state.unitBy(team.id);
+        const drone = pilot && droneOf(state.battle, pilot);
+        if (drone && state.takesOrders()) selectUnit(drone.id);
+    }
+
+    /** Brings the drone home and picks its pilot, if there is still something for the player to do. */
+    async function recall(drone) {
+        const { pilot } = drone;
+        await giveOrder(battle => doRecall(battle, drone));
+        if (state.unitBy(pilot) && state.takesOrders()) selectUnit(pilot);
     }
 
     function undoMove() {

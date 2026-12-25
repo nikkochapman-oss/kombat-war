@@ -193,10 +193,10 @@ const Infantry = (() => {
         },
     };
 
-    // The anti-tank soldier comes first, so "first man standing" is the one with the tube for as long as he lives.
+    // In the order of JOBS in core/crews.js, so that each figure is the person with that name.
     const TEAMS = {
-        squad: ['at', 'leader', 'mg', 'rifle', 'rifle', 'rifle'],
-        stugna: ['leader', 'rifle', 'rifle'], kornet: ['leader', 'rifle', 'rifle'], verba: ['verba', 'leader'],
+        squad: ['leader', 'at', 'mg', 'rifle', 'rifle', 'rifle'],
+        stugna: ['leader', 'rifle', 'rifle'], kornet: ['leader', 'rifle', 'rifle'], verba: ['verba', 'leader'], pilot: ['pilot', 'leader'],
     };
 
     function buildSoldier(side, role) {
@@ -242,6 +242,12 @@ const Infantry = (() => {
         } else if (role === 'mg') {
             b.loft(TORSO, [[.02, .17, .1], [.34, .185, .115], [.46, .14, .08]], L.pack, { at: [0, 0, .25] });
             b.box(TORSO, .16, .2, .1, L.pouch, { at: [.24, .06, .15], rim: .018 });             // spare belts
+        } else if (role === 'pilot') {
+            b.box(HEAD, .27, .13, .13, 0x15181a, { at: [0, .1, -.16], rim: .02 });              // video goggles over the eyes
+            b.loft(TORSO, [[0, .02, .02], [.62, .012, .012]], 0x1d1f1c, { at: [.13, .34, .24], rim: .01 });       // antenna
+            b.box(TORSO, .3, .34, .13, L.pack, { at: [0, .2, .23] });                           // the next drone rides on the pack
+            for (const slant of [.8, -.8]) b.box(TORSO, .66, .05, .05, 0x202325, { at: [0, .26, .33], rot: [0, 0, slant], rim: .012 });
+            for (const x of [-.23, .23]) for (const y of [.03, .49]) b.box(TORSO, .15, .15, .02, 0x3a4144, { at: [x, y, .35], rot: [0, 0, .8], rim: .01 });
         } else {
             b.box(TORSO, .26, .24, .09, L.pack, { at: [0, .24, .2] });                          // thin pack, the tube hangs on it
             if (side === 'RU' && role === 'at') for (const x of [-.09, .09]) {                                    // spare rockets
@@ -455,7 +461,7 @@ const Infantry = (() => {
         return mesh;
     }
 
-    // team: 'squad' (six men), or a crew: 'stugna' and 'kornet' (three men and a launcher), 'verba' (two men).
+    // team: 'squad' (six men), or a crew: 'stugna' and 'kornet' (three men and a launcher), 'verba' (two men), 'pilot' (a drone pilot and an assistant).
     function makeSquad(faction, team = 'squad') {
         if (!material) material = new THREE.MeshLambertMaterial({ map: camoTexture(), vertexColors: true });
         const side = faction === 'RU' ? 'RU' : 'UA', group = new THREE.Group(), men = [];

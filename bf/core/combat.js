@@ -83,7 +83,7 @@ function hitChance(state, unit, weapon, target) {
     const kind = KINDS[target.k];
     const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
     const men = target.men && weapon.need === 'los' ? exposedMen(state, unit, target) : null; // only those in view are shot at
-    let chance = weapon.acc * (1 + SKILL_AIM * (unit.skill || 0)) * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
+    let chance = weapon.acc * handsOf(unit) * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
     if (kind.air && !weapon.antiAir) chance *= .45;
     if (weapon.arc && !weapon.flat && correctorOf(state, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
@@ -208,7 +208,10 @@ function wound(state, target, amount, events, man) {
         const soldier = target.men[man];
         if (soldier.hp <= 0) return;
         soldier.hp -= amount;
-        if (soldier.hp <= 0) events.push({ t: 'down', id: target.id, man });
+        if (soldier.hp <= 0) {
+            fall(state, target, man);
+            events.push({ t: 'down', id: target.id, man, n: target.crew[man] });
+        }
     } else {
         target.hp -= amount;
         events.push({ t: 'hurt', id: target.id, n: Math.round(amount), x: target.x, z: target.z });
@@ -216,11 +219,15 @@ function wound(state, target, amount, events, man) {
     if (!alive(target) && state.units.includes(target)) destroy(state, target, events);
 }
 
-function destroy(state, unit, events) {
+/** `adrift`: a drone that falls because nobody flies it any more. */
+function destroy(state, unit, events, adrift = false) {
     state.units.splice(state.units.indexOf(unit), 1);
     if (unit.riders?.length) bailOut(state, unit, events);
+    if (!unit.men) abandon(state, unit, events);
     if (!unit.men && !KINDS[unit.k].air) state.wrecks.push({ k: unit.k, x: unit.x, z: unit.z, face: unit.face });
-    events.push({ t: 'dead', id: unit.id, x: unit.x, z: unit.z, side: unit.side, k: unit.k });
+    events.push({ t: 'dead', id: unit.id, x: unit.x, z: unit.z, side: unit.side, k: unit.k, adrift });
+    const drone = droneOf(state, unit);
+    if (drone) destroy(state, drone, events, true);
 }
 
 function explode(state, weapon, x, z, events) {
@@ -330,7 +337,8 @@ function doFire(state, unit, weapon, target) {
         } else if (!fireRound(state, unit, weapon, target, chance, shot, events)) break;
     }
     const kills = foes.filter(foe => !state.units.includes(foe)).length;
-    if (kills) unit.kills = (unit.kills || 0) + kills;
+    const credited = pilotOf(state, unit) || unit; // a drone's success is its pilot's
+    if (kills) credited.kills = (credited.kills || 0) + kills;
     check(state);
     return events;
 }

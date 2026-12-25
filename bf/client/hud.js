@@ -1,7 +1,7 @@
 // The panels: score at the top; turn order, the picked unit and its weapons in the dock at the bottom.
 // render() rebuilds them from the game state. It runs after each step of play, never per frame.
-/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GROUND_NAME, RANKS, alive, canOrder, coverOf, flankOf, flankers, FLANK_ROOM, forecast, gap, health, isActive,
-   kindAt, manCover, previewSquad, seatsOf, seen, spotOf, whyNoBoarding, whyNoWeapon */
+/* global Client, KINDS, SHAPES, BOARD_COST, BOARD_RANGE, FORM_COST, GROUND_NAME, RANKS, TRAITS, alive, canOrder, coverOf, droneOf, flankOf, flankers, FLANK_ROOM, forecast, gap, health, heroOf, isActive,
+   kindAt, manCover, moveOf, pilotOf, previewSquad, seatsOf, seen, spotOf, whyNoBoarding, whyNoLaunch, whyNoRecall, whyNoWeapon */
 Client.createHud = ({
     state,
     thumbnail,
@@ -33,6 +33,8 @@ Client.createHud = ({
         stack: 'M5 4v16M9 6h2M9 11h2M9 16h2M14 8h2M14 13h2',
         board: 'M3 17V10l4-3h12l2 5v5zM12 2v4M10 4.5L12 6.5l2-2',
         unload: 'M3 12V6l4-2h12l2 4v4zM12 14v7M9.5 18.5L12 21l2.5-2.5',
+        launch: 'M12 21V11M8.5 14L12 10.5 15.5 14M3 5h6M15 5h6M6 5l3 3h6l3-3',
+        recall: 'M12 10v10M8.5 17L12 20.5 15.5 17M3 4h6M15 4h6M6 4l3 3h6l3-3',
         flank: 'M20 20H9a4 4 0 0 1-4-4V5M1.5 8.5L5 5l3.5 3.5',
         back: 'M20 12H5M11 6l-6 6 6 6',
         smoke: 'M7 18a4 4 0 0 1-.5-8A5 5 0 0 1 16 8.5 4.5 4.5 0 0 1 17 18z',
@@ -46,7 +48,15 @@ Client.createHud = ({
     const bold = text => element('b', {}, text);
     const warning = text => element('span', { class: 'bad' }, text);
     const nameOf = unit => KINDS[unit.k].info.name;
-    const titleOf = unit => nameOf(unit) + (unit.skill ? ` · ${RANKS[unit.skill].n}` : '');
+    /** Who leads a unit, or flies a drone. Of the enemy's people the player knows only the famous one. */
+    function leaderOf(unit) {
+        const { crew, men } = pilotOf(state.battle, unit) || unit;
+        const name = men ? crew.find((_, i) => men[i].hp > 0) : crew[0];
+        return name && (unit.side === PLAYER || heroOf(name)) ? name : '';
+    }
+    const titleOf = unit => [shortNameOf(unit), leaderOf(unit)].filter(Boolean).join(' · ');
+    /** "Veteran · Sharp eyes" */
+    const talentOf = unit => [unit.skill && RANKS[unit.skill].n, unit.trait && TRAITS[unit.trait].n].filter(Boolean).join(' · ');
     const shortNameOf = unit => nameOf(unit).replace(/ (motor )?rifle squad/, ' squad');
 
     /** "T-64BV, Ukrainian squad ×2": each name once, in the order given. */
@@ -152,7 +162,9 @@ Client.createHud = ({
 
     function describeUnit(unit) {
         const { battle } = state;
-        const { inf, move, hp, high } = KINDS[unit.k];
+        const { inf, hp, high, drones } = KINDS[unit.k];
+        const drone = droneOf(battle, unit);
+        if (drone) return { title: titleOf(unit), text: [bold(`Flying the ${nameOf(drone)}.`), ' Tap the drone to steer it. The team can do nothing else until it is gone or back.'] };
         if (!isActive(battle, unit)) {
             const hasActed = battle.order.findIndex(({ id }) => id === unit.id) < battle.at;
             const when = hasActed ? 'Has acted this round.' : 'Acts later this round.';
@@ -165,10 +177,11 @@ Client.createHud = ({
             title: titleOf(unit),
             text: [
                 bold(`${Math.round(unit.left)} m`),
-                ` of ${move} m left · ${strength}${cover}`,
+                ` of ${moveOf(unit)} m left · ${strength}${cover}`,
+                drones && bold(` · ${unit.drones} of ${drones.n} drones`),
                 riders && bold(` · carries ${alive(riders)} soldiers`),
                 element('br'),
-                high ? 'Unarmed. Finds targets, and your artillery lands closer to what it watches.' : initiative(unit),
+                high ? 'Unarmed. Finds targets, and your artillery lands closer to what it watches.' : [talentOf(unit), initiative(unit)].filter(Boolean).join(' · '),
             ],
         };
     }
@@ -384,14 +397,26 @@ Client.createHud = ({
         const { battle } = state;
         const cannotAct = !canOrder(battle, unit) || state.isBusy();
         if (unit.riders?.length) return [taskButton(Mode.UNLOAD, 'Get out', { disabled: cannotAct })];
+        if (unit.pilot) {
+            const reason = whyNoRecall(battle, unit);
+            return [taskButton('recall', 'Fly home', { disabled: cannotAct || Boolean(reason), title: reason })];
+        }
         if (!unit.men) return [];
         const buttons = [
+            KINDS[unit.k].drones && !battle.setup && launchButton(unit, cannotAct),
             taskButton(Mode.FORM, 'Formation', { path: unit.shape, disabled: cannotAct || unit.left < FORM_COST }),
         ];
         const hasVehicle = battle.units.some(other => other.side === unit.side && seatsOf(other));
         const canBoard = battle.units.some(other => !whyNoBoarding(battle, unit, other));
         if (hasVehicle) buttons.push(taskButton(Mode.BOARD, 'Board', { disabled: cannotAct || !canBoard }));
-        return buttons;
+        return buttons.filter(Boolean);
+    }
+
+    function launchButton(unit, cannotAct) {
+        const reason = whyNoLaunch(state.battle, unit);
+        const button = taskButton('launch', 'Launch drone', { disabled: cannotAct || Boolean(reason), title: reason });
+        button.append(element('em', {}, unit.drones));
+        return button;
     }
 
     function shapeButtons(unit) {

@@ -101,6 +101,11 @@ A unit stands at 3.6 m on a bridge, 1.2 m on water, and at the terrain height el
 | verba | 9K333 Verba | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 550 |  | 3 (Infrared sight finds drones 550 m away) | 1.7 | 4 |
 | uaSquad | Ukrainian rifle squad | UA | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 |  |  | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
 | ruSquad | Russian motor rifle squad | RU | 6 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 |  |  | 2 (Eyes, ears and binoculars) | 1.7 | 5 |
+| fpvTeam | FPV drone team | UA | 2 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 330 |  |  | 3 (Sees through the drone while it flies) | 1.7 | 4 |
+| ghoulTeam | Ghoul drone team | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 330 |  |  | 3 (Sees through the drone while it flies) | 1.7 | 4 |
+| lancetTeam | Lancet drone team | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 330 |  |  | 3 (Sees through the drone while it flies) | 1.7 | 4 |
+| lelekaTeam | Leleka drone team | UA | 2 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 330 |  |  | 3 (Sees through the drone while it flies) | 1.7 | 4 |
+| zalaTeam | ZALA drone team | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 330 |  |  | 3 (Sees through the drone while it flies) | 1.7 | 4 |
 <!-- end:units -->
 
 A squad is six soldiers with 100 hp each. Each man has an offset from the squad's middle, set by the squad's shape (see Squads). It is alive while one soldier is. `health` is hp left over full hp, or soldiers standing over six.
@@ -115,32 +120,32 @@ Starting forces. Their places are worked out by `lineUp`, see [Set-up](#set-up).
 | UA | uaSquad | both |
 | UA | uaSquad | both |
 | UA | bohdana | both |
-| UA | fpv | both |
-| UA | fpv | both |
+| UA | fpvTeam | both |
+| UA | fpvTeam | both |
 | UA | uaSquad | full only |
 | UA | bradley | full only |
 | UA | stugna | full only |
 | UA | gepard | full only |
-| UA | leleka | full only |
+| UA | lelekaTeam | full only |
 | RU | t90 | both |
 | RU | btr | both |
 | RU | ruSquad | both |
 | RU | ruSquad | both |
 | RU | ruSquad | both |
-| RU | ghoul | both |
-| RU | lancet | both |
+| RU | ghoulTeam | both |
+| RU | lancetTeam | both |
 | RU | bmd4 | full only |
 | RU | kornet | full only |
 | RU | verba | full only |
-| RU | zala | full only |
+| RU | zalaTeam | full only |
 | RU | msta | full only |
 <!-- end:forces -->
 
 ## Set-up
 
-`deploy.js`. Each side starts in the last eighth of its end of the map (175 m), at least 20 m from the edges. `lineUp` gives every unit a place there: vehicles at z = 1242.5, soldiers at 1287.5, drones at 1332.5, howitzers at 1367.5, each as near to x = 502.5 as it finds free field or road, 40 m apart.
+`deploy.js`. Each side starts in the last eighth of its end of the map (175 m), at least 20 m from the edges. `lineUp` gives every unit a place there: vehicles at z = 1242.5, soldiers at 1287.5, drone teams at 1332.5, howitzers at 1367.5, each as near to x = 502.5 as it finds free field or road, 40 m apart.
 
-**Flank.** Village, tree lines and slag heaps have a covered place further forward on the wing: a circle of 60 m, `flank` in `maps.js`, for side 0. At most 2 units of a side may start there, no drones and no howitzers. When a battle is made on such a map, side 1 draws one die; below 0.5 its first two squads start on its flank.
+**Flank.** Village, tree lines and slag heaps have a covered place further forward on the wing: a circle of 60 m, `flank` in `maps.js`, for side 0. At most 2 units of a side may start there, no howitzers. When a battle is made on such a map, side 1 draws one die; below 0.5 its first two rifle squads start on its flank.
 
 **The set-up phase** belongs to side 0 and is optional. It is made of orders, so it replays with the battle:
 
@@ -148,6 +153,32 @@ Starting forces. Their places are worked out by `lineUp`, see [Set-up](#set-up).
 - `{ do: 'place', unit, x, z }` puts a unit in the starting area or on the flank, on ground it can stand on and not against another unit. It faces what it should guard.
 - `form`, `board` and `unload` work for all units of side 0, cost nothing, and boarding needs no walking.
 - `{ do: 'begin' }` ends it and rolls the first round's turn order with fresh dice.
+
+## Crews
+
+`crews.js`. Every ground unit has a crew with invented names, leader first, one for each of the unit's `JOBS`. In a squad, name i is soldier i. Names are drawn with dice of their own, seeded from the battle, and never change its course. The first unit of a kind on each side is led by its hero (`HEROES`) if there is one.
+
+The leader has one trait. It is lost when he falls.
+
+| Trait | Effect |
+| --- | --- |
+| `eyes` | +2 initiative |
+| `aim` | +10% of the chance to hit |
+| `legs` | 15% more movement, rounded |
+| `calm` | never "Surprised" |
+| `out` | the whole crew gets out of a destroyed vehicle |
+
+When the first man of a missile or drone team falls, another takes over (`relief`) and hits 20% less often. When a vehicle is destroyed, each of its crew gets out with a chance of 0.6, one die each, after those riding in it. `state.fallen` lists everyone killed, `state.escaped` the crews that got out. They leave the battle.
+
+## Drone pilots
+
+`pilots.js`. No battle starts with a drone in the air. A kind with `drones: { k, n }` is a team of two on foot that brings n drones: four FPV or Ghoul, two Lancet, Leleka or ZALA.
+
+- `{ do: 'launch', unit: team }` takes the team's action. The drone appears 12 m in front of it, joins the group at once and has half its flight distance. It takes over the team's trait, experience and `relief`.
+- While a drone is up, its team has no turn and does not roll for initiative. The drone rolls instead. A team can fly only one.
+- When the drone is gone, the team is back in the next round's order. If its drone was launched in this same turn, it can still use the rest of its turn.
+- `{ do: 'recall', unit: drone }` puts it back in the pack, if the straight way home is no longer than the distance it has left.
+- If the whole team falls, its drone falls at once. What a drone destroys counts for its team.
 
 ## Rounds and turn order
 
@@ -322,6 +353,11 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 | ruSquad | rpg | RPG-7V2 with PG-7VR tandem rocket | main | 260 | 15 | los | 0.72 | 1 | 58 | 74 | 3 / 6 / 9 |  | 2 | area |
 | ruSquad | frag | RGN fragmentation grenade | bonus | 35 |  | los | 0.8 | 1 | 4 | 3 | 4 / 9 / 14 | 4 | 3 | area, arc |
 | ruSquad | smokeg | RDG-2 smoke grenade | bonus | 35 |  | any |  |  |  |  |  |  | 2 | area, arc, clouds 1, radius 13 |
+| fpvTeam | rifle | AK-74 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| ghoulTeam | rifle | AK-12 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| lancetTeam | rifle | AK-12 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| lelekaTeam | rifle | AK-74 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
+| zalaTeam | rifle | AK-12 rifles | bonus | 250 |  | los | 0.45 | 1 per man | 1 | 2 |  |  | no limit | mg |
 <!-- end:weapons -->
 
 `slot` is what the shot uses up: the action or the bonus action. `pen` is penetration, `blast` the lethal / severe / light radius. Flags: `area` may be aimed at the ground, `arc` lobbed, `top` strikes the roof, `still` cannot fire after moving, `suicide` one-way drone, `dart` kinetic, `flat` guided, `airburst` bursts overhead, `mg` machine gun or rifles.
@@ -334,13 +370,13 @@ Firing uses the slot and one round of ammunition, makes the unit loud, and turns
 
 ```
 falloff = flat ? 0 : 0.45 (distance / range)^1.6
-chance  = acc * (1 - falloff) * (1 - cover * (flat ? 0.4 : 1))
+hands   = 1 + 0.05 * skill + (trait aim: 0.1) - (relief: 0.2)
+chance  = acc * hands * (1 - falloff) * (1 - cover * (flat ? 0.4 : 1))
 target is a drone, weapon not antiAir:          * 0.45
 unguided artillery corrected by a spotter drone: * 1.4
 drone dive: for each air defence unit that covers the target: * 0.6
 one shot without a blast at a squad:            * 0.5
 drone dive: for each other enemy ground unit with an mg within 130 m of the target: * 0.92
-rank of the firing unit:                        * (1 + 0.05 rank), within acc
 limited to 0.05 .. 0.95
 ```
 
@@ -413,8 +449,10 @@ The battle state is plain data and can be saved as JSON. Its fields are listed a
 | `smoke` | `id`, `from`, `x`, `z`, `r`, `arc` |
 | `blast` | `x`, `z`, `r` rings, `air` |
 | `hurt` | `id`, `n`, `x`, `z` |
-| `down` | `id`, `man` |
-| `dead` | `id`, `k`, `side`, `x`, `z` |
+| `down` | `id`, `man`, `n` his name |
+| `dead` | `id`, `k`, `side`, `x`, `z`, `adrift` a drone whose pilots fell |
+| `crew` | `x`, `z`, `side`, `out` names of those who got out, `lost` the others |
+| `launch`, `recall` | `id` of the drone, `team` |
 | `form` | `id` |
 | `board` | `id`, `carrier` |
 | `unload` | `id`, `carrier`, `x`, `z` |
@@ -427,6 +465,7 @@ Every accepted order is added to `state.orders`:
 
 ```
 { do: 'setup' }   { do: 'place', unit, x, z }   { do: 'begin' }      before the first round
+{ do: 'launch', unit: team }   { do: 'recall', unit: drone }
 { do: 'form', unit, shape, face? }
 { do: 'board', unit, carrier }
 { do: 'unload', unit: carrier, x, z }
@@ -440,7 +479,10 @@ Every accepted order is added to `state.orders`:
 `campaign.js` links eight battles (`MISSIONS`) for Ukraine as side 0. The army of at most 12 units is carried from each to the next.
 
 - **A battle** is started with `newBattle('UA', seed, 'full', plan)`. The plan gives both forces and the goal. `state.goal` is the place to hold: `win` holds the rounds that each side needs alone there (0: it cannot win that way), `limit` the last round, `holder` the side that wins when time runs out. Without a holder the longer hold wins.
-- **Afterwards** (`settle`) damage, fallen soldiers and experience come home, also from squads inside vehicles. A destroyed unit is gone. Kinds with `inf` or `air` can be recruited again at any time; every other kind is issued once in a campaign.
+- **Afterwards** (`settle`) damage, fallen soldiers and experience come home, also from squads inside vehicles. A destroyed unit is gone. Kinds with `inf` can be recruited again at any time, with new people; every other kind is issued once in a campaign.
+- **People**: the dead go on the wall (`campaign.wall`) and their names never come back. A crew that got out of a destroyed vehicle waits in `campaign.crews`; the most experienced one takes the next vehicle that is recruited, with half its experience times the share of seats it fills. New people take the empty seats.
+- **Drones**: used ones are replaced as part of a repair, two FPV or one Leleka for a point. One that is in the air when a battle ends comes home.
+- **Viktor Sorokin** commands the enemy's first T-90 in every battle until he is killed.
 - **Points** for a win: 11 + 3 per battle already won, for a loss: 7. On top comes a quarter of the price of each enemy destroyed. A full repair costs half the price of the unit, in proportion to the damage. An army with nobody left on the ground has at least 8 points.
 - **Experience**: 1 for coming home, 1 for a win, 2 for each unit destroyed. Ranks at 4, 9 and 16. Each rank adds 1 to initiative and 5% to the chance to hit.
 - **Losing** repeats the battle; two losses in a row end the campaign. `{ do: 'retreat' }` loses at once and saves what is left.

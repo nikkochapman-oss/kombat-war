@@ -1,7 +1,7 @@
 // Kombat-War 3D test — units and their real weapons. Distances are metres on the map.
 // Weapon types follow the real vehicle. Ranges, damage and blast rings are game values, squeezed to fit a 1 x 1.4 km map.
 // Weapon fits checked against the US Army's ODIN Worldwide Equipment Guide where it lists them (T-90M, T-64, BTR-82, 2S22, RPG-7).
-// post: metres short of the bridge where the computer stations it. radar: how far it finds drones. high: only anti-air weapons reach it,
+// drones: { k, n } a team that brings n drones of kind k. post: metres short of the bridge where the computer stations it. radar: how far it finds drones. high: only anti-air weapons reach it,
 // and artillery falls closer to what it watches. antiAir: made to hit drones. setup: metres of movement that firing takes.
 // quiet: firing does not give the crew away. still: cannot fire after moving.
 // slot: main = your action, bonus = your bonus action. pen beats armour; blast = [lethal, severe, light] radius.
@@ -10,6 +10,9 @@
 const COAX = (n = 'PKT 7.62 mm coaxial') => ({ id: 'coax', n, icon: 'mg', slot: 'bonus', range: 350, acc: .5, shots: 5, dmg: 6, pen: 3, need: 'los', tip: 'Best against soldiers. Useless against armour.' });
 const FIFTY = n => ({ id: 'hmg', n, icon: 'mg', slot: 'bonus', range: 420, acc: .45, shots: 3, dmg: 14, pen: 11, need: 'los', ammo: 6, tip: 'Good against soldiers and light vehicles.' });
 const TUCHA = n => ({ id: 'smoke', n, icon: 'smoke', slot: 'bonus', range: 60, throwTo: 45, clouds: 3, cloudR: 16, ammo: 2, need: 'any', area: 1, tip: 'Fires a wall of smoke 45 m away. Nothing can see or aim through it for 2 rounds.' });
+// Two people on foot who fly `count` drones of a kind, one after another. See core/pilots.js.
+const PILOTS_OF = (side, drone, count) => ({ side, inf: 1, men: 2, team: 'pilot', drones: { k: drone, n: count }, hp: 200, armour: [0, 0, 0, 0], move: 110, drive: 'foot', sight: 330, sense: 3, senseNote: 'Sees through the drone while it flies', eye: 1.7, size: 4, post: 420, weapons: [
+    { id: 'rifle', n: side === 'UA' ? 'AK-74 rifles' : 'AK-12 rifles', short: 'Rifles', icon: 'mg', slot: 'bonus', range: 250, acc: .45, perMan: 1, dmg: 1, pen: 2, need: 'los', tip: 'For self-defence. Every soldier fires.' }] });
 
 const KINDS = {
     t64: { card: 'T-64BV', side: 'UA', hp: 100, armour: [70, 38, 22, 20], move: 300, drive: 'track', sight: 430, sense: 2, senseNote: 'Older day and night sights', eye: 2.4, size: 4.5, weapons: [
@@ -81,19 +84,29 @@ const KINDS = {
         { id: 'rpg', n: 'RPG-7V2 with PG-7VR tandem rocket', short: 'RPG-7V2', icon: 'heat', slot: 'main', range: 260, min: 15, acc: .72, shots: 1, dmg: 58, pen: 74, blast: [3, 6, 9], area: 1, need: 'los', ammo: 2, tip: 'Hits hard from the side. Weak against a tank’s front.' },
         { id: 'frag', n: 'RGN fragmentation grenade', short: 'RGN grenade', icon: 'he', slot: 'bonus', range: 35, acc: .8, scatter: 4, shots: 1, dmg: 4, pen: 3, blast: [4, 9, 14], area: 1, arc: 1, need: 'los', ammo: 3, tip: 'Goes off on impact. Check your own soldiers.' },
         { id: 'smokeg', n: 'RDG-2 smoke grenade', short: 'RDG-2 smoke', icon: 'smoke', slot: 'bonus', range: 35, clouds: 1, cloudR: 13, area: 1, arc: 1, need: 'any', ammo: 2, tip: 'Hides a crossing for 2 rounds.' }] },
+    fpvTeam: PILOTS_OF('UA', 'fpv', 4),
+    ghoulTeam: PILOTS_OF('RU', 'ghoul', 4),
+    lancetTeam: PILOTS_OF('RU', 'lancet', 2),
+    lelekaTeam: PILOTS_OF('UA', 'leleka', 2),
+    zalaTeam: PILOTS_OF('RU', 'zala', 2),
 };
 const SQUAD_CARDS = {
     uaSquad: { name: 'Ukrainian rifle squad', country: 'UA', type: 'Infantry', description: 'Six soldiers on foot. They move slowly but can cross woods and trenches easily, hide well, and carry the NLAW, which attacks a tank from above.' },
     ruSquad: { name: 'Russian motor rifle squad', country: 'RU', type: 'Infantry', description: 'Six soldiers on foot. They hide well in woods and trenches, and their RPG-7V2 is dangerous to armour from the side at close range.' },
+    fpvTeam: { name: 'FPV drone team', country: 'UA', type: 'Drone pilots', description: 'A pilot and an assistant with four fiber-optic attack drones. They fly one at a time from well behind the front. While one is up they can do nothing else, so keep them out of sight.' },
+    ghoulTeam: { name: 'Ghoul drone team', country: 'RU', type: 'Drone pilots', description: 'A pilot and an assistant with four Ghoul attack drones, flown one at a time. Find the two of them and the drones stop coming.' },
+    lancetTeam: { name: 'Lancet drone team', country: 'RU', type: 'Drone pilots', description: 'Two operators with a launch rail and two Lancet-3 loitering munitions. They look for tanks and howitzers.' },
+    lelekaTeam: { name: 'Leleka drone team', country: 'UA', type: 'Drone pilots', description: 'Two operators with two Leleka-100 reconnaissance drones. The drone finds targets for everyone and makes artillery land closer.' },
+    zalaTeam: { name: 'ZALA drone team', country: 'RU', type: 'Drone pilots', description: 'Two operators with two ZALA reconnaissance drones, which find targets for the howitzers and the Lancets.' },
 };
 for (const k in KINDS) { KINDS[k].id = k; KINDS[k].info = SQUAD_CARDS[k] || MILITARY_ASSETS.find(c => c.name === KINDS[k].card); }
 // A skirmish is fought with FORCES alone; a full battle adds the REINFORCEMENTS. deploy.js gives them their places.
 const FORCES = {
-    UA: ['t64', 'mtlb', 'uaSquad', 'uaSquad', 'bohdana', 'fpv', 'fpv'],
-    RU: ['t90', 'btr', 'ruSquad', 'ruSquad', 'ruSquad', 'ghoul', 'lancet'],
+    UA: ['t64', 'mtlb', 'uaSquad', 'uaSquad', 'bohdana', 'fpvTeam', 'fpvTeam'],
+    RU: ['t90', 'btr', 'ruSquad', 'ruSquad', 'ruSquad', 'ghoulTeam', 'lancetTeam'],
 };
 const REINFORCEMENTS = {
-    UA: ['uaSquad', 'bradley', 'stugna', 'gepard', 'leleka'],
-    RU: ['bmd4', 'kornet', 'verba', 'zala', 'msta'],
+    UA: ['uaSquad', 'bradley', 'stugna', 'gepard', 'lelekaTeam'],
+    RU: ['bmd4', 'kornet', 'verba', 'zalaTeam', 'msta'],
 };
 const BATTLE_SIZES = ['skirmish', 'full'];

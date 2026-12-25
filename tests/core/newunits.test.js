@@ -71,5 +71,5 @@ test('both sizes of battle start with their own units and replay exactly', () =>
 });
 
 test('every unit has a full card', () => {
-    for (const kind of Object.values(KINDS)) { assert.ok(kind.info?.name && kind.info.description, kind.id); if (!kind.info.stats) assert.equal(kind.info.type, 'Infantry'); }
+    for (const kind of Object.values(KINDS)) { assert.ok(kind.info?.name && kind.info.description, kind.id); if (!kind.info.stats) assert.ok(['Infantry', 'Drone pilots'].includes(kind.info.type), kind.id); }
 });

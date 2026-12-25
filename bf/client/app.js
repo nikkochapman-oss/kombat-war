@@ -126,7 +126,7 @@
             audio,
             onMarch: battle => battles.startCampaignBattle(battle),
             onMenu: () => menu.open(),
-            onCard: kind => cards.open(kind, null, null, { isOverPage: true }),
+            onCard: (kind, members) => cards.open(kind, null, null, { isOverPage: true, members }),
         });
         const battles = Client.createBattles({
             state,

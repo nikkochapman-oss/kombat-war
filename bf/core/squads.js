@@ -288,7 +288,7 @@ function doUnload(state, carrier, point) {
     state.units.push(squad);
     if (state.setup) refresh(squad);
     else if (squad.acted === state.turn) squad.left = 0; // the ride was its movement
-    else joinGroup(state, squad, carrier);
+    else joinGroup(state, squad, carrier, 'Dismounted');
     state.orders.push({ do: 'unload', unit: carrier.id, x: point.x, z: point.z });
     const events = [{ t: 'unload', id: squad.id, carrier: carrier.id, x: squad.x, z: squad.z }];
     events.revealed = findsNewEnemy(state, squad.side, known);
@@ -298,7 +298,7 @@ function doUnload(state, carrier, point) {
 /** When a vehicle is destroyed, some of the squad inside get out beside the wreck. */
 function bailOut(state, carrier, events) {
     for (const squad of carrier.riders || []) {
-        for (const man of squad.men) if (man.hp > 0 && random(state) >= BAIL_OUT_CHANCE) man.hp = 0;
+        for (const man of squad.men) if (man.hp > 0 && random(state) >= BAIL_OUT_CHANCE) fall(state, squad, squad.men.indexOf(man));
         const survivors = alive(squad);
         events.push({ t: 'bail', id: squad.id, x: carrier.x, z: carrier.z, side: squad.side, n: survivors });
         if (!survivors) continue;

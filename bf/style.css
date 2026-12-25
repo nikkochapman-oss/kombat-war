@@ -841,9 +841,48 @@ dialog::backdrop {
     font: 400 12px/1.2 var(--body);
 }
 
+/* The names of the dead. */
+#wall {
+    padding: 14px;
+    border: 1px solid var(--raise);
+    border-radius: 8px;
+}
+
+#wall dl {
+    display: block;
+}
+
+#wall dt {
+    margin-top: 8px;
+    color: var(--dim);
+}
+
+#wall dd {
+    margin: 2px 0 0;
+}
+
+.crew {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+}
+
+.crew .fallen {
+    color: var(--dim);
+}
+
+.crew .fallen b {
+    text-decoration: line-through;
+}
+
+.roster li > div > span > b {
+    color: var(--ink);
+}
+
 #b-repair {
     width: 100%;
-    margin-top: 10px;
+    margin: 10px 0;
 }
 
 /* Points and the way to battle stay in sight while the lists scroll. */

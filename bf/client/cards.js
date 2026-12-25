@@ -1,5 +1,5 @@
 // The full card of a unit: as a sheet (press and hold, or the button) and as a panel under the mouse on a PC.
-/* global Client, KINDS, GROUND_NAME, alive, coverOf, kindAt */
+/* global Client, KINDS, GROUND_NAME, JOBS, TRAITS, alive, coverOf, droneOf, heroOf, kindAt, moveOf */
 Client.createCards = ({ thumbnail }) => {
     const { element, byId } = Client;
     const NARROWEST_HOVER = 700; // pixels; below this the hover card would cover the whole field
@@ -72,6 +72,30 @@ Client.createCards = ({ thumbnail }) => {
         );
     }
 
+    /**
+     * Who they are, one line each. `members` is a unit in battle or at headquarters. Of the enemy's people the player
+     * knows only the famous one.
+     */
+    function crewSection(kind, members) {
+        const { crew = [], trait, men, side } = members || {};
+        const isOwn = side !== Client.ENEMY;
+        const lines = crew.map((name, i) => {
+            const hero = heroOf(name);
+            if (!isOwn && !hero) return null;
+            const isDown = men && men[i].hp <= 0;
+            return element(
+                'li',
+                { class: isDown ? 'fallen' : null },
+                element('b', {}, name),
+                ` · ${JOBS[kind][i]}${isDown ? ', killed' : ''}`,
+                hero && element('span', { class: 'sub' }, element('br'), hero.bio)
+            );
+        });
+        if (!lines.some(Boolean)) return null;
+        const talent = isOwn && trait && element('p', {}, element('b', {}, `${TRAITS[trait].n}.`), ` ${TRAITS[trait].tip}`);
+        return section(crew.length > 1 && isOwn ? 'Crew' : 'Commander', talent, element('ul', { class: 'crew' }, lines.filter(Boolean)));
+    }
+
     const section = (heading, ...content) => element('div', {}, element('h3', {}, heading), content);
 
     function statBar(name, value) {
@@ -86,9 +110,9 @@ Client.createCards = ({ thumbnail }) => {
         );
     }
 
-    /** `unit` may be missing, for a card about the kind in general. */
-    function build(kind, battle, unit) {
-        const { weapons, move, sight, swims, seats, radar, high, sense, senseNote, info } = KINDS[kind];
+    /** `unit` may be missing, for a card about the kind in general. `members` are its people, as for crewSection(). */
+    function build(kind, battle, unit, members = unit) {
+        const { weapons, drones, sight, swims, seats, radar, high, sense, senseNote, info } = KINDS[kind];
         const { stats, specs, description, citation } = info;
         const facts = Object.entries(specs || {});
         const guns = weapons.map(weapon => weaponLine(weapon, unit));
@@ -98,8 +122,10 @@ Client.createCards = ({ thumbnail }) => {
             picture(kind),
             title(info),
             unit && condition(kind, battle, unit),
+            crewSection(kind, members),
             section('Weapons', element('ul', { class: 'guns' }, guns)),
-            element('p', {}, `Moves ${move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}${seats ? ` · seats ${seats} soldiers` : ''}${radar ? ` · finds drones at ${radar} m` : ''}`),
+            element('p', {}, `Moves ${members ? moveOf(members) : KINDS[kind].move} m a turn · sees ${sight} m${swims ? ' · can swim' : ''}${seats ? ` · seats ${seats} soldiers` : ''}${radar ? ` · finds drones at ${radar} m` : ''}`),
+            drones && element('p', {}, `Flies ${KINDS[drones.k].info.name}, one at a time. ${unit && unit.side === Client.PLAYER ? `${unit.drones} of ${drones.n} left` : `Brings ${drones.n}`}${unit && droneOf(battle, unit) ? ', one in the air' : ''}.`),
             senseNote && element('p', {}, element('b', {}, `Sensors +${sense}.`), ` ${senseNote}`),
             high && element('p', {}, 'Unarmed. Artillery lands closer to whatever it watches. Flies too high for anything but anti-air weapons.'),
             stats &&
@@ -125,10 +151,10 @@ Client.createCards = ({ thumbnail }) => {
     // ── Showing it ──
 
     /** `isOverPage` opens the card on top of another dialog, where it was asked for by a button. */
-    function open(kind, battle, unit, { isOverPage = false } = {}) {
+    function open(kind, battle, unit, { isOverPage = false, members } = {}) {
         hideHover();
         if (!isOverPage && document.querySelector('dialog[open]')) return;
-        sheetBody.replaceChildren(build(kind, battle, unit));
+        sheetBody.replaceChildren(build(kind, battle, unit, members));
         sheet.showModal();
         sheet.scrollTop = 0;
     }

@@ -1,5 +1,15 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Named crews and drone pilots
+
+- Every unit has a crew with names and jobs. The leader is good at something: sharp eyes, steady hands, a fast mover, a cool head or a quick way out. Nine Ukrainian leaders have a story, on their card.
+- Drones are flown by pilots on the map. An FPV team brings four drones, a Leleka team two, and flies one at a time. While a drone is up the team can do nothing else. If the pilot falls, his assistant takes over but flies worse. Lose both and the drone falls.
+- A drone can fly home and be used again.
+- When a vehicle burns, its crew may get out. In the campaign they take the next vehicle you recruit, with half their experience.
+- The dead are listed by name on the wall at headquarters and do not come back.
+- Viktor Sorokin commands the enemy's T-90. If he gets out of a burning tank, he returns in a later battle.
+- Saved battles and campaigns go on: everybody gets a name, every drone a pilot.
+
 ## [December 2026] — Set-up before the battle
 
 - Every new battle opens with a set-up phase. Place your units anywhere in the last eighth of your end of the map, choose squad shapes and put squads into vehicles, all for free. **Start battle** begins the first round.

@@ -60,7 +60,7 @@ test('units stay inside the area, off each other, and off ground they cannot sta
     assert.match(whyNoPlace(state, tank, 500, 60), /Outside/);
     assert.match(whyNoPlace(state, tank, NaN, 60), /Off the map/);
     assert.match(whyNoPlace(state, tank, carrier.x + 1, carrier.z), /Too close/);
-    for (const kind of ['bohdana', 'fpv', 'leleka']) assert.match(whyNoPlace(state, own(state, kind), x, z), /Only squads and vehicles/);
+    assert.match(whyNoPlace(state, own(state, 'bohdana'), x, z), /Only squads and vehicles/);
     placeNear(state, tank, x, z); placeNear(state, carrier, x, z);
     assert.match(whyNoPlace(state, own(state, 'uaSquad'), x, z), /Only 2 units/);
     const spot = nearestPlace(state, carrier, x, z);
@@ -91,7 +91,7 @@ test('a battle with a set-up phase plays on, and replays to the same end', () =>
         assert.ok(applyOrder(state, { do: 'begin' }));
         assert.equal(applyOrder(state, { do: 'begin' }), null);
         assert.equal(state.order.length, state.units.length);
-        assert.ok(active(state).length && active(state).every(unit => unit.left === KINDS[unit.k].move));
+        assert.ok(active(state).length && active(state).every(unit => unit.left === rules.moveOf(unit)));
         rules.useMap(map);
         for (let i = 0; i < 6 && !state.over; i++) { while (aiStep(state)); applyOrder(state, { do: 'end' }); }
         assert.deepEqual(copy(replay('UA', 5, copy(state.orders), 'full', null, map)), copy(state));

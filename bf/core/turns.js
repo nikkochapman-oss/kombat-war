@@ -11,6 +11,7 @@
 //   turn, side    round number, and the side whose group is acting
 //   order, at     this round's turn order, and where the acting group starts in it
 //   units         living units only, without squads riding in a vehicle (see carrier.riders); smokes, scars and wrecks lie on the map
+//   fallen, escaped   who was killed, and which crews got out of their vehicles, see crews.js
 //   hold          rounds each side has held the bridge
 //   orders        every order given so far, enough to replay the battle from its seed
 //   over          null, or { winner, why }
@@ -37,31 +38,37 @@ const spread = state => .85 + random(state) * .3; // damage varies by 15% either
 function newBattle(faction, seed = Math.random() * 4294967296 >>> 0, size = 'full', plan = null, map = 'river') {
     useMap(plan ? plan.map : map);
     const state = {
-        v: 7, map: MAP.id, size, plan, goal: plan ? plan.goal : { ...GOAL, win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, setup: false, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
-        units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], nid: 1, over: null, order: [], at: 0, orders: [],
+        v: 8, map: MAP.id, size, plan, goal: plan ? plan.goal : { ...GOAL, win: [GOAL_WIN, GOAL_WIN], limit: ROUND_LIMIT }, seed: seed >>> 0, rng: seed >>> 0, setup: false, sides: [faction, faction === 'UA' ? 'RU' : 'UA'], turn: 1, side: 0,
+        units: [], smokes: [], scars: [], wrecks: [], hold: [0, 0], fallen: [], escaped: [], nid: 1, over: null, order: [], at: 0, orders: [],
     };
     if (plan) plan.forces.forEach((force, side) => force.forEach(entry => addPlanned(state, side, entry)));
     const forceOf = side => plan ? [] : lineUp([...FORCES[side], ...(size === 'full' ? REINFORCEMENTS[side] : [])]);
     for (const side of [0, 1]) for (const [kind, x, z] of forceOf(state.sides[side])) addUnit(state, side, kind, ...(side ? flip([x, z]) : [x, z]));
+    nameCrews(state);
+    for (const unit of state.units) refresh(unit); // now that it is known who moves faster
     sendFlankers(state, 1);
     rollOrder(state);
     startGroup(state);
     return state;
 }
 
-/** A unit of a campaign, which may start with losses, experience, and an id (uid) that lets its army find it again. */
-function addPlanned(state, side, { k, x, z, id, hp, men, skill }) {
+/** A unit of a campaign, which may start with its own crew, losses, experience, and an id (uid) that lets its army find it again. */
+function addPlanned(state, side, { k, x, z, id, hp, crew, trait, drones, skill }) {
     const unit = addUnit(state, side, k, ...(side ? flip([x, z]) : [x, z]));
     unit.skill = skill;
     if (id !== undefined) unit.uid = id;
-    if (unit.men && men) unit.men.forEach((man, i) => { if (i >= men) man.hp = 0; });
-    else if (hp) unit.hp = hp;
+    if (!crew) return; // one of the enemy's
+    Object.assign(unit, { crew: [...crew], trait });
+    if (unit.men) unit.men.forEach((man, i) => { if (i >= crew.length) man.hp = 0; });
+    else unit.hp = hp;
+    if (unit.drones !== undefined) unit.drones = drones;
 }
 
 function addUnit(state, side, k, x, z) {
     const kind = KINDS[k];
-    const unit = { id: state.nid++, side, k, x, z, face: side ? Math.PI : 0, aim: 0, hp: kind.hp, left: kind.move, main: 1, bonus: 1, moved: 0, loud: 0, ammo: {} };
+    const unit = { id: state.nid++, side, k, x, z, face: side ? Math.PI : 0, aim: 0, hp: kind.hp, left: kind.move, main: 1, bonus: 1, moved: 0, loud: 0, ammo: {}, crew: [] };
     if (kind.seats) unit.riders = [];
+    if (kind.drones) unit.drones = kind.drones.n;
     if (kind.inf) {
         unit.men = Array.from({ length: kind.men }, () => ({ x: 0, z: 0, hp: 100 }));
         placeSquad(unit, x, z, unit.face, 'cover');
@@ -72,7 +79,7 @@ function addUnit(state, side, k, x, z) {
 }
 
 function refresh(unit) {
-    unit.left = KINDS[unit.k].move; unit.main = 1; unit.bonus = 1; unit.moved = 0; unit.loud = 0;
+    unit.left = moveOf(unit); unit.main = 1; unit.bonus = 1; unit.moved = 0; unit.loud = 0;
 }
 
 const alive = unit => unit.men ? unit.men.filter(man => man.hp > 0).length : unit.hp > 0 ? 1 : 0;
@@ -88,19 +95,20 @@ function readiness(state, unit) {
 
     add(kind.sense, 'Sensors');
     if (unit.skill) add(unit.skill, 'Experience');
+    if (unit.trait === 'eyes') add(EYES_BONUS, TRAITS.eyes.n);
     add(1 + (random(state) * 4 | 0), 'Roll');
     if (foes.some(foe => spotsFrom(state, unit, unit.x, unit.z, foe))) add(4, 'Eyes on');
     else if (foes.some(foe => seen(state, unit.side, foe))) add(2, 'Shared spot');
     const watchers = foes.filter(foe => spotsFrom(state, foe, foe.x, foe.z, unit));
-    if (watchers.length && !watchers.some(foe => seen(state, unit.side, foe))) add(-4, 'Surprised');
+    if (watchers.length && unit.trait !== 'calm' && !watchers.some(foe => seen(state, unit.side, foe))) add(-4, 'Surprised');
     if (state.smokes.some(cloud => gap(cloud, unit) < cloud.r + 8)) add(-2, 'In smoke');
     if (!kind.air && ground(unit.x, unit.z) > HIGH_GROUND) add(1, 'High ground');
     return { id: unit.id, side: unit.side, score, why };
 }
 
-/** Roll a new round's order, high to low. A second roll settles equal scores. */
+/** Roll a new round's order, high to low. A second roll settles equal scores. A team that flies a drone leaves its turn to the drone. */
 function rollOrder(state) {
-    const rolls = state.units.map(unit => ({ entry: readiness(state, unit), tie: random(state) }));
+    const rolls = state.units.filter(unit => !isFlying(state, unit)).map(unit => ({ entry: readiness(state, unit), tie: random(state) }));
     rolls.sort((a, b) => b.entry.score - a.entry.score || b.tie - a.tie);
     state.order = rolls.map(roll => roll.entry);
     state.at = 0;
@@ -115,17 +123,17 @@ function groupEnd(state) {
     return end;
 }
 
-/** Living units of the group whose turn it is. Empty if the group has just lost its last unit. */
+/** Living units of the group whose turn it is, without teams that have just launched a drone. Empty if the group has lost its last unit. */
 function active(state) {
-    return state.order.slice(state.at, groupEnd(state)).map(entry => state.units.find(unit => unit.id === entry.id)).filter(Boolean);
+    return state.order.slice(state.at, groupEnd(state)).map(entry => state.units.find(unit => unit.id === entry.id)).filter(unit => unit && !isFlying(state, unit));
 }
 const isActive = (state, unit) => active(state).includes(unit);
 
 /** Let a unit that has just come onto the field act with the current group, at half its movement. */
-function joinGroup(state, unit, companion) {
+function joinGroup(state, unit, companion, why) {
     const { score } = state.order.find(entry => entry.id === companion.id);
     state.order = state.order.filter((entry, i) => entry.id !== unit.id || i < state.at);
-    state.order.splice(groupEnd(state), 0, { id: unit.id, side: unit.side, score, why: ['Dismounted'] });
+    state.order.splice(groupEnd(state), 0, { id: unit.id, side: unit.side, score, why: [why] });
     refresh(unit);
     unit.left /= 2; unit.acted = state.turn;
 }
@@ -185,6 +193,7 @@ function check(state) {
  * Carry out one recorded order. Returns its events, or null if it is not allowed.
  *   { do: 'form', unit, shape, face? }   { do: 'board', unit, carrier }   { do: 'unload', unit: carrier, x, z }
  *   { do: 'move', unit, x, z, shape? }   { do: 'fire', unit, weapon, target } or { do: 'fire', unit, weapon, x, z }   { do: 'end' }
+ *   { do: 'launch', unit: team }   { do: 'recall', unit: drone }   see pilots.js
  *   { do: 'retreat' }   campaign only
  *   { do: 'setup' }   { do: 'place', unit, x, z }   { do: 'begin' }   before the first round, see deploy.js
  */
@@ -199,6 +208,8 @@ function applyOrder(state, order) {
     if (order.do === 'move') return doMove(state, unit, order.x, order.z, order.shape);
     if (order.do === 'place') return doPlace(state, unit, order.x, order.z);
     if (order.do === 'form') return doForm(state, unit, order.shape, order.face);
+    if (order.do === 'launch') return doLaunch(state, unit);
+    if (order.do === 'recall') return doRecall(state, unit);
     if (order.do === 'board') return doBoard(state, unit, state.units.find(u => u.id === order.carrier));
     if (order.do === 'unload') return doUnload(state, unit, { x: order.x, z: order.z });
     if (order.do !== 'fire') return null;

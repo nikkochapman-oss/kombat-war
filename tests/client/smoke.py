@@ -453,6 +453,7 @@ async def campaign(game):
     await game.ready()
     text = await game.page.inner_text('#hq')
     check('Won: First contact' in text and 'T-64BV cannot be replaced' in text, f'the report is wrong: {text[:200]}')
+    check('Petro Lysenko' in text, 'the army should have names')
     check('Battle 2 of 8' in text, 'the next battle should be up')
     check(not await game.page.query_selector('[data-recruit="t64"]'), 'a lost vehicle must not be on offer')
     await game.page.click('[data-repair]')
@@ -604,15 +605,64 @@ async def set_up(game):
 
 @test
 async def older_save(game):
-    """A battle saved before there was a set-up phase goes on as it was."""
-    await game.begin('UA', [[0, 't64', 0, 0], [1, 't90', 200, 0]])
+    """A battle from before there was a set-up phase, or crews and pilots, goes on; its drone gets a pilot."""
+    await game.begin('UA', [[0, 't64', 0, 0], [0, 'fpv', 0, 60], [1, 't90', 200, 0]])
     await game.js("""key => {
-        const { setup, ...battle } = KW.S;
+        const { setup, fallen, escaped, ...battle } = JSON.parse(JSON.stringify(KW.S));
+        for (const unit of battle.units) delete unit.crew;
         localStorage.setItem(key, JSON.stringify({ ...battle, v: 6 }));
     }""", SAVE_KEY)
-    await game.reload()
+    await game.page.reload()  # not game.reload(): the pilot is a unit more than before
+    await game.ready()
     await game.idle()
-    check(await game.js('KW.S.v === 7 && KW.S.setup === false && KW.S.units.length === 2'), 'the older battle did not come back')
+    check(await game.js('KW.S.v === 8 && KW.S.setup === false && KW.S.units.length === 4'), 'the older battle did not come back')
+    check(await game.js('pilotOf(KW.S, Smoke.unit("fpv")).drones === 3 && Smoke.unit("t64").crew.length === 3'), 'nobody flies the drone')
+
+
+@test
+async def older_campaign(game):
+    """An army from before there were crews and pilots is still there, with names."""
+    await game.js("""() => {
+        const { crews, wall, named, hunter, ...campaign } = JSON.parse(JSON.stringify(newCampaign(1)));
+        campaign.army = campaign.army.map(({ id, k, hp }) => ({ id, k: k === 'fpvTeam' ? 'fpv' : k, hp: k === 'uaSquad' ? 0 : hp, men: k === 'uaSquad' ? 4 : 0, xp: 5 }));
+        localStorage.setItem('kombat-3d-campaign', JSON.stringify({ ...campaign, v: 1, stage: 2, points: 17 }));
+        localStorage.setItem('kombat-3d-prefs', JSON.stringify({ isCampaign: true }));
+    }""")
+    await game.page.reload()
+    await game.ready()
+    text = await game.page.inner_text('#hq')
+    check('Battle 3 of 8' in text and '17 points' in text, f'the campaign did not come back: {text[:200]}')
+    check('Marko Hrytsenko' in text and 'Nadia Kravets' in text and '4 of 6 soldiers' in text, f'the army has no names: {text[:900]}')
+
+
+@test
+async def drone_pilot(game):
+    """Launches a drone, flies it home, launches again and strikes."""
+    await game.begin('UA', [[0, 'fpvTeam', 0, 0], [0, 't64', 0, 60], [1, 'btr', 150, 0]])
+    await game.select('fpvTeam')
+    check('4 of 4 drones' in await game.info(), f'no word of the drones: {await game.info()}')
+    await game.press('task', 'launch')
+    await game.until('Smoke.unit("fpv") && !KW.busy')
+    drone = await game.unit('fpv')
+    check(await game.js('document.querySelector("#team [aria-pressed=true]").dataset.id') == str(drone['id']), 'the drone should be picked at once')
+    await game.select('fpvTeam')
+    check('Flying the' in await game.info(), f'the pilot should be busy: {await game.info()}')
+    check(await game.page.is_disabled('[data-task="launch"]'), 'one drone at a time')
+    await game.select('fpv')
+    await game.press('task', 'recall')
+    await game.until('!Smoke.unit("fpv") && !KW.busy')
+    check((await game.unit('fpvTeam'))['drones'] == 4, 'the drone should be back in the pack')
+
+    await game.js('Smoke.unit("fpvTeam").main = 1')
+    await game.select('fpvTeam')
+    await game.press('task', 'launch')
+    await game.until('Smoke.unit("fpv") && !KW.busy')
+    target = await game.unit('btr')
+    await game.pick_weapon('dive')
+    await game.tap(target['x'], target['z'])
+    await game.confirm()
+    await game.idle()
+    check(await game.js('!Smoke.unit("fpv") && Smoke.unit("fpvTeam").drones === 3'), 'one drone should be used up')
 
 
 @test

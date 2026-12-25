@@ -19,7 +19,7 @@ const PLACE_SEARCH = 40;        // a tap this close to a free spot finds it
 // ── Where a side may start ──
 
 // Rows for each sort of unit, for the side at the bottom of the map: vehicles in front, guns in the rear.
-const ROWS = { vehicle: 1242.5, inf: 1287.5, air: 1332.5, gun: 1367.5 };
+const ROWS = { vehicle: 1242.5, inf: 1287.5, drones: 1332.5, gun: 1367.5 };
 const START_SPACING = 40;
 
 const isGun = kind => kind.weapons.some(weapon => weapon.still && weapon.arc);
@@ -28,7 +28,7 @@ const isGun = kind => kind.weapons.some(weapon => weapon.still && weapon.arc);
 function lineUp(kinds) {
     const taken = [];
     return kinds.map(name => {
-        const kind = KINDS[name], row = kind.inf ? ROWS.inf : kind.air ? ROWS.air : isGun(kind) ? ROWS.gun : ROWS.vehicle;
+        const kind = KINDS[name], row = kind.air || kind.drones ? ROWS.drones : kind.inf ? ROWS.inf : isGun(kind) ? ROWS.gun : ROWS.vehicle;
         const isFree = (x, z) => (kind.air || [G.FIELD, G.ROAD].includes(kindAt(x, z))) && taken.every(([, tx, tz]) => Math.hypot(tx - x, tz - z) >= START_SPACING);
         for (let back = 0; back < 60; back += 20) for (let aside = 0; aside < 420; aside += 20) for (const x of [502.5 - aside, 502.5 + aside]) {
             const z = Math.min(row + back, 1377.5);
@@ -86,11 +86,11 @@ function put(state, unit, x, z) {
     else { unit.x = x; unit.z = z; unit.face = face; }
 }
 
-/** The computer sometimes sends squads round the side. */
+/** The computer sometimes sends rifle squads round the side. */
 function sendFlankers(state, side) {
     const flank = flankOf(side);
     if (!flank || random(state) >= FLANK_CHANCE) return;
-    for (const squad of state.units.filter(unit => unit.side === side && unit.men).slice(0, FLANK_ROOM)) {
+    for (const squad of state.units.filter(unit => unit.side === side && unit.men && !KINDS[unit.k].team).slice(0, FLANK_ROOM)) {
         const spot = nearestPlace(state, squad, flank.x, flank.z);
         if (spot) put(state, squad, spot.x, spot.z);
     }

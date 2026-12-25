@@ -1,10 +1,11 @@
 // Turns the list of events that the rules return for one order into something to watch, one event after another.
 // The rules have already moved on; `battle` is the state after the order.
-/* global Client, KINDS, mid, surface, spotsFrom */
+/* global Client, HUNTER, KINDS, mid, surface, spotsFrom */
 Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, labels, gunfire }) => {
     const WALK_MARGINS = { left: 50, right: 70, top: 100, bottom: 30 };
     const DUST_EVERY = 7 / 60; // seconds
     const LOOK_EVERY = 6 / 60;
+    const CLIMB_MS = 900; // for a drone to reach its flying height, or to come down
 
     // ── Moving ──
 
@@ -199,6 +200,53 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
         camera.apply();
     }
 
+    // ── Drones ──
+
+    /** The drone rises from its pilot's hands. */
+    async function playLaunch({ battle }, event) {
+        const drone = battle.units.find(unit => unit.id === event.id);
+        if (!drone) return;
+        const view = views.enterLow(battle, drone);
+        if (view.shown) {
+            await camera.bringIntoView(view.x, view.z);
+            await climb(view, 1, 0);
+        }
+        view.dive = 0;
+    }
+
+    /** The drone flies home and lands. */
+    async function playRecall(scene, event) {
+        const view = views.get(event.id);
+        const team = views.get(event.team);
+        if (!view) return;
+        if (view.shown && team) {
+            const [fromX, fromZ] = [view.x, view.z];
+            view.face = Math.atan2(team.x - fromX, fromZ - team.z);
+            const way = Math.hypot(team.x - fromX, team.z - fromZ);
+            const { sound, metresPerMs } = gaitOf(KINDS[view.kind]);
+            audio.loop(sound, true);
+            await timeline.tween(mid(way / metresPerMs, 200, 1800), share => {
+                view.x = fromX + (team.x - fromX) * share;
+                view.z = fromZ + (team.z - fromZ) * share;
+                views.place(view);
+            });
+            audio.loop(sound, false);
+            await climb(view, 0, 1);
+        }
+        views.remove(view);
+    }
+
+    /** `from` and `to` are shares of the way down to the ground. */
+    async function climb(view, from, to) {
+        const { sound } = gaitOf(KINDS[view.kind]);
+        audio.loop(sound, true);
+        await timeline.tween(CLIMB_MS, share => {
+            view.dive = from + (to - from) * share * share * (3 - 2 * share);
+            views.place(view);
+        });
+        audio.loop(sound, false);
+    }
+
     // ── Hits and losses ──
 
     async function playBlast({ events, index }, event) {
@@ -224,7 +272,22 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
 
     function playSoldierDown(scene, event) {
         const view = views.get(event.id);
-        if (view) views.dropSoldier(view, event.man);
+        if (!view) return;
+        const { x, z } = view.soldiers[event.man].position;
+        if (event.n && view.side === Client.PLAYER) labels.note(event.n, x, z, 'bad');
+        views.dropSoldier(view, event.man);
+    }
+
+    /** Who got out of a burning vehicle. The player is told about his own people, and about one man on the other side. */
+    async function playEscape(scene, { x, z, side, out, lost }) {
+        const isOwn = side === Client.PLAYER;
+        const isHunter = [...out, ...lost].includes(HUNTER.n);
+        if (!isOwn && !isHunter) return;
+        const [first] = out;
+        const more = out.length > 1 ? ` and ${out.length - 1} more` : '';
+        if (!isOwn) labels.note(out.includes(HUNTER.n) ? `${HUNTER.n} got away` : `${HUNTER.n} is dead`, x, z, 'good');
+        else labels.note(first ? `${first}${more} got out` : 'Nobody got out', x, z, 'bad');
+        await timeline.wait(500);
     }
 
     async function playLoss({ battle }, event) {
@@ -232,14 +295,14 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
         const view = views.get(event.id);
         if (!view) return;
         if (view.soldiers) {
-            labels.note('Squad lost', event.x, event.z, 'good');
+            labels.note(KINDS[event.k].team ? 'Team lost' : 'Squad lost', event.x, event.z, 'good');
             views.leaveRemains(view);
         } else {
             views.remove(view);
             if (KINDS[event.k].air) {
                 effects.blast(event.x, surface(event.x, event.z) + 32, event.z, [2, 4, 6], { air: 1 });
                 audio.play('grenade', event.x, event.z, 0.3);
-                labels.note('Shot down', event.x, event.z, event.side === Client.ENEMY ? 'good' : 'bad');
+                labels.note(event.adrift ? 'Pilot lost' : 'Shot down', event.x, event.z, event.side === Client.ENEMY ? 'good' : 'bad');
             } else playVehicleLoss(battle, event);
         }
         await timeline.wait(350);
@@ -291,6 +354,9 @@ Client.createPlayback = ({ timeline, camera, views, effects, terrain, audio, lab
         board: playBoarding,
         unload: playUnloading,
         bail: playBailOut,
+        crew: playEscape,
+        launch: playLaunch,
+        recall: playRecall,
         shot: gunfire.playShot,
         blast: playBlast,
         down: playSoldierDown,

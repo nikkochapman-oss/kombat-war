@@ -1,6 +1,6 @@
 // The campaign between battles: what the last one brought, the next mission, the army, and recruitment.
 // The rules are in bf/core/campaign.js; this file shows them and saves after every change.
-/* global Client, ARMY_LIMIT, KINDS, MISSIONS, PRICE, RANKS, atHeadquarters, canMarch, dismiss, isUnique, march, missionOf,
+/* global Client, ARMY_LIMIT, HUNTER, KINDS, MISSIONS, PRICE, RANKS, TRAITS, atHeadquarters, canMarch, dismiss, isUnique, march, missionOf, nextCrew,
    newCampaign, offers, rankOf, recruit, repair, repairCost, settle, strengthOf, whyNoRecruit */
 Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCard }) => {
     const { element, byId } = Client;
@@ -51,7 +51,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
     function report() {
         const { report: last } = campaign;
         if (!last) return null;
-        const { won, why, points, lost, destroyed, promoted, stage } = last;
+        const { won, why, points, lost, destroyed, promoted, stage, fallen, escaped, hunter } = last;
         const outcome = won ? 'Won' : why === 'retreat' ? 'Withdrawn from' : 'Lost';
         // What a vehicle leaves behind is a gap for good; soldiers and drones can be recruited again.
         const gone = lost.filter(isUnique);
@@ -59,7 +59,9 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             ['Earned', plural(points, 'point')],
             destroyed.length && ['Destroyed', listKinds(destroyed)],
             lost.length && ['Lost', listKinds(lost)],
-            promoted.length && ['Promoted', promoted.map(({ k, rank }) => `${nameOf(k)} to ${RANKS[rank].n}`).join(', ')],
+            fallen.length && ['Killed', fallen.join(', ')],
+            escaped.length && ['Got out', escaped.join(', ')],
+            promoted.length && ['Promoted', promoted.map(({ n, rank }) => `${n} to ${RANKS[rank].n}`).join(', ')],
         ].filter(Boolean);
         return element(
             'section',
@@ -67,6 +69,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             element('h2', {}, `${outcome}: ${MISSIONS[stage].n}`),
             element('dl', {}, lines.flatMap(([name, text]) => [element('dt', {}, name), element('dd', {}, text)])),
             gone.length > 0 && element('p', { class: 'sub' }, `${listKinds(gone)} cannot be replaced.`),
+            hunter && element('p', {}, hunter === 'dead' ? `${HUNTER.n} is dead. Their best tank commander will not come back.` : `${HUNTER.n}’s tank burned, but he got away. He will be back.`),
             !won && !campaign.over && element('p', { class: 'bad' }, 'Lose the next battle too and the campaign is over.')
         );
     }
@@ -90,30 +93,34 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             element('p', {}, next.text),
             element('p', {}, element('b', {}, 'Goal: '), goalLine(next)),
             element('p', {}, element('b', {}, 'Reported enemy: '), listKinds(next.enemy)),
-            element('div', { class: 'faces' }, kinds.map(face))
+            campaign.hunter && next.enemy.includes('t90') && element('p', { class: 'bad' }, `${HUNTER.n} is with them. ${HUNTER.bio}`),
+            element('div', { class: 'faces' }, kinds.map(kind => face(kind)))
         );
     }
 
-    const face = kind =>
+    /** The picture of a kind, which opens its card. `members` are the people to name on it. */
+    const face = (kind, members) =>
         element(
             'button',
-            { class: `face ${KINDS[kind].side}`, type: 'button', 'aria-label': `Card of ${nameOf(kind)}`, onclick: () => onCard(kind) },
+            { class: `face ${KINDS[kind].side}`, type: 'button', 'aria-label': `Card of ${nameOf(kind)}`, onclick: () => onCard(kind, members) },
             element('img', { src: thumbnail(kind), alt: '' })
         );
 
-    const row = (kind, title, text, ...buttons) =>
-        element('li', {}, face(kind), element('div', {}, element('b', {}, title), text), buttons);
+    const row = ({ kind, members, title, text }, ...buttons) =>
+        element('li', {}, face(kind, members), element('div', {}, element('b', {}, title), text), buttons);
 
     function armyRow(unit) {
-        const { k, id, xp, men } = unit;
+        const { k, id, xp, crew, trait, drones } = unit;
         const lit = Math.ceil(strengthOf(unit) * STRENGTH_PIPS - 0.01);
         const cost = repairCost(unit);
         const pips = Array.from({ length: STRENGTH_PIPS }, (_, i) => element('i', { class: i < lit ? 'on' : null }));
         const text = element(
             'span',
             {},
-            RANKS[rankOf(xp)].n,
-            KINDS[k].men ? ` · ${men} of ${KINDS[k].men} soldiers` : '',
+            element('b', {}, crew[0]),
+            ` · ${[RANKS[rankOf(xp)].n, trait && TRAITS[trait].n].filter(Boolean).join(' · ')}`,
+            KINDS[k].men ? ` · ${crew.length} of ${KINDS[k].men} soldiers` : '',
+            drones === undefined ? '' : ` · ${plural(drones, 'drone')}`,
             element('span', { class: 'hp UA' }, pips)
         );
         const buttons = [
@@ -128,7 +135,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             campaign.army.length >= ARMY_LIMIT &&
                 sureButton('Dismiss', 'Sure?', () => change(() => dismiss(campaign, id))),
         ];
-        return row(k, nameOf(k), text, ...buttons);
+        return row({ kind: k, members: unit, title: nameOf(k), text }, ...buttons);
     }
 
     function repairAll() {
@@ -149,16 +156,34 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             {},
             element('h2', {}, `Your army · ${campaign.army.length} of ${ARMY_LIMIT}`),
             element('ul', { class: 'roster' }, campaign.army.map(armyRow)),
-            repairAll()
+            repairAll(),
+            campaign.crews.map(({ crew }) => element('p', { class: 'sub' }, element('b', {}, crew.join(', ')), ` ${crew.length > 1 ? 'have' : 'has'} no vehicle. ${crew === nextCrew(campaign).crew ? 'The next one you recruit is theirs.' : 'Waiting for one.'}`))
+        );
+    }
+
+    /** Everyone who was killed, by battle, the last one first. */
+    function wall() {
+        const stages = [...new Set(campaign.wall.map(({ stage }) => stage))].reverse();
+        if (!stages.length) return null;
+        const names = stage => campaign.wall.filter(entry => entry.stage === stage);
+        return element(
+            'section',
+            { id: 'wall' },
+            element('h2', {}, 'The wall'),
+            element('dl', {}, stages.flatMap(stage => [
+                element('dt', {}, MISSIONS[stage].n),
+                ...names(stage).map(({ n, job, k }) => element('dd', {}, element('b', {}, n), ` · ${job}, ${nameOf(k)}`)),
+            ]))
         );
     }
 
     function recruitRow(kind) {
-        const { side, men, seats } = KINDS[kind];
+        const { side, men, seats, drones } = KINDS[kind];
         const reason = whyNoRecruit(campaign, kind);
         const facts = [
             side === 'RU' && 'Captured',
-            isUnique(kind) ? 'Only one' : men ? plural(men, 'soldier') : 'Drone',
+            isUnique(kind) ? 'Only one' : plural(men, 'soldier'),
+            drones && plural(drones.n, 'drone'),
             seats && `seats ${seats}`,
         ];
         const button = element(
@@ -167,7 +192,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             'Recruit',
             element('small', {}, plural(PRICE[kind], 'point'))
         );
-        return row(kind, nameOf(kind), element('span', {}, facts.filter(Boolean).join(' · ')), button);
+        return row({ kind, title: nameOf(kind), text: element('span', {}, facts.filter(Boolean).join(' · ')) }, button);
     }
 
     function recruitment() {
@@ -175,7 +200,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
             'section',
             {},
             element('h2', {}, 'Recruitment'),
-            element('p', { class: 'sub' }, 'Soldiers and drones can always be replaced. Each vehicle comes only once: when it is destroyed, it is gone.'),
+            element('p', { class: 'sub' }, 'Soldiers can always be recruited, but never the same ones. Each vehicle comes only once: when it is destroyed, it is gone.'),
             element('ul', { class: 'roster' }, offers(campaign).map(recruitRow))
         );
     }
@@ -199,6 +224,7 @@ Client.createHeadquarters = ({ storage, thumbnail, audio, onMarch, onMenu, onCar
                 element('h1', { tabindex: -1, autofocus: true }, 'Headquarters'),
                 report(),
                 ...(over ? [ending()] : [mission(), army(), recruitment()]),
+                wall(),
                 element(
                     'div',
                     { class: 'pick' },

@@ -4,7 +4,7 @@
 // It knows only what its side can see, with one exception: a howitzer that fired gives away roughly where it is.
 
 const WORTH = { t64: 10, t90: 11, btr: 7, mtlb: 5, bohdana: 9, fpv: 2.5, ghoul: 2.5, lancet: 3.5, uaSquad: 5, ruSquad: 5,
-    bradley: 8.5, bmd4: 8, gepard: 7, msta: 9, leleka: 4, zala: 4, stugna: 5, kornet: 5, verba: 4 };
+    bradley: 8.5, bmd4: 8, gepard: 7, msta: 9, leleka: 4, zala: 4, stugna: 5, kornet: 5, verba: 4, fpvTeam: 6, ghoulTeam: 6, lancetTeam: 6, lelekaTeam: 5, zalaTeam: 5 };
 const WORTH_FIRING = .12; // a shot must promise at least this much
 const isStill = kind => kind.weapons.some(weapon => weapon.still && weapon.arc); // artillery, which must stand still to fire
 
@@ -129,7 +129,7 @@ function destination(state, unit) {
     }
     if (kind.high) return { x: goal.x, z: goal.z - forward * kind.post };
     if (kind.air) return { x: goal.x + (unit.x < 500 ? -150 : 150), z: goal.z - forward * 60 };
-    if (kind.post) return { x: mid(unit.x, goal.x - 120, goal.x + 120), z: goal.z - forward * kind.post };
+    if (kind.post && !(kind.drones && !unit.drones)) return { x: mid(unit.x, goal.x - 120, goal.x + 120), z: goal.z - forward * kind.post };
     return isStill(kind) ? { x: 500, z: unit.side ? 100 : 1300 } : goal;
 }
 
@@ -215,7 +215,7 @@ const stageOf = (state, unit) => { const note = progress.get(unit); return note 
 const setStage = (state, unit, stage) => progress.set(unit, { turn: state.turn, stage });
 
 /** Drones scout and strike first, then the howitzer, vehicles and squads, so each acts on what the last one found. */
-const rank = unit => { const kind = KINDS[unit.k]; return kind.air ? 0 : isStill(kind) ? 1 : kind.inf ? 3 : 2; };
+const rank = unit => { const kind = KINDS[unit.k]; return kind.air || kind.drones ? 0 : isStill(kind) ? 1 : kind.inf ? 3 : 2; };
 
 /** What a drone's strike must be worth. Early on it waits for a good target; Lancets wait for a tank or a howitzer. */
 function strikeBar(state, unit, lastCall) {
@@ -237,7 +237,7 @@ const DANGER_WITHIN = 420;
 
 /** Board an empty vehicle close by that has yet to move this round. */
 function catchLift(state, unit) {
-    if (!unit.men || unit.moved || gap(unit, state.goal) < RIDE_BEYOND) return null;
+    if (!unit.men || unit.drones || unit.moved || gap(unit, state.goal) < RIDE_BEYOND) return null;
     const lift = state.units.find(other => other.side === unit.side && seatsOf(other) && gap(other, unit) < 90
         && !whyNoBoarding(state, unit, other) && (other.acted !== state.turn || isActive(state, other) && !other.moved));
     return lift ? doBoard(state, unit, lift) : null;
@@ -256,10 +256,10 @@ function dropOff(state, unit, foes) {
     return null;
 }
 
-/** First pass: move, then main weapon, then bonus weapon. */
+/** First pass: launch a drone, or move, then main weapon, then bonus weapon. */
 function act(state, unit, foes, weigh) {
-    const ride = catchLift(state, unit) || dropOff(state, unit, foes);
-    if (ride) return ride;
+    const first = doLaunch(state, unit) || catchLift(state, unit) || dropOff(state, unit, foes);
+    if (first) return first;
     const kind = KINDS[unit.k], shot = unit.main ? weigh(() => bestShot(state, unit, 'main', foes)) : null;
     const ready = shot && shot.v > strikeBar(state, unit, false);
     if (!unit.moved && unit.left > 20 && !isStill(kind) && !(kind.air && ready)) {

@@ -96,7 +96,7 @@ Client.createGunfire = ({ timeline, camera, viewport, views, effects, audio, lab
     }
 
     async function fireRocket(scene, { shot, weapon, view, from, to, direction, isVisible }) {
-        const gunner = view?.soldiers && views.firstStanding(view);
+        const gunner = view?.soldiers && views.gunnerOf(view);
         if (gunner) {
             Infantry.pose(gunner, 'launch');
             await timeline.wait(250);
