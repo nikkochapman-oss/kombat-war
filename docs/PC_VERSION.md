@@ -55,6 +55,12 @@ What the rules will need for this, to settle when the time comes:
 
 ## Models made by script
 
-Models that cannot be licensed are built in Blender by script, so every one can be rebuilt and changed. `tools/models/village_house.py` is the first: a village house with walls in 2 m sections, one of them breached. It needs `pip install bpy` and writes a picture, a GLB and an FBX.
+Models that cannot be licensed are built in Blender by script, so every one can be rebuilt and changed.
 
-Still to do: its colours, rust and wear exist only inside Blender and must be baked to image files before the export carries them. Nothing has been loaded into Unreal yet.
+- `tools/models/buildings.py`: the building kit. Six types so far: farmhouse, brick house, timber house, shop, barn, burnt house. A type and a seed always give the same building. Walls are 2 m sections, so any one can be swapped for its breached version.
+- `tools/models/street.py`: builds a street and takes a picture of it.
+- `tests/models.py`: checks the kit. All three need `pip install bpy`.
+
+**Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. `different()` gives look-alikes another seed. Landmarks (church, schools, apartment blocks, factory halls, silos, towers) are not in the kit yet and get their own designs.
+
+Still to do: colours, rust and wear exist only inside Blender and must be baked to image files before the export carries them. Nothing has been loaded into Unreal yet.
