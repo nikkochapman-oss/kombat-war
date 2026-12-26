@@ -7,7 +7,6 @@
 //   Public/Kombat/Generated/Numbers.h     the constants of the rules, with the comments they have in bf/core/
 //   Private/Generated/UnitData.cpp        kinds of unit and their weapons, starting forces
 //   Private/Generated/PeopleData.cpp      names, heroes, traits
-//   Private/Generated/CampaignData.cpp    missions, recruits, ranks
 //
 // Written to pc/KombatWar/Content/MapData/: one <id>.kmap for each map, with everything the rules read about it.
 // All numbers are little-endian without padding. u8, u16, u32 are unsigned, f32 and f64 floating point,
@@ -28,7 +27,7 @@
 //   u32    number of things;      each: u8 kind, numbered like the enum PropId;  f64 x, z, turn
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
-const { KINDS, MAPS, MISSIONS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, RECRUITS, RANKS, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
+const { KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
 
 const RULES = path.join(ROOT, 'pc', 'KombatWar', 'Source', 'KombatRules'), MAP_FOLDER = path.join(ROOT, 'pc', 'KombatWar', 'Content', 'MapData');
 const LAYOUT_VERSION = 1;
@@ -102,12 +101,11 @@ const NUMBERS = {
     'pilots.js': { real: ['LAUNCH_AHEAD'] },
     'combat.js': {
         whole: ['SMOKE_ROUNDS', 'SCAR_LIMIT'],
-        real: ['FRONT_ARC', 'SIDE_ARC', 'SKILL_AIM', 'WALL_LEAK', 'AIR_DEFENCE_AIM', 'DRONE_AIM', 'DRONE_REACH', 'AIR_GUARD', 'MG_SCREEN', 'DOWNED', 'MG_SCREEN_RANGE', 'AIR_GUARD_RANGE', 'CORRECTED', 'BOUNCE'],
+        real: ['FRONT_ARC', 'SIDE_ARC', 'WALL_LEAK', 'AIR_DEFENCE_AIM', 'DRONE_AIM', 'DRONE_REACH', 'AIR_GUARD', 'MG_SCREEN', 'DOWNED', 'MG_SCREEN_RANGE', 'AIR_GUARD_RANGE', 'CORRECTED', 'BOUNCE'],
     },
     'deploy.js': { whole: ['FLANK_ROOM'], real: ['HOME_DEPTH', 'MAP_MARGIN', 'FLANK_CHANCE', 'PLACE_SEARCH', 'START_SPACING'] },
     'turns.js': { whole: ['ROUND_LIMIT'], real: ['HIGH_GROUND'] },
     'ai.js': { real: ['WORTH_FIRING', 'RIDE_BEYOND', 'DROP_WITHIN', 'DANGER_WITHIN'] },
-    'campaign.js': { whole: ['ARMY_LIMIT', 'LOSSES_ALLOWED', 'LAST_RESERVE'], real: ['REPAIR_SHARE', 'NEW_VEHICLE_XP'] },
 };
 
 /** The comment that stands behind a constant in its source file, or ''. */
@@ -236,42 +234,6 @@ const NameLists& namesOf(Faction faction) { return ALL_NAMES[static_cast<std::si
 `);
 }
 
-// ── Campaign ──
-
-function writeCampaign() {
-    const { REWARD, XP } = rules, start = rules.newCampaign(1);
-    const missions = MISSIONS.map(({ map, n, text: story, goal, limit, holder, skill, enemy }, i) => record({
-        map: `MapId::${pascal(map)}`, name: text(n), text: text(story), goalName: text(goal.n), x: goal.x, z: goal.z, r: goal.r,
-        win: list(goal.win), limit, holder, skill, enemy: `enemy${i + 1}`,
-    }));
-    write('Private/Generated/CampaignData.cpp', `
-#include "Kombat/Campaign.h"
-#include "../Tables.h"
-
-namespace kombat {
-namespace {
-
-${MISSIONS.map(({ enemy }, i) => `constexpr KindId enemy${i + 1}[] = ${list(enemy.map(kindId))};`).join('\n')}
-constexpr Mission ALL_MISSIONS[] = {
-${missions.map(mission => `    ${mission},\n`).join('')}};
-constexpr Recruit ALL_RECRUITS[] = ${list(RECRUITS.map(({ k, from }) => list([kindId(k), from])))};
-constexpr Rank ALL_RANKS[] = ${list(RANKS.map(({ n, xp }) => list([text(n), xp])))};
-constexpr KindId startArmy[] = ${list(start.army.map(({ k }) => kindId(k)))};
-
-} // namespace
-
-std::span<const Mission> missions() { return ALL_MISSIONS; }
-std::span<const Recruit> recruits() { return ALL_RECRUITS; }
-std::span<const Rank> ranks() { return ALL_RANKS; }
-
-const StartOfCampaign START{${start.points}, startArmy};
-const Reward REWARD${record(REWARD)};
-const Experience XP${record(XP)};
-
-} // namespace kombat
-`);
-}
-
 // ── Maps ──
 
 function mapFile(id) {
@@ -308,6 +270,5 @@ writeIds();
 writeNumbers();
 writeUnits();
 writePeople();
-writeCampaign();
 writeMaps();
-console.log(`${Object.keys(KINDS).length} kinds of unit, ${weaponIds.length} weapons, ${MISSIONS.length} missions, ${Object.keys(MAPS).length} maps`);
+console.log(`${Object.keys(KINDS).length} kinds of unit, ${weaponIds.length} weapons, ${Object.keys(MAPS).length} maps`);

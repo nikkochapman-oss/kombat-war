@@ -55,7 +55,8 @@ double hides(const Map& map, const Unit& unit, bool fromAir) {
 
 bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit& target) {
     const UnitKind &kind = kindOf(observer), &targetKind = kindOf(target);
-    const double range = !targetKind.air ? kind.sight : kind.radar > 0 ? kind.radar : kind.sight * SMALL_IN_SKY;
+    const double sight = sightOf(observer) * showsAt(target);
+    const double range = !targetKind.air ? sight : kind.radar > 0 ? kind.radar : sight * SMALL_IN_SKY;
     if (gap(target, from) > range + (target.men.empty() ? 0 : SQUAD_REACH)) return false;
     const bool isThere = from.x == observer.x && from.z == observer.z;
     const Eyes eyes = isThere ? eyesOf(observer, target) : Eyes{from};

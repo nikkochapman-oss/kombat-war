@@ -28,8 +28,8 @@ public:
     template <class Enum> requires std::is_enum_v<Enum> Words& add(Enum value) { return add(kombat::keyOf(value)); }
     /** A dash for nothing. */
     template <class Value> Words& add(const std::optional<Value>& value) { return value ? add(*value) : add("-"); }
-    template <class Value> Words& addAll(const std::vector<Value>& values) {
-        for (const Value& value : values) add(value);
+    template <class List> Words& addAll(const List& values) {
+        for (const auto& value : values) add(value);
         return *this;
     }
 

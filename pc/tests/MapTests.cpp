@@ -29,8 +29,7 @@ TEST("bytes that are not a whole map are refused") {
 
 TEST("starting places are free, dry, apart, and on cell centres, for any army") {
     std::vector<std::vector<KindId>> armies;
-    for (std::size_t kind = 0; kind < COUNT_OF<KindId>; kind++) armies.emplace_back(ARMY_LIMIT, static_cast<KindId>(kind));
-    for (const Mission& mission : missions()) armies.emplace_back(mission.enemy.begin(), mission.enemy.end());
+    for (std::size_t kind = 0; kind < COUNT_OF<KindId>; kind++) armies.emplace_back(12, static_cast<KindId>(kind));
     for (const Faction side : {Faction::UA, Faction::RU}) {
         armies.emplace_back(forcesOf(side).begin(), forcesOf(side).end());
         armies.back().insert(armies.back().end(), reinforcementsOf(side).begin(), reinforcementsOf(side).end());

@@ -3,6 +3,7 @@
 They compile the rules of the PC version (`pc/KombatWar/Source/KombatRules`) without Unreal and check them against the JavaScript in `bf/`.
 
 - **Unit tests**, taken from `tests/core`.
+- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`).
 - **Recorded battles.** JavaScript plays battles and writes down the whole state after every order. C++ plays each of them twice: once order by order, and once with its own computer player, which must choose the same orders. Whole numbers and the dice must be equal, distances and the like within a millionth. The last line of the output counts numbers that differ at all. It should say 0.
 
 ## After a change in `bf/`
@@ -12,7 +13,7 @@ From the top folder of the repository:
 ```
 node tools/export-rules.js                      numbers, names and maps for C++
 node tools/record-battles.js                    the small set in pc/tests/records, kept in Git
-node tools/record-battles.js build/records all  40 battles and 4 campaigns, about two minutes, not kept
+node tools/record-battles.js build/records all  40 battles, about two minutes, not kept
 ```
 
 A change of numbers, names or maps needs no more than that. A changed rule must be ported by hand: the first difference that the tests report shows which one.
@@ -27,6 +28,14 @@ build/pc-tests/kombat-tests build/records       unit tests and the large set
 ```
 
 Add `-DCMAKE_CXX_COMPILER=clang++` for the other compiler, and `-DSANITIZE=ON` to look for memory errors.
+
+## How hard is the campaign?
+
+```
+build/pc-tests/kombat-campaigns 60              60 campaigns with each commander, about 80 seconds on two cores
+```
+
+The computer plays both sides. It prints how often each commander wins, and how each battle goes. The goals are in `docs/PC_CAMPAIGN.md`.
 
 ## Windows, Visual Studio 2022 or 2026
 

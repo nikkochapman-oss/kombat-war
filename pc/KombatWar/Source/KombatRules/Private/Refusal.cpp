@@ -42,8 +42,10 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::TooCloseToUnit: return "Too close to another unit";
         case Refusal::NotNow: return "Not now";
         case Refusal::NotOnOffer: return "Not on offer";
-        case Refusal::ArmyFull: return std::to_string(ARMY_LIMIT) + " units is the limit";
+        case Refusal::ArmyFull: return "The army is full";
         case Refusal::NotEnoughPoints: return "Not enough points";
+        case Refusal::OnlyForVehicles: return "Only for vehicles";
+        case Refusal::AlreadyFitted: return "Already fitted";
     }
     return "";
 }

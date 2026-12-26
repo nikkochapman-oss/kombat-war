@@ -56,10 +56,12 @@ struct Formed { int unit = 0; };
 struct Boarded { int unit = 0, carrier = 0; };
 struct Unloaded { int unit = 0, carrier = 0; Point at; };
 struct Bailed { int unit = 0, side = 0; Point at; int men = 0; };      // men of a squad who got out of its destroyed vehicle
+struct Surrendered { int unit = 0; KindId kind{}; int side = 0; Point at; int men = 0; }; // a squad of poor troops has had enough
+struct Arrived { std::vector<int> units; };                            // a wave of enemies has come onto the field
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

@@ -73,7 +73,7 @@ private:
 
     bool startsStep() const {
         const std::string first = upcoming.substr(0, upcoming.find(' '));
-        return first == "ai" || first == "idle" || first == "do" || first == "no" || first == "hq";
+        return first == "ai" || first == "idle" || first == "do" || first == "no";
     }
 
     // ── Comparing ──
@@ -94,8 +94,7 @@ private:
 
     void compareState(const Step& step) {
         Lines lines;
-        if (campaign) addLines(*campaign, lines);
-        if (battle) addLines(*battle, lines);
+        addLines(*battle, lines);
         for (const auto& [key, line] : expected) {
             const auto got = lines.find(key);
             if (got == lines.end()) differ(step, key, line, "nothing");
@@ -110,25 +109,20 @@ private:
 
     void begin(const Step& step) {
         const std::vector<std::string_view> words = split(step.what);
-        const auto numberAt = [&](std::size_t i) { return static_cast<std::uint32_t>(std::stoul(std::string(words[i]))); };
-        if (words[0] == "campaign") {
-            campaign = newCampaign(numberAt(1));
-        } else {
-            battle = newBattle(mapOf(*fromKey<MapId>(words[1])), *fromKey<Faction>(words[2]), numberAt(3), words[4] == "full" ? BattleSize::Full : BattleSize::Skirmish);
-        }
+        const auto seed = static_cast<std::uint32_t>(std::stoul(std::string(words[3])));
+        battle = newBattle(mapOf(*fromKey<MapId>(words[1])), *fromKey<Faction>(words[2]), seed, words[4] == "full" ? BattleSize::Full : BattleSize::Skirmish);
         compareState(step);
     }
 
     void carryOut(const Step& step) {
         const std::string first = step.what.substr(0, step.what.find(' '));
-        const std::size_t before = battle ? battle->orders.size() : 0;
+        const std::size_t before = battle->orders.size();
         std::vector<Event> events;
-        if (first == "hq") atHeadquarters(step);
-        else if (first == "do" || first == "no") events = give(step, first == "do");
+        if (first == "do" || first == "no") events = give(step, first == "do");
         else if (usesCommander) events = askCommander(step, first == "ai");
         else events = repeat(step);
         compareAll(step, "event", step.events, events);
-        if (first != "hq") compareAll(step, "log", step.log, std::vector<Order>(battle->orders.begin() + static_cast<std::ptrdiff_t>(before), battle->orders.end()));
+        compareAll(step, "log", step.log, std::vector<Order>(battle->orders.begin() + static_cast<std::ptrdiff_t>(before), battle->orders.end()));
         compareState(step);
     }
 
@@ -170,29 +164,12 @@ private:
         return outcome ? std::move(outcome->events) : std::vector<Event>{};
     }
 
-    void atHeadquarters(const Step& step) {
-        const std::vector<std::string_view> words = split(step.what);
-        const std::string_view action = words[1];
-        const auto id = [&] { return std::stoi(std::string(words[2])); };
-        const auto wasDone = [&] {
-            if (action == "recruit") return recruit(*campaign, *fromKey<KindId>(words[2]));
-            if (action == "repair") return repair(*campaign, id());
-            if (action == "dismiss") return dismiss(*campaign, id());
-            if (action == "settle") return settle(*campaign, *std::exchange(battle, std::nullopt));
-            battle = march(*campaign, mapOf(missionOf(*campaign).map));
-            commander = {};
-            return battle.has_value();
-        }();
-        if (wasDone != (words.back() == "1")) differ(step, "answer", std::string(words.back()), wasDone ? "1" : "0");
-    }
-
     std::istream& file;
     bool usesCommander;
     Tally& tally;
     std::string upcoming;
     int lineNumber = 0;
     std::map<std::string, std::string> expected; // the state in JavaScript, line by line
-    std::optional<Campaign> campaign;
     std::optional<Battle> battle;
     Commander commander;
 };

@@ -90,7 +90,7 @@ double nextShotValue(const Situation& now, Unit& unit) {
 /** Share of `unit` that one of `foe`'s weapons could destroy in one turn, given a clear shot. */
 double menaceOf(const Battle& battle, const Weapon& weapon, const Unit& foe, const Unit& unit) {
     const double chance = hitChance(battle, foe, weapon, unit), rounds = weapon.perMan > 0 ? alive(foe) * weapon.perMan : weapon.shots;
-    if (!kindOf(unit).inf) return chance * hullHit(weapon, plateOf(foe, unit, weapon).armour) * rounds / unit.hp;
+    if (!kindOf(unit).inf) return chance * hullHit(weapon, unit, plateOf(foe, unit, weapon)) * rounds / unit.hp;
     if (weapon.perMan > 0) return alive(foe) * weapon.perMan * .8 * chance / alive(unit);
     if (weapon.blast) return weapon.blast->severe / 40 * (1 - coverOf(*battle.map, unit, weapon.airburst, nullptr) * .85) * weapon.acc;
     return chance * weapon.shots * .8 / alive(unit);

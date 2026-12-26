@@ -57,7 +57,6 @@ inline constexpr int SMOKE_ROUNDS = 2; // rest of this round and all of the next
 inline constexpr int SCAR_LIMIT = 40;
 inline constexpr double FRONT_ARC = 0.9; // radians away from straight ahead
 inline constexpr double SIDE_ARC = 2.3; // radians away from straight ahead
-inline constexpr double SKILL_AIM = 0.05; // each rank of experience adds this share to the chance to hit
 inline constexpr double WALL_LEAK = 0.15; // share of a blast that gets past a building
 inline constexpr double AIR_DEFENCE_AIM = 0.7; // share of its chance to hit that an anti-air weapon keeps against something as small as a drone
 inline constexpr double DRONE_AIM = 0.15; // the same for every other weapon
@@ -87,12 +86,5 @@ inline constexpr double WORTH_FIRING = 0.12; // a shot must promise at least thi
 inline constexpr double RIDE_BEYOND = 300; // a squad further than this from where it is going looks for a lift
 inline constexpr double DROP_WITHIN = 190; // the vehicle lets it out this close to the bridge
 inline constexpr double DANGER_WITHIN = 420;
-
-// ── campaign.js ──
-inline constexpr int ARMY_LIMIT = 12;
-inline constexpr int LOSSES_ALLOWED = 2; // this many lost battles in a row end the campaign
-inline constexpr int LAST_RESERVE = 8; // points that a beaten army always gets, enough for two rifle squads
-inline constexpr double REPAIR_SHARE = 0.5; // a full repair costs this share of the price of a new one
-inline constexpr double NEW_VEHICLE_XP = 0.5; // share of its experience that a crew can use in another vehicle
 
 } // namespace kombat

@@ -35,6 +35,7 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     drone.pilot = team.id;
     drone.trait = team.trait;
     drone.skill = team.skill;
+    drone.boost = team.boost;
     drone.relief = team.relief;
     joinGroup(battle, drone, team, Reason::Launched);
     battle.orders.push_back(order::Launch{team.id});

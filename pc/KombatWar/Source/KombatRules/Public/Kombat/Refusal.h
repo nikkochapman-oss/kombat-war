@@ -22,7 +22,7 @@ enum class Refusal : std::uint8_t {
     // starting places
     CannotFlank, FlankFull, OutsideStartingArea, TooCloseToUnit,
     // campaign
-    NotNow, NotOnOffer, ArmyFull, NotEnoughPoints,
+    NotNow, NotOnOffer, ArmyFull, NotEnoughPoints, OnlyForVehicles, AlreadyFitted,
 };
 
 /** In words, for the player. The weapon is needed for NoTimeToSetUp only. */

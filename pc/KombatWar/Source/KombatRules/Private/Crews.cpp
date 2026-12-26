@@ -65,6 +65,8 @@ void nameCrews(Battle& battle) {
     std::set<std::string> taken;
     if (battle.plan) taken.insert(battle.plan->absent.begin(), battle.plan->absent.end());
     for (const Unit& unit : battle.units) taken.insert(unit.crew.begin(), unit.crew.end());
+    for (const Fallen& dead : battle.fallen) taken.insert(dead.name);
+    for (const Escaped& crew : battle.escaped) taken.insert(crew.crew.begin(), crew.crew.end());
     for (Unit& unit : battle.units) {
         if (!unit.crew.empty() || kindOf(unit).jobs.empty()) continue;
         auto [crew, trait] = fillCrew(dice, battle.sides[static_cast<std::size_t>(unit.side)], unit.kind, taken);
@@ -75,9 +77,17 @@ void nameCrews(Battle& battle) {
 
 // ── What they are good for ──
 
-double moveOf(const Unit& unit) { return math::round(kindOf(unit).move * (unit.trait == Trait::Legs ? 1 + LEGS_BONUS : 1)); }
+double moveOf(const Unit& unit) {
+    const bool isFlown = kindOf(unit).drones.has_value(); // what makes drones fly further does not make their pilots walk faster
+    return math::round(kindOf(unit).move * (unit.trait == Trait::Legs ? 1 + LEGS_BONUS : 1) * (isFlown ? 1 : unit.boost.move));
+}
 
-double handsOf(const Unit& unit) { return 1 + SKILL_AIM * unit.skill + (unit.trait == Trait::Aim ? AIM_BONUS : 0) - (unit.relief ? RELIEF_AIM : 0); }
+double handsOf(const Unit& unit) { return rankAt(unit.skill).aim * unit.boost.aim + (unit.trait == Trait::Aim ? AIM_BONUS : 0) - (unit.relief ? RELIEF_AIM : 0); }
+
+bool losesHeart(const Unit& unit) {
+    const auto up = static_cast<std::size_t>(alive(unit));
+    return unit.skill < REGULAR && !unit.men.empty() && !kindOf(unit).team && up * 2 <= unit.men.size();
+}
 
 // ── Losing them ──
 

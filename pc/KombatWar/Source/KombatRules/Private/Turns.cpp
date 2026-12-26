@@ -11,10 +11,15 @@ std::size_t indexOf(int side) { return static_cast<std::size_t>(side); }
 Point placeFor(int side, Point at) { return side ? flip(at) : at; }
 
 /** A unit of a campaign, which may start with its own crew, losses, experience, and an id that lets its army find it again. */
-void addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
+Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     Unit& unit = addUnit(battle, side, planned.kind, placeFor(side, planned));
     unit.skill = planned.skill;
-    if (!planned.veteran) return;
+    unit.fitted = planned.fitted;
+    unit.boost = planned.boost;
+    for (const Weapon& weapon : kindOf(unit).weapons) {
+        if (weapon.ammo) unit.ammo[weapon.id] += planned.boost.shells;
+    }
+    if (!planned.veteran) return unit;
     const PlannedUnit::Veteran& veteran = *planned.veteran;
     unit.uid = veteran.id;
     unit.crew = veteran.crew;
@@ -22,6 +27,7 @@ void addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.drones = veteran.drones;
     if (unit.men.empty()) unit.hp = veteran.hp;
     for (std::size_t man = veteran.crew.size(); man < unit.men.size(); man++) unit.men[man].hp = 0;
+    return unit;
 }
 
 void addForces(Battle& battle, int side) {
@@ -67,8 +73,33 @@ template <class AnyBattle> auto activeUnits(AnyBattle& battle) {
     return group;
 }
 
-void endRound(Battle& battle) {
+bool expectsMore(const Battle& battle, int side) {
+    return side == 1 && battle.plan && std::ranges::any_of(battle.plan->waves, [&](const Wave& wave) { return wave.round > battle.turn; });
+}
+
+/** Brings on the enemies whose time has come. Whoever finds his place taken stands beside it. */
+void reinforce(Battle& battle, Outcome& outcome) {
+    if (!battle.plan) return;
+    event::Arrived arrived;
+    for (const Wave& wave : battle.plan->waves) {
+        if (wave.round != battle.turn) continue;
+        for (const PlannedUnit& planned : wave.units) {
+            Unit& unit = addPlanned(battle, 1, planned);
+            if (crowded(battle, unit, unit)) {
+                if (const std::optional<Point> beside = nearestPlace(battle, unit, unit)) put(battle, unit, *beside);
+            }
+            arrived.units.push_back(unit.id);
+        }
+    }
+    if (arrived.units.empty()) return;
+    nameCrews(battle);
+    outcome.events.push_back(std::move(arrived));
+}
+
+void endRound(Battle& battle, Outcome& outcome) {
     battle.turn++;
+    outcome.events.push_back(event::Round{});
+    reinforce(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
     const auto isHolding = [&](int side) {
@@ -295,15 +326,15 @@ std::size_t startGroup(Battle& battle) {
 /** Ends the acting group's turn and starts the next group with anyone left in it. */
 Outcome endSide(Battle& battle) {
     battle.orders.push_back(order::End{});
-    const int round = battle.turn;
+    Outcome outcome;
     do {
         battle.at = groupEnd(battle);
         if (battle.at < battle.order.size()) continue;
-        endRound(battle);
+        endRound(battle, outcome);
         if (battle.over) break;
         rollOrder(battle);
     } while (!startGroup(battle));
-    return battle.turn > round ? Outcome{{event::Round{}}} : Outcome{};
+    return outcome;
 }
 
 std::string describe(const Reason& reason) {
@@ -334,7 +365,7 @@ void checkVictory(Battle& battle) {
     const Goal& goal = battle.goal;
     for (const int side : {0, 1}) {
         const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air; }); // drones alone hold nothing
-        if (!canFight) battle.over = {1 - side, Ending::Wiped};
+        if (!canFight && !expectsMore(battle, side)) battle.over = {1 - side, Ending::Wiped};
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)]) battle.over = {side, Ending::Goal};
     }
     if (battle.over || battle.turn <= goal.limit) return;

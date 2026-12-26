@@ -83,12 +83,27 @@ struct NewCrew {
 NewCrew fillCrew(std::uint32_t& dice, Faction faction, KindId kind, std::set<std::string>& taken, std::vector<std::string> crew = {}, std::optional<Trait> trait = {});
 /** Gives a crew to every unit of a battle that has none. */
 void nameCrews(Battle& battle);
+/** Does this squad give up? Conscripts and reservists do when half of them are down. */
+bool losesHeart(const Unit& unit);
 /** Factor on the chance to hit from whoever pulls the trigger. */
 double handsOf(const Unit& unit);
 /** Soldier number `man` of a squad is dead. */
 void fall(Battle& battle, Unit& unit, std::size_t man);
 /** The crew of a vehicle that has just been destroyed tries to get out. */
 void abandon(Battle& battle, const Unit& unit, Action& action);
+
+// ── Upgrades.cpp ──
+
+/** Metres that a unit can see. */
+double sightOf(const Unit& unit);
+/** Share of its usual distance at which a unit is spotted. */
+double showsAt(const Unit& unit);
+/** Armour that extra bricks add to a side of a vehicle. */
+double bricksOn(const Unit& unit, Plate plate);
+/** Share of a hit's damage that gets through a cage or screens. */
+double harmThrough(const Unit& target, const Weapon& weapon, Plate plate);
+/** Factor on the chance that a drone hits a target there: a jammer, no matter whose, cuts off the ones that are steered by radio. */
+double signalAt(const Battle& battle, const Unit& drone, Point target);
 
 // ── Pilots.cpp ──
 
@@ -111,7 +126,7 @@ struct Impact {
 /** Armour that a hit meets. It depends on the hull's facing, not the turret's. */
 Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 /** Average hull damage of one hit. */
-double hullHit(const Weapon& weapon, double armour);
+double hullHit(const Weapon& weapon, const Unit& target, const Impact& impact);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
 double ringDamage(const Rings& rings, double distance);
 /** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */
@@ -131,6 +146,10 @@ struct Start : Point {
 };
 /** Starting places for a list of kinds, each on free ground near the middle of its row, for the side at the bottom of the map. */
 std::vector<Start> lineUp(const Map& map, std::span<const KindId> kinds);
+/** Places on open ground around a point, nearest first, for enemies who are dug in there. Given for the side at the bottom of the map, like the others. */
+std::vector<Start> digIn(const Map& map, Point centre, std::span<const KindId> kinds);
+/** Puts a unit somewhere, facing where it should guard. */
+void put(Battle& battle, Unit& unit, Point at);
 /** The computer sometimes sends rifle squads round the side. */
 void sendFlankers(Battle& battle, int side);
 std::optional<Outcome> doSetup(Battle& battle);

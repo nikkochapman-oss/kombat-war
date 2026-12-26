@@ -37,24 +37,4 @@ struct NameLists {
 };
 const NameLists& namesOf(Faction faction);
 
-/** What a campaign begins with. */
-struct StartOfCampaign {
-    int points = 0;
-    std::span<const KindId> army;
-};
-extern const StartOfCampaign START;
-
-/** Points for a battle. `bounty` is the share of the price of each enemy destroyed. */
-struct Reward {
-    int base = 0, perStage = 0, beaten = 0;
-    double bounty = 0;
-};
-extern const Reward REWARD;
-
-/** Experience for coming home, for a victory and for each unit destroyed. */
-struct Experience {
-    int survived = 0, won = 0, kill = 0;
-};
-extern const Experience XP;
-
 } // namespace kombat

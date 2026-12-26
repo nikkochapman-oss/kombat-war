@@ -13,6 +13,9 @@
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
 #include "Kombat/Orders.h"
+#include "Kombat/Profiles.h"
+#include "Kombat/Ranks.h"
+#include "Kombat/Upgrades.h"
 
 namespace kombat {
 
@@ -36,7 +39,9 @@ struct Unit : Point {
 
     std::vector<std::string> crew;     // names, leader first; in a squad, name i is soldier i
     std::optional<Trait> trait;        // what the leader is good at. It is lost with him
-    int skill = 0;                     // rank of its experience in a campaign
+    int skill = REGULAR;               // its rank, see Ranks.h
+    Fittings fitted;                   // extra parts of a vehicle
+    Boost boost;                       // from the player's commander
     bool relief = false;               // somebody has taken over from the first man of a team
 
     std::vector<Soldier> men;          // of a squad or team, else empty
@@ -95,7 +100,9 @@ struct Entry {
 /** A unit that a campaign sends into battle. */
 struct PlannedUnit : Point {
     KindId kind{};
-    int skill = 0;
+    int skill = REGULAR;
+    Fittings fitted;
+    Boost boost;
     /** What a unit of the player's army brings along. The enemy's units are new. */
     struct Veteran {
         int id = 0;
@@ -106,6 +113,11 @@ struct PlannedUnit : Point {
     };
     std::optional<Veteran> veteran;
 };
+/** Enemies who come onto the field at their end of the map when a round begins. */
+struct Wave {
+    int round = 0;
+    std::vector<PlannedUnit> units;
+};
 /** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
@@ -113,6 +125,7 @@ struct Plan {
     std::vector<std::string> absent;   // names that must not turn up
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
+    std::vector<Wave> waves;           // of side 1
 };
 
 enum class BattleSize : std::uint8_t { Skirmish, Full };

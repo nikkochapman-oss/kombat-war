@@ -114,6 +114,8 @@ struct EventWriter {
     void operator()(const event::Boarded& boarded) { words.add("board").add(boarded.unit).add(boarded.carrier); }
     void operator()(const event::Unloaded& unloaded) { words.add("unload").add(unloaded.unit).add(unloaded.carrier).add(unloaded.at); }
     void operator()(const event::Bailed& bailed) { words.add("bail").add(bailed.unit).add(bailed.side).add(bailed.at).add(bailed.men); }
+    void operator()(const event::Surrendered& squad) { words.add("surrender").add(squad.unit).add(squad.kind).add(squad.side).add(squad.at).add(squad.men); }
+    void operator()(const event::Arrived& arrived) { words.add("arrive").addAll(arrived.units); }
     void operator()(const event::Round&) { words.add("round"); }
 };
 
@@ -199,10 +201,10 @@ void addLines(const Battle& battle, Lines& lines) {
 }
 
 void addLines(const Campaign& campaign, Lines& lines) {
-    Words& head = lines["campaign"].add(campaign.stage).add(campaign.fights).add(campaign.losses).add(campaign.points).add(campaign.nid).add(campaign.named).add(campaign.hunter).add(campaign.fighting);
+    Words& head = lines["campaign"].add(keyOf(campaign.profile)).add(campaign.stage).add(campaign.fights).add(campaign.losses).add(campaign.points).add(campaign.nid).add(campaign.named).add(campaign.hunter).add(campaign.fighting);
     head.add(!campaign.over ? "-" : *campaign.over == CampaignResult::Won ? "won" : "lost");
     Words& army = lines["army"];
-    for (const Member& member : campaign.army) army.add(member.id).add(member.kind).real(member.hp).add(member.xp).add(member.drones).add(member.trait).addAll(member.crew);
+    for (const Member& member : campaign.army) army.add(member.id).add(member.kind).real(member.hp).add(member.xp).add(member.drones).add(member.trait).addAll(member.fitted).addAll(member.crew);
     Words& crews = lines["crews"];
     for (const SpareCrew& crew : campaign.crews) crews.add(crew.xp).add(crew.trait).addAll(crew.crew);
     Words& wall = lines["wall"];
@@ -216,8 +218,8 @@ void addLines(const Campaign& campaign, Lines& lines) {
     const Report& report = *campaign.report;
     Words& words = lines["report"].add(report.stage).add(report.won).add(keyOfEnding(report.why)).add(report.points);
     words.add(!report.hunter ? "-" : *report.hunter == HunterFate::Dead ? "dead" : "escaped");
-    words.add("lost").addAll(report.lost).add("destroyed").addAll(report.destroyed).add("fallen").addAll(report.fallen).add("escaped").addAll(report.escaped).add("promoted");
-    for (const Promotion& promotion : report.promoted) words.add(promotion.name).add(promotion.kind).add(promotion.rank);
+    words.add("lost").addAll(report.lost).add("beaten").addAll(report.beaten).add("fallen").addAll(report.fallen).add("escaped").addAll(report.escaped).add("promoted");
+    for (const Promotion& promotion : report.promoted) words.add(promotion.name).add(promotion.kind).add(promotion.skill);
 }
 
 Words wordsOf(const Order& order) {

@@ -1,6 +1,6 @@
 // Records battles, computer against computer, for the C++ rules of the PC version to repeat. See pc/tests/README.md.
 //   node tools/record-battles.js                     the small set that is kept in pc/tests/records
-//   node tools/record-battles.js build/records all   every map, side, size and way of playing, and whole campaigns
+//   node tools/record-battles.js build/records all   every map, side, size and way of playing
 //
 // In half of the battles the computer decides everything. In the other half ("hand") it is mixed with orders drawn by lot,
 // allowed or not, so that everything a player can do turns up: the set-up phase, squad shapes, recalled drones and so on.
@@ -8,12 +8,10 @@
 // A record is text, one thing on each line. Words are separated by spaces, and _ stands for a space within one.
 // A number with ~ in front may differ in its last digits; everything else must be the same.
 //   battle <map> <faction> <seed> <size>      starts a battle
-//   campaign <seed>                           or a campaign
 // After that come steps. Each begins with one of
 //   ai                      the computer gave the orders below
 //   idle                    the computer had nothing left to order
 //   do <order>, no <order>  an order that was carried out, and one that was refused
-//   hq <action> <result>    recruit, repair, dismiss, march or settle in a campaign
 // and goes on with what came of it:
 //   why <text>              the reason why a shot is refused
 //   sees <forecast>         what was expected of a shot before it was fired
@@ -22,7 +20,7 @@
 //   = <key> <values>, - <key>   a line of the state that has changed or gone. Lines that are not mentioned are as they were
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
-const { KINDS, MAPS, SHAPES, MW, MH, newBattle, applyOrder, aiStep, active, seen, forecast, whyNoWeapon, whyNoShot, nearestPlace, flankOf, newCampaign, march, settle, offers, recruit, repair, dismiss, repairCost, isActive } = rules;
+const { KINDS, MAPS, SHAPES, MW, MH, newBattle, applyOrder, aiStep, active, seen, forecast, whyNoWeapon, whyNoShot, nearestPlace, flankOf, isActive } = rules;
 
 const ROUNDS_BY_HAND = 9; // after these the computer finishes the battle alone
 
@@ -100,31 +98,17 @@ function battleLines(state, lines) {
     for (const unit of state.units) unitLines(unit, lines);
 }
 
-function campaignLines(campaign, lines) {
-    const { report } = campaign, all = (list, write) => words(list.map(write));
-    lines.set('campaign', words(campaign.stage, campaign.fights, campaign.losses, campaign.points, campaign.nid, campaign.named, flag(campaign.hunter), orNone(campaign.fighting), orNone(campaign.over)));
-    lines.set('army', all(campaign.army, ({ id, k, hp, crew, trait, xp, drones }) => [id, k, real(hp), xp, drones || 0, orNone(trait), crew.map(word)]));
-    lines.set('crews', all(campaign.crews, ({ crew, trait, xp }) => [xp, orNone(trait), crew.map(word)]));
-    lines.set('wall', all(campaign.wall, ({ n, job, k, stage }) => [word(n), word(job), k, stage]));
-    lines.set('issued', words(campaign.issued));
-    lines.set('offers', words(offers(campaign)));
-    lines.set('report', report ? words(report.stage, flag(report.won), report.why, report.points, orNone(report.hunter), 'lost', report.lost, 'destroyed', report.destroyed, 'fallen', report.fallen.map(word), 'escaped', report.escaped.map(word),
-        'promoted', report.promoted.map(({ n, k, rank }) => [word(n), k, rank])) : '-');
-}
-
-/** Writes down a battle or a campaign, step by step. */
+/** Writes down a battle, step by step. */
 class Recorder {
     constructor(firstLine) {
         this.text = [firstLine];
         this.known = new Map();
-        this.campaign = null;
         this.state = null;
     }
 
     /** What has changed in the state since the last step. */
     writeChanges() {
         const lines = new Map();
-        if (this.campaign) campaignLines(this.campaign, lines);
         if (this.state) battleLines(this.state, lines);
         for (const [key, line] of lines) if (this.known.get(key) !== line) this.text.push(`= ${key} ${line}`);
         for (const key of this.known.keys()) if (!lines.has(key)) this.text.push(`- ${key}`);
@@ -236,27 +220,6 @@ function recordBattle(folder, { map, faction, size, seed, isByHand }) {
     return recorder;
 }
 
-/** Plays a campaign for a number of battles. What headquarters does is drawn by lot. */
-function recordCampaign(folder, seed, battles) {
-    const recorder = new Recorder(words('campaign', seed)), campaign = recorder.campaign = newCampaign(seed), lot = new Lot(seed);
-    const act = (action, result) => recorder.writeStep(words('hq', action, flag(result)), [], []);
-    recorder.writeChanges();
-    for (let i = 0; i < battles && !campaign.over; i++) {
-        for (const { id } of [...campaign.army]) if (repairCost(campaign.army.find(member => member.id === id)) || lot.chance(.1)) act(['repair', id], repair(campaign, id));
-        if (lot.chance(.3)) { const { id } = lot.pick(campaign.army); act(['dismiss', id], dismiss(campaign, id)); }
-        for (let tries = 0; tries < 6; tries++) { const kind = lot.pick(lot.chance(.8) ? offers(campaign) : Object.keys(KINDS)); act(['recruit', kind], recruit(campaign, kind)); }
-        recorder.state = march(campaign);
-        act('march', recorder.state);
-        if (!recorder.state) break;
-        fight(recorder, lot.chance(.3) ? lot : null);
-        const isSettled = settle(campaign, recorder.state);
-        recorder.state = null;
-        act('settle', isSettled);
-    }
-    recorder.save(folder, `campaign-${seed}`);
-    return recorder;
-}
-
 function allBattles() {
     const battles = [];
     for (const map of Object.keys(MAPS)) for (const faction of ['UA', 'RU']) for (const size of ['skirmish', 'full']) for (const isByHand of [false, true]) battles.push({ map, faction, size, isByHand, seed: 100 + battles.length });
@@ -270,7 +233,6 @@ function main([target = path.join(ROOT, 'pc', 'tests', 'records'), amount = 'few
     // The small set has one battle on each map, with every side, size and way of playing among them.
     const battles = isAll ? allBattles() : allBattles().filter((_, i) => i % 9 === 0), report = recorder => console.log(recorder.text[0], '-', recorder.text.length, 'lines');
     for (const battle of battles) report(recordBattle(folder, battle));
-    for (const seed of isAll ? [1, 2, 3, 4] : [1]) report(recordCampaign(folder, seed, isAll ? 8 : 1));
 }
 
 main(process.argv.slice(2));

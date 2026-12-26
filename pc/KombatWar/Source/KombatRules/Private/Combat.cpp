@@ -50,7 +50,7 @@ bool guardsAir(const Unit& other, int attackingSide, Point target) {
 const Unit* correctorOf(const Battle& battle, int side, const Target& target) {
     const auto drone = std::ranges::find_if(battle.units, [&](const Unit& unit) {
         const UnitKind& kind = kindOf(unit);
-        return unit.side == side && kind.high && gap(unit, target) <= kind.sight && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
+        return unit.side == side && kind.high && gap(unit, target) <= sightOf(unit) && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
     });
     return drone == battle.units.end() ? nullptr : &*drone;
 }
@@ -178,10 +178,10 @@ Point landing(const Attack& attack, bool hit) {
 }
 
 void hitHull(const Attack& attack, Unit& victim, Action& action) {
-    const double armour = plateOf(attack.unit, victim, attack.weapon).armour;
+    const Impact impact = plateOf(attack.unit, victim, attack.weapon);
     const Point at = victim;
-    wound(attack.battle, victim, hullHit(attack.weapon, armour) * spread(attack.battle), action);
-    if (bite(attack.weapon.pen, armour) < BOUNCE) action.events.push_back(event::Said{event::Note::Bounced, 0, at});
+    wound(attack.battle, victim, hullHit(attack.weapon, victim, impact) * spread(attack.battle), action);
+    if (bite(attack.weapon.pen, impact.armour) < BOUNCE) action.events.push_back(event::Said{event::Note::Bounced, 0, at});
 }
 
 /** One shell, rocket, missile or diving drone. Returns false if the drone was shot down on the way in. */
@@ -215,6 +215,18 @@ void fireRounds(Attack& attack, Action& action) {
             if (inView.empty()) return; // the rest are behind cover
             fireAtSoldier(attack, *attack.victim(), inView, action);
         } else if (!fireRound(attack, action)) return;
+    }
+}
+
+/** Squads that have had enough lay down their arms and are off the field. */
+void surrender(Battle& battle, Action& action) {
+    std::vector<const Unit*> beaten;
+    for (const Unit& unit : battle.units) {
+        if (losesHeart(unit)) beaten.push_back(&unit);
+    }
+    for (const Unit* unit : beaten) {
+        action.events.push_back(event::Surrendered{unit->id, unit->kind, unit->side, *unit, static_cast<int>(alive(*unit))});
+        transfer(battle.units, *unit, action.gone);
     }
 }
 
@@ -267,11 +279,15 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon) {
     using math::HALF_TURN;
     const double bearing = math::atan2(from.x - target.x, target.z - from.z);
     const double offNose = std::abs(std::fmod(std::fmod(bearing - target.face, 2 * HALF_TURN) + 3 * HALF_TURN, 2 * HALF_TURN) - HALF_TURN);
-    return offNose < FRONT_ARC ? Impact{armour.front, Plate::Front} : offNose < SIDE_ARC ? Impact{armour.side, Plate::Side} : Impact{armour.rear, Plate::Rear};
+    Impact impact = offNose < FRONT_ARC ? Impact{armour.front, Plate::Front} : offNose < SIDE_ARC ? Impact{armour.side, Plate::Side} : Impact{armour.rear, Plate::Rear};
+    impact.armour += bricksOn(target, impact.plate);
+    return impact;
 }
 
 /** A dart passes straight through thin armour and wrecks less inside. */
-double hullHit(const Weapon& weapon, double armour) { return weapon.dmg * bite(weapon.pen, armour) * (weapon.dart && armour < 20 ? .7 : 1); }
+double hullHit(const Weapon& weapon, const Unit& target, const Impact& impact) {
+    return weapon.dmg * bite(weapon.pen, impact.armour) * (weapon.dart && impact.armour < 20 ? .7 : 1) * harmThrough(target, weapon, impact.plate);
+}
 
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
     const UnitKind& kind = kindOf(target);
@@ -281,10 +297,12 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     if (isDirect) inView = exposedMen(battle, unit, target);
     const double cover = coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
     double chance = weapon.acc * handsOf(unit) * (1 - falloff) * (1 - cover * (weapon.flat ? .4 : 1));
+    chance *= rankAt(target.skill).exposed * target.boost.exposed;
     if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots == 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
+        chance *= signalAt(battle, unit, target);
         for (const Unit& other : battle.units) {
             if (guardsAir(other, unit.side, target)) chance *= AIR_GUARD;
             else if (screens(other, unit.side, target)) chance *= MG_SCREEN;
@@ -314,9 +332,9 @@ Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& we
         if (!target.unit->men.empty() && weapon.need == Need::Los) expected.inView = exposedMen(battle, unit, *target.unit).size();
         if (weapon.perMan > 0) expected.shooters = shootersAt(battle, unit, target).size();
         if (!kindOf(*target.unit).inf) {
-            const auto [armour, plate] = plateOf(unit, *target.unit, weapon);
-            expected.plate = plate;
-            expected.dmg = std::min(target.unit->hp, math::round(hullHit(weapon, armour)));
+            const Impact impact = plateOf(unit, *target.unit, weapon);
+            expected.plate = impact.plate;
+            expected.dmg = std::min(target.unit->hp, math::round(hullHit(weapon, *target.unit, impact)));
             expected.shots = std::max(weapon.shots, 1);
         } else if (!weapon.blast) {
             const int rounds = roundsOf(weapon, expected.shooters);
@@ -424,6 +442,7 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     Action action;
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
+    surrender(battle, action);
 
     const auto kills = static_cast<int>(std::ranges::count_if(foes, [&](const Unit* foe) { return !isOnField(battle, *foe); }));
     Unit* pilot = findUnit(battle, unit.pilot);

@@ -29,6 +29,8 @@ Point freeStart(const Map& map, const UnitKind& kind, const std::vector<Start>& 
     return {502.5, row}; // no map is that crowded: the tests make sure of it
 }
 
+} // namespace
+
 void put(Battle& battle, Unit& unit, Point at) {
     const double face = guardFace(battle, unit, at);
     if (!unit.men.empty()) return placeSquad(*battle.map, unit, at, face, unit.shape);
@@ -36,8 +38,6 @@ void put(Battle& battle, Unit& unit, Point at) {
     unit.z = at.z;
     unit.face = face;
 }
-
-} // namespace
 
 bool isGun(const UnitKind& kind) {
     return std::ranges::any_of(kind.weapons, [](const Weapon& weapon) { return weapon.still && weapon.arc; });
@@ -48,6 +48,27 @@ bool isGun(const UnitKind& kind) {
 std::vector<Start> lineUp(const Map& map, std::span<const KindId> kinds) {
     std::vector<Start> starts;
     for (const KindId kind : kinds) starts.push_back({freeStart(map, kindOf(kind), starts), kind});
+    return starts;
+}
+
+std::vector<Start> digIn(const Map& map, Point centre, std::span<const KindId> kinds) {
+    std::vector<Start> starts;
+    for (const KindId kind : kinds) {
+        const Grid<float>& tolls = tollsFor(map, kindOf(kind));
+        const auto isFree = [&](Point at) {
+            const bool canStand = isPoint(at) && tolls[cellAt(at)] != 0 && map.kindAt(at) != Ground::Water;
+            return canStand && std::ranges::all_of(starts, [&](Point other) { return gap(flip(other), at) >= START_SPACING; });
+        };
+        Point found = centre;
+        for (int step = 0; step < 400; step++) { // a spiral, a place every few metres
+            const double angle = step * 2.4, away = 6 * std::sqrt(static_cast<double>(step));
+            const Point at = {centre.x + math::sin(angle) * away, centre.z + math::cos(angle) * away};
+            if (!isFree(at)) continue;
+            found = at;
+            break;
+        }
+        starts.push_back({flip(found), kind});
+    }
     return starts;
 }
 
