@@ -6,6 +6,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | --- | --- |
 | Fire in the enemy's turn | `Reactions.h`, `Reactions.cpp` |
 | What armour stops | `Protection.cpp` |
+| What a hit does to a vehicle | `Damage.cpp`, `Faults.h` |
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
 
@@ -45,9 +46,45 @@ Sources, looked up on 26 December 2026:
 - 12.7 x 108 mm B-32: 22 mm of armour at 100 m ([data sheet](https://www.scribd.com/document/713121843/Cal-12-7x108mm)).
 - The other rows are from general knowledge and have not been checked against a source yet.
 
+## What a hit does to a vehicle
+
+Hull points are only one part of it. No single hit could destroy a T-90 before this, wherever it struck.
+
+**A hit that gets through** may set off the ammunition. The turret flies, 85% of the people inside die, and the vehicle is gone. Chance for a shell, rocket or missile:
+
+| Hit from | T-90M | T-64BV | Bradley | BTR-82A |
+| --- | --- | --- | --- | --- |
+| Side | 40% | 28% | 15% | 55% |
+| Rear | 28% | 20% | 11% | 51% |
+| Top | 32% | 22% | 12% | 52% |
+
+- A drone's warhead has 70% of that chance, one round of a burst 30%, a bullet 5%. Cages and screens lower it.
+- Thin armour makes it worse for a big warhead: it tears the vehicle apart. A dart goes straight through a light vehicle and does less.
+- If the ammunition holds, the hit costs hull points and may break the engine (65% from behind, for an engine at the back), break the gun, or strike somebody.
+
+**A hit that does not get through** can still matter. Each round of a burst smashes the sights 12% of the time, a big shell 30%. A big shell breaks a track 12% of the time. Rifles do nothing.
+
+| Broken | Effect until the battle is over |
+| --- | --- |
+| Drive | Cannot move. Poor crews may run. If the battle is lost, so is the vehicle, but the crew walks home. |
+| Sights | Sees 40% less and hits less than half as often |
+| Gun | Only machine guns are left. A Bradley keeps its missiles. |
+
+**Reactive armour goes off once.** After a shell or missile hits the front or side of a T-90 or T-64, there is a 40% chance that the next one finds that side bare.
+
+**Two belts.** The BTR, Bradley and Gepard choose between armour-piercing and high-explosive. Armour-piercing does at least half as much again to every light vehicle, and bursts that get into one shred it. A Gepard has 20 armour-piercing rounds for each gun, which is one burst.
+
+Sources, looked up on 26 December 2026. The percentages above are ours, set to fit these:
+
+- The shells of a T-72, T-80 or T-90 lie in a ring under the turret, with no wall between them and the crew. A hit through the side or roof can set them off ([RUSI](https://rusi.org/explore-our-research/publications/commentary/technical-reflections-russias-armoured-fighting-vehicles)). RUSI also notes T-72s that took several rockets and did not blow up.
+- Spare shells outside the ring cause much of it, and the T-90M keeps some of those outside the hull ([Wikipedia](https://en.wikipedia.org/wiki/Jack-in-the-box_effect)).
+- A count of damaged and destroyed tanks up to January 2023 found exploded ammunition in 14 of 44 T-64s, about 60% of T-72s and 62.5% of T-90As ([private study on X](https://threadreaderapp.com/thread/1620512558326374400.html)). Those are lost tanks, not hits, so the chance for one hit must be lower.
+- PG-7VL goes through more than 500 mm of steel, PG-7VR through about 600 mm behind reactive armour ([RPG-7](https://en.wikipedia.org/wiki/RPG-7)).
+- In January 2024 a Bradley's 25 mm gun probably smashed the sights of a T-90M. The crew left it and a drone finished it ([TWZ](https://www.twz.com/armor-experts-breakdown-video-of-ukrainian-m2-bradley-mauling-russian-t-90m-tank)).
+
 ## People inside
 
-- A hit that comes through may strike one of the crew: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.
+- A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.
 - A wound is light, serious or deadly. Two light ones make a serious one. Wounds heal after the battle. The dead stay dead, and a new crewman costs a point.
 - **Driver:** the vehicle is as fast as ever but stops short, rolls past or drifts off, by up to 35% of the way or 45 m at worst (`strayOf()`).
 - **Gunner:** loses up to half of his aim. **Commander:** the vehicle sees up to 30% less and reacts later. **Loader:** without one a howitzer fires every other turn.

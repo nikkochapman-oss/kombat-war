@@ -11,6 +11,7 @@ constexpr std::size_t ARMY_LIMIT = 12;
 constexpr int LOSSES_ALLOWED = 2;        // this many lost battles in a row end the campaign
 constexpr int LAST_RESERVE = 8;          // points that a beaten army always gets, enough for two rifle squads
 constexpr double REPAIR_SHARE = .5;      // a full repair costs this share of the price of a new one
+constexpr double FAULT_REPAIR = .1;       // each thing that is broken counts as this share of the hull
 constexpr double CREWMAN_PRICE = 1;       // for each new man in a vehicle
 constexpr double NEW_VEHICLE_XP = .5;    // share of its experience that a crew can use in another vehicle
 constexpr double NEW_SOLDIER_XP = .75;   // and of what a squad of six new people would leave of it
@@ -192,16 +193,21 @@ void bury(Campaign& campaign, const Battle& battle, const Member& member, Report
     report.lost.push_back(member.kind);
 }
 
+std::vector<std::string> livingCrew(const Unit& unit) {
+    std::vector<std::string> crew;
+    for (std::size_t man = 0; man < unit.crew.size(); man++) {
+        if (unit.wounds[man] != Wound::Dead) crew.push_back(unit.crew[man]);
+    }
+    return crew;
+}
+
 /** What the battle has done to a unit that came back. */
 void welcome(const Battle& battle, const Unit& unit, Member& member, Report& report) {
     const int before = skillFor(member.xp);
     if (unit.men.empty()) {
-        member.hp = std::max(1.0, math::round(unit.hp));
-        std::vector<std::string> crew; // wounds heal until the next battle
-        for (std::size_t man = 0; man < unit.crew.size(); man++) {
-            if (unit.wounds[man] != Wound::Dead) crew.push_back(unit.crew[man]);
-        }
-        member.crew = std::move(crew);
+        const auto broken = static_cast<double>(std::ranges::count(unit.faults, true));
+        member.hp = std::max(1.0, math::round(unit.hp - broken * FAULT_REPAIR * kindOf(unit).hp)); // the workshop sees to it, for a price
+        member.crew = livingCrew(unit); // wounds heal until the next battle
         member.trait = unit.trait;
     } else {
         member.crew.clear();
@@ -215,6 +221,14 @@ void welcome(const Battle& battle, const Unit& unit, Member& member, Report& rep
     if (skillFor(member.xp) > before) report.promoted.push_back({member.crew[0], member.kind, skillFor(member.xp)});
 }
 
+/** A vehicle that cannot move is lost with the ground it stands on. Its crew walks home. */
+void leaveBehind(Campaign& campaign, const Unit& unit, const Member& member, Report& report) {
+    const std::vector<std::string> crew = livingCrew(unit);
+    campaign.crews.push_back({crew, unit.trait, member.xp});
+    report.escaped.insert(report.escaped.end(), crew.begin(), crew.end());
+    report.lost.push_back(member.kind);
+}
+
 void bringHome(Campaign& campaign, const Battle& battle, Report& report) {
     const std::vector<const Unit*> home = survivorsOf(battle, 0);
     std::vector<Member> army;
@@ -222,6 +236,8 @@ void bringHome(Campaign& campaign, const Battle& battle, Report& report) {
         const auto unit = std::ranges::find_if(home, [&](const Unit* other) { return other->uid == member.id; });
         if (unit == home.end()) {
             bury(campaign, battle, member, report);
+        } else if (!report.won && (*unit)->faults[Fault::Drive]) {
+            leaveBehind(campaign, **unit, member, report);
         } else {
             welcome(battle, **unit, member, report);
             army.push_back(std::move(member));

@@ -29,6 +29,7 @@ bool isInArc(double middle, double half, Point from, Point at) {
 bool isLoaded(const Unit& unit, const Weapon& weapon) {
     if (weapon.ammo && !unit.ammo[weapon.id]) return false;
     if (isBigGun(weapon) && unit.reloading) return false;
+    if (needsGun(weapon) && unit.faults[Fault::Gun]) return false;
     return unit.seats.empty() || isManned(unit, stationOf(unit, weapon));
 }
 
@@ -163,7 +164,7 @@ std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Po
             mover.x = step == steps ? b.x : a.x + (b.x - a.x) * step / steps;
             mover.z = step == steps ? b.z : a.z + (b.z - a.z) * step / steps;
             watchers.fire(battle, mover, length / steps, show, action);
-            if (!isOnField(battle, mover) || !isManned(mover, Station::Drive)) {
+            if (!isOnField(battle, mover) || whyNoDriving(mover) != Refusal::Allowed) {
                 travelled.push_back(mover);
                 return travelled;
             }

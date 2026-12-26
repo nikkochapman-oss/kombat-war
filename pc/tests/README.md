@@ -3,7 +3,7 @@
 They compile the rules of the PC version (`pc/KombatWar/Source/KombatRules`) without Unreal and check them against the JavaScript in `bf/`.
 
 - **Unit tests**, taken from `tests/core`.
-- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`).
+- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`, `DamageTests.cpp`).
 - **Recorded battles.** JavaScript plays battles and writes down the whole state after every order. C++ plays each of them twice: once order by order, and once with its own computer player, which must choose the same orders. Whole numbers and the dice must be equal, distances and the like within a millionth. The last line of the output counts numbers that differ at all. It should say 0.
 
 ## After a change in `bf/`

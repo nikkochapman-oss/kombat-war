@@ -27,6 +27,8 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::CannotCover: return "Can’t cover a sector";
         case Refusal::NoMachineGun: return "Takes a machine gun";
         case Refusal::NobodyDrives: return "Nobody at the wheel";
+        case Refusal::Immobilised: return "Immobilised";
+        case Refusal::GunBroken: return "Gun out of action";
         case Refusal::NoSuchSeat: return "No such seat";
         case Refusal::CannotCarrySoldiers: return "Cannot carry soldiers";
         case Refusal::AlreadyFull: return "Already full";

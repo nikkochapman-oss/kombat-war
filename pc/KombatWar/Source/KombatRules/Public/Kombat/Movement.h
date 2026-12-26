@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "Kombat/Refusal.h"
 #include "Kombat/State.h"
 
 namespace kombat {
@@ -26,6 +27,9 @@ KOMBATRULES_API Reach flood(const Battle& battle, const Unit& unit, double limit
 
 /** Path to a point, or as near as the unit can get. Nothing if it would not move. */
 KOMBATRULES_API std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& reach, Point to);
+
+/** Why a vehicle cannot drive at all, whatever movement it has left. */
+KOMBATRULES_API Refusal whyNoDriving(const Unit& unit);
 
 /** Metres that a unit may end up away from where it is sent, because its driver is hurt or not a driver. */
 KOMBATRULES_API double strayOf(const Unit& unit, Point to);

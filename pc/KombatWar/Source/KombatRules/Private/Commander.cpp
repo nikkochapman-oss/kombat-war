@@ -48,6 +48,7 @@ std::optional<double> valueOf(const Situation& now, const Unit& unit, const Weap
     const bool hitsHull = expected.dmg > 0;
     double value = 0;
     if (hitsHull) value += *expected.p * worthOfLoss(*target.unit, std::min(target.unit->hp, expected.dmg * expected.shots));
+    if (expected.kill > 0) value += expected.kill * worthOfLoss(*target.unit, target.unit->hp);
     if (expected.inside > 0) value += expected.inside * CREWMAN * worthOf(*target.unit);
     if (expected.men > 0) value += worthOfLoss(*target.unit, expected.men);
     const double blastOdds = weapon.scatter > 10 ? .55 : expected.p.value_or(.9);
@@ -356,6 +357,7 @@ double strikeBar(const Battle& battle, const Unit& unit, bool isLastCall) {
 }
 
 std::optional<Outcome> moveToBetterSpot(const Situation& now, Unit& unit) {
+    if (whyNoDriving(unit) != Refusal::Allowed) return std::nullopt;
     const std::optional<Point> spot = pickSpot(now, unit, flood(now.battle, unit, unit.left));
     return spot ? doMove(now.battle, unit, *spot) : std::nullopt;
 }

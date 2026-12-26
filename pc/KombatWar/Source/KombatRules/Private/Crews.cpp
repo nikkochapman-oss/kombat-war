@@ -8,6 +8,7 @@ namespace {
 // How far a wound, or somebody else's job, takes a regular from doing it properly.
 constexpr double LIGHTLY_HURT = .35, SERIOUSLY_HURT = .8, WRONG_SEAT = .35;
 constexpr double WORST_ON_DUTY = .9;
+constexpr double WITHOUT_SIGHTS = .45; // share of its aim that a vehicle keeps when they are smashed
 constexpr double SHAKY_AIM = .55; // share of its aim that a weapon loses at worst
 
 std::string_view pickFrom(std::uint32_t& dice, std::span<const std::string_view> list) { return list[static_cast<std::size_t>(random(dice) * static_cast<double>(list.size()))]; }
@@ -126,7 +127,10 @@ Station stationOf(const Unit& unit, const Weapon& weapon) {
     return isCommanders && stationNamed(kindOf(unit).jobs[0]) == Station::Command ? Station::Command : Station::Gun;
 }
 
-double steadinessOf(const Unit& unit, const Weapon& weapon) { return unit.seats.empty() ? 1 : 1 - SHAKY_AIM * troubleAt(unit, stationOf(unit, weapon)); }
+double steadinessOf(const Unit& unit, const Weapon& weapon) {
+    if (unit.seats.empty()) return 1;
+    return (1 - SHAKY_AIM * troubleAt(unit, stationOf(unit, weapon))) * (unit.faults[Fault::Sights] ? WITHOUT_SIGHTS : 1);
+}
 
 // ── Seats ──
 
@@ -214,7 +218,25 @@ void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& a
     hurtCrewman(battle, unit, crew[who], fresh, action);
     const bool isAnyoneLeft = std::ranges::any_of(unit.wounds, [](Wound other) { return other != Wound::Dead; });
     if (!isAnyoneLeft) destroy(battle, unit, action);
-    else if (fresh != Wound::Light && panics(battle, unit)) flee(battle, unit, action);
+    else if (fresh != Wound::Light) startPanic(battle, unit, action);
+}
+
+void startPanic(Battle& battle, Unit& unit, Action& action) {
+    if (panics(battle, unit)) flee(battle, unit, action);
+}
+
+void killInside(Battle& battle, Unit& unit, double share) {
+    for (std::size_t man = 0; man < unit.wounds.size(); man++) {
+        if (unit.wounds[man] == Wound::Dead || random(battle.rng) >= share) continue;
+        unit.wounds[man] = Wound::Dead;
+        remember(battle, unit, man);
+        if (man == 0) unit.trait.reset();
+    }
+    for (Unit& squad : unit.riders) {
+        for (std::size_t man = 0; man < squad.men.size(); man++) {
+            if (squad.men[man].hp > 0 && random(battle.rng) < share) fall(battle, squad, man);
+        }
+    }
 }
 
 // ── Keeping their heads ──

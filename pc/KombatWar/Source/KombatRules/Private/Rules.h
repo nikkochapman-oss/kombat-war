@@ -99,6 +99,10 @@ Station stationOf(const Unit& unit, const Weapon& weapon);
 double steadinessOf(const Unit& unit, const Weapon& weapon);
 /** Something came through the armour. It may hurt one of the crew, or of the squad inside if it did not come from the front. */
 void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& action);
+/** Poor troops may run from their vehicle now. */
+void startPanic(Battle& battle, Unit& unit, Action& action);
+/** Kills about this share of everyone in a vehicle. */
+void killInside(Battle& battle, Unit& unit, double share);
 std::optional<Outcome> doSwap(Battle& battle, Unit& unit, std::size_t from, std::size_t to);
 /** Factor on the chance to hit from whoever pulls the trigger. */
 double handsOf(const Unit& unit);
@@ -119,6 +123,17 @@ double pierceChance(const Weapon& weapon, const Unit& target, const Impact& impa
 bool splintersPierce(const Weapon& weapon, const Unit& target);
 /** Chance that a hit which came through strikes somebody. */
 double crewRisk(const Weapon& weapon, const Impact& impact);
+
+// ── Damage.cpp ──
+
+inline constexpr double THIN_ARMOUR = 20;
+
+/** Armour that a tank's own reactive tiles add to a side. It is part of UnitKind::armour. */
+double tilesOn(KindId kind, Plate plate);
+/** Chance that a hit which has come through sets off the ammunition. */
+double blastChance(const Weapon& weapon, const Unit& target, const Impact& impact);
+/** Everything that a hit does to a vehicle. `damage`: to its hull, on average. */
+void strike(Battle& battle, Point from, const Weapon& weapon, Unit& victim, const Impact& impact, double damage, Action& action);
 
 // ── Reactions.cpp ──
 
@@ -153,6 +168,8 @@ std::optional<Outcome> doRecall(Battle& battle, Unit& drone);
 // ── Combat.cpp ──
 
 double coverOf(const Map& map, const Unit& unit, bool airburst, const std::vector<std::size_t>* men);
+/** Does it fire through the main gun, or from the same turret? A Bradley's missiles have a launcher of their own. */
+inline bool needsGun(const Weapon& weapon) { return weapon.slot == WeaponSlot::Main && weapon.id != WeaponId::Tow; }
 /** Why this weapon can never hit this kind of unit. */
 Refusal whyNoMatch(const Weapon& weapon, const UnitKind& kind);
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target);

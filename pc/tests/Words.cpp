@@ -61,6 +61,8 @@ void addLines(const Unit& unit, Lines& lines) {
     if (!unit.wounds.empty()) {
         Words& inside = lines["inside" + id].addAll(unit.seats);
         for (const Wound wound : unit.wounds) inside.add(static_cast<int>(wound));
+        for (const bool isBroken : unit.faults) inside.add(isBroken);
+        for (const bool isBare : unit.bare) inside.add(isBare);
     }
     if (!unit.snap || unit.reloading || unit.holdsFire) lines["alert" + id].add(unit.snap).add(unit.reloading).add(unit.holdsFire);
     if (unit.sector) lines["sector" + id].add(unit.sector->weapon).real(unit.sector->face).real(unit.sector->reach).add(unit.sector->shots).add(unit.sector->isFinal);
@@ -117,6 +119,8 @@ struct EventWriter {
     void operator()(const event::Hurt& hurt) { words.add("hurt").add(hurt.unit).add(static_cast<int>(hurt.amount)).add(hurt.at); }
     void operator()(const event::Down& down) { words.add("down").add(down.unit).add(down.man).add(down.name); }
     void operator()(const event::CrewHit& hit) { words.add("inside").add(hit.unit).add(hit.man).add(hit.name).add(hit.job).add(hit.isDead).add(hit.isSerious); }
+    void operator()(const event::Broken& broken) { words.add("broken").add(broken.unit).add(broken.fault); }
+    void operator()(const event::Exploded& exploded) { words.add("explode").add(exploded.unit).add(exploded.kind).add(exploded.at); }
     void operator()(const event::Abandoned& left) { words.add("abandon").add(left.unit).add(left.kind).add(left.side).add(left.at); }
     void operator()(const event::Swapped& swapped) { words.add("swap").add(swapped.unit); }
     void operator()(const event::Covering& covering) { words.add("sector").add(covering.unit); }

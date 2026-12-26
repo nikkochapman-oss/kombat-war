@@ -30,6 +30,7 @@ struct Expected {
     double men = 0;                    // soldiers it should put down, for a weapon without a blast
     double dmg = 0;                    // hull damage of one hit
     int shots = 0;                     // rounds fired at a vehicle
+    double kill = 0;                   // chance that it sets off the ammunition of the vehicle
     double inside = 0;                 // people in the vehicle that it should hit
     std::optional<Plate> plate;        // the armour that is hit
     std::size_t inView = 0;            // how many men of a squad can be hit

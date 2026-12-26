@@ -45,20 +45,22 @@ Bought between battles and lost with the vehicle.
 
 ## How hard it is
 
-`kombat-campaigns` lets the computer play 60 campaigns with each commander. It throws units away more freely than a person, so read its numbers as a comparison and not as the player's chances. On 26 December 2026, with the combat rules of `docs/PC_COMBAT.md`:
+`kombat-campaigns` lets the computer play whole campaigns with each commander. It throws units away more freely than a person, so read its numbers as a comparison and not as the player's chances. On 26 December 2026, with the combat rules of `docs/PC_COMBAT.md` and 40 campaigns each:
 
 | Battle | Enemies | Computer wins |
 | --- | --- | --- |
 | First contact | 6 | 100% |
-| The west bridge | 10 | 100% |
-| Trench line | 13 | 99% |
-| The village | 19 | 93% |
-| The main bridge | 19 | 74% |
-| Slag heaps | 21 | 78% |
-| Counterattack | 26 | 46% |
-| Headquarters | 23 | 53% |
+| The west bridge | 10 | 98% |
+| Trench line | 13 | 96% |
+| The village | 19 | 99% |
+| The main bridge | 19 | 86% |
+| Slag heaps | 21 | 86% |
+| Counterattack | 26 | 51% |
+| Headquarters | 23 | 41% |
 
-Whole campaigns won: Fire support 27 of 60, Maneuver 23, Logistics 21, Drone dominance 19, Assault infantry 14. A commander below 10 is a dud, one above 35 makes the others pointless.
+Whole campaigns won: Fire support 21 of 40, Drone dominance 17, Logistics 13, Assault infantry 10, Maneuver 9. A commander below 7 is a dud, one above 24 makes the others pointless.
+
+This row of eight battles will be replaced by operations that the player chooses, so it is not tuned any further.
 
 ## Next
 

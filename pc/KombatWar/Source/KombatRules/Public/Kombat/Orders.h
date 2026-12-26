@@ -6,6 +6,7 @@
 #include <variant>
 #include <vector>
 
+#include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
 
@@ -53,6 +54,8 @@ struct Blast { Point at; Rings rings; bool air = false; };
 struct Hurt { int unit = 0; double amount = 0; Point at; };
 struct Down { int unit = 0; std::size_t man = 0; std::string name; };
 struct CrewHit { int unit = 0; std::size_t man = 0; std::string name; std::string_view job; bool isDead = false, isSerious = false; }; // somebody inside a vehicle
+struct Broken { int unit = 0; Fault fault{}; };
+struct Exploded { int unit = 0; KindId kind{}; Point at; };            // its ammunition has gone off; Dead follows
 struct Abandoned { int unit = 0; KindId kind{}; int side = 0; Point at; }; // a frightened crew has run from its vehicle
 struct Swapped { int unit = 0; };
 struct Covering { int unit = 0; };                                     // has been given a sector of fire
@@ -69,7 +72,7 @@ struct Arrived { std::vector<int> units; };                            // a wave
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Abandoned, event::Swapped, event::Covering, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

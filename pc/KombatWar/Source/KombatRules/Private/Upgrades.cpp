@@ -13,6 +13,7 @@ constexpr EnumArray<Upgrade, UpgradeKind> DETAILS = {{{
 
 constexpr double NET_SIGHT = .6, CAGE_VIEW = .88, CAGE_HARM = .45, SCREEN_HARM = .65, BRICK_ARMOUR = 8;
 constexpr double BLIND = .3; // share of its sight that a vehicle loses without a commander
+constexpr double SMASHED = .6; // what is left of it without the proper sights
 constexpr double JAMMER_REACH = 70, JAMMED = .35;
 
 bool bringsShapedCharge(const Weapon& weapon) { return weapon.icon == WeaponIcon::Missile || weapon.icon == WeaponIcon::Heat; }
@@ -24,7 +25,7 @@ bool isRadioSteered(const Unit& drone) { return drone.kind == KindId::Ghoul; }
 
 const UpgradeKind& detailsOf(Upgrade upgrade) { return DETAILS[upgrade]; }
 
-double sightOf(const Unit& unit) { return kindOf(unit).sight * unit.boost.sight * (unit.fitted[Upgrade::Cage] ? CAGE_VIEW : 1) * (1 - BLIND * troubleAt(unit, Station::Command)); }
+double sightOf(const Unit& unit) { return kindOf(unit).sight * unit.boost.sight * (unit.fitted[Upgrade::Cage] ? CAGE_VIEW : 1) * (1 - BLIND * troubleAt(unit, Station::Command)) * (unit.faults[Fault::Sights] ? SMASHED : 1); }
 
 double showsAt(const Unit& unit) { return unit.fitted[Upgrade::Netting] && !unit.moved && !unit.loud ? NET_SIGHT : 1; }
 

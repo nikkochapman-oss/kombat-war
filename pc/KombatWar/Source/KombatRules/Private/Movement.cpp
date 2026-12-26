@@ -215,6 +215,11 @@ void fillTolls(Map& map) {
 
 // ── A driver who is hurt ──
 
+Refusal whyNoDriving(const Unit& unit) {
+    if (unit.faults[Fault::Drive]) return Refusal::Immobilised;
+    return isManned(unit, Station::Drive) ? Refusal::Allowed : Refusal::NobodyDrives;
+}
+
 double strayOf(const Unit& unit, Point to) { return troubleAt(unit, Station::Drive) * std::min(STRAY_LIMIT, gap(unit, to) * STRAY_SHARE); }
 
 bool crowded(const Battle& battle, const Unit& unit, Point at) {
@@ -253,7 +258,7 @@ std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& 
 std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optional<Shape> shape) {
     if (shape && unit.men.empty()) return std::nullopt;
     if (battle.over || !isActive(battle, unit) || !isPoint(to) || unit.left < MIN_MOVE) return std::nullopt;
-    if (!isManned(unit, Station::Drive)) return std::nullopt;
+    if (whyNoDriving(unit) != Refusal::Allowed) return std::nullopt;
     const Reach reach = flood(battle, unit, unit.left);
     std::uint32_t dice = battle.rng; // rolled for good only if the order is carried out
     const Point aim = steered(dice, unit, to);

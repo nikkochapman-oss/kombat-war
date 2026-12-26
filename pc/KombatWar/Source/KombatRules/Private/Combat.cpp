@@ -3,8 +3,8 @@
 namespace kombat {
 namespace {
 
+constexpr double SHREDDED = 1.5;       // how much more a burst does inside a light vehicle
 constexpr double SPLINTER_RISK = .35; // chance that splinters which come through armour strike somebody
-constexpr double HEAVY_HIT = 45;      // hull damage of a round that does more than drill a hole
 
 // ── May it fire? ──
 
@@ -93,8 +93,13 @@ double hullDamage(const Weapon& weapon, const Unit& target, const Impact& impact
     return weapon.dmg * bite(weapon.pen, impact.armour) * (weapon.dart && impact.armour < 20 ? .7 : 1) * harmThrough(target, weapon, impact.plate);
 }
 
-/** What stays outside the armour does no harm at all by the rules of the PC version. */
-double scratched(const Weapon& weapon, const Impact& impact, double damage) { return smallArmOf(weapon) || weapon.pen > impact.armour * .7 ? damage : 0; }
+/** By the rules of the PC version, what stays outside the armour does the hull no harm, and a burst that gets into a light vehicle shreds it. */
+double weighed(const Weapon& weapon, const Impact& impact, double damage) {
+    if (smallArmOf(weapon)) return damage;
+    if (weapon.pen <= impact.armour * .7) return 0;
+    const bool isShredded = weapon.shots > 1 && impact.armour < THIN_ARMOUR && weapon.pen > impact.armour;
+    return damage * (isShredded ? SHREDDED : 1);
+}
 
 /** Rounds in one attack. In a squad only the men with a clear line fire. */
 int roundsOf(const Weapon& weapon, std::size_t shooters) { return weapon.perMan > 0 ? static_cast<int>(math::round(static_cast<double>(shooters) * weapon.perMan)) : weapon.shots; }
@@ -189,25 +194,12 @@ Point landing(const Attack& attack, bool hit) {
     return {target.x + math::cos(angle) * off, target.z + math::sin(angle) * off};
 }
 
-/** By the rules of the PC version: armour either stops a hit or lets it in, where it may strike somebody. */
-void hitArmour(const Attack& attack, Unit& victim, const Impact& impact, Action& action) {
-    const auto& [battle, unit, weapon, target, chance, shot] = attack;
-    const Point at = victim;
-    const bool isThrough = random(battle.rng) < pierceChance(weapon, victim, impact, gap(unit, victim));
-    const double damage = smallArmOf(weapon) && !isThrough ? 0 : scratched(weapon, impact, hullDamage(weapon, victim, impact));
-    if (damage == 0) {
-        action.events.push_back(event::Said{event::Note::Bounced, 0, at});
-        return;
-    }
-    wound(battle, victim, damage * spread(battle), action);
-    if (isThrough && isOnField(battle, victim) && random(battle.rng) < crewRisk(weapon, impact) * harmThrough(victim, weapon, impact.plate)) hurtInside(battle, victim, impact.plate, weapon.dmg >= HEAVY_HIT, action);
-}
-
 void hitHull(const Attack& attack, Unit& victim, Action& action) {
     const Impact impact = plateOf(attack.unit, victim, attack.weapon);
     const Point at = victim;
-    if (attack.battle.rules == RuleSet::Pc) return hitArmour(attack, victim, impact, action);
-    wound(attack.battle, victim, hullDamage(attack.weapon, victim, impact) * spread(attack.battle), action);
+    const double damage = hullDamage(attack.weapon, victim, impact);
+    if (attack.battle.rules == RuleSet::Pc) return strike(attack.battle, attack.unit, attack.weapon, victim, impact, weighed(attack.weapon, impact, damage), action);
+    wound(attack.battle, victim, damage * spread(attack.battle), action);
     if (bite(attack.weapon.pen, impact.armour) < BOUNCE) action.events.push_back(event::Said{event::Note::Bounced, 0, at});
 }
 
@@ -263,6 +255,7 @@ Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (weapon.slot == WeaponSlot::Main && !unit.main) return Refusal::ActionUsed;
     if (weapon.slot == WeaponSlot::Bonus && !unit.bonus) return Refusal::BonusActionUsed;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
+    if (unit.faults[Fault::Gun] && needsGun(weapon)) return Refusal::GunBroken;
     if (!unit.seats.empty() && !isManned(unit, stationOf(unit, weapon))) return Refusal::NobodyAtWeapon;
     if (weapon.still && unit.moved) return Refusal::HasMoved;
     return unit.left < weapon.setup ? Refusal::NoTimeToSetUp : Refusal::Allowed;
@@ -309,13 +302,14 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon) {
     const double offNose = std::abs(std::fmod(std::fmod(bearing - target.face, 2 * HALF_TURN) + 3 * HALF_TURN, 2 * HALF_TURN) - HALF_TURN);
     Impact impact = offNose < FRONT_ARC ? Impact{armour.front, Plate::Front} : offNose < SIDE_ARC ? Impact{armour.side, Plate::Side} : Impact{armour.rear, Plate::Rear};
     impact.armour += bricksOn(target, impact.plate);
+    if (target.bare[static_cast<std::size_t>(impact.plate)]) impact.armour -= tilesOn(target.kind, impact.plate) + bricksOn(target, impact.plate);
     return impact;
 }
 
 double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact) {
     const double damage = hullDamage(weapon, target, impact);
     if (battle.rules == RuleSet::Phone) return damage;
-    return smallArmOf(weapon) ? damage * pierceChance(weapon, target, impact, gap(from, target)) : scratched(weapon, impact, damage);
+    return smallArmOf(weapon) ? damage * pierceChance(weapon, target, impact, gap(from, target)) : weighed(weapon, impact, damage);
 }
 
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
@@ -366,7 +360,9 @@ Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& we
             expected.dmg = std::min(target.unit->hp, math::round(hullHit(battle, unit, weapon, *target.unit, impact)));
             expected.shots = std::max(weapon.shots, 1);
             if (battle.rules == RuleSet::Pc && !target.unit->wounds.empty()) {
-                expected.inside = expected.shots * p * pierceChance(weapon, *target.unit, impact, gap(unit, *target.unit)) * crewRisk(weapon, impact) * harmThrough(*target.unit, weapon, impact.plate);
+                const double through = expected.shots * p * pierceChance(weapon, *target.unit, impact, gap(unit, *target.unit));
+                expected.kill = std::min(1.0, through * blastChance(weapon, *target.unit, impact));
+                expected.inside = through * crewRisk(weapon, impact) * harmThrough(*target.unit, weapon, impact.plate);
             }
         } else if (!weapon.blast) {
             const int rounds = roundsOf(weapon, expected.shooters);

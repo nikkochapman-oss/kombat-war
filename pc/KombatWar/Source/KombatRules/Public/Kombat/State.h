@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
 #include "Kombat/Orders.h"
@@ -63,6 +64,8 @@ struct Unit : Point {
     // Only by the rules of the PC version, see RuleSet.
     std::vector<Wound> wounds;         // of each of a vehicle's crew, in the order of `crew`
     std::vector<std::size_t> seats;    // who does each of the kind's jobs: a number in `crew`
+    Faults faults;                     // what is broken
+    std::array<bool, 4> bare{};        // plates whose reactive armour has gone off, by Plate
     std::optional<Sector> sector;
     bool snap = true;                  // can still fire a snap shot before its next turn
     bool reloading = false;            // its gun is empty until its next turn
