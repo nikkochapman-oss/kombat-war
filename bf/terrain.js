@@ -577,5 +577,11 @@ const Terrain = (() => {
             addScar: (x, z, radius) => shown.addScar(x, z, radius), clearScars: () => shown?.clearScars(),
         };
     }
-    return { create };
+    /** Where the fields, trees, bushes and bales of the map in play are, for the PC version. */
+    function layout() {
+        prepare();
+        const fields = makeFields();
+        return { fields, ...scatter(fields) };
+    }
+    return { create, layout };
 })();

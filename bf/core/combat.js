@@ -7,6 +7,11 @@ const isUnit = target => target.k !== undefined;
 const FRONT_ARC = .9, SIDE_ARC = 2.3; // radians away from straight ahead
 const SKILL_AIM = .05;                // each rank of experience adds this share to the chance to hit
 const WALL_LEAK = .15;                // share of a blast that gets past a building
+const AIR_DEFENCE_AIM = .7;           // share of its chance to hit that an anti-air weapon keeps against something as small as a drone
+const DRONE_AIM = .15;                // the same for every other weapon
+const DRONE_REACH = 200;              // and those can only try this close, in metres
+const AIR_GUARD = .7, MG_SCREEN = .96; // what each defender near the target leaves of a dive's chance to hit
+const DOWNED = .25;                   // share of missed dives that end in the air instead of beside the target
 const MG_SCREEN_RANGE = 130;          // machine guns this close to a diving drone's target shoot at it
 const AIR_GUARD_RANGE = 280;          // anti-air weapons cover everything this close to them against diving drones
 const CORRECTED = .5;                 // share of its scatter that artillery keeps when a spotter drone watches the target
@@ -14,9 +19,6 @@ const SMOKE_ROUNDS = 2;               // rest of this round and all of the next
 const SCAR_LIMIT = 40;
 
 // ── May it fire? Each returns the reason why not, or '' ──
-
-/** A one-way drone's range is the flight distance it has left. */
-const reachOf = (unit, weapon) => weapon.suicide ? unit.left : weapon.range;
 
 function whyNoWeapon(state, unit, weapon) {
     if (!unit[weapon.slot]) return weapon.slot === 'main' ? 'Action used' : 'Bonus action used';
@@ -39,13 +41,14 @@ function whyNoMatch(weapon, kind) {
 function whyNoShot(state, unit, weapon, target) {
     const aimsAtUnit = isUnit(target), distance = gap(unit, target);
     if (!aimsAtUnit && !isPoint(target)) return 'Off the map';
-    if (distance > reachOf(unit, weapon) + .5) return weapon.suicide ? 'Too far to fly' : 'Out of range';
+    if (distance > weapon.range + .5) return 'Out of range';
     if (weapon.min && distance < weapon.min) return 'Too close';
     if (!aimsAtUnit && !weapon.area) return 'Needs a target';
     if (aimsAtUnit && target.side === unit.side && !weapon.clouds) return 'Own unit';
     if (aimsAtUnit && !seen(state, unit.side, target)) return 'Not in sight';
     const mismatch = aimsAtUnit && !weapon.clouds && whyNoMatch(weapon, KINDS[target.k]);
     if (mismatch) return mismatch;
+    if (aimsAtUnit && KINDS[target.k].air && !weapon.antiAir && !weapon.clouds && distance > DRONE_REACH) return 'Too far to hit a drone';
     if (weapon.need === 'los' && !hasLine(state, unit, target)) return 'Line of fire blocked';
     return '';
 }
@@ -81,17 +84,17 @@ const hullHit = (weapon, armour) => weapon.dmg * bite(weapon.pen, armour) * (wea
 
 function hitChance(state, unit, weapon, target) {
     const kind = KINDS[target.k];
-    const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / reachOf(unit, weapon), 1.6); // guided weapons keep their aim
+    const falloff = weapon.flat ? 0 : .45 * Math.pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
     const men = target.men && weapon.need === 'los' ? exposedMen(state, unit, target) : null; // only those in view are shot at
     let chance = weapon.acc * handsOf(unit) * (1 - falloff) * (1 - coverOf(state, target, weapon, men) * (weapon.flat ? .4 : 1));
-    if (kind.air && !weapon.antiAir) chance *= .45;
+    if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
     if (weapon.arc && !weapon.flat && correctorOf(state, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots === 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) for (const other of state.units) {
-        if (guardsAir(other, unit.side, target)) chance *= .6;
-        else if (screens(other, unit.side, target)) chance *= .92;
+        if (guardsAir(other, unit.side, target)) chance *= AIR_GUARD;
+        else if (screens(other, unit.side, target)) chance *= MG_SCREEN;
     }
-    return mid(chance, .05, .95);
+    return mid(chance, kind.air ? .02 : .05, .95);
 }
 
 /** Is this one of the machine guns that shoot at a drone diving on `target`? */
@@ -293,7 +296,7 @@ function hitHull(state, unit, weapon, target, events) {
 /** One shell, rocket, missile or diving drone. Returns false if the drone was shot down on the way in. */
 function fireRound(state, unit, weapon, target, chance, shot, events) {
     const hit = random(state) < chance, aimsAtUnit = isUnit(target), { x, z } = landing(state, unit.side, weapon, target, hit);
-    if (weapon.suicide && !hit && random(state) < .5) {
+    if (weapon.suicide && !hit && random(state) < DOWNED) {
         events.push({ ...shot, x: unit.x + (target.x - unit.x) * .8, z: unit.z + (target.z - unit.z) * .8, hit, suicide: 1, shotDown: 1 });
         return false;
     }

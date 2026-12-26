@@ -525,18 +525,18 @@ async def shared_sight(game):
 
 @test
 async def drone_strike_empties_the_group(game):
-    await game.begin('UA', [[0, 'fpv', 0, 0], [1, 'btr', 150, 0], [0, 't64', 0, 60]])
+    await game.begin('UA', [[0, 'fpv', 0, 0], [1, 't90', 150, 0], [0, 't64', 0, 60]])
     # make the drone a group of its own: drone, enemy, tank
     await game.js(
         """() => {
             const battle = JSON.parse(JSON.stringify(KW.S)), entry = kind => battle.order.find(
                 o => battle.units.find(unit => unit.id === o.id).k === kind);
-            battle.order = ['fpv', 'btr', 't64'].map(entry);
+            battle.order = ['fpv', 't90', 't64'].map(entry);
             KW.begin(battle);
         }"""
     )
     await game.idle()
-    target = await game.unit('btr')
+    target = await game.unit('t90')
     await game.select('fpv')
     await game.pick_weapon('dive')
     await game.tap(target['x'], target['z'])
@@ -616,7 +616,7 @@ async def older_save(game):
     await game.ready()
     await game.idle()
     check(await game.js('KW.S.v === 8 && KW.S.setup === false && KW.S.units.length === 4'), 'the older battle did not come back')
-    check(await game.js('pilotOf(KW.S, Smoke.unit("fpv")).drones === 3 && Smoke.unit("t64").crew.length === 3'), 'nobody flies the drone')
+    check(await game.js('pilotOf(KW.S, Smoke.unit("fpv")).drones === 4 && Smoke.unit("t64").crew.length === 3'), 'nobody flies the drone')
 
 
 @test
@@ -640,7 +640,7 @@ async def drone_pilot(game):
     """Launches a drone, flies it home, launches again and strikes."""
     await game.begin('UA', [[0, 'fpvTeam', 0, 0], [0, 't64', 0, 60], [1, 'btr', 150, 0]])
     await game.select('fpvTeam')
-    check('4 of 4 drones' in await game.info(), f'no word of the drones: {await game.info()}')
+    check('5 of 5 drones' in await game.info(), f'no word of the drones: {await game.info()}')
     await game.press('task', 'launch')
     await game.until('Smoke.unit("fpv") && !KW.busy')
     drone = await game.unit('fpv')
@@ -651,7 +651,7 @@ async def drone_pilot(game):
     await game.select('fpv')
     await game.press('task', 'recall')
     await game.until('!Smoke.unit("fpv") && !KW.busy')
-    check((await game.unit('fpvTeam'))['drones'] == 4, 'the drone should be back in the pack')
+    check((await game.unit('fpvTeam'))['drones'] == 5, 'the drone should be back in the pack')
 
     await game.js('Smoke.unit("fpvTeam").main = 1')
     await game.select('fpvTeam')
@@ -662,7 +662,7 @@ async def drone_pilot(game):
     await game.tap(target['x'], target['z'])
     await game.confirm()
     await game.idle()
-    check(await game.js('!Smoke.unit("fpv") && Smoke.unit("fpvTeam").drones === 3'), 'one drone should be used up')
+    check(await game.js('!Smoke.unit("fpv") && Smoke.unit("fpvTeam").drones === 4'), 'one drone should be used up')
 
 
 @test

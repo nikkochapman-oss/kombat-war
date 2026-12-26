@@ -9,7 +9,23 @@ test('a spotter drone is out of reach of everything but air defence', () => {
     assert.equal(whyNoShot(state, gepard, weapon('gepard', 'flak'), spotter), '');
     assert.equal(whyNoShot(state, squad, weapon('uaSquad', 'rifle'), spotter), 'Flies too high'); assert.equal(whyNoShot(state, tank, weapon('t64', 'coax'), spotter), 'Flies too high');
     assert.equal(whyNoShot(state, squad, weapon('uaSquad', 'rifle'), diver), '');
-    assert.ok(hitChance(state, gepard, weapon('gepard', 'flak'), diver) > 1.5 * hitChance(state, squad, weapon('uaSquad', 'rifle'), diver));
+    assert.ok(hitChance(state, gepard, weapon('gepard', 'flak'), diver) > 5 * hitChance(state, squad, weapon('uaSquad', 'rifle'), diver));
+});
+
+test('guns that are not made for it rarely hit a drone, and only from close by', () => {
+    for (const [kind, id] of [['bradley', 'ap'], ['t64', 'coax'], ['t90', 'hmg'], ['ruSquad', 'rifle']]) {
+        const gun = weapon(kind, id), state = scene([0, kind, x, z], [1, KINDS[kind].side === 'UA' ? 'ghoul' : 'fpv', x + 60, z]), [unit, drone] = state.units;
+        assert.equal(whyNoShot(state, unit, gun, drone), '', kind);
+        assert.ok(hitChance(state, unit, gun, drone) < .12, kind);
+        drone.x = x + 201; assert.notEqual(whyNoShot(state, unit, gun, drone), '', kind);
+    }
+});
+
+test('an attack drone strikes as far as it can see, however long it has searched', () => {
+    for (const kind of ['fpv', 'ghoul', 'lancet']) assert.ok(weapon(kind, 'dive').range >= KINDS[kind].sight, kind);
+    const state = scene([0, 'fpv', x, z], [1, 't90', x + 200, z]), [drone, tank] = state.units;
+    drone.left = 0;
+    assert.equal(whyNoShot(state, drone, weapon('fpv', 'dive'), tank), '');
 });
 
 test('Verba hits drones and nothing else', () => {
@@ -29,7 +45,7 @@ test('air defence makes a dive less likely to hit, until its missiles are gone',
     const covered = hitChance(state, drone, dive, tank);
     assert.ok(forecast(state, drone, dive, tank).guarded);
     team.ammo.verba = 0;
-    assert.ok(hitChance(state, drone, dive, tank) > covered * 1.4); assert.ok(!forecast(state, drone, dive, tank).guarded);
+    assert.ok(hitChance(state, drone, dive, tank) > covered * 1.3); assert.ok(!forecast(state, drone, dive, tank).guarded);
 });
 
 test('artillery lands closer to what a spotter drone watches', () => {
@@ -72,4 +88,13 @@ test('both sizes of battle start with their own units and replay exactly', () =>
 
 test('every unit has a full card', () => {
     for (const kind of Object.values(KINDS)) { assert.ok(kind.info?.name && kind.info.description, kind.id); if (!kind.info.stats) assert.ok(['Infantry', 'Drone pilots'].includes(kind.info.type), kind.id); }
+});
+
+test('the computer can weigh every threat to every unit', () => {
+    const state = scene();
+    for (const foe of Object.keys(KINDS)) for (const kind of Object.keys(KINDS)) {
+        state.units = []; rules.addUnit(state, 0, foe, x, z); rules.addUnit(state, 1, kind, x + 120, z);
+        const share = rules.menace(state, ...state.units);
+        assert.ok(share >= 0 && share <= 1, `${foe} against ${kind}: ${share}`);
+    }
 });

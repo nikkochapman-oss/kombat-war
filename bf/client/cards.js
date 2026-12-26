@@ -54,7 +54,7 @@ Client.createCards = ({ thumbnail }) => {
 
     function weaponLine(weapon, unit) {
         const facts = [];
-        if (weapon.suicide) facts.push('Uses its remaining flight distance');
+        if (weapon.suicide) facts.push(`Strikes up to ${weapon.range} m away`);
         else facts.push(`Up to ${weapon.range >= WHOLE_MAP ? 'the whole map' : `${weapon.range} m`}`);
         if (weapon.antiAir) facts.push('covers 280 m around it against diving drones');
         if (weapon.blast) facts.push(`blast ${weapon.blast.join(' / ')} m`);

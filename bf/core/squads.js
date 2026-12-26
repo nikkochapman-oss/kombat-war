@@ -188,10 +188,10 @@ function manCover(x, z, weapon = {}) {
 }
 
 /** Distance within which a man at this place is found, or Infinity if he is in the open. */
-function manHides(unit, x, z) {
+function manHides(unit, x, z, fromAir = false) {
     if (unit.loud) return Infinity;
     const under = kindAt(x, z);
-    return under === G.WOODS ? 90 : under === G.TRENCH ? 130 : Infinity;
+    return under === G.WOODS ? FOUND.manInWoods[+fromAir] : under === G.TRENCH ? FOUND.manInTrench[+fromAir] : Infinity;
 }
 
 /** The places a unit looks from. For a squad these are the man nearest to `target` and the one furthest out to the side. */
@@ -208,11 +208,13 @@ function eyesOf(unit, target) {
 // The last answer for each target. Several weapons and rules ask the same question in a row.
 const lastExposed = new WeakMap();
 
+/** Who of a unit is on his feet, and where: everything about its men that sight depends on. */
+const onFeet = unit => (unit.men || []).flatMap((man, i) => man.hp > 0 ? [i, man.x, man.z] : []);
+
 /** Numbers of the standing men of a squad that `unit` has a clear line to. */
 function exposedMen(state, unit, target) {
-    const lead = unit.men ? unit.men.reduce((sum, man) => sum + man.x * 3 + man.z, 0) : 0, stand = target.men.reduce((sum, man) => sum + man.x * 3 + man.z, 0);
-    const key = [unit.id, unit.x, unit.z, lead, target.x, target.z, stand, alive(target), state.smokes.length, state.turn], last = lastExposed.get(target);
-    if (last && last.smokes === state.smokes && last.key.every((value, i) => value === key[i])) return last.men;
+    const key = [unit.id, unit.x, unit.z, ...onFeet(unit), target.x, target.z, ...onFeet(target), state.smokes.length, state.turn], last = lastExposed.get(target);
+    if (last && last.smokes === state.smokes && last.key.length === key.length && last.key.every((value, i) => value === key[i])) return last.men;
     const eyes = eyesOf(unit, target), eye = KINDS[unit.k].eye;
     const men = target.men.map((man, i) => i).filter(i => target.men[i].hp > 0 && eyes.some(from => clear(state, from, eye, spotOf(target, target.men[i]), MAN_HEIGHT)));
     lastExposed.set(target, { key, smokes: state.smokes, men });

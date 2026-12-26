@@ -61,12 +61,12 @@ test('a squad loses its trait with its leader, and a missile team shoots worse w
 
 // ── Drone pilots ──
 
-test('a pilot flies one drone at a time and has four', () => {
+test('a pilot flies one drone at a time and has five', () => {
     const { state, team } = flight();
-    assert.equal(team.drones, 4);
+    assert.equal(team.drones, 5);
     assert.ok(doLaunch(state, team));
     const drone = droneOf(state, team);
-    assert.deepEqual([drone.k, team.drones, pilotOf(state, drone), drone.left], ['fpv', 3, team, KINDS.fpv.move / 2]);
+    assert.deepEqual([drone.k, team.drones, pilotOf(state, drone), drone.left], ['fpv', 4, team, KINDS.fpv.move / 2]);
     assert.ok(isActive(state, drone), 'the drone joins the group at once'); assert.ok(!isActive(state, team), 'the pilot has his hands full');
     assert.equal(whyNoLaunch(state, team), 'Already flying one'); assert.equal(doLaunch(state, team), null); assert.equal(doMove(state, team, x, z + 20), null);
     rollOrder(state);
@@ -76,7 +76,7 @@ test('a pilot flies one drone at a time and has four', () => {
 test('when a drone is used up the pilot launches the next one, until none are left', () => {
     const { state, team, enemy } = flight();
     enemy.hp = 1e6;
-    for (let left = 3; left >= 0; left--) {
+    for (let left = 4; left >= 0; left--) {
         assert.ok(doLaunch(state, team), `with ${left} to follow`);
         const drone = droneOf(state, team);
         assert.ok(strike(state, drone, enemy)); assert.equal(team.drones, left); assert.ok(!isFlying(state, team));
@@ -93,7 +93,7 @@ test('a drone comes home if it has the distance left, and can be flown again', (
     drone.x = x + 180; drone.left = 100;
     assert.match(whyNoRecall(state, drone), /Too far/); assert.equal(doRecall(state, drone), null);
     drone.left = 200;
-    assert.ok(doRecall(state, drone)); assert.equal(team.drones, 4); assert.ok(!state.units.includes(drone)); assert.ok(isActive(state, team));
+    assert.ok(doRecall(state, drone)); assert.equal(team.drones, 5); assert.ok(!state.units.includes(drone)); assert.ok(isActive(state, team));
 });
 
 test('the assistant takes over from a fallen pilot and flies worse; without both the drone falls', () => {
@@ -166,7 +166,7 @@ test('used drones are paid for at headquarters, and one in the air comes home', 
     state.order = [{ id: team.id, side: 0, score: 0, why: [] }]; state.at = 0;
     team.drones = 2; doLaunch(state, team); finish(campaign, state);
     const member = campaign.army.find(({ k }) => k === 'fpvTeam');
-    assert.equal(member.drones, 2); assert.equal(repairCost(member), 1); campaign.points = 1; assert.ok(repair(campaign, member.id)); assert.equal(member.drones, 4);
+    assert.equal(member.drones, 2); assert.equal(repairCost(member), 2); campaign.points = 2; assert.ok(repair(campaign, member.id)); assert.equal(member.drones, 5);
 });
 
 test('Sorokin comes back until he is killed', () => {
@@ -210,6 +210,6 @@ test('an older campaign and its battle go on with the same army', () => {
     nameArmy(old); adoptDrones(fight);
     assert.deepEqual(copy(old.army.map(({ k }) => k)), ['t64', 'mtlb', 'uaSquad', 'uaSquad', 'fpvTeam']); assert.equal(old.army[2].crew.length, 5);
     fight.over = { winner: 0, why: 'time' };
-    assert.ok(settle(old, fight)); assert.deepEqual(copy(old.report.lost), []); assert.equal(old.army[4].drones, 3);
+    assert.ok(settle(old, fight)); assert.deepEqual(copy(old.report.lost), []); assert.equal(old.army[4].drones, 4);
     assert.ok(MISSIONS.every(({ enemy }) => enemy.every(kind => PRICE[kind])));
 });

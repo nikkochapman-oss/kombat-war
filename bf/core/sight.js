@@ -5,6 +5,7 @@ const TREE_HEIGHT = 9;
 const LEAVES_LIMIT = 32;        // metres of wood that a sight line can pass through
 const SMOKE_HEIGHT = 25;        // smoke hides the line if either end is below this
 const SQUAD_REACH = 20;         // no soldier stands further than this from the middle of his squad
+const SMALL_IN_SKY = .5;        // share of its sight at which a unit without radar notices a drone
 const SMOKE_DENSE = .85;        // the thin outer edge of a cloud can be seen through
 
 /** Height above the ground of the point that others look and aim at. */
@@ -38,28 +39,31 @@ function clear(state, a, eyeHeight, b, targetHeight) {
     return true;
 }
 
+// Metres within which something hidden is found, by an observer on the ground and by a camera in the air.
+const FOUND = { manInWoods: [90, 150], vehicleInWoods: [160, 260], manInTrench: [130, 300] };
+
 /** Distance within which a hidden unit is found, or 0 if it is in the open. Firing gives it away. */
-function hides(unit) {
+function hides(unit, fromAir = false) {
     const kind = KINDS[unit.k], under = kindAt(unit.x, unit.z);
     if (kind.air || unit.loud) return 0;
-    if (under === G.WOODS) return kind.inf ? 90 : 160;
-    return under === G.TRENCH && kind.inf ? 130 : 0;
+    if (under === G.WOODS) return FOUND[kind.inf ? 'manInWoods' : 'vehicleInWoods'][+fromAir];
+    return under === G.TRENCH && kind.inf ? FOUND.manInTrench[+fromAir] : 0;
 }
 
 /** Would `observer`, standing at (x, z), see `target`? */
 function spotsFrom(state, observer, x, z, target) {
-    const kind = KINDS[observer.k], targetKind = KINDS[target.k];
-    const range = targetKind.air ? kind.radar || kind.sight * .7 : kind.sight; // small drones are hard to notice
+    const kind = KINDS[observer.k], targetKind = KINDS[target.k], fromAir = Boolean(kind.air);
+    const range = targetKind.air ? kind.radar || kind.sight * SMALL_IN_SKY : kind.sight;
     if (Math.hypot(target.x - x, target.z - z) > range + (target.men ? SQUAD_REACH : 0)) return false;
     const eyes = observer.men && x === observer.x && z === observer.z ? eyesOf(observer, target) : [{ x, z }];
     if (!target.men) {
-        const limit = Math.min(range, hides(target) || Infinity);
+        const limit = Math.min(range, hides(target, fromAir) || Infinity);
         return eyes.some(from => gap(from, target) <= limit && clear(state, from, kind.eye, target, bodyHeight(targetKind)));
     }
     // A squad is found as soon as one of its men is.
     return target.men.some(man => {
         if (man.hp <= 0) return false;
-        const spot = spotOf(target, man), limit = Math.min(range, manHides(target, spot.x, spot.z));
+        const spot = spotOf(target, man), limit = Math.min(range, manHides(target, spot.x, spot.z, fromAir));
         return eyes.some(from => gap(from, spot) <= limit && clear(state, from, kind.eye, spot, MAN_HEIGHT));
     });
 }

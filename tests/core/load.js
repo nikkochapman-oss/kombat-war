@@ -10,6 +10,12 @@ for (const file of FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, file),
 /** Any global of the game by name: const { doMove, KINDS } = rules. */
 const rules = new Proxy({}, { get: (_, name) => vm.runInContext(name, context) });
 
+/** The drawing code of the terrain, without a screen: enough to ask where the fields and plants are. */
+function loadTerrain() {
+    for (const file of ['bf/three.min.js', 'bf/terrain.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+    return rules.Terrain;
+}
+
 const copy = value => JSON.parse(JSON.stringify(value));
 const weapon = (kind, id) => rules.KINDS[kind].weapons.find(w => w.id === id);
 
@@ -44,4 +50,4 @@ function playOut(state, onStep = () => {}) {
     return state;
 }
 
-module.exports = { rules, copy, weapon, scene, field, selfPlay, playOut, ROOT, FILES };
+module.exports = { rules, loadTerrain, copy, weapon, scene, field, selfPlay, playOut, ROOT, FILES };

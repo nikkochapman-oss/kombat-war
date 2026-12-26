@@ -33,7 +33,7 @@ function bestShot(state, unit, slot, foes) {
     for (const weapon of kind.weapons) {
         if (weapon.slot !== slot || weapon.clouds || whyNoWeapon(state, unit, weapon)) continue;
         foes.forEach((foe, i) => {
-            if (weapon.need === 'los' && !inView[i] || gap(unit, foe) > reachOf(unit, weapon) + .5) return;
+            if (weapon.need === 'los' && !inView[i] || gap(unit, foe) > weapon.range + .5) return;
             consider(valueOf(state, unit, weapon, foe), weapon, foe);
             if (!weapon.area || KINDS[foe.k].air) return;
             const spot = { x: foe.x, z: foe.z }; // aiming at the ground beside a squad never misses outright
@@ -54,7 +54,7 @@ function menace(state, foe, unit) {
         if (distance > weapon.range || distance < (weapon.min || 0)) continue;
         const chance = hitChance(state, foe, weapon, unit);
         let loss;
-        if (!kind.inf) loss = chance * hullHit(weapon, plateOf(foe, unit, weapon)[0]) * weapon.shots / unit.hp;
+        if (!kind.inf) loss = chance * hullHit(weapon, plateOf(foe, unit, weapon)[0]) * (weapon.perMan ? alive(foe) * weapon.perMan : weapon.shots) / unit.hp;
         else if (weapon.perMan) loss = alive(foe) * weapon.perMan * .8 * chance / alive(unit);
         else if (weapon.blast) loss = weapon.blast[1] / 40 * (1 - coverOf(state, unit, weapon) * .85) * weapon.acc;
         else loss = chance * weapon.shots * .8 / alive(unit);

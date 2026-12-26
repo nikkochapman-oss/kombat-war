@@ -1,5 +1,16 @@
 # Kombat-War Patch Notes
 
+## [December 2026] — Drones that are worth flying
+
+- Drones see much further: an FPV 480 m instead of 330, a Lancet 560, a Leleka 680. From above they find soldiers in trenches at 300 m and vehicles under trees at 260 m.
+- Searching no longer uses up the strike. An attack drone can always hit what it can see, up to 500 m away for an FPV, even after flying its whole distance.
+- Ordinary guns have to be within 200 m to shoot at a drone, and rarely hit it. Units notice drones later than before.
+- The Gepard and the Verba are still the answer to drones, but they miss more often too.
+- Fewer dives are stopped on the way in. Most drones that miss now blow up near the target.
+- A Ukrainian FPV team brings five drones with a stronger warhead. The Lancet hits less often and a little less hard. The Bradley can take more.
+- Fixed: the computer never drove a vehicle to a place that a rifle squad could see. Its vehicles are bolder now.
+- Fixed: which soldiers can be seen was sometimes out of date after a man fell.
+
 ## [December 2026] — Named crews and drone pilots
 
 - Every unit has a crew with names and jobs. The leader is good at something: sharp eyes, steady hands, a fast mover, a cool head or a quick way out. Nine Ukrainian leaders have a story, on their card.

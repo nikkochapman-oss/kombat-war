@@ -87,15 +87,15 @@ A unit stands at 3.6 m on a bridge, 1.2 m on water, and at the terrain height el
 | btr | BTR-82A | RU | 70 | 16 / 8 / 6 / 5 | 380 | wheel | yes | 7 | 400 |  |  | 3 (Thermal gunner’s sight) | 2.8 | 4.6 |
 | mtlb | MT-LB | UA | 65 | 10 / 7 / 6 / 4 | 360 | track | yes | 11 | 360 |  |  | 1 (Basic periscopes only) | 2 | 4.2 |
 | bohdana | 2S22 Bohdana | UA | 55 | 6 / 4 / 4 / 3 | 260 | wheel |  |  | 260 |  |  | 1 (Relies on others to find targets) | 3 | 6 |
-| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  |  | 330 |  |  | 3 (Live camera) | 30 | 2 |
-| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  |  | 330 |  |  | 3 (Live camera) | 30 | 2 |
-| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  |  | 380 |  |  | 4 (Stabilised camera with target tracking) | 45 | 2.4 |
-| bradley | M2 Bradley | UA | 85 | 32 / 20 / 9 / 6 | 340 | track |  | 6 | 440 |  |  | 4 (Thermal sight for gunner and commander) | 3 | 4.6 |
+| fpv | FPV Fiber-Optic Drone | UA | 10 | 0 / 0 / 0 / 0 | 520 | air |  |  | 480 |  |  | 3 (Live camera) | 45 | 2 |
+| ghoul | FPV Ghoul (Upyr) | RU | 10 | 0 / 0 / 0 / 0 | 480 | air |  |  | 460 |  |  | 3 (Live camera) | 45 | 2 |
+| lancet | Lancet-3 | RU | 12 | 0 / 0 / 0 / 0 | 750 | air |  |  | 560 |  |  | 4 (Stabilised camera with target tracking) | 60 | 2.4 |
+| bradley | M2 Bradley | UA | 95 | 32 / 20 / 9 / 6 | 340 | track |  | 6 | 440 |  |  | 4 (Thermal sight for gunner and commander) | 3 | 4.6 |
 | bmd4 | BMD-4 | RU | 60 | 12 / 7 / 6 / 4 | 380 | track | yes | 6 | 430 |  |  | 4 (Thermal sights for gunner and commander) | 2.5 | 4.4 |
 | gepard | Flakpanzer Gepard | UA | 75 | 14 / 10 / 8 / 4 | 310 | track |  |  | 360 | 750 |  | 5 (Search radar finds drones 750 m away) | 3.2 | 4.8 |
 | msta | 2S19M2 Msta-SM2 | RU | 72 | 10 / 8 / 6 / 4 | 240 | track |  |  | 260 |  |  | 1 (Relies on others to find targets) | 3 | 5.6 |
-| leleka | Leleka-100M2R | UA | 10 | 0 / 0 / 0 / 0 | 600 | air |  |  | 520 |  | yes | 5 (25x zoom camera with target tracking) | 70 | 2.6 |
-| zala | ZALA 421-16E2 | RU | 10 | 0 / 0 / 0 / 0 | 640 | air |  |  | 500 |  | yes | 5 (Stabilised zoom camera) | 70 | 2.6 |
+| leleka | Leleka-100M2R | UA | 10 | 0 / 0 / 0 / 0 | 600 | air |  |  | 680 |  | yes | 5 (25x zoom camera with target tracking) | 70 | 2.6 |
+| zala | ZALA 421-16E2 | RU | 10 | 0 / 0 / 0 / 0 | 640 | air |  |  | 660 |  | yes | 5 (Stabilised zoom camera) | 70 | 2.6 |
 | stugna | Stugna-P | UA | 3 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 420 |  |  | 3 (Thermal sight on the launcher) | 1.7 | 4 |
 | kornet | 9M133 Kornet | RU | 3 men x 100 | 0 / 0 / 0 / 0 | 110 | foot |  |  | 420 |  |  | 3 (1PN79 thermal sight) | 1.7 | 4 |
 | verba | 9K333 Verba | RU | 2 men x 100 | 0 / 0 / 0 / 0 | 120 | foot |  |  | 330 | 550 |  | 3 (Infrared sight finds drones 550 m away) | 1.7 | 4 |
@@ -172,7 +172,7 @@ When the first man of a missile or drone team falls, another takes over (`relief
 
 ## Drone pilots
 
-`pilots.js`. No battle starts with a drone in the air. A kind with `drones: { k, n }` is a team of two on foot that brings n drones: four FPV or Ghoul, two Lancet, Leleka or ZALA.
+`pilots.js`. No battle starts with a drone in the air. A kind with `drones: { k, n }` is a team of two on foot that brings n drones: five FPV, four Ghoul, two Lancet, Leleka or ZALA.
 
 - `{ do: 'launch', unit: team }` takes the team's action. The drone appears 12 m in front of it, joins the group at once and has half its flight distance. It takes over the team's trait, experience and `relief`.
 - While a drone is up, its team has no turn and does not roll for initiative. The drone rolls instead. A team can fly only one.
@@ -264,7 +264,7 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 ## Drones, air defence and missile teams
 
 - **Spotter drones** (`high`) carry no weapon and fly too high for anything but `antiAir` weapons. Artillery without its own guidance scatters half as far, and hits with 1.4 times the chance, when a spotter drone of its side has the target within its sight range and a clear line to it.
-- **Air defence** finds drones as far as its `radar` range instead of 0.7 times its sight, and its `antiAir` weapon hits them without the usual penalty. A drone that dives on a target within 280 m of an enemy unit with such a weapon, ammunition left, has its chance multiplied by 0.6 for each. `airOnly` weapons cannot be fired at anything on the ground.
+- **Air defence** finds drones as far as its `radar` range instead of half its sight. Its `antiAir` weapon keeps 0.7 of its chance to hit against them, at any range it has. Every other weapon keeps 0.15 and must be within 200 m. A drone that dives on a target within 280 m of an enemy unit with an `antiAir` weapon, ammunition left, has its chance multiplied by 0.7 for each. `airOnly` weapons cannot be fired at anything on the ground.
 - **Missile teams** need `setup` metres of movement left to fire, which the shot uses up. A `quiet` weapon does not make its unit loud.
 - **Battle size**: a skirmish uses the first units of the list below, a full battle all of them.
 
@@ -272,8 +272,8 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 
 `observer` sees `target` if the target is in range and the line between them is clear.
 
-- Range is the observer's `sight`. For a drone target it is the observer's `radar`, or 0.7 times its `sight` if it has none.
-- A unit that is not loud is hidden, and only seen from closer: vehicle in woods 160 m, soldier in woods 90 m, soldier in a trench 130 m.
+- Range is the observer's `sight`. For a drone target it is the observer's `radar`, or half its `sight` if it has none.
+- A unit that is not loud is hidden, and only seen from closer: vehicle in woods 160 m, soldier in woods 90 m, soldier in a trench 130 m. A drone looks down on them and finds them from 260, 150 and 300 m.
 - A squad is seen as soon as one of its standing men is; each man is tested where he stands. A squad looks from two of its men: the one nearest to the target and the one furthest out to the side of him.
 - Firing makes a unit loud.
 
@@ -317,9 +317,9 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 | bohdana | he155 | 155 mm high-explosive | main | 1500 | 200 | spot | 0.45 | 1 | 75 | 48 | 15 / 30 / 50 | 28 | 4 | area, arc, still |
 | bohdana | excal | M982 Excalibur guided shell | main | 1500 | 200 | spot | 0.93 | 1 | 80 | 52 | 15 / 30 / 50 | 4 | 1 | area, arc, still, flat |
 | bohdana | smoke155 | 155 mm smoke shell | main | 1500 | 150 | any |  |  |  |  |  |  | 2 | area, arc, still, clouds 1, radius 34 |
-| fpv | dive | PG-7VL shaped charge | main | metres left |  | spot | 0.88 | 1 | 55 | 64 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
-| ghoul | dive | PG-7VS rocket grenade | main | metres left |  | spot | 0.85 | 1 | 50 | 60 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
-| lancet | dive | 3 kg warhead | main | metres left |  | spot | 0.9 | 1 | 68 | 72 | 8 / 16 / 25 |  | no limit | area, top, suicide, flat |
+| fpv | dive | PG-7VL shaped charge | main | 500 |  | spot | 0.92 | 1 | 62 | 64 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
+| ghoul | dive | PG-7VS rocket grenade | main | 480 |  | spot | 0.8 | 1 | 50 | 60 | 5 / 10 / 15 |  | no limit | area, top, suicide, flat |
+| lancet | dive | 3 kg warhead | main | 600 |  | spot | 0.8 | 1 | 60 | 72 | 8 / 16 / 25 |  | no limit | area, top, suicide, flat |
 | bradley | ap | 25 mm M919 armour-piercing dart | main | 600 |  | los | 0.72 | 4 | 13 | 28 |  |  | no limit |  |
 | bradley | he | 25 mm M792 high-explosive | main | 600 |  | los | 0.74 | 4 | 8 | 7 | 1.5 / 3 / 6 |  | no limit | area |
 | bradley | tow | BGM-71 TOW missile | main | 1050 | 65 | los | 0.86 | 1 | 74 | 86 | 3 / 6 / 10 |  | 2 | still, flat |
@@ -362,7 +362,7 @@ The vehicle lets the squad out within 25 m, in its own turn. If the squad boarde
 
 `slot` is what the shot uses up: the action or the bonus action. `pen` is penetration, `blast` the lethal / severe / light radius. Flags: `area` may be aimed at the ground, `arc` lobbed, `top` strikes the roof, `still` cannot fire after moving, `suicide` one-way drone, `dart` kinetic, `flat` guided, `airburst` bursts overhead, `mg` machine gun or rifles.
 
-A shot is refused, with nothing changed, if any of these fails: it is the unit's turn; its slot is unused; ammunition is left; a `still` weapon's unit has not moved; the target is within range + 0.5 m and not closer than `min`; a point is on the map and the weapon is `area`; a unit target is an enemy that the side sees; a drone target is shot at by an `mg` or a weapon that does not fire single shots, and never by `arc` or `suicide`; for need `los`, the line is clear. Smoke may also be aimed at one's own units. A one-way drone's range is the metres it has left.
+A shot is refused, with nothing changed, if any of these fails: it is the unit's turn; its slot is unused; ammunition is left; a `still` weapon's unit has not moved; the target is within range + 0.5 m and not closer than `min`; a point is on the map and the weapon is `area`; a unit target is an enemy that the side sees; a drone target is shot at by an `mg` or a weapon that does not fire single shots, and never by `arc` or `suicide`; for need `los`, the line is clear. Smoke may also be aimed at one's own units. A drone is only within range up to 200 m, unless the weapon is `antiAir`. A one-way drone's strike has its own range; the distance flown before does not shorten it.
 
 Firing uses the slot and one round of ammunition, makes the unit loud, and turns its turret.
 
@@ -372,12 +372,12 @@ Firing uses the slot and one round of ammunition, makes the unit loud, and turns
 falloff = flat ? 0 : 0.45 (distance / range)^1.6
 hands   = 1 + 0.05 * skill + (trait aim: 0.1) - (relief: 0.2)
 chance  = acc * hands * (1 - falloff) * (1 - cover * (flat ? 0.4 : 1))
-target is a drone, weapon not antiAir:          * 0.45
+target is a drone:                              * (antiAir ? 0.7 : 0.15)
 unguided artillery corrected by a spotter drone: * 1.4
-drone dive: for each air defence unit that covers the target: * 0.6
+drone dive: for each air defence unit that covers the target: * 0.7
 one shot without a blast at a squad:            * 0.5
-drone dive: for each other enemy ground unit with an mg within 130 m of the target: * 0.92
-limited to 0.05 .. 0.95
+drone dive: for each other enemy ground unit with an mg within 130 m of the target: * 0.96
+limited to 0.05 .. 0.95, against a drone 0.02 .. 0.95
 ```
 
 A shot at the ground always "hits". The chance is worked out once per order.
@@ -414,7 +414,7 @@ The number of rounds is `shots`, or `round(perMan * soldiers with a clear line t
 
 1. Draw for the hit.
 2. If it missed, or a weapon with `scatter` is aimed at the ground, it lands off the mark by `(scatter or 9) * share` metres, at angle `7 random` from +x towards +z. The share is `0.3` for a `flat` weapon that hit, else `0.35 + 0.65 random` (drawn before the angle).
-3. A diving drone that missed is shot down on the way if `random < 0.5`. The order ends there.
+3. A diving drone that missed is shot down on the way if `random < 0.25`. The order ends there.
 4. If it hit a vehicle or drone, that takes `hull damage * spread`.
 5. A weapon with a blast explodes where it landed.
 

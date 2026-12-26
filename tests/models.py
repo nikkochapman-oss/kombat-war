@@ -1,46 +1,183 @@
-"""Checks the building kit without rendering. Run: python3 tests/models.py   (needs `pip install bpy`)"""
+"""Checks everything in pc/art as an engine will find it: texture sets, materials.json, index.json and every model file.
+
+Run:  python3 tests/models.py        after python3 tools/models/build.py; needs numpy, opencv and bpy, no rendering
+"""
+import json
 import sys
+from itertools import combinations
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / 'tools' / 'models'))
-import bpy
-from buildings import TYPES, Building, Palette, different, looks
-from church import Church
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / 'tools' / 'models'))
+import cv2
+import numpy as np
 
-for name, make in TYPES.items():
-    assert make(5) == make(5), f'{name}: the same seed must give the same building'
-    for seed in range(300):
-        for hit in (False, True):
-            spec = make(seed, hit)
-            front = ''.join(spec.front)
-            assert ('x' in front) == hit and ('d' in front or 'g' in front), (name, seed, hit, spec.front)
-            assert len({len(p) for p in spec.front + spec.back}) == 1, (name, seed, spec.front, spec.back)
+from build import VILLAGE, front_of, village_map
+from materials import ART, SETS, SHEETS, SLOTS
+from mesh import read_glb
 
-wanted = [(name, i % 3 == 0) for name in TYPES for i in range(12)]
-specs = [spec for spec, _ in different(wanted, 1)]
-assert len({looks(s) for s in specs}) == len(wanted), 'two buildings look the same'
+MOST_MEGABYTES = 90
+LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
+CELL = .25                                      # metres of one cell in the plans drawn from above
+# what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
+FLOOR = .30
+KNEE, HEAD = .40, 2.0                           # solid is what stands between these heights; steps are lower, eaves and gutters higher
 
-for name in TYPES:                                     # every type can really be built, intact and hit
-    for hit in (False, True):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        building = Building(TYPES[name](3, hit), Palette(), seed=3)
-        assert all(len(o.data.polygons) for o in building.parts), f'{name}: a part has no surface'
-        high = max((o.matrix_world @ v.co).z for o in building.parts for v in o.data.vertices)
-        assert high >= building.spec.height, f'{name}: shorter than its walls'
+listed = json.loads((ART / 'materials.json').read_text())
+index = json.loads((ART / 'index.json').read_text())
 
-names = {}
-for hit in (False, True):                              # the church fits its place on the map, and a hit changes only what was hit
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    church = Church(Palette(), hit=hit)
-    bpy.context.view_layer.update()
-    corners = [o.matrix_world @ v.co for o in church.parts for v in o.data.vertices]
-    walls = [o.matrix_world @ v.co for o in church.parts if 'arm end' in o.name or 'apse 3' in o.name for v in o.data.vertices]
-    assert abs(max(p.x for p in walls) - 5) < .05 and abs(min(p.x for p in walls) + 5) < .05, 'the church is not 10 m wide'
-    assert abs(max(p.y for p in walls) - 8.6) < .05, 'the altar end is not where the map has it'
-    if not hit: assert -10.8 < min(p.y for p in corners) and max(p.x for p in corners) < 5.7, 'the church reaches past its place'
-    assert all(len(o.data.polygons) for o in church.parts), 'a part of the church has no surface'
-    names[hit] = {o.name.split(' ', 2 if hit else 1)[-1].split('.0')[0] for o in church.parts}
-assert {'nave right breached', 'dome ribs', 'splinter marks'} <= names[True] - names[False]
-assert names[False] - names[True] <= {'nave right'}, names[False] - names[True]
 
-print(f'building kit: {len(TYPES)} types, {len(wanted)} different buildings, plus the church, all fine')
+def seam(picture):
+    """How much neighbouring pixels differ across the edges of a tiled picture, against the busiest line inside it.
+    Below about 1 the edge is a line like any other; joints of bricks and boards lie on it as they do elsewhere."""
+    p = picture.astype(np.float32)
+    lines = [np.abs(np.diff(p, axis=axis)).mean(axis=tuple(k for k in range(p.ndim) if k != axis)) for axis in (0, 1)]
+    edges = [np.abs(p[0] - p[-1]).mean(), np.abs(p[:, 0] - p[:, -1]).mean()]
+    return max(edge / max(inside.max(), .5) for edge, inside in zip(edges, lines))
+
+
+def check_textures():
+    worst = 0
+    for name, entry in listed['sets'].items():
+        kinds = {'baseColour', 'normal', 'orm'} | ({'opacity'} if name in SHEETS else set())
+        assert kinds <= entry.keys(), f'{name}: {kinds - entry.keys()} missing'
+        assert entry['tile'] == SETS[name][1], name
+        for kind in entry.keys() - {'tile'}:
+            picture = cv2.imread(str(ART / entry[kind]), cv2.IMREAD_UNCHANGED)
+            high, wide = picture.shape[:2]
+            assert high == wide and high in (512, 1024, 2048), (name, kind, picture.shape)
+            if kind == 'normal':
+                x, y, z = (picture[..., k].astype(np.float32).mean() for k in (2, 1, 0))
+                assert abs(x - 127.5) < 10 and abs(y - 127.5) < 10 and z > 150, f'{name}: the normal picture leans or is flat, {x:.0f} {y:.0f} {z:.0f}'
+            if name in SHEETS: continue
+            found = seam(picture)
+            assert found < 1.15, f'{name} {kind} shows a seam: {found:.2f}'
+            worst = max(worst, found)
+    return worst
+
+
+def check_slots():
+    assert listed['slots'].keys() == SLOTS.keys()
+    for name, slot in listed['slots'].items():
+        assert slot['set'] in listed['sets'] and slot['tile'] == listed['sets'][slot['set']]['tile'], name
+        assert len(slot['tint']) == 3 and all(0 <= c <= 1 for c in slot['tint']) and isinstance(slot['twoSided'], bool), name
+
+
+def load(entry):
+    """All triangles of a file as n x 3 corners, after checking that the file is sound and is what index.json says."""
+    text, parts = read_glb(ART / entry['file'])
+    name = entry['file']
+    assert 'images' not in text and 'textures' not in text, f'{name} has pictures inside'
+    assert sorted(parts) == entry['slots'] and set(parts) <= listed['slots'].keys(), f'{name}: unknown slots {set(parts) - listed["slots"].keys()}'
+    corners = []
+    for slot, part in parts.items():
+        points, normals, uvs, triangles = (part[k] for k in ('POSITION', 'NORMAL', 'TEXCOORD_0', 'triangles'))
+        assert len(points) == len(normals) == len(uvs) and triangles.max() < len(points), (name, slot)
+        assert np.isfinite(points).all() and np.isfinite(uvs).all(), (name, slot)
+        assert abs(np.linalg.norm(normals, axis=1) - 1).max() < .01, f'{name} {slot}: normals are not of length 1'
+        a, b, c = (points[triangles[:, k]] for k in range(3))
+        if not listed['slots'][slot]['cutOut']:
+            agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-7
+            assert agree.mean() > .97, f'{name} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
+            check_scale(name, slot, points, uvs, triangles)
+        corners.append(np.stack([a, b, c], 1))
+    corners = np.concatenate(corners)
+    low, high = corners.min((0, 1)), corners.max((0, 1))
+    assert entry['triangles'] == len(corners), name
+    assert np.allclose(low, entry['bounds']['min'], atol=.002) and np.allclose(high, entry['bounds']['max'], atol=.002), name
+    return corners
+
+
+def check_scale(name, slot, points, uvs, triangles):
+    """One UV unit must be one tile: the texture may be squeezed on odd corners, but not over the bulk of the surface."""
+    edge, step = (v[triangles[:, 1:]] - v[triangles[:, :1]] for v in (points.astype(float), uvs.astype(float)))
+    area = np.linalg.norm(np.cross(edge[:, 0], edge[:, 1]), axis=1)
+    drawn = np.abs(step[:, 0, 0] * step[:, 1, 1] - step[:, 0, 1] * step[:, 1, 0]) * listed['slots'][slot]['tile'] ** 2
+    if area.sum() < 2: return                                                                   # small things need not be exact
+    ratio = drawn.sum() / area.sum()
+    assert .55 < ratio < 1.7, f'{name} {slot}: the texture is drawn at {ratio:.2f} times its true area'
+
+
+def plan(corners, size, from_height, to_height=1e9, margin=0.0):
+    """Heights seen from above: for every cell the highest triangle that reaches into the slice between two heights."""
+    keep = (corners[..., 1].max(1) > from_height) & (corners[..., 1].min(1) < to_height)
+    flat, tops = corners[keep][..., [0, 2]], corners[keep][..., 1].max(1)
+    wide, deep = (round((s + 2 * margin) / CELL) for s in size)
+    picture = np.zeros((deep, wide), np.float32)
+    places = ((flat + np.array(size) / 2 + margin) / CELL * 16).round().astype(np.int32)
+    for k in np.argsort(tops): cv2.fillConvexPoly(picture, places[k], float(tops[k]), cv2.LINE_8, 4)
+    return picture
+
+
+def solid_outside(corners, size):
+    """How far the furthest solid point stands outside the footprint."""
+    a = corners.reshape(-1, 3)
+    solid = a[(a[:, 1] > KNEE) & (a[:, 1] < HEAD)]
+    return max(np.abs(solid[:, 0]).max() - size[0] / 2, np.abs(solid[:, 2]).max() - size[1] / 2, 0)
+
+
+def check_village():
+    places = village_map()['buildings']
+    roads = [road for road in (village_map()['mainRoad'], *village_map()['streets'], *village_map()['dirtRoads']) if road]
+    assert [e['mapIndex'] for e in index['village']] == list(range(len(places))), 'a building of the map is missing'
+    assert len(set(map(id, VILLAGE.values()))) == len(places), 'one drawing is used for two buildings'
+    covers, reaches, plans = [], [], []
+    for entry, place in zip(index['village'], places):
+        size = place['size']['x'], place['size']['z']
+        assert entry['kind'] == place['kind'] and tuple(entry['footprint']) == size and entry['front'] == front_of(place, roads), entry['file']
+        corners = load(entry)
+        cover = (plan(corners, size, FLOOR) > 0).mean()
+        reach = solid_outside(corners, size)
+        assert cover >= LEAST_COVER, f"{entry['file']} covers only {cover:.0%} of its footprint"
+        assert reach <= FAR_OUT, f"{entry['file']} sticks out {reach:.2f} m"
+        top, low = corners[..., 1].max(), corners[..., 1].min()
+        assert top > 2.7 * place['storeys'] and low > -.8, f"{entry['file']}: from {low:.2f} to {top:.2f} m"
+        covers.append(cover); reaches.append(reach); plans.append((size, plan(corners, size, .8), entry))
+    return covers, reaches, check_different(plans)
+
+
+def check_different(plans):
+    """No two buildings may have the same shape, not even turned round or mirrored. Returns the smallest difference in metres of height."""
+    nearest = 1e9
+    for (size, a, first), (other, b, second) in combinations(plans, 2):
+        if size != other: continue
+        for view in (b, b[::-1, ::-1], b[:, ::-1], b[::-1]):
+            apart = float(np.abs(a - view).mean())
+            assert apart > .45, f"{first['file']} and {second['file']} look alike: {apart:.2f} m"
+            nearest = min(nearest, apart)
+    return nearest
+
+
+def check_props():
+    kinds = {}
+    for entry in index['props']:
+        corners = load(entry)
+        kinds.setdefault(entry['kind'], []).append(entry['name'])
+        real, box = entry['realSize'], corners.max((0, 1)) - corners.min((0, 1))
+        for axis, found in zip('xz', box[[0, 2]]):
+            assert found < real[axis] * 1.35 + .35, f"{entry['name']}: {found:.2f} m along {axis}, should be {real[axis]}"
+        if real['y']: assert .75 < box[1] / real['y'] < 1.35, f"{entry['name']}: {box[1]:.2f} m high, should be {real['y']}"
+        if entry['kind'] == 'sunflower': assert entry['triangles'] < 400
+    wanted = [t['kind'] for t in village_map()['things']]
+    for kind in set(wanted): assert len(kinds[kind]) >= (2 if wanted.count(kind) > 2 else 1), f'{kind}: too few variants'
+    return kinds
+
+
+def main():
+    check_slots()
+    worst = check_textures()
+    covers, reaches, nearest = check_village()
+    props = check_props()
+    first, again = (VILLAGE[0]().finished('+z').corners() for _ in range(2))
+    assert np.array_equal(first, again), 'the same drawing must give the same building'
+    files = [f for f in ART.rglob('*') if f.is_file()]
+    total = sum(f.stat().st_size for f in files) / 1e6
+    assert total < MOST_MEGABYTES, f'pc/art holds {total:.1f} MB'
+    named = {ART / e['file'] for part in ('village', 'props') for e in index[part]}
+    assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
+    print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
+    print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, nearest two differ by {nearest:.2f} m on average")
+    print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")
+
+
+if __name__ == '__main__': main()

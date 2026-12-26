@@ -19,7 +19,7 @@ const FLAGS = { area: 'area', arc: 'arc', top: 'top', still: 'still', suicide: '
 const weapons = table(
     ['Unit', 'id', 'Name', 'slot', 'range', 'min', 'need', 'acc', 'shots', 'dmg', 'pen', 'blast', 'scatter', 'ammo', 'Flags'],
     Object.entries(KINDS).flatMap(([id, k]) => k.weapons.map(w => [
-        id, w.id, w.n, w.slot, w.suicide ? 'metres left' : w.range, plain(w.min), w.need, plain(w.acc), w.perMan ? `${w.perMan} per man` : plain(w.shots), plain(w.dmg), plain(w.pen),
+        id, w.id, w.n, w.slot, w.range, plain(w.min), w.need, plain(w.acc), w.perMan ? `${w.perMan} per man` : plain(w.shots), plain(w.dmg), plain(w.pen),
         w.blast ? [...w.blast].join(' / ') : '', plain(w.scatter), w.ammo || 'no limit',
         [...Object.keys(FLAGS).filter(f => w[f]), w.setup ? `setup ${w.setup}` : '', w.icon === 'mg' ? 'mg' : '', w.clouds ? `clouds ${w.clouds}, radius ${w.cloudR}${w.throwTo ? `, thrown ${w.throwTo}` : ''}` : ''].filter(Boolean).join(', '),
     ])));

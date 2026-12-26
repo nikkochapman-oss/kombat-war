@@ -25,6 +25,7 @@ test('sight ends at the range of the sensors', () => {
 test('woods and trenches hide units until they fire', () => {
     const [[ax, az], [bx, bz]] = TRENCHES[0], [wx, wz] = WOODS[0], state = scene([1, 'ruSquad', (ax + bx) / 2, (az + bz) / 2], [1, 't90', wx, wz], [1, 'ruSquad', wx, wz]), [inTrench, tank, inWoods] = state.units;
     assert.deepEqual([hides(inTrench), hides(tank), hides(inWoods)], [130, 160, 90]);
+    assert.deepEqual([hides(inTrench, true), hides(tank, true), hides(inWoods, true)], [300, 260, 150], 'a camera in the air finds them from further away');
     inTrench.loud = 1; assert.equal(hides(inTrench), 0);
 });
 

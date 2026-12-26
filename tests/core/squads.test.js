@@ -136,3 +136,14 @@ test('battles with riding and shapes replay exactly, and the computer uses carri
     }
     assert.ok(boarded > 0);
 });
+
+test('who can be seen of a squad changes as soon as one of the men looking at it falls', () => {
+    const state = scene([0, 'uaSquad', field.x, field.z], [1, 'ruSquad', field.x + 150, field.z]), [watchers, target] = state.units, { exposedMen } = rules;
+    for (const man of watchers.men) {
+        exposedMen(state, watchers, target);
+        man.hp = 0;
+        const fresh = exposedMen(state, watchers, copy(target));
+        assert.deepEqual([...exposedMen(state, watchers, target)], [...fresh], 'the remembered answer is not out of date');
+    }
+    assert.equal(exposedMen(state, watchers, target).length, 0, 'nobody is left to look');
+});

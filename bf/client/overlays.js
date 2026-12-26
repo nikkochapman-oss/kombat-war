@@ -1,6 +1,6 @@
 // Draws the player's current choice on the ground: how far a unit can go, its planned path, or where a weapon
 // reaches and what it would hit.
-/* global Client, KINDS, BOARD_RANGE, HOME_DEPTH, MAP_MARGIN, MH, MW, UNLOAD_RANGE, exposedMen, flankOf, forecast, manCover, previewSquad, reachOf, spotOf */
+/* global Client, KINDS, BOARD_RANGE, HOME_DEPTH, MAP_MARGIN, MH, MW, UNLOAD_RANGE, exposedMen, flankOf, forecast, manCover, previewSquad, spotOf */
 Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
     const { Mode } = Client;
     const { PAINT } = marks;
@@ -46,7 +46,7 @@ Client.createOverlays = ({ state, camera, marks, labels, terrain }) => {
 
     function drawRange(unit, weapon) {
         const { x, z } = unit;
-        const range = reachOf(unit, weapon);
+        const range = weapon.range;
         const lineWidth = Math.max(1.4, pose.distance / 180); // stays visible from high up
         if (weapon.throwTo) marks.ring(x, z, weapon.throwTo - 2, weapon.throwTo, PAINT.range);
         else if (range < LONGEST_RANGE_RING) marks.ring(x, z, range - lineWidth, range, PAINT.range);
