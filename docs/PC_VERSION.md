@@ -57,11 +57,10 @@ What the rules will need for this, to settle when the time comes:
 
 Models that cannot be licensed are built in Blender by script, so every one can be rebuilt and changed.
 
-- `tools/models/buildings.py`: the building kit. Six types so far: farmhouse, brick house, timber house, shop, barn, burnt house. A type and a seed always give the same building. Walls are 2 m sections, so any one can be swapped for its breached version.
-- `tools/models/church.py`: the church on the village map, 10 by 18.5 m as on the map. White walls, two gilded domes, a bell tower with a ladder and three bells, an icon screen inside. `hit` is the same church after two shells, through the nave wall and the dome.
-- `tools/models/street.py`: builds a street and takes a picture of it.
-- `tests/models.py`: checks the kit. All of them need `pip install bpy`.
+- `python3 tools/models/build.py` makes everything in `pc/art`: textures, the 44 buildings of the village, and 37 smaller models.
+- `python3 tools/models/scene.py <folder>` takes pictures of the finished files.
+- `python3 tests/models.py` checks them. All of them need `pip install bpy`.
 
-**Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. `different()` gives look-alikes another seed. Landmarks (schools, apartment blocks, factory halls, silos, towers) are not in the kit yet and get their own designs.
+**Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. The 44 of the village are done, each with its own design; the other four maps follow.
 
-Still to do: colours, rust and wear exist only inside Blender and must be baked to image files before the export carries them. Nothing has been loaded into Unreal yet.
+Still to do: walls that break during play (each side of a house is one surface now), better vehicles and poplars, furnished rooms. Nothing has been loaded into Unreal yet.

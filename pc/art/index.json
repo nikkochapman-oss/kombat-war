@@ -588,7 +588,7 @@
   },
   {
    "file": "models/village/SM_village_12_house.glb",
-   "triangles": 9071,
+   "triangles": 8996,
    "bounds": {
     "min": [
      -8.609,
@@ -1408,7 +1408,7 @@
   },
   {
    "file": "models/village/SM_village_29_house.glb",
-   "triangles": 14926,
+   "triangles": 14916,
    "bounds": {
     "min": [
      -12.211,
@@ -1694,7 +1694,7 @@
   },
   {
    "file": "models/village/SM_village_35_school.glb",
-   "triangles": 19830,
+   "triangles": 19795,
    "bounds": {
     "min": [
      -7.94,
@@ -1971,7 +1971,7 @@
   },
   {
    "file": "models/village/SM_village_41_barn.glb",
-   "triangles": 20447,
+   "triangles": 20402,
    "bounds": {
     "min": [
      -16.567,
