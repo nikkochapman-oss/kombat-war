@@ -4,8 +4,8 @@ The Unreal Engine 5.9 version. It uses the same maps and the same rules as the p
 
 ## The first time
 
-1. Download this repository: on GitHub choose **Code > Download ZIP** and unpack it, or `git clone`. Use a short folder on a fast drive with about 250 GB free, such as `D:\kombat-war`.
-2. Double-click `pc\Setup-PC.bat`. It installs Git, the Epic Games Launcher and Visual Studio 2022 with the parts Unreal needs. Windows asks for permission a few times.
+1. Download [the game as a ZIP file](https://github.com/nikkochapman-oss/kombat-war/archive/refs/heads/frontline-3d.zip) (branch `frontline-3d`) and unpack it to a short folder on a fast drive with about 250 GB free, such as `C:\kombat-war`.
+2. Double-click `pc\Setup-PC.bat`. If Windows warns about an unknown file, choose **More info > Run anyway**. It installs Git, the Epic Games Launcher and Visual Studio 2022 with the parts Unreal needs. Windows asks for permission a few times.
 3. In the Epic Games Launcher: **Unreal Engine > Library > + > 5.9 > Install**. This is the long download.
 4. Double-click `pc\Build-Game.bat`. It compiles the game, builds the village and opens it.
 5. Press **Play** (Alt+P). WASD or the edge of the screen moves the view, Q and E or the middle mouse button turn it, the wheel zooms.
