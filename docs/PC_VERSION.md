@@ -20,7 +20,7 @@ Reference: the look of Jagged Alliance 3 (screenshots from Nicholas, December 20
 
 ## Maps
 
-The five maps in `bf/core/maps.js` are the plan for the PC battlefields. `node tools/export-maps.js` writes each one to `build/maps/`: a JSON file with every shape, a 16-bit heightmap for the landscape import, and the kind of ground of each 5 m cell. Whatever the detailed version looks like, walls, cover and heights must stay where these files put them, because the rules read them.
+The five maps in `bf/core/maps.js` are the plan for the PC battlefields. `node tools/export-maps.js` writes each one to `build/maps/`: a JSON file with every shape, the heights of the land, and the kind of ground of each 5 m cell. Whatever the detailed version looks like, walls, cover and heights must stay where these files put them, because the rules read them.
 
 | Map | Light and season | What the detailed version should show |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Objects are listed in the export under `things` with their real size times 1.6, 
 
 ## What carries over
 
-`bf/core/` and `bf/data.js` hold every rule and number and contain no drawing code. `docs/RULES.md` describes them for a rewrite in another engine, and recorded orders replay exactly, which gives the port its tests. The PC version replaces `bf/client/`, the models, effects and sound.
+`bf/core/` and `bf/data.js` hold every rule and number and contain no drawing code. The PC project is in `pc/`; start with `pc/README.md`. Its rules are a C++ translation of `bf/core/`. JavaScript stays the original: numbers, names and maps are carried over by `node tools/export-rules.js`, changed rules by hand, and `pc/tests` replays recorded phone battles to prove that both give the same results. The PC version replaces `bf/client/`, the models, effects and sound.
 
 New for the rules: standing, kneeling and lying soldiers, and objects that can be destroyed.
 

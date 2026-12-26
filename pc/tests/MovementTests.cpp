@@ -1,0 +1,81 @@
+#include <limits>
+
+#include "Scene.h"
+#include "Testing.h"
+
+using namespace kombat;
+
+TEST("reach grows evenly in all directions for a drone and never passes the limit") {
+    Battle battle = scene({{0, KindId::Fpv, 502.5, 702.5}});
+    const Reach reach = flood(battle, unitAt(battle, 0), 200);
+    CHECK(reach.cost[cellAt({652.5, 702.5})] == 150);
+    CHECK(isNear(reach.cost[cellAt({412.5, 822.5})], 150, .01));
+    CHECK(reach.cost[cellAt({707.5, 702.5})] > 200);
+}
+
+TEST("a move costs metres, and what is left can be spent later") {
+    const Point at = openField();
+    Battle battle = scene({{0, KindId::T64, at.x, at.z}, {1, KindId::RuSquad, 500, 60}});
+    const Unit& unit = unitAt(battle, 0);
+    const double before = unit.left;
+    CHECK(applyOrder(battle, order::Move{unit.id, {at.x + 60, at.z}, {}}));
+    CHECK(unit.x == at.x + 60 && unit.moved && before - unit.left > 50);
+    CHECK(isNear(unit.face, math::HALF_TURN / 2, .3));
+    const double left = unit.left;
+    CHECK(applyOrder(battle, order::Move{unit.id, {at.x + 90, at.z}, {}}) && unit.left < left);
+}
+
+TEST("units do not stop on top of each other") {
+    const Point at = openField();
+    Battle battle = scene({{0, KindId::T64, at.x, at.z}, {0, KindId::Mtlb, at.x + 60, at.z}});
+    const Unit &unit = unitAt(battle, 0), &other = unitAt(battle, 1);
+    CHECK(applyOrder(battle, order::Move{unit.id, other, {}}));
+    CHECK(gap(unit, other) >= kindOf(unit).size + kindOf(other).size);
+}
+
+TEST("an enemy tank holds a bridge") {
+    const Point bridge = {190, 528.651}, farBank = {bridge.x, bridge.z - 45};
+    Battle battle = scene({{0, KindId::T64, bridge.x, bridge.z + 45}, {1, KindId::T90, bridge.x, bridge.z}});
+    const Unit& unit = unitAt(battle, 0);
+    CHECK(battle.map->kindAt(bridge) == Ground::Bridge);
+    CHECK(flood(battle, unit, 300).cost[cellAt(farBank)] > 300);
+    applyOrder(battle, order::Move{unit.id, farBank, {}});
+    CHECK(unit.z > bridge.z);
+    battle.units.pop_back();
+    CHECK(flood(battle, unit, 300).cost[cellAt(farBank)] < 300);
+}
+
+TEST("a move that uncovers an enemy stops there and says so") {
+    const Point at = openField();
+    Battle battle = scene({{0, KindId::UaSquad, at.x, at.z - 5}, {1, KindId::RuSquad, at.x + 200, at.z - 5}});
+    battle.smokes.push_back({{at.x + 100, at.z - 5}, 16, SMOKE_ROUNDS});
+    CHECK(!seen(battle, 0, unitAt(battle, 1)));
+    const std::optional<Outcome> outcome = applyOrder(battle, order::Move{unitAt(battle, 0).id, {at.x, at.z + 100}, {}});
+    CHECK(outcome && outcome->revealed && outcome->events.size() == 2);
+    const event::Said* said = outcome ? std::get_if<event::Said>(&outcome->events.back()) : nullptr;
+    CHECK(said && said->note == event::Note::Contact);
+    CHECK(unitAt(battle, 0).z < at.z + 60);
+}
+
+TEST("illegal moves are refused and change nothing") {
+    const Point at = openField();
+    Battle battle = scene({{0, KindId::T64, at.x, at.z}, {1, KindId::T90, at.x + 200, at.z}});
+    Unit& unit = unitAt(battle, 0);
+    const int enemy = unitAt(battle, 1).id;
+    const auto isRefused = [&](const order::Move& move) {
+        const std::string before = textOf(battle);
+        return !applyOrder(battle, move) && textOf(battle) == before;
+    };
+    constexpr double NOT_A_NUMBER = std::numeric_limits<double>::quiet_NaN();
+    CHECK(isRefused({enemy, {at.x + 150, at.z}, {}}));
+    CHECK(isRefused({999, {at.x + 50, at.z}, {}}));
+    CHECK(isRefused({unit.id, {NOT_A_NUMBER, at.z}, {}}));
+    CHECK(isRefused({unit.id, {-5, at.z}, {}}));
+    CHECK(isRefused({unit.id, unit, {}}));
+    CHECK(isRefused({unit.id, {at.x + 50, at.z}, Shape::Line}));
+    unit.left = 2;
+    CHECK(isRefused({unit.id, {at.x + 50, at.z}, {}}));
+    unit.left = 300;
+    battle.over = Verdict{0, Ending::Goal};
+    CHECK(isRefused({unit.id, {at.x + 50, at.z}, {}}));
+}

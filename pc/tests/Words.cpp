@@ -1,0 +1,272 @@
+#include "Words.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <sstream>
+
+using namespace kombat;
+
+namespace record {
+namespace {
+
+constexpr double TOLERANCE = 1e-6;
+
+std::string_view keyOfSize(BattleSize size) { return size == BattleSize::Full ? "full" : "skirmish"; }
+
+std::string_view keyOfEnding(Ending ending) {
+    switch (ending) {
+        case Ending::Wiped: return "wiped";
+        case Ending::Goal: return "goal";
+        case Ending::Time: return "time";
+        case Ending::Retreat: return "retreat";
+    }
+    return "";
+}
+
+std::string_view textOf(event::Note note) {
+    switch (note) {
+        case event::Note::WayBlocked: return "Way blocked";
+        case event::Note::Contact: return "Contact!";
+        case event::Note::Bounced: return "Bounced";
+        case event::Note::Missed: return "Missed";
+    }
+    return "";
+}
+
+std::string_view textOf(Plate plate) {
+    switch (plate) {
+        case Plate::Front: return "front";
+        case Plate::Side: return "side";
+        case Plate::Rear: return "rear";
+        case Plate::Roof: return "roof";
+    }
+    return "";
+}
+
+// ── The state ──
+
+void addLines(const Unit& unit, Lines& lines) {
+    const std::string id = std::to_string(unit.id);
+    Words& words = lines["unit" + id];
+    words.add(unit.side).add(unit.kind).add(Point(unit)).real(unit.face).real(unit.aim).real(unit.hp).real(unit.left);
+    words.add(unit.main).add(unit.bonus).add(unit.moved).add(unit.loud).add(unit.acted).add(unit.kills).add(unit.drones).add(unit.pilot).add(unit.uid).add(unit.skill).add(unit.relief).add(unit.trait);
+    for (const Weapon& weapon : kindOf(unit.kind).weapons) {
+        if (weapon.ammo) words.add(std::string(keyOf(weapon.id)) + "=" + std::to_string(unit.ammo[weapon.id]));
+    }
+    words.add("riders");
+    for (const Unit& rider : unit.riders) words.add(rider.id);
+    lines["crew" + id].addAll(unit.crew);
+    if (!unit.men.empty()) {
+        Words& men = lines["men" + id].add(unit.shape);
+        for (const Soldier& man : unit.men) men.add(Point(man)).real(man.hp);
+    }
+    for (const Unit& rider : unit.riders) addLines(rider, lines);
+}
+
+// ── Orders and events ──
+
+struct OrderWriter {
+    Words words;
+    void operator()(const order::Setup&) { words.add("setup"); }
+    void operator()(const order::Place& place) { words.add("place").add(place.unit).add(place.at); }
+    void operator()(const order::Begin&) { words.add("begin"); }
+    void operator()(const order::Move& move) { words.add("move").add(move.unit).add(move.to).add(move.shape); }
+    void operator()(const order::Form& form) {
+        words.add("form").add(form.unit).add(form.shape);
+        if (form.face) words.real(*form.face);
+        else words.add("-");
+    }
+    void operator()(const order::Board& board) { words.add("board").add(board.unit).add(board.carrier); }
+    void operator()(const order::Unload& unload) { words.add("unload").add(unload.carrier).add(unload.at); }
+    void operator()(const order::Launch& launch) { words.add("launch").add(launch.team); }
+    void operator()(const order::Recall& recall) { words.add("recall").add(recall.drone); }
+    void operator()(const order::Fire& fire) {
+        words.add("fire").add(fire.unit).add(fire.weapon);
+        if (const Point* at = std::get_if<Point>(&fire.target)) words.add("at").add(*at);
+        else words.add(std::get<int>(fire.target));
+    }
+    void operator()(const order::End&) { words.add("end"); }
+    void operator()(const order::Retreat&) { words.add("retreat"); }
+};
+
+struct EventWriter {
+    Words words;
+    void operator()(const event::Moved& moved) { words.add("move").add(moved.unit).addAll(moved.path); }
+    void operator()(const event::Said& said) {
+        words.add("say").add(textOf(said.note));
+        if (said.unit) words.add(said.unit);
+        else words.add(said.at);
+    }
+    void operator()(const event::Shot& shot) {
+        words.add("shot").add(shot.unit).add(shot.kind).add(shot.weapon).add(shot.icon).add(shot.from).add(shot.at).add(shot.hit).add(shot.by);
+        words.add(shot.atDrone).add(shot.quick).add(shot.arc).add(shot.suicide).add(shot.shotDown);
+    }
+    void operator()(const event::Smoke& smoke) { words.add("smoke").add(smoke.unit).add(smoke.from).add(smoke.at).real(smoke.r).add(smoke.arc); }
+    void operator()(const event::Blast& blast) { words.add("blast").add(blast.at).real(blast.rings.lethal).real(blast.rings.severe).real(blast.rings.light).add(blast.air); }
+    void operator()(const event::Hurt& hurt) { words.add("hurt").add(hurt.unit).add(static_cast<int>(hurt.amount)).add(hurt.at); }
+    void operator()(const event::Down& down) { words.add("down").add(down.unit).add(down.man).add(down.name); }
+    void operator()(const event::Dead& dead) { words.add("dead").add(dead.unit).add(dead.kind).add(dead.side).add(dead.at).add(dead.adrift); }
+    void operator()(const event::Crew& crew) { words.add("crew").add(crew.at).add(crew.side).add(crew.out.size()).addAll(crew.out).addAll(crew.lost); }
+    void operator()(const event::Launched& launched) { words.add("launch").add(launched.drone).add(launched.team); }
+    void operator()(const event::Recalled& recalled) { words.add("recall").add(recalled.drone).add(recalled.team); }
+    void operator()(const event::Formed& formed) { words.add("form").add(formed.unit); }
+    void operator()(const event::Boarded& boarded) { words.add("board").add(boarded.unit).add(boarded.carrier); }
+    void operator()(const event::Unloaded& unloaded) { words.add("unload").add(unloaded.unit).add(unloaded.carrier).add(unloaded.at); }
+    void operator()(const event::Bailed& bailed) { words.add("bail").add(bailed.unit).add(bailed.side).add(bailed.at).add(bailed.men); }
+    void operator()(const event::Round&) { words.add("round"); }
+};
+
+int intFrom(std::string_view word) { return std::atoi(std::string(word).c_str()); }
+double realFrom(std::string_view word) { return std::strtod(std::string(word.substr(1)).c_str(), nullptr); }
+
+} // namespace
+
+// ── Words ──
+
+Words& Words::add(int value) { return add(std::to_string(value)); }
+Words& Words::add(std::size_t value) { return add(std::to_string(value)); }
+Words& Words::add(std::uint32_t value) { return add(std::to_string(value)); }
+
+Words& Words::add(std::string_view text) {
+    std::string word(text.empty() ? "_" : text);
+    std::ranges::replace(word, ' ', '_');
+    words.push_back({std::move(word), std::nullopt});
+    return *this;
+}
+
+Words& Words::real(double value) {
+    std::ostringstream text;
+    text.precision(17);
+    text << '~' << value;
+    words.push_back({text.str(), value});
+    return *this;
+}
+
+std::string Words::text() const {
+    std::string line;
+    for (const Word& word : words) line += (line.empty() ? "" : " ") + word.text;
+    return line;
+}
+
+bool Words::matches(std::string_view expected, int& inexact) const {
+    const std::vector<std::string_view> others = split(expected);
+    return std::ranges::equal(words, others, [&](const Word& word, std::string_view other) {
+        if (!word.number) return word.text == other;
+        if (!other.starts_with('~')) return false;
+        const double off = std::abs(*word.number - realFrom(other));
+        if (off > 0) inexact++;
+        return off <= TOLERANCE;
+    });
+}
+
+std::vector<std::string_view> split(std::string_view line) {
+    std::vector<std::string_view> words;
+    while (!line.empty()) {
+        const std::size_t space = std::min(line.find(' '), line.size());
+        if (space > 0) words.push_back(line.substr(0, space));
+        line.remove_prefix(std::min(space + 1, line.size()));
+    }
+    return words;
+}
+
+// ── The state ──
+
+void addLines(const Battle& battle, Lines& lines) {
+    const Goal& goal = battle.goal;
+    lines["battle"].add(battle.map->id).add(keyOfSize(battle.size)).add(battle.seed).add(battle.sides[0]).add(battle.sides[1]).add(goal.name).add(Point(goal)).real(goal.r).add(goal.win[0]).add(goal.win[1]).add(goal.limit).add(goal.holder);
+    Words& round = lines["round"].add(battle.turn).add(battle.side).add(battle.at).add(battle.setup).add(battle.rng).add(battle.hold[0]).add(battle.hold[1]).add(battle.nid);
+    if (battle.over) round.add(battle.over->winner).add(keyOfEnding(battle.over->why));
+    else round.add("-");
+    Words& order = lines["order"];
+    for (const Entry& entry : battle.order) {
+        order.add(entry.id).add(entry.side).add(entry.score);
+        for (const Reason& reason : entry.why) order.add(describe(reason));
+    }
+    Words& smokes = lines["smokes"];
+    for (const Smoke& smoke : battle.smokes) smokes.add(Point(smoke)).real(smoke.r).add(smoke.rounds);
+    Words& scars = lines["scars"];
+    for (const Scar& scar : battle.scars) scars.add(Point(scar)).real(scar.r);
+    Words& wrecks = lines["wrecks"];
+    for (const Wreck& wreck : battle.wrecks) wrecks.add(wreck.kind).add(Point(wreck)).real(wreck.face);
+    Words& fallen = lines["fallen"];
+    for (const Fallen& dead : battle.fallen) fallen.add(dead.side).add(dead.kind).add(dead.name).add(dead.job);
+    Words& escaped = lines["escaped"];
+    for (const Escaped& crew : battle.escaped) escaped.add(crew.side).add(crew.uid).addAll(crew.crew).add(crew.trait);
+    Words& units = lines["units"];
+    for (const Unit& unit : battle.units) units.add(unit.id);
+    for (const Unit& unit : battle.units) addLines(unit, lines);
+}
+
+void addLines(const Campaign& campaign, Lines& lines) {
+    Words& head = lines["campaign"].add(campaign.stage).add(campaign.fights).add(campaign.losses).add(campaign.points).add(campaign.nid).add(campaign.named).add(campaign.hunter).add(campaign.fighting);
+    head.add(!campaign.over ? "-" : *campaign.over == CampaignResult::Won ? "won" : "lost");
+    Words& army = lines["army"];
+    for (const Member& member : campaign.army) army.add(member.id).add(member.kind).real(member.hp).add(member.xp).add(member.drones).add(member.trait).addAll(member.crew);
+    Words& crews = lines["crews"];
+    for (const SpareCrew& crew : campaign.crews) crews.add(crew.xp).add(crew.trait).addAll(crew.crew);
+    Words& wall = lines["wall"];
+    for (const Remembered& dead : campaign.wall) wall.add(dead.name).add(dead.job).add(dead.kind).add(dead.stage);
+    lines["issued"].addAll(campaign.issued);
+    lines["offers"].addAll(offers(campaign));
+    if (!campaign.report) {
+        lines["report"].add("-");
+        return;
+    }
+    const Report& report = *campaign.report;
+    Words& words = lines["report"].add(report.stage).add(report.won).add(keyOfEnding(report.why)).add(report.points);
+    words.add(!report.hunter ? "-" : *report.hunter == HunterFate::Dead ? "dead" : "escaped");
+    words.add("lost").addAll(report.lost).add("destroyed").addAll(report.destroyed).add("fallen").addAll(report.fallen).add("escaped").addAll(report.escaped).add("promoted");
+    for (const Promotion& promotion : report.promoted) words.add(promotion.name).add(promotion.kind).add(promotion.rank);
+}
+
+Words wordsOf(const Order& order) {
+    OrderWriter writer;
+    std::visit(writer, order);
+    return writer.words;
+}
+
+Words wordsOf(const Event& event) {
+    EventWriter writer;
+    std::visit(writer, event);
+    return writer.words;
+}
+
+Words wordsOf(const Forecast& forecast, const Weapon& weapon) {
+    Words words;
+    words.add(describe(forecast.why, &weapon));
+    if (forecast.p) words.real(*forecast.p);
+    else words.add("-");
+    words.real(forecast.men).real(forecast.dmg).add(forecast.shots);
+    words.add(forecast.plate ? textOf(*forecast.plate) : "-");
+    words.add(forecast.inView).add(forecast.shooters).add(forecast.spotter).add(forecast.corrector).add(forecast.guarded);
+    for (const std::vector<Harm>* list : {&forecast.foes, &forecast.own}) {
+        words.add(list->size());
+        for (const Harm& harm : *list) words.add(harm.unit->id).real(harm.amount);
+    }
+    return words;
+}
+
+Order orderFrom(std::string_view line) {
+    const std::vector<std::string_view> words = split(line);
+    const std::string_view what = words[0];
+    const int unit = words.size() > 1 ? intFrom(words[1]) : 0;
+    const auto point = [&](std::size_t first) { return Point{realFrom(words[first]), realFrom(words[first + 1])}; };
+    if (what == "setup") return order::Setup{};
+    if (what == "begin") return order::Begin{};
+    if (what == "place") return order::Place{unit, point(2)};
+    if (what == "move") return order::Move{unit, point(2), fromKey<Shape>(words[4])};
+    if (what == "form") return order::Form{unit, *fromKey<Shape>(words[2]), words[3] == "-" ? std::nullopt : std::optional(realFrom(words[3]))};
+    if (what == "board") return order::Board{unit, intFrom(words[2])};
+    if (what == "unload") return order::Unload{unit, point(2)};
+    if (what == "launch") return order::Launch{unit};
+    if (what == "recall") return order::Recall{unit};
+    if (what == "retreat") return order::Retreat{};
+    if (what == "end") return order::End{};
+    order::Fire fire{unit, *fromKey<WeaponId>(words[2]), {}};
+    if (words[3] == "at") fire.target = point(4);
+    else fire.target = intFrom(words[3]);
+    return fire;
+}
+
+} // namespace record

@@ -1,0 +1,98 @@
+// Kinds of unit and the weapons they carry: bf/data.js as C++. The numbers are in Private/Generated/UnitData.cpp.
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+#include "Kombat/Api.h"
+#include "Kombat/Generated/Ids.h"
+
+namespace kombat {
+
+enum class Faction : std::uint8_t { UA, RU };
+template <> inline constexpr std::array<std::string_view, 2> KEYS<Faction> = {"UA", "RU"};
+
+/** Radii of a blast in metres. */
+struct Rings {
+    double lethal = 0, severe = 0, light = 0;
+};
+
+/** What a weapon can do. A number that is 0 does not apply to it. */
+struct Weapon {
+    WeaponId id{};
+    std::string_view name, shortName, tip;
+    WeaponIcon icon{};
+    WeaponSlot slot{};
+    Need need{};
+    double range = 0, min = 0;   // metres
+    double acc = 0;              // chance to hit up close
+    int shots = 0;               // rounds in one attack; 0 for weapons that lay smoke or fire perMan
+    double perMan = 0;           // rounds for each soldier with a clear line
+    double dmg = 0, pen = 0;     // hull damage, and how much armour it beats
+    std::optional<Rings> blast{};
+    double scatter = 0;          // metres that it lands off the mark
+    int ammo = 0;                // 0 for no limit
+    double setup = 0;            // metres of movement that firing takes
+    int clouds = 0;              // smoke clouds
+    double cloudR = 0, throwTo = 0;
+    bool area = false;           // can be aimed at the ground
+    bool arc = false;            // lobbed
+    bool top = false;            // strikes the roof
+    bool still = false;          // cannot fire after moving
+    bool flat = false;           // guided: stays accurate at any range
+    bool dart = false;           // kinetic: wrecks less inside thin armour
+    bool airburst = false;       // bursts overhead
+    bool quiet = false;          // does not give the crew away
+    bool suicide = false;        // a one-way drone
+    bool antiAir = false;        // made to hit drones
+    bool airOnly = false;        // and hits nothing else
+};
+
+struct Armour {
+    double front = 0, side = 0, rear = 0, roof = 0;
+};
+
+/** What a drone team brings. */
+struct DroneLoad {
+    KindId kind{};
+    int count = 0;
+};
+
+/** What all units of a kind have in common. A number that is 0 does not apply to it. */
+struct UnitKind {
+    KindId id{};
+    std::string_view name, type, description, senseNote;
+    Faction faction{};
+    bool inf = false, air = false;
+    bool high = false;           // flies too high for anything but anti-air weapons, and corrects artillery
+    bool swims = false;
+    bool team = false;           // a small team with one weapon or drone, which somebody else takes over when the leader falls
+    int men = 0;
+    double hp = 0;
+    Armour armour;
+    double move = 0;             // metres in a turn
+    Drive drive{};
+    int seats = 0;
+    double sight = 0, radar = 0; // metres; radar finds drones
+    int sense = 0;               // how quickly it finds things: the base of its place in the turn order
+    double eye = 0, size = 0;
+    double post = 0;             // metres short of the goal where the computer stations it
+    std::optional<DroneLoad> drones{};
+    std::span<const Weapon> weapons{};
+    std::span<const std::string_view> jobs{}; // of its crew, leader first
+    double worth = 0;            // to the computer
+    double price = 0;            // in a campaign
+};
+
+KOMBATRULES_API const UnitKind& kindOf(KindId kind);
+
+/** The weapon with this id that a kind of unit carries, or null. */
+KOMBATRULES_API const Weapon* weaponOf(const UnitKind& kind, WeaponId id);
+
+/** A skirmish is fought with these alone; a full battle adds the reinforcements. */
+KOMBATRULES_API std::span<const KindId> forcesOf(Faction faction);
+KOMBATRULES_API std::span<const KindId> reinforcementsOf(Faction faction);
+
+} // namespace kombat

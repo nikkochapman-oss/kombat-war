@@ -1,0 +1,49 @@
+# Tests of the C++ rules
+
+They compile the rules of the PC version (`pc/KombatWar/Source/KombatRules`) without Unreal and check them against the JavaScript in `bf/`.
+
+- **Unit tests**, taken from `tests/core`.
+- **Recorded battles.** JavaScript plays battles and writes down the whole state after every order. C++ plays each of them twice: once order by order, and once with its own computer player, which must choose the same orders. Whole numbers and the dice must be equal, distances and the like within a millionth. The last line of the output counts numbers that differ at all. It should say 0.
+
+## After a change in `bf/`
+
+From the top folder of the repository:
+
+```
+node tools/export-rules.js                      numbers, names and maps for C++
+node tools/record-battles.js                    the small set in pc/tests/records, kept in Git
+node tools/record-battles.js build/records all  40 battles and 4 campaigns, about two minutes, not kept
+```
+
+A change of numbers, names or maps needs no more than that. A changed rule must be ported by hand: the first difference that the tests report shows which one.
+
+## Linux
+
+```
+cmake -S pc/tests -B build/pc-tests
+cmake --build build/pc-tests -j2
+build/pc-tests/kombat-tests                     unit tests and the small set
+build/pc-tests/kombat-tests build/records       unit tests and the large set
+```
+
+Add `-DCMAKE_CXX_COMPILER=clang++` for the other compiler, and `-DSANITIZE=ON` to look for memory errors.
+
+## Windows, Visual Studio 2022 or 2026
+
+Install the workload "Desktop development with C++", which brings CMake. Open the folder `pc/tests` with File > Open > Folder, choose `kombat-tests.exe` as the startup item and run it. Or in the Developer PowerShell:
+
+```
+cmake -S pc/tests -B build/pc-tests
+cmake --build build/pc-tests --config Release
+build\pc-tests\Release\kombat-tests.exe
+```
+
+## Reading a failure
+
+```
+FAILED: town-UA-full-hand-127.txt, played by the C++ computer: line 1927 (ai), event
+    JavaScript: move 13 ~417.5 ~392.5 ...
+    C++:        move 13 ~417.5 ~392.5 ...
+```
+
+The line number is that of the step in the record. The top of `tools/record-battles.js` explains the format.

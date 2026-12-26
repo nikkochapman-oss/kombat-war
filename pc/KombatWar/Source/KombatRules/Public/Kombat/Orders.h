@@ -1,0 +1,70 @@
+// Orders go in, events come out. Orders are plain data: the ones a battle has carried out are enough to play it again.
+#pragma once
+
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "Kombat/Kinds.h"
+#include "Kombat/Map.h"
+
+namespace kombat {
+
+/** What a player or the computer can order. `unit` and `carrier` are ids of units. */
+namespace order {
+struct Setup {};                                                       // opens the set-up phase, only as the very first order
+struct Place { int unit = 0; Point at; };                              // puts a unit somewhere in the starting area
+struct Begin {};                                                       // ends the set-up phase
+struct Move { int unit = 0; Point to; std::optional<Shape> shape{}; };
+struct Form { int unit = 0; Shape shape{}; std::optional<double> face{}; };
+struct Board { int unit = 0; int carrier = 0; };
+struct Unload { int carrier = 0; Point at; };
+struct Launch { int team = 0; };                                       // a drone team sends up its next drone
+struct Recall { int drone = 0; };                                      // a drone flies home
+struct Fire { int unit = 0; WeaponId weapon{}; std::variant<int, Point> target; }; // at a unit or at the ground
+struct End {};                                                         // ends the acting group's turn
+struct Retreat {};                                                     // campaign only
+} // namespace order
+
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::End, order::Retreat>;
+
+/** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
+namespace event {
+struct Moved { int unit = 0; std::vector<Point> path; };
+enum class Note : std::uint8_t { WayBlocked, Contact, Bounced, Missed };
+struct Said { Note note{}; int unit = 0; Point at; };                  // over a unit, or at a point if `unit` is 0
+struct Shot {
+    int unit = 0;
+    KindId kind{};
+    WeaponId weapon{};
+    WeaponIcon icon{};
+    Point from, at;                                                    // `at`: where it landed
+    bool hit = false;
+    std::optional<std::size_t> by{};                                   // number of the soldier who fires
+    bool atDrone = false, quick = false, arc = false, suicide = false, shotDown = false; // quick: one of a burst
+};
+struct Smoke { int unit = 0; Point from, at; double r = 0; bool arc = false; };
+struct Blast { Point at; Rings rings; bool air = false; };
+struct Hurt { int unit = 0; double amount = 0; Point at; };
+struct Down { int unit = 0; std::size_t man = 0; std::string name; };
+struct Dead { int unit = 0; KindId kind{}; int side = 0; Point at; bool adrift = false; }; // adrift: a drone whose pilots fell
+struct Crew { Point at; int side = 0; std::vector<std::string> out, lost; }; // who got out of a destroyed vehicle
+struct Launched { int drone = 0, team = 0; };
+struct Recalled { int drone = 0, team = 0; };
+struct Formed { int unit = 0; };
+struct Boarded { int unit = 0, carrier = 0; };
+struct Unloaded { int unit = 0, carrier = 0; Point at; };
+struct Bailed { int unit = 0, side = 0; Point at; int men = 0; };      // men of a squad who got out of its destroyed vehicle
+struct Round {};                                                       // a new round began
+} // namespace event
+
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Round>;
+
+/** What an order brought about. */
+struct Outcome {
+    std::vector<Event> events;
+    bool revealed = false; // it uncovered an enemy, so a player should not be able to take it back
+};
+
+} // namespace kombat

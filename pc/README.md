@@ -1,0 +1,34 @@
+# Kombat-War for the PC
+
+The Unreal Engine 5.9 version. It uses the same maps and the same rules as the phone game.
+
+## The first time
+
+1. Download this repository: on GitHub choose **Code > Download ZIP** and unpack it, or `git clone`. Use a short folder on a fast drive with about 250 GB free, such as `D:\kombat-war`.
+2. Double-click `pc\Setup-PC.bat`. It installs Git, the Epic Games Launcher and Visual Studio 2022 with the parts Unreal needs. Windows asks for permission a few times.
+3. In the Epic Games Launcher: **Unreal Engine > Library > + > 5.9 > Install**. This is the long download.
+4. Double-click `pc\Build-Game.bat`. It compiles the game, builds the village and opens it.
+5. Press **Play** (Alt+P). WASD or the edge of the screen moves the view, Q and E or the middle mouse button turn it, the wheel zooms.
+
+After changes from GitHub, run `Build-Game.bat` again. If files in `pc\art` have changed, use `Build-Game.bat -Rebuild`, or **Tools > Kombat-War: build the village again** inside Unreal.
+
+## What is where
+
+| Folder | What |
+| --- | --- |
+| `KombatWar/Source/KombatRules` | The rules in plain C++, translated from `bf/core`. No Unreal in here, so they can be tested anywhere |
+| `KombatWar/Source/KombatWar` | What the player sees and touches: camera, controls, later units and panels |
+| `KombatWar/Content/Python` | Builds a whole battlefield inside Unreal from the files in `art` |
+| `art/terrain` | Heights, ground layers, buildings, things, fields and trees of a map. Made by `node tools/export-maps.js` and `python3 tools/pc/terrain.py` |
+| `art/textures`, `art/models` | Our own textures and models, made by `python3 tools/models/build.py` |
+| `tests` | Checks that need no Unreal, see below |
+
+Everything Unreal builds from `art` (levels, materials, imported models) is not kept in Git. Change the source files or the scripts, not the results.
+
+## Checks without Unreal
+
+- `pc/tests`: replays recorded phone battles in the C++ rules and compares the state after every order. See `pc/tests/README.md`.
+- `python3 pc/tests/check_unreal.py <Unreal source>/Engine`: reads our C++ against the real engine headers.
+- `python3 pc/tests/check_python.py <Unreal source>/Engine`: runs the build scripts against every name the engine offers to Python.
+
+Both need the public source of the engine (github.com/UnrealEngine/UnrealEngine, tag `5.9.0-release`), of which the headers are enough.

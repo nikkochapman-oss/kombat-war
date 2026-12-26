@@ -1,0 +1,4 @@
+*.bat text eol=crlf
+*.kmap binary
+*.glb binary
+*.f32 binary

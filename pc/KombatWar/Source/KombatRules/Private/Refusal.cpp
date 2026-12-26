@@ -1,0 +1,51 @@
+#include "Rules.h"
+
+namespace kombat {
+
+static_assert(std::string_view("’").size() == 3, "the texts of the rules are UTF-8: with Visual C++ use the option /utf-8");
+
+std::string describe(Refusal refusal, const Weapon* weapon) {
+    switch (refusal) {
+        case Refusal::Allowed: return "";
+        case Refusal::ActionUsed: return "Action used";
+        case Refusal::BonusActionUsed: return "Bonus action used";
+        case Refusal::NoneLeft: return "None left";
+        case Refusal::HasMoved: return "Can’t fire after moving";
+        case Refusal::NoTimeToSetUp: return "Setting up takes " + std::to_string(weapon ? static_cast<int>(weapon->setup) : 0) + " m of movement";
+        case Refusal::OffTheMap: return "Off the map";
+        case Refusal::OutOfRange: return "Out of range";
+        case Refusal::TooClose: return "Too close";
+        case Refusal::NeedsTarget: return "Needs a target";
+        case Refusal::OwnUnit: return "Own unit";
+        case Refusal::NotInSight: return "Not in sight";
+        case Refusal::OnlyHitsDrones: return "Only hits drones";
+        case Refusal::CannotHitDrones: return "Can’t hit a drone";
+        case Refusal::FliesTooHigh: return "Flies too high";
+        case Refusal::TooFarToHitDrone: return "Too far to hit a drone";
+        case Refusal::LineBlocked: return "Line of fire blocked";
+        case Refusal::CannotCarrySoldiers: return "Cannot carry soldiers";
+        case Refusal::AlreadyFull: return "Already full";
+        case Refusal::NotEnoughSeats: return "Not enough seats";
+        case Refusal::CarrierInWater: return "The vehicle is in the water";
+        case Refusal::NotEnoughMovement: return "Not enough movement left";
+        case Refusal::NobodyAboard: return "Nobody aboard";
+        case Refusal::TooFarFromVehicle: return "Too far from the vehicle";
+        case Refusal::NoRoom: return "No room there";
+        case Refusal::HasNoDrones: return "Has no drones";
+        case Refusal::BattleNotBegun: return "The battle has not begun";
+        case Refusal::AlreadyFlying: return "Already flying one";
+        case Refusal::HasNoPilot: return "Has no pilot";
+        case Refusal::TooFarFromPilot: return "Too far from its pilot";
+        case Refusal::CannotFlank: return "Only squads and vehicles can flank";
+        case Refusal::FlankFull: return "Only " + std::to_string(FLANK_ROOM) + " units can flank";
+        case Refusal::OutsideStartingArea: return "Outside your starting area";
+        case Refusal::TooCloseToUnit: return "Too close to another unit";
+        case Refusal::NotNow: return "Not now";
+        case Refusal::NotOnOffer: return "Not on offer";
+        case Refusal::ArmyFull: return std::to_string(ARMY_LIMIT) + " units is the limit";
+        case Refusal::NotEnoughPoints: return "Not enough points";
+    }
+    return "";
+}
+
+} // namespace kombat

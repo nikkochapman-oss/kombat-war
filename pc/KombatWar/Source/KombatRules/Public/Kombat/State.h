@@ -1,0 +1,167 @@
+// The state of a battle: the counterpart of the plain object that bf/core/turns.js describes.
+// It is a value. Copy it to keep a moment for undo, or to try something out.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <list>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "Kombat/Kinds.h"
+#include "Kombat/Map.h"
+#include "Kombat/Orders.h"
+
+namespace kombat {
+
+/** A soldier. x and z are his offset from the middle of his squad. He stands while he has hp left. */
+struct Soldier : Point {
+    double hp = 100;
+};
+
+struct Unit : Point {
+    int id = 0;
+    int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
+    KindId kind{};
+    double face = 0, aim = 0;          // where the hull and the turret point: radians, clockwise from up the map
+    double hp = 0;                     // of a vehicle or a drone; soldiers have their own
+    double left = 0;                   // metres it can still move
+    bool main = true, bonus = true;    // has its action and its bonus action
+    bool moved = false, loud = false;  // loud: has given itself away by firing
+    EnumArray<WeaponId, int> ammo;     // for weapons that have a limit
+    int acted = 0;                     // the last round it had a turn in
+    int kills = 0;
+
+    std::vector<std::string> crew;     // names, leader first; in a squad, name i is soldier i
+    std::optional<Trait> trait;        // what the leader is good at. It is lost with him
+    int skill = 0;                     // rank of its experience in a campaign
+    bool relief = false;               // somebody has taken over from the first man of a team
+
+    std::vector<Soldier> men;          // of a squad or team, else empty
+    Shape shape = Shape::Cover;
+    std::list<Unit> riders;            // the squad inside. It is not in Battle::units
+
+    int drones = 0;                    // that a team has left
+    int pilot = 0;                     // of a drone: the id of its team
+    std::optional<int> uid;            // which unit of a campaign's army this is
+};
+
+struct Smoke : Point {
+    double r = 0;
+    int rounds = 0; // it still lasts
+};
+/** A shell crater, for the picture only. */
+struct Scar : Point {
+    double r = 0;
+};
+struct Wreck : Point {
+    KindId kind{};
+    double face = 0;
+};
+
+struct Goal : Place {
+    std::array<int, 2> win{};          // rounds of holding it alone that win for each side; 0 means that side cannot win that way
+    int limit = 0;                     // the last round
+    std::optional<int> holder;         // who wins then. Without one, the side that has done better
+};
+
+struct Fallen {
+    int side = 0;
+    KindId kind{};
+    std::string name;
+    std::string_view job;
+};
+/** A crew that got out of its destroyed vehicle. */
+struct Escaped {
+    int side = 0;
+    std::optional<int> uid;
+    std::vector<std::string> crew;
+    std::optional<Trait> trait;
+};
+
+/** One reason for a unit's place in the turn order. */
+struct Reason {
+    enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted };
+    Cause cause{};
+    int points = 0;                    // 0 for a unit that joined a group
+};
+struct Entry {
+    int id = 0, side = 0, score = 0;
+    std::vector<Reason> why;
+};
+
+/** A unit that a campaign sends into battle. */
+struct PlannedUnit : Point {
+    KindId kind{};
+    int skill = 0;
+    /** What a unit of the player's army brings along. The enemy's units are new. */
+    struct Veteran {
+        int id = 0;
+        double hp = 0;
+        std::vector<std::string> crew;
+        std::optional<Trait> trait;
+        int drones = 0;
+    };
+    std::optional<Veteran> veteran;
+};
+/** What a campaign lays down for a battle. */
+struct Plan {
+    MapId map{};
+    std::size_t stage = 0;
+    std::vector<std::string> absent;   // names that must not turn up
+    Goal goal;
+    std::array<std::vector<PlannedUnit>, 2> forces;
+};
+
+enum class BattleSize : std::uint8_t { Skirmish, Full };
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat };
+struct Verdict {
+    int winner = 0;
+    Ending why{};
+};
+
+struct Battle {
+    MapPtr map;
+    BattleSize size = BattleSize::Full;
+    std::optional<Plan> plan;          // in a campaign
+    Goal goal;
+    std::uint32_t seed = 0, rng = 0;   // where the dice started and where they are now
+    std::array<Faction, 2> sides{};
+    bool setup = false;                // the player is still placing his units
+
+    int turn = 1;                      // round number
+    int side = 0;                      // whose group is acting
+    std::vector<Entry> order;          // this round's turn order
+    std::size_t at = 0;                // where the acting group starts in it
+
+    std::list<Unit> units;             // living ones on the field. A list, so that a unit stays where it is in memory when others come and go
+    std::vector<Smoke> smokes;
+    std::vector<Scar> scars;
+    std::vector<Wreck> wrecks;
+    std::vector<Fallen> fallen;
+    std::vector<Escaped> escaped;
+    int nid = 1;                       // id of the next unit
+
+    std::array<int, 2> hold{};         // rounds each side has held the goal
+    std::vector<Order> orders;         // every order carried out so far
+    std::optional<Verdict> over;
+};
+
+/** What a sight line passes: the land and the smoke on it. A battle can be used wherever this is asked for. */
+struct Field {
+    const Map& map;
+    std::span<const Smoke> smokes;
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes) {}
+    Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
+};
+
+/** What a weapon is aimed at: a unit, or a spare point on the ground. */
+struct Target : Point {
+    const Unit* unit = nullptr;
+    Target(const Unit& at) : Point(at), unit(&at) {}
+    Target(Point at) : Point(at) {}
+};
+
+} // namespace kombat

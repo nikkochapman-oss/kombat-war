@@ -1,2 +1,17 @@
 build/
 __pycache__/
+
+# The PC version: what Unreal and its build make themselves
+pc/**/Binaries/
+pc/**/Intermediate/
+pc/**/Saved/
+pc/**/DerivedDataCache/
+pc/**/.vs/
+pc/**/*.sln
+pc/**/*.slnx
+# built by pc/KombatWar/Content/Python/build_map.py from pc/art
+pc/KombatWar/Content/Maps/
+pc/KombatWar/Content/Materials/
+pc/KombatWar/Content/Textures/
+pc/KombatWar/Content/Models/
+pc/KombatWar/Content/Land/

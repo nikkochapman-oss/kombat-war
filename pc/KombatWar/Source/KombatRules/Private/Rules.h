@@ -1,0 +1,169 @@
+// What the files of the rules use of each other and a view has no business with, by the file it is in.
+#pragma once
+
+#include <set>
+#include <utility>
+
+#include "Kombat/Battle.h"
+#include "ExactMath.h"
+#include "Tables.h"
+
+namespace kombat {
+
+/** An order while it is carried out. Units that are destroyed stay here until it is over, since the rest of a burst or a blast still refers to them. */
+struct Action {
+    std::vector<Event> events;
+    std::list<Unit> gone;
+};
+
+inline const UnitKind& kindOf(const Unit& unit) { return kindOf(unit.kind); }
+
+// ── Map.cpp ──
+
+/** The same place for the other side: turned halfway round. */
+inline Point flip(Point at) { return {MW - at.x, MH - at.z}; }
+/** Distance from a point to the straight line between a and b. */
+double segD(Point at, Point a, Point b);
+bool insideBox(Point at, const Box& box);
+
+// ── Sight.cpp ──
+
+/** Ids of enemies. */
+using Known = std::set<int>;
+Known knownEnemies(const Battle& battle, int side);
+/** Does this side see an enemy now that it did not know? */
+bool findsNewEnemy(const Battle& battle, int side, const Known& known);
+/** Does this side see the target? While the computer weighs up places it could go, it may only use the enemies it had already found: `known`. */
+bool sees(const Battle& battle, int side, const Unit& target, const Known* known);
+
+// ── Movement.cpp ──
+
+/** Cost of one metre in each cell for a kind of unit. */
+const Grid<float>& tollsFor(const Map& map, const UnitKind& kind);
+/** Works out the costs of a map that is being loaded. */
+void fillTolls(Map& map);
+std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optional<Shape> shape = {});
+
+// ── Squads.cpp ──
+
+/** Lists the shelter on a map that is being loaded. */
+void findShelter(Map& map);
+/** The places a unit looks from: itself, or two men of a squad. */
+struct Eyes {
+    std::array<Point, 2> spots{};
+    std::size_t count = 0;
+    Eyes() = default;
+    explicit Eyes(Point only) : spots{only}, count(1) {}
+    const Point* begin() const { return spots.data(); }
+    const Point* end() const { return spots.data() + count; }
+};
+/** For a squad these are the man nearest to `target` and the one furthest out to the side. */
+Eyes eyesOf(const Unit& unit, Point target);
+/** Turn (to the right, forward) into an offset on the map for somebody who faces `face`. */
+Point facing(double right, double forward, double face);
+/** Where `count` men stand on the map when a squad takes this shape around a place. */
+std::vector<Point> formation(const Map& map, Shape shape, Point at, double face, std::size_t count);
+/** Direction to guard from a place: the nearest enemy the unit's side knows of, else the goal, else the enemy's side of the map. */
+double guardFace(const Battle& battle, const Unit& unit, Point at, const Known* known = nullptr);
+/** Put the squad's men around a place. The squad's middle becomes the man nearest to their centre, so it is always a place where someone stands. */
+void placeSquad(const Map& map, Unit& unit, Point at, double face, Shape shape);
+std::optional<Outcome> doForm(Battle& battle, Unit& unit, Shape shape, std::optional<double> face);
+std::optional<Outcome> doBoard(Battle& battle, Unit& unit, Unit& carrier);
+std::optional<Outcome> doUnload(Battle& battle, Unit& carrier, Point at);
+/** When a vehicle is destroyed, some of the squad inside get out beside the wreck. */
+void bailOut(Battle& battle, Unit& carrier, Action& action);
+
+// ── Crews.cpp ──
+
+struct NewCrew {
+    std::vector<std::string> crew;
+    std::optional<Trait> trait;
+};
+/** Fills the empty places of a crew with new people whose names are not in `taken`. Whoever comes first in `crew` leads, and keeps `trait` if there is one. */
+NewCrew fillCrew(std::uint32_t& dice, Faction faction, KindId kind, std::set<std::string>& taken, std::vector<std::string> crew = {}, std::optional<Trait> trait = {});
+/** Gives a crew to every unit of a battle that has none. */
+void nameCrews(Battle& battle);
+/** Factor on the chance to hit from whoever pulls the trigger. */
+double handsOf(const Unit& unit);
+/** Soldier number `man` of a squad is dead. */
+void fall(Battle& battle, Unit& unit, std::size_t man);
+/** The crew of a vehicle that has just been destroyed tries to get out. */
+void abandon(Battle& battle, const Unit& unit, Action& action);
+
+// ── Pilots.cpp ──
+
+inline Unit* droneOf(Battle& battle, const Unit& team) { return const_cast<Unit*>(droneOf(std::as_const(battle), team)); }
+/** Is this a team that has its hands full with a drone in the air? */
+bool isFlying(const Battle& battle, const Unit& unit);
+std::optional<Outcome> doLaunch(Battle& battle, Unit& team);
+std::optional<Outcome> doRecall(Battle& battle, Unit& drone);
+
+// ── Combat.cpp ──
+
+double coverOf(const Map& map, const Unit& unit, bool airburst, const std::vector<std::size_t>* men);
+/** Why this weapon can never hit this kind of unit. */
+Refusal whyNoMatch(const Weapon& weapon, const UnitKind& kind);
+double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target);
+struct Impact {
+    double armour = 0;
+    Plate plate{};
+};
+/** Armour that a hit meets. It depends on the hull's facing, not the turret's. */
+Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
+/** Average hull damage of one hit. */
+double hullHit(const Weapon& weapon, double armour);
+/** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
+double ringDamage(const Rings& rings, double distance);
+/** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */
+Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& weapon, const Target& target, const Known* known);
+/** Hurt a vehicle, or soldier number `man` of a squad. */
+void wound(Battle& battle, Unit& target, double amount, Action& action, std::size_t man = 0);
+void destroy(Battle& battle, Unit& unit, Action& action, bool adrift = false);
+void explode(Battle& battle, const Weapon& weapon, Point at, Action& action);
+std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target);
+
+// ── Deploy.cpp ──
+
+/** Artillery, which must stand still to fire. */
+bool isGun(const UnitKind& kind);
+struct Start : Point {
+    KindId kind{};
+};
+/** Starting places for a list of kinds, each on free ground near the middle of its row, for the side at the bottom of the map. */
+std::vector<Start> lineUp(const Map& map, std::span<const KindId> kinds);
+/** The computer sometimes sends rifle squads round the side. */
+void sendFlankers(Battle& battle, int side);
+std::optional<Outcome> doSetup(Battle& battle);
+std::optional<Outcome> doPlace(Battle& battle, Unit& unit, Point at);
+std::optional<Outcome> doBegin(Battle& battle);
+
+// ── Turns.cpp ──
+
+/** Next random number from 0 up to 1 (mulberry32). All the rules' luck comes from here. */
+double random(std::uint32_t& rng);
+/** Damage varies by 15% either way. */
+double spread(Battle& battle);
+Unit& addUnit(Battle& battle, int side, KindId kind, Point at);
+void refresh(Unit& unit);
+// As the public functions of the same name, for a battle that may be changed.
+inline Unit* findUnit(Battle& battle, int id) { return const_cast<Unit*>(findUnit(std::as_const(battle), id)); }
+std::vector<Unit*> active(Battle& battle);
+/** Moves a unit to the end of another list, without disturbing what refers to it. */
+void transfer(std::list<Unit>& from, const Unit& unit, std::list<Unit>& to);
+/** Is this very unit still on the field? */
+bool isOnField(const Battle& battle, const Unit& unit);
+Entry readiness(Battle& battle, const Unit& unit);
+void rollOrder(Battle& battle);
+/** Let a unit that has just come onto the field act with the current group, at half its movement. */
+void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause why);
+/** Give the group at Battle::at its turn. Returns how many of its units are still alive. */
+std::size_t startGroup(Battle& battle);
+Outcome endSide(Battle& battle);
+/** Has somebody won? */
+void checkVictory(Battle& battle);
+
+// ── Campaign.cpp ──
+
+std::optional<Outcome> doRetreat(Battle& battle);
+
+} // namespace kombat
