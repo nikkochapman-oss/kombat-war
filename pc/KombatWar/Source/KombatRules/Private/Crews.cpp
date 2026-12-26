@@ -1,7 +1,14 @@
+#include <numeric>
+
 #include "Rules.h"
 
 namespace kombat {
 namespace {
+
+// How far a wound, or somebody else's job, takes a regular from doing it properly.
+constexpr double LIGHTLY_HURT = .35, SERIOUSLY_HURT = .8, WRONG_SEAT = .35;
+constexpr double WORST_ON_DUTY = .9;
+constexpr double SHAKY_AIM = .55; // share of its aim that a weapon loses at worst
 
 std::string_view pickFrom(std::uint32_t& dice, std::span<const std::string_view> list) { return list[static_cast<std::size_t>(random(dice) * static_cast<double>(list.size()))]; }
 
@@ -28,6 +35,23 @@ std::vector<Trait> traitsFor(const UnitKind& kind) {
 const Hero* heroFor(Faction faction, KindId kind) {
     const auto hero = std::ranges::find_if(heroes(), [&](const Hero& other) { return other.faction == faction && other.kind == kind; });
     return hero == heroes().end() ? nullptr : &*hero;
+}
+
+Station stationNamed(std::string_view job) {
+    if (job == "Gunner") return Station::Gun;
+    if (job == "Loader") return Station::Load;
+    return job == "Driver" ? Station::Drive : Station::Command;
+}
+
+bool isAt(const Unit& unit, std::size_t job) { return unit.seats[job] < unit.wounds.size() && unit.wounds[unit.seats[job]] != Wound::Dead; }
+
+/** How much whoever sits there gets wrong. Experience keeps people going, and has taught them each other's jobs. */
+double troubleIn(const Unit& unit, std::size_t job) {
+    if (!isAt(unit, job)) return 1;
+    const std::size_t man = unit.seats[job];
+    const double hurt = unit.wounds[man] == Wound::Serious ? SERIOUSLY_HURT : unit.wounds[man] == Wound::Light ? LIGHTLY_HURT : 0;
+    const bool isOwnJob = stationNamed(kindOf(unit).jobs[man]) == stationNamed(kindOf(unit).jobs[job]);
+    return std::min(WORST_ON_DUTY, (hurt + (isOwnJob ? 0 : WRONG_SEAT)) * rankAt(unit.skill).shock);
 }
 
 void remember(Battle& battle, const Unit& unit, std::size_t man) {
@@ -84,6 +108,117 @@ double moveOf(const Unit& unit) {
 
 double handsOf(const Unit& unit) { return rankAt(unit.skill).aim * unit.boost.aim + (unit.trait == Trait::Aim ? AIM_BONUS : 0) - (unit.relief ? RELIEF_AIM : 0); }
 
+double troubleAt(const Unit& unit, Station station) {
+    double least = 1;
+    bool hasJob = false;
+    for (std::size_t job = 0; job < unit.seats.size(); job++) {
+        if (stationNamed(kindOf(unit).jobs[job]) != station) continue;
+        hasJob = true;
+        least = std::min(least, troubleIn(unit, job));
+    }
+    return hasJob ? least : 0;
+}
+
+bool isManned(const Unit& unit, Station station) { return troubleAt(unit, station) < 1; }
+
+Station stationOf(const Unit& unit, const Weapon& weapon) {
+    const bool isCommanders = weapon.id == WeaponId::Hmg || weapon.clouds > 0;
+    return isCommanders && stationNamed(kindOf(unit).jobs[0]) == Station::Command ? Station::Command : Station::Gun;
+}
+
+double steadinessOf(const Unit& unit, const Weapon& weapon) { return unit.seats.empty() ? 1 : 1 - SHAKY_AIM * troubleAt(unit, stationOf(unit, weapon)); }
+
+// ── Seats ──
+
+void takeSeats(Unit& unit, std::size_t people) {
+    const std::size_t jobs = kindOf(unit).jobs.size();
+    unit.wounds.assign(jobs, Wound::None);
+    for (std::size_t man = people; man < jobs; man++) unit.wounds[man] = Wound::Dead;
+    unit.seats.resize(jobs);
+    std::iota(unit.seats.begin(), unit.seats.end(), std::size_t{0});
+}
+
+Refusal whyNoSwap(const Unit& unit, std::size_t from, std::size_t to) {
+    if (from == to || std::max(from, to) >= unit.seats.size() || (!isAt(unit, from) && !isAt(unit, to))) return Refusal::NoSuchSeat;
+    return unit.main ? Refusal::Allowed : Refusal::ActionUsed;
+}
+
+std::optional<Outcome> doSwap(Battle& battle, Unit& unit, std::size_t from, std::size_t to) {
+    if (battle.over || !isActive(battle, unit) || whyNoSwap(unit, from, to) != Refusal::Allowed) return std::nullopt;
+    std::swap(unit.seats[from], unit.seats[to]);
+    unit.main = unit.bonus = false;
+    unit.left = 0;
+    battle.orders.push_back(order::Swap{unit.id, from, to});
+    return Outcome{{event::Swapped{unit.id}}};
+}
+
+// ── Getting hurt inside ──
+
+namespace {
+
+Wound rollWound(Battle& battle, bool isHeavy) {
+    const double roll = random(battle.rng);
+    const auto [light, serious] = isHeavy ? std::pair{.3, .65} : std::pair{.55, .85};
+    return roll < light ? Wound::Light : roll < serious ? Wound::Serious : Wound::Dead;
+}
+
+void hurtCrewman(Battle& battle, Unit& unit, std::size_t man, Wound fresh, Action& action) {
+    Wound& wound = unit.wounds[man];
+    wound = wound == Wound::Light && fresh == Wound::Light ? Wound::Serious : std::max(wound, fresh);
+    action.events.push_back(event::CrewHit{unit.id, man, man < unit.crew.size() ? unit.crew[man] : "", kindOf(unit).jobs[man], wound == Wound::Dead, wound == Wound::Serious});
+    if (wound != Wound::Dead) return;
+    remember(battle, unit, man);
+    if (man == 0) unit.trait.reset();
+}
+
+/** Poor troops run when one of them is badly hit. */
+bool panics(Battle& battle, const Unit& unit) {
+    const double chance = rankAt(unit.skill).panic;
+    return chance > 0 && random(battle.rng) < chance;
+}
+
+/** The crew and the squad inside leave a vehicle that still works. It stays behind, and nobody uses it again. */
+void flee(Battle& battle, Unit& unit, Action& action) {
+    action.events.push_back(event::Abandoned{unit.id, unit.kind, unit.side, unit});
+    battle.wrecks.push_back({unit, unit.kind, unit.face});
+    while (!unit.riders.empty()) {
+        Unit& squad = unit.riders.front();
+        placeSquad(*battle.map, squad, unit, squad.face, Shape::Cover);
+        action.events.push_back(event::Bailed{squad.id, squad.side, unit, alive(squad)});
+        transfer(unit.riders, squad, battle.units);
+    }
+    transfer(battle.units, unit, action.gone);
+}
+
+} // namespace
+
+void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& action) {
+    std::vector<std::size_t> crew, squad;
+    for (std::size_t man = 0; man < unit.wounds.size(); man++) {
+        if (unit.wounds[man] != Wound::Dead) crew.push_back(man);
+    }
+    Unit* riders = unit.riders.empty() || plate == Plate::Front ? nullptr : &unit.riders.front(); // the crew sits in front
+    if (riders) {
+        for (std::size_t man = 0; man < riders->men.size(); man++) {
+            if (riders->men[man].hp > 0) squad.push_back(man);
+        }
+    }
+    if (crew.empty()) return;
+    const auto who = static_cast<std::size_t>(random(battle.rng) * static_cast<double>(crew.size() + squad.size()));
+    const Wound fresh = rollWound(battle, isHeavy);
+    if (who >= crew.size()) {
+        wound(battle, *riders, fresh == Wound::Light ? 35 : fresh == Wound::Serious ? 70 : 100, action, squad[who - crew.size()]);
+        if (!alive(*riders)) transfer(unit.riders, *riders, action.gone);
+        return;
+    }
+    hurtCrewman(battle, unit, crew[who], fresh, action);
+    const bool isAnyoneLeft = std::ranges::any_of(unit.wounds, [](Wound other) { return other != Wound::Dead; });
+    if (!isAnyoneLeft) destroy(battle, unit, action);
+    else if (fresh != Wound::Light && panics(battle, unit)) flee(battle, unit, action);
+}
+
+// ── Keeping their heads ──
+
 bool losesHeart(const Unit& unit) {
     const auto up = static_cast<std::size_t>(alive(unit));
     return unit.skill < REGULAR && !unit.men.empty() && !kindOf(unit).team && up * 2 <= unit.men.size();
@@ -109,6 +244,7 @@ void abandon(Battle& battle, const Unit& unit, Action& action) {
     event::Crew result{unit, unit.side, {}, {}};
     bool leaderIsOut = false;
     for (std::size_t man = 0; man < unit.crew.size(); man++) {
+        if (man < unit.wounds.size() && unit.wounds[man] == Wound::Dead) continue; // was lost before
         const bool isOut = unit.trait == Trait::Out || random(battle.rng) < CREW_ESCAPE;
         (isOut ? result.out : result.lost).push_back(unit.crew[man]);
         if (isOut && man == 0) leaderIsOut = true;

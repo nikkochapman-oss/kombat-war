@@ -11,6 +11,7 @@ constexpr std::size_t ARMY_LIMIT = 12;
 constexpr int LOSSES_ALLOWED = 2;        // this many lost battles in a row end the campaign
 constexpr int LAST_RESERVE = 8;          // points that a beaten army always gets, enough for two rifle squads
 constexpr double REPAIR_SHARE = .5;      // a full repair costs this share of the price of a new one
+constexpr double CREWMAN_PRICE = 1;       // for each new man in a vehicle
 constexpr double NEW_VEHICLE_XP = .5;    // share of its experience that a crew can use in another vehicle
 constexpr double NEW_SOLDIER_XP = .75;   // and of what a squad of six new people would leave of it
 constexpr int START_POINTS = 8;
@@ -196,6 +197,12 @@ void welcome(const Battle& battle, const Unit& unit, Member& member, Report& rep
     const int before = skillFor(member.xp);
     if (unit.men.empty()) {
         member.hp = std::max(1.0, math::round(unit.hp));
+        std::vector<std::string> crew; // wounds heal until the next battle
+        for (std::size_t man = 0; man < unit.crew.size(); man++) {
+            if (unit.wounds[man] != Wound::Dead) crew.push_back(unit.crew[man]);
+        }
+        member.crew = std::move(crew);
+        member.trait = unit.trait;
     } else {
         member.crew.clear();
         for (std::size_t man = 0; man < unit.crew.size(); man++) {
@@ -343,13 +350,18 @@ double strengthOf(const Member& member) {
     return kind.men ? static_cast<double>(member.crew.size()) / kind.men : member.hp / kind.hp;
 }
 
+/** Share of a unit's people who are there. */
+double mannedShare(const Member& member) { return static_cast<double>(member.crew.size()) / static_cast<double>(kindOf(member.kind).jobs.size()); }
+
 int repairCost(const Campaign& campaign, const Member& member) {
     const UnitKind& kind = kindOf(member.kind);
     const double damage = 1 - strengthOf(member), upkeep = upkeepOf(campaign, member.kind);
     const int missing = loadOf(campaign, member.kind) - member.drones;
     const int repairs = damage > 0 ? rounded(kind.price * REPAIR_SHARE * damage * upkeep) : 0;
+    const double recruits = kind.inf ? 0 : static_cast<double>(kind.jobs.size() - member.crew.size()) * CREWMAN_PRICE;
+    const int people = recruits > 0 ? rounded(recruits * upkeep) : 0;
     const int drones = missing > 0 ? rounded(missing * kindOf(kind.drones->kind).price * upkeep) : 0;
-    return repairs + drones;
+    return repairs + people + drones;
 }
 
 bool repair(Campaign& campaign, int id) {
@@ -361,7 +373,7 @@ bool repair(Campaign& campaign, int id) {
     const UnitKind& kind = kindOf(member->kind);
     member->hp = kind.hp;
     member->drones = std::max(member->drones, loadOf(campaign, member->kind));
-    if (const double left = strengthOf(*member); left < 1) {
+    if (const double left = mannedShare(*member); left < 1) {
         member->xp = static_cast<int>(member->xp * (left + (1 - left) * NEW_SOLDIER_XP)); // new people water down what a squad knows
         NewCrew people = muster(campaign, member->kind, member->crew, member->trait);
         member->crew = std::move(people.crew);

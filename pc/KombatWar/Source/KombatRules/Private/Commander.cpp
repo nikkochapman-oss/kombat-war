@@ -8,6 +8,9 @@
 namespace kombat {
 namespace {
 
+constexpr double HOPELESS = .75; // trouble at the gun or the wheel that is worth a turn to end
+constexpr double CREWMAN = .2; // share of a vehicle's worth that one of its crew stands for
+
 /** What an order for one unit is weighed with. `foes` are the enemies in sight, and `known` their ids. */
 struct Situation {
     Battle& battle;
@@ -45,6 +48,7 @@ std::optional<double> valueOf(const Situation& now, const Unit& unit, const Weap
     const bool hitsHull = expected.dmg > 0;
     double value = 0;
     if (hitsHull) value += *expected.p * worthOfLoss(*target.unit, std::min(target.unit->hp, expected.dmg * expected.shots));
+    if (expected.inside > 0) value += expected.inside * CREWMAN * worthOf(*target.unit);
     if (expected.men > 0) value += worthOfLoss(*target.unit, expected.men);
     const double blastOdds = weapon.scatter > 10 ? .55 : expected.p.value_or(.9);
     for (const auto [foe, amount] : expected.foes) {
@@ -90,7 +94,7 @@ double nextShotValue(const Situation& now, Unit& unit) {
 /** Share of `unit` that one of `foe`'s weapons could destroy in one turn, given a clear shot. */
 double menaceOf(const Battle& battle, const Weapon& weapon, const Unit& foe, const Unit& unit) {
     const double chance = hitChance(battle, foe, weapon, unit), rounds = weapon.perMan > 0 ? alive(foe) * weapon.perMan : weapon.shots;
-    if (!kindOf(unit).inf) return chance * hullHit(weapon, unit, plateOf(foe, unit, weapon)) * rounds / unit.hp;
+    if (!kindOf(unit).inf) return chance * hullHit(battle, foe, weapon, unit, plateOf(foe, unit, weapon)) * rounds / unit.hp;
     if (weapon.perMan > 0) return alive(foe) * weapon.perMan * .8 * chance / alive(unit);
     if (weapon.blast) return weapon.blast->severe / 40 * (1 - coverOf(*battle.map, unit, weapon.airburst, nullptr) * .85) * weapon.acc;
     return chance * weapon.shots * .8 / alive(unit);
@@ -380,8 +384,54 @@ std::optional<Outcome> dropOff(const Situation& now, Unit& unit) {
     return std::nullopt;
 }
 
+/** Somebody who can be spared takes over the gun, or else the wheel, from a man who can no longer do it. */
+std::optional<Outcome> changeSeats(Battle& battle, Unit& unit) {
+    if (unit.seats.size() < 3) return std::nullopt;
+    const std::span<const std::string_view> jobs = kindOf(unit).jobs;
+    const auto jobOf = [&](std::string_view name) { return static_cast<std::size_t>(std::ranges::find(jobs, name) - jobs.begin()); };
+    for (const auto& [station, job] : {std::pair{Station::Gun, jobOf("Gunner")}, std::pair{Station::Drive, jobOf("Driver")}}) {
+        if (troubleAt(unit, station) < HOPELESS) continue;
+        for (std::size_t spare = 0; spare < jobs.size(); spare++) {
+            const bool isSpare = jobs[spare] != "Gunner" && jobs[spare] != "Driver" && unit.wounds[unit.seats[spare]] <= Wound::Light;
+            if (!isSpare) continue;
+            if (auto outcome = doSwap(battle, unit, spare, job)) return outcome;
+        }
+    }
+    return std::nullopt;
+}
+
+/** The weapon to cover a sector with, against the nearest enemy if one is known. */
+const Weapon* sectorWeapon(const Battle& battle, const Unit& unit, const Unit* foe) {
+    const Weapon* best = nullptr;
+    double most = 0;
+    for (const Weapon& weapon : kindOf(unit).weapons) {
+        if (weapon.slot != WeaponSlot::Main || whyNoSector(unit, weapon, false) != Refusal::Allowed) continue;
+        const double rounds = weapon.perMan > 0 ? alive(unit) * weapon.perMan : weapon.shots;
+        double value = weapon.dart ? .5 : rounds;
+        if (foe && foe->men.empty()) value = hullHit(battle, unit, weapon, *foe, plateOf(unit, *foe, weapon)) * rounds;
+        if (value > most) {
+            best = &weapon;
+            most = value;
+        }
+    }
+    return best;
+}
+
+/** Whoever has not fired covers the ground that the enemy will come over. */
+std::optional<Outcome> coverSector(const Situation& now, Unit& unit) {
+    if (now.battle.rules != RuleSet::Pc || !unit.main || unit.sector) return std::nullopt;
+    const std::vector<const Unit*> grounded = onTheGround(now.foes);
+    const auto nearest = std::ranges::min_element(grounded, {}, [&](const Unit* foe) { return gap(*foe, unit); });
+    const Unit* foe = nearest == grounded.end() ? nullptr : *nearest;
+    const Weapon* weapon = sectorWeapon(now.battle, unit, foe);
+    if (!weapon) return std::nullopt;
+    const Point ahead = facing(0, 100, guardFace(now.battle, unit, unit, &now.known));
+    return doSector(now.battle, unit, *weapon, foe ? Point(*foe) : Point{std::clamp(unit.x + ahead.x, 1.0, MW - 1), std::clamp(unit.z + ahead.z, 1.0, MH - 1)}, false);
+}
+
 /** First pass: launch a drone, or move, then main weapon, then bonus weapon. */
 std::optional<Outcome> act(const Situation& now, Unit& unit) {
+    if (auto outcome = changeSeats(now.battle, unit)) return outcome;
     if (auto outcome = doLaunch(now.battle, unit)) return outcome;
     if (auto outcome = catchLift(now.battle, unit)) return outcome;
     if (auto outcome = dropOff(now, unit)) return outcome;
@@ -408,7 +458,8 @@ std::optional<Outcome> finish(const Situation& now, Unit& unit) {
         if (auto outcome = fire(now, unit, *shot)) return outcome;
     }
     const std::optional<Shot> screen = smokePlan(now, unit);
-    return screen ? fire(now, unit, *screen) : std::nullopt;
+    if (screen) return fire(now, unit, *screen);
+    return coverSector(now, unit);
 }
 
 /** Last of all, a howitzer that was found gets away. */

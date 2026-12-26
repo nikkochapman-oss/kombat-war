@@ -147,6 +147,10 @@ Route straighten(const std::vector<Point>& points, const std::vector<int>& cells
 
 // ── Carrying out a move ──
 
+constexpr double STRAY_SHARE = .35, STRAY_LIMIT = 45; // at worst a hurt driver is off by this share of the way, or these metres
+constexpr double DRIFT = .5;                          // less to the side than along the way
+constexpr double STRAYED = 5;                         // metres that are worth a remark
+
 struct Walked {
     std::vector<Point> points;
     std::optional<event::Note> stopped; // what to tell the player if it stopped early
@@ -184,6 +188,15 @@ std::optional<Walked> walk(const Battle& battle, const Unit& unit, const std::ve
     return Walked{points, {}};
 }
 
+/** Where a unit really goes. A hurt driver stops short, rolls past, or drifts off the line. */
+Point steered(std::uint32_t& rng, const Unit& unit, Point to) {
+    const double stray = strayOf(unit, to), distance = gap(unit, to);
+    if (stray == 0 || distance == 0) return to;
+    const double along = (random(rng) * 2 - 1) * stray, aside = (random(rng) * 2 - 1) * stray * DRIFT;
+    const double dx = (to.x - unit.x) / distance, dz = (to.z - unit.z) / distance;
+    return {std::clamp(to.x + dx * along - dz * aside, 1.0, MW - 1), std::clamp(to.z + dz * along + dx * aside, 1.0, MH - 1)};
+}
+
 double pathCost(const Grid<float>& tolls, const std::vector<Point>& points) {
     double cost = 0;
     for (std::size_t i = 1; i < points.size(); i++) cost += legCost(tolls, points[i - 1], points[i]);
@@ -199,6 +212,10 @@ void fillTolls(Map& map) {
         for (const Drive drive : {Drive::Track, Drive::Wheel, Drive::Foot, Drive::Air}) map.tolls[swims ? 1 : 0][drive] = makeTolls(map, drive, swims);
     }
 }
+
+// ── A driver who is hurt ──
+
+double strayOf(const Unit& unit, Point to) { return troubleAt(unit, Station::Drive) * std::min(STRAY_LIMIT, gap(unit, to) * STRAY_SHARE); }
 
 bool crowded(const Battle& battle, const Unit& unit, Point at) {
     const UnitKind& kind = kindOf(unit);
@@ -236,26 +253,46 @@ std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& 
 std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optional<Shape> shape) {
     if (shape && unit.men.empty()) return std::nullopt;
     if (battle.over || !isActive(battle, unit) || !isPoint(to) || unit.left < MIN_MOVE) return std::nullopt;
-    const std::optional<Route> path = route(battle, unit, flood(battle, unit, unit.left), to);
+    if (!isManned(unit, Station::Drive)) return std::nullopt;
+    const Reach reach = flood(battle, unit, unit.left);
+    std::uint32_t dice = battle.rng; // rolled for good only if the order is carried out
+    const Point aim = steered(dice, unit, to);
+    std::optional<Route> path = route(battle, unit, reach, aim);
+    if (!path) path = route(battle, unit, reach, to);
     if (!path) return std::nullopt;
     const Known known = knownEnemies(battle, unit.side);
     const std::optional<Walked> walked = walk(battle, unit, path->points, known);
     if (!walked) return std::nullopt;
 
-    const auto& [points, stopped] = *walked;
+    battle.rng = dice;
+    battle.orders.push_back(order::Move{unit.id, to, shape});
+    unit.sector.reset();
+    const auto& [planned, stopped] = *walked;
+    Action action;
+    std::vector<Point> points = planned;
+    if (battle.rules == RuleSet::Pc && !kindOf(unit).air) points = runGauntlet(battle, unit, planned, action);
+    else action.events.push_back(event::Moved{unit.id, planned});
+    if (!isOnField(battle, unit)) {
+        checkVictory(battle);
+        return Outcome{std::move(action.events), true};
+    }
+
     const Point end = points.back(), before = points[points.size() - 2];
-    const double spent = stopped ? std::min(pathCost(tollsFor(*battle.map, kindOf(unit)), points), path->cost) : path->cost;
+    const bool isHalted = points.back().x != planned.back().x || points.back().z != planned.back().z;
+    const double spent = stopped || isHalted ? std::min(pathCost(tollsFor(*battle.map, kindOf(unit)), points), path->cost) : path->cost;
     unit.x = end.x;
     unit.z = end.z;
     unit.face = math::atan2(end.x - before.x, before.z - end.z);
     if (!unit.men.empty()) placeSquad(*battle.map, unit, end, guardFace(battle, unit, end), shape.value_or(unit.shape)); // everyone finds his place
     unit.left = std::max(0.0, unit.left - spent);
     unit.moved = true;
-    battle.orders.push_back(order::Move{unit.id, to, shape});
 
-    Outcome outcome{{event::Moved{unit.id, points}}};
-    if (stopped) outcome.events.push_back(event::Said{*stopped, unit.id, {}});
-    outcome.revealed = findsNewEnemy(battle, unit.side, known);
+    const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
+    Outcome outcome{std::move(action.events)};
+    if (gap(aim, to) > STRAYED && !isHalted) outcome.events.push_back(event::Said{event::Note::Strayed, unit.id, {}});
+    if (stopped && !isHalted) outcome.events.push_back(event::Said{*stopped, unit.id, {}});
+    outcome.revealed = wasShotAt || findsNewEnemy(battle, unit.side, known);
+    if (wasShotAt) checkVictory(battle);
     return outcome;
 }
 

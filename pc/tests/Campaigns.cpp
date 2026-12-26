@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <future>
+#include <map>
 #include <vector>
 
 #include "Kombat/Battle.h"
@@ -19,6 +20,7 @@ namespace {
 
 struct Tally {
     int fought = 0, won = 0;
+    double reactions = 0, stopped = 0, hurt = 0, fled = 0; // shots in the enemy's turn and how many hit, people hit in vehicles, vehicles left behind
     double army = 0, skill = 0, met = 0, lost = 0, beaten = 0, rounds = 0;
 
     void add(const Tally& other) {
@@ -30,6 +32,10 @@ struct Tally {
         lost += other.lost;
         beaten += other.beaten;
         rounds += other.rounds;
+        reactions += other.reactions;
+        stopped += other.stopped;
+        hurt += other.hurt;
+        fled += other.fled;
     }
 };
 
@@ -69,15 +75,35 @@ void fitParts(Campaign& campaign) {
 
 // ── Playing ──
 
-void playOut(Battle& battle) {
+/** What hit people inside vehicles: the weapon and the kind of vehicle. */
+using Causes = std::map<std::pair<std::string_view, std::string_view>, int>;
+
+/** Fills in what happened along the way. */
+void playOut(Battle& battle, Tally& row, Causes& causes) {
     Commander commander;
     while (!battle.over) {
-        if (!commander.step(battle)) applyOrder(battle, order::End{});
+        std::map<int, KindId> kinds;
+        for (const Unit& unit : battle.units) kinds[unit.id] = unit.kind;
+        std::optional<Outcome> outcome = commander.step(battle);
+        if (!outcome) outcome = applyOrder(battle, order::End{});
+        const event::Shot* shot = nullptr;
+        for (const Event& event : outcome->events) {
+            if (const auto* fired = std::get_if<event::Shot>(&event)) {
+                shot = fired;
+                row.reactions += shot->reaction;
+                row.stopped += shot->reaction && shot->hit;
+            }
+            if (const auto* hit = std::get_if<event::CrewHit>(&event); hit && shot) {
+                row.hurt++;
+                causes[{weaponOf(kindOf(shot->kind), shot->weapon)->name, kindOf(kinds[hit->unit]).name}]++;
+            }
+            row.fled += std::holds_alternative<event::Abandoned>(event);
+        }
     }
 }
 
 /** Fights the next battle and counts what came of it. */
-Tally fight(Campaign& campaign) {
+Tally fight(Campaign& campaign, Causes& causes) {
     repairAll(campaign);
     recruitMore(campaign);
     fitParts(campaign);
@@ -87,7 +113,7 @@ Tally fight(Campaign& campaign) {
     for (const Member& member : campaign.army) row.skill += skillFor(member.xp) / row.army;
     row.met = static_cast<double>(enemiesIn(missionOf(campaign)));
     Battle battle = *march(campaign, mapOf(missionOf(campaign).map));
-    playOut(battle);
+    playOut(battle, row, causes);
     settle(campaign, battle);
     row.won = campaign.report->won;
     row.lost = static_cast<double>(campaign.report->lost.size());
@@ -99,6 +125,7 @@ Tally fight(Campaign& campaign) {
 /** Everything that one commander went through. */
 struct Career {
     std::vector<Tally> battles = std::vector<Tally>(missions().size());
+    Causes causes;
     int won = 0;
 };
 
@@ -108,7 +135,7 @@ Career play(ProfileId profile, int campaigns) {
         Campaign campaign = newCampaign(static_cast<std::uint32_t>(seed), profile);
         while (!campaign.over) {
             const std::size_t stage = campaign.stage;
-            career.battles[stage].add(fight(campaign));
+            career.battles[stage].add(fight(campaign, career.causes));
         }
         career.won += campaign.over == CampaignResult::Won;
     }
@@ -117,8 +144,8 @@ Career play(ProfileId profile, int campaigns) {
 
 void print(std::string_view name, const Tally& row) {
     const double n = std::max(row.fought, 1);
-    std::printf("%-22.*s won %3.0f%% of %4d   %4.1f units (rank %.1f) against %4.1f   lost %4.1f, beat %4.1f   %4.1f rounds\n", static_cast<int>(name.size()), name.data(),
-        100 * row.won / n, row.fought, row.army / n, row.skill / n, row.met / n, row.lost / n, row.beaten / n, row.rounds / n);
+    std::printf("%-22.*s won %3.0f%% of %4d   %4.1f units (rank %.1f) against %4.1f   lost %4.1f, beat %4.1f   %4.1f rounds   %4.1f reactions, %4.1f hit   %4.1f hurt inside, %3.1f fled\n", static_cast<int>(name.size()), name.data(),
+        100 * row.won / n, row.fought, row.army / n, row.skill / n, row.met / n, row.lost / n, row.beaten / n, row.rounds / n, row.reactions / n, row.stopped / n, row.hurt / n, row.fled / n);
 }
 
 } // namespace
@@ -130,8 +157,10 @@ int main(int count, char** arguments) {
     for (std::size_t i = 0; i < COUNT_OF<ProfileId>; i++) careers.push_back(std::async(std::launch::async, play, static_cast<ProfileId>(i), campaigns));
 
     std::vector<Tally> battles(missions().size());
+    Causes causes;
     for (std::size_t i = 0; i < careers.size(); i++) {
         const Career career = careers[i].get();
+        for (const auto& [what, number] : career.causes) causes[what] += number;
         Tally all;
         for (std::size_t stage = 0; stage < battles.size(); stage++) {
             all.add(career.battles[stage]);
@@ -142,5 +171,7 @@ int main(int count, char** arguments) {
     }
     std::printf("\n");
     for (std::size_t stage = 0; stage < battles.size(); stage++) print(missions()[stage].name, battles[stage]);
+    std::printf("\nPeople hit inside vehicles, by what\n");
+    for (const auto& [what, number] : causes) std::printf("%6d  %.*s, in %.*s\n", number, static_cast<int>(what.first.size()), what.first.data(), static_cast<int>(what.second.size()), what.second.data());
     return 0;
 }

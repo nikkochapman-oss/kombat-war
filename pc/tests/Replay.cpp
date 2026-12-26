@@ -110,7 +110,7 @@ private:
     void begin(const Step& step) {
         const std::vector<std::string_view> words = split(step.what);
         const auto seed = static_cast<std::uint32_t>(std::stoul(std::string(words[3])));
-        battle = newBattle(mapOf(*fromKey<MapId>(words[1])), *fromKey<Faction>(words[2]), seed, words[4] == "full" ? BattleSize::Full : BattleSize::Skirmish);
+        battle = newBattle(mapOf(*fromKey<MapId>(words[1])), *fromKey<Faction>(words[2]), seed, words[4] == "full" ? BattleSize::Full : BattleSize::Skirmish, RuleSet::Phone);
         compareState(step);
     }
 

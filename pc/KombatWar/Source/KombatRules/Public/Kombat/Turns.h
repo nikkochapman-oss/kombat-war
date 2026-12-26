@@ -11,7 +11,7 @@
 namespace kombat {
 
 /** Start a battle on a map with `faction` as side 0. The same seed and orders always give the same battle. */
-KOMBATRULES_API Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, BattleSize size = BattleSize::Full);
+KOMBATRULES_API Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, BattleSize size = BattleSize::Full, RuleSet rules = RuleSet::Pc);
 /** The same with the forces and the goal of a campaign's plan. See march() in Campaign.h. */
 KOMBATRULES_API Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan);
 

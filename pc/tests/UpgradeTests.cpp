@@ -14,7 +14,7 @@ double odds(const Battle& battle, WeaponId id) {
 double harm(const Battle& battle, WeaponId id) {
     const Unit &shooter = battle.units.front(), &target = *std::next(battle.units.begin());
     const Weapon& used = weapon(shooter.kind, id);
-    return hullHit(used, target, plateOf(shooter, target, used));
+    return hullHit(battle, shooter, used, target, plateOf(shooter, target, used));
 }
 
 } // namespace

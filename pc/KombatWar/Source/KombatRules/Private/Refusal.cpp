@@ -23,6 +23,11 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::FliesTooHigh: return "Flies too high";
         case Refusal::TooFarToHitDrone: return "Too far to hit a drone";
         case Refusal::LineBlocked: return "Line of fire blocked";
+        case Refusal::NobodyAtWeapon: return "Nobody at the weapon";
+        case Refusal::CannotCover: return "Can’t cover a sector";
+        case Refusal::NoMachineGun: return "Takes a machine gun";
+        case Refusal::NobodyDrives: return "Nobody at the wheel";
+        case Refusal::NoSuchSeat: return "No such seat";
         case Refusal::CannotCarrySoldiers: return "Cannot carry soldiers";
         case Refusal::AlreadyFull: return "Already full";
         case Refusal::NotEnoughSeats: return "Not enough seats";

@@ -18,6 +18,12 @@ struct Action {
 
 inline const UnitKind& kindOf(const Unit& unit) { return kindOf(unit.kind); }
 
+/** The armour that a hit meets. */
+struct Impact {
+    double armour = 0;
+    Plate plate{};
+};
+
 // ── Map.cpp ──
 
 /** The same place for the other side: turned halfway round. */
@@ -85,12 +91,43 @@ NewCrew fillCrew(std::uint32_t& dice, Faction faction, KindId kind, std::set<std
 void nameCrews(Battle& battle);
 /** Does this squad give up? Conscripts and reservists do when half of them are down. */
 bool losesHeart(const Unit& unit);
+/** Mans a new vehicle. Of a crew with fewer people than jobs, the last seats stay empty. */
+void takeSeats(Unit& unit, std::size_t people);
+/** Whose job it is to fire this weapon. */
+Station stationOf(const Unit& unit, const Weapon& weapon);
+/** Factor on the chance to hit when whoever fires this weapon is hurt or in the wrong seat. */
+double steadinessOf(const Unit& unit, const Weapon& weapon);
+/** Something came through the armour. It may hurt one of the crew, or of the squad inside if it did not come from the front. */
+void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& action);
+std::optional<Outcome> doSwap(Battle& battle, Unit& unit, std::size_t from, std::size_t to);
 /** Factor on the chance to hit from whoever pulls the trigger. */
 double handsOf(const Unit& unit);
 /** Soldier number `man` of a squad is dead. */
 void fall(Battle& battle, Unit& unit, std::size_t man);
 /** The crew of a vehicle that has just been destroyed tries to get out. */
 void abandon(Battle& battle, const Unit& unit, Action& action);
+
+// ── Protection.cpp ──
+
+/** Bullets, by what it takes to stop them. */
+enum class SmallArm : std::uint8_t { Rifle, MachineGun, HeavyMachineGun };
+/** Nothing if the weapon is bigger than that. */
+std::optional<SmallArm> smallArmOf(const Weapon& weapon);
+/** Chance that a hit comes through the armour, from this many metres away. */
+double pierceChance(const Weapon& weapon, const Unit& target, const Impact& impact, double distance);
+/** Can splinters from this warhead come through the armour? */
+bool splintersPierce(const Weapon& weapon, const Unit& target);
+/** Chance that a hit which came through strikes somebody. */
+double crewRisk(const Weapon& weapon, const Impact& impact);
+
+// ── Reactions.cpp ──
+
+/** What a unit's shot takes: a round, and with a big gun the time to load the next one. */
+void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon);
+/** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped. */
+std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Point>& path, Action& action);
+std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon, Point at, bool isFinal);
+std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Upgrades.cpp ──
 
@@ -119,14 +156,12 @@ double coverOf(const Map& map, const Unit& unit, bool airburst, const std::vecto
 /** Why this weapon can never hit this kind of unit. */
 Refusal whyNoMatch(const Weapon& weapon, const UnitKind& kind);
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target);
-struct Impact {
-    double armour = 0;
-    Plate plate{};
-};
 /** Armour that a hit meets. It depends on the hull's facing, not the turret's. */
 Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 /** Average hull damage of one hit. */
-double hullHit(const Weapon& weapon, const Unit& target, const Impact& impact);
+double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact);
+/** Fires without asking whether it is allowed. `aim`: factor on the chance to hit. */
+void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
 double ringDamage(const Rings& rings, double distance);
 /** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */

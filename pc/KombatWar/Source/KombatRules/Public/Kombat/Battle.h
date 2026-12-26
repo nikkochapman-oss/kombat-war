@@ -8,7 +8,7 @@
 //   while (auto outcome = commander.step(battle)) ...                  // then give the order::End
 //
 // The view reads the battle's state as it likes, and changes it only through orders. Undo is a copy of the battle; a saved
-// game is its map, factions, seed, size and orders, which replay() plays again.
+// game is its map, factions, seed, size, rule set and orders, which replay() plays again.
 //
 // Nothing here throws, except when the computer runs out of memory. There are no global variables: several battles on
 // several maps can go on at once, on different threads if each battle stays on one.
@@ -21,6 +21,7 @@
 #include "Kombat/Map.h"
 #include "Kombat/Movement.h"
 #include "Kombat/Pilots.h"
+#include "Kombat/Reactions.h"
 #include "Kombat/Sight.h"
 #include "Kombat/Squads.h"
 #include "Kombat/State.h"

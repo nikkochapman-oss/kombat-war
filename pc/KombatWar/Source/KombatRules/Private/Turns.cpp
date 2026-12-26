@@ -25,7 +25,10 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.crew = veteran.crew;
     unit.trait = veteran.trait;
     unit.drones = veteran.drones;
-    if (unit.men.empty()) unit.hp = veteran.hp;
+    if (unit.men.empty()) {
+        unit.hp = veteran.hp;
+        takeSeats(unit, veteran.crew.size());
+    }
     for (std::size_t man = veteran.crew.size(); man < unit.men.size(); man++) unit.men[man].hp = 0;
     return unit;
 }
@@ -165,6 +168,20 @@ public:
         return target ? doFire(battle, *unit, *weapon, *target) : std::nullopt;
     }
 
+    std::optional<Outcome> operator()(const order::Sector& sector) const {
+        Unit* unit = find(sector.unit);
+        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), sector.weapon) : nullptr;
+        return weapon ? doSector(battle, *unit, *weapon, sector.at, sector.isFinal) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::HoldFire& hold) const {
+        Unit* unit = find(hold.unit);
+        return unit ? doHoldFire(battle, *unit, hold.on) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Swap& swap) const {
+        Unit* unit = find(swap.unit);
+        return unit ? doSwap(battle, *unit, swap.from, swap.to) : std::nullopt;
+    }
+
 private:
     Unit* find(int id) const { return findUnit(battle, id); }
 
@@ -187,8 +204,9 @@ double spread(Battle& battle) { return .85 + random(battle.rng) * .3; }
 
 // ── Setting up ──
 
-Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, BattleSize size) {
+Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, BattleSize size, RuleSet rules) {
     Battle battle = emptyBattle(std::move(map), faction, seed);
+    battle.rules = rules;
     battle.size = size;
     battle.goal = {battle.map->goal, {GOAL_WIN, GOAL_WIN}, ROUND_LIMIT, std::nullopt};
     for (const int side : {0, 1}) addForces(battle, side);
@@ -223,14 +241,18 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
     if (kind.inf) {
         unit.men.resize(static_cast<std::size_t>(kind.men));
         placeSquad(*battle.map, unit, at, unit.face, Shape::Cover);
+    } else if (battle.rules == RuleSet::Pc) {
+        takeSeats(unit, kind.jobs.size());
     }
     return unit;
 }
 
 void refresh(Unit& unit) {
     unit.left = moveOf(unit);
-    unit.main = unit.bonus = true;
-    unit.moved = unit.loud = false;
+    unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
+    unit.bonus = unit.snap = true;
+    unit.moved = unit.loud = unit.reloading = false;
+    unit.sector.reset();
 }
 
 // ── Finding units ──

@@ -312,7 +312,9 @@ std::optional<Outcome> doBoard(Battle& battle, Unit& unit, Unit& carrier) {
     if (battle.over || !canOrder(battle, unit) || whyNoBoarding(battle, unit, carrier) != Refusal::Allowed) return std::nullopt;
     std::optional<Outcome> outcome = Outcome{};
     if (!battle.setup && gap(unit, carrier) > BOARD_RANGE) {
+        const int id = unit.id;
         outcome = doMove(battle, unit, carrier);
+        if (outcome && !findUnit(battle, id)) return outcome;
         if (!outcome || gap(unit, carrier) > BOARD_RANGE || unit.left < BOARD_COST) return outcome; // held up on the way
     }
     if (!battle.setup) unit.left -= BOARD_COST;

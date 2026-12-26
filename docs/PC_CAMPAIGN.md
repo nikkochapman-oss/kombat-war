@@ -15,7 +15,7 @@ All of this is in `pc/KombatWar/Source/KombatRules`. The phone game keeps its ow
 ## The two sides
 
 - **The player** starts with six units and one more from the commander, and has room for 12. Crews that live gain experience and rise from Regulars to Elite, who hit 40% more often and are hit 25% less. Destroyed vehicles are gone for good.
-- **The enemy** grows from 6 units to 24 and arrives in waves. Most are Conscripts or Reservists, who hit less and are hit more. Conscripts and reservists on foot give up when half of a squad is down. Seasoned crews are rare and guard what matters.
+- **The enemy** grows from 6 units to 26 and arrives in waves. Most are Conscripts or Reservists, who hit less and are hit more. Conscripts and reservists on foot give up when half of a squad is down. Seasoned crews are rare and guard what matters.
 
 A battle cannot be won by wiping out the enemy while a wave is still on its way. The panel must announce waves early enough to act on it.
 
@@ -25,11 +25,11 @@ Chosen before the first battle. Each brings one unit and one bonus, and two more
 
 | Commander | Brings | From the start | After 2 | After 5 |
 | --- | --- | --- | --- | --- |
-| Maneuver specialist | Bradley | Vehicles drive 15% further | New vehicles 25% cheaper | Vehicles 20% harder to hit |
-| Drone dominance | FPV team | One more drone per team | Drone teams and new drones 25% cheaper | Drones fly and see 20% further |
-| Fire support | Bohdana | Howitzers hit 20% more, one more round of each kind | Drones see 15% further | Two more rounds of each kind |
-| Assault infantry | Stugna-P | Soldiers 15% harder to hit | Squads and missile teams 25% cheaper, new soldiers too | Soldiers walk 20% further and hit 15% more |
-| Logistics | Stugna-P | Repairs, drones and parts 25% cheaper | Room for two more units | All new units 15% cheaper |
+| Maneuver specialist | Bradley | Vehicles drive 15% further and are 10% harder to hit | New vehicles 25% cheaper | Vehicles 20% harder to hit |
+| Drone dominance | FPV team | One more drone per team | Drone teams and new drones 15% cheaper | Drones fly and see 10% further |
+| Fire support | Bohdana | One more round of each kind for howitzers | Drones see 10% further | Another round of each kind |
+| Assault infantry | Stugna-P | Soldiers 20% harder to hit | Squads and missile teams 40% cheaper, new soldiers too | Soldiers walk 20% further and hit 15% more |
+| Logistics | Stugna-P | Repairs, drones and parts 35% cheaper | Room for two more units | All new units 15% cheaper |
 
 ## Parts for vehicles
 
@@ -45,20 +45,20 @@ Bought between battles and lost with the vehicle.
 
 ## How hard it is
 
-`kombat-campaigns` lets the computer play 60 campaigns with each commander. It throws units away more freely than a person, so read its numbers as a comparison and not as the player's chances. On 26 December 2026:
+`kombat-campaigns` lets the computer play 60 campaigns with each commander. It throws units away more freely than a person, so read its numbers as a comparison and not as the player's chances. On 26 December 2026, with the combat rules of `docs/PC_COMBAT.md`:
 
 | Battle | Enemies | Computer wins |
 | --- | --- | --- |
 | First contact | 6 | 100% |
-| The west bridge | 10 | 99% |
-| Trench line | 13 | 96% |
-| The village | 16 | 88% |
-| The main bridge | 17 | 74% |
-| Slag heaps | 18 | 80% |
-| Counterattack | 24 | 45% |
-| Headquarters | 20 | 49% |
+| The west bridge | 10 | 100% |
+| Trench line | 13 | 99% |
+| The village | 19 | 93% |
+| The main bridge | 19 | 74% |
+| Slag heaps | 21 | 78% |
+| Counterattack | 26 | 46% |
+| Headquarters | 23 | 53% |
 
-Whole campaigns won: Fire support 26 of 60, Drone dominance 23, Maneuver and Logistics 18, Assault infantry 14. A commander below 10 is a dud, one above 35 makes the others pointless.
+Whole campaigns won: Fire support 27 of 60, Maneuver 23, Logistics 21, Drone dominance 19, Assault infantry 14. A commander below 10 is a dud, one above 35 makes the others pointless.
 
 ## Next
 

@@ -30,6 +30,7 @@ std::string_view textOf(event::Note note) {
         case event::Note::Contact: return "Contact!";
         case event::Note::Bounced: return "Bounced";
         case event::Note::Missed: return "Missed";
+        case event::Note::Strayed: return "Strayed";
     }
     return "";
 }
@@ -57,6 +58,12 @@ void addLines(const Unit& unit, Lines& lines) {
     words.add("riders");
     for (const Unit& rider : unit.riders) words.add(rider.id);
     lines["crew" + id].addAll(unit.crew);
+    if (!unit.wounds.empty()) {
+        Words& inside = lines["inside" + id].addAll(unit.seats);
+        for (const Wound wound : unit.wounds) inside.add(static_cast<int>(wound));
+    }
+    if (!unit.snap || unit.reloading || unit.holdsFire) lines["alert" + id].add(unit.snap).add(unit.reloading).add(unit.holdsFire);
+    if (unit.sector) lines["sector" + id].add(unit.sector->weapon).real(unit.sector->face).real(unit.sector->reach).add(unit.sector->shots).add(unit.sector->isFinal);
     if (!unit.men.empty()) {
         Words& men = lines["men" + id].add(unit.shape);
         for (const Soldier& man : unit.men) men.add(Point(man)).real(man.hp);
@@ -86,6 +93,9 @@ struct OrderWriter {
         if (const Point* at = std::get_if<Point>(&fire.target)) words.add("at").add(*at);
         else words.add(std::get<int>(fire.target));
     }
+    void operator()(const order::Sector& sector) { words.add("sector").add(sector.unit).add(sector.weapon).add(sector.at).add(sector.isFinal); }
+    void operator()(const order::HoldFire& hold) { words.add("hold").add(hold.unit).add(hold.on); }
+    void operator()(const order::Swap& swap) { words.add("swap").add(swap.unit).add(swap.from).add(swap.to); }
     void operator()(const order::End&) { words.add("end"); }
     void operator()(const order::Retreat&) { words.add("retreat"); }
 };
@@ -106,6 +116,10 @@ struct EventWriter {
     void operator()(const event::Blast& blast) { words.add("blast").add(blast.at).real(blast.rings.lethal).real(blast.rings.severe).real(blast.rings.light).add(blast.air); }
     void operator()(const event::Hurt& hurt) { words.add("hurt").add(hurt.unit).add(static_cast<int>(hurt.amount)).add(hurt.at); }
     void operator()(const event::Down& down) { words.add("down").add(down.unit).add(down.man).add(down.name); }
+    void operator()(const event::CrewHit& hit) { words.add("inside").add(hit.unit).add(hit.man).add(hit.name).add(hit.job).add(hit.isDead).add(hit.isSerious); }
+    void operator()(const event::Abandoned& left) { words.add("abandon").add(left.unit).add(left.kind).add(left.side).add(left.at); }
+    void operator()(const event::Swapped& swapped) { words.add("swap").add(swapped.unit); }
+    void operator()(const event::Covering& covering) { words.add("sector").add(covering.unit); }
     void operator()(const event::Dead& dead) { words.add("dead").add(dead.unit).add(dead.kind).add(dead.side).add(dead.at).add(dead.adrift); }
     void operator()(const event::Crew& crew) { words.add("crew").add(crew.at).add(crew.side).add(crew.out.size()).addAll(crew.out).addAll(crew.lost); }
     void operator()(const event::Launched& launched) { words.add("launch").add(launched.drone).add(launched.team); }

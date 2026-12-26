@@ -24,6 +24,18 @@ struct Soldier : Point {
     double hp = 100;
 };
 
+/** How badly one of a vehicle's crew is hurt. */
+enum class Wound : std::uint8_t { None, Light, Serious, Dead };
+
+/** The piece of ground that a unit has been told to cover: it fires at whoever moves through it, in the enemy's turn. */
+struct Sector {
+    WeaponId weapon{};
+    double face = 0, half = 0;         // its middle, and how far it reaches to either side: radians
+    double reach = 0;                  // metres
+    int shots = 0;                     // how often it can still fire
+    bool isFinal = false;              // a final protective line: a machine gun's narrow lane, held to the last
+};
+
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
@@ -47,6 +59,14 @@ struct Unit : Point {
     std::vector<Soldier> men;          // of a squad or team, else empty
     Shape shape = Shape::Cover;
     std::list<Unit> riders;            // the squad inside. It is not in Battle::units
+
+    // Only by the rules of the PC version, see RuleSet.
+    std::vector<Wound> wounds;         // of each of a vehicle's crew, in the order of `crew`
+    std::vector<std::size_t> seats;    // who does each of the kind's jobs: a number in `crew`
+    std::optional<Sector> sector;
+    bool snap = true;                  // can still fire a snap shot before its next turn
+    bool reloading = false;            // its gun is empty until its next turn
+    bool holdsFire = false;            // fires no snap shots, so as not to give itself away
 
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
@@ -128,6 +148,8 @@ struct Plan {
     std::vector<Wave> waves;           // of side 1
 };
 
+/** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
+enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
 enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat };
 struct Verdict {
@@ -137,6 +159,7 @@ struct Verdict {
 
 struct Battle {
     MapPtr map;
+    RuleSet rules = RuleSet::Pc;
     BattleSize size = BattleSize::Full;
     std::optional<Plan> plan;          // in a campaign
     Goal goal;

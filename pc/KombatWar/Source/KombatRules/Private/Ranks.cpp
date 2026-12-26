@@ -6,12 +6,12 @@ namespace kombat {
 namespace {
 
 constexpr std::array<Rank, 6> RANKS = {{
-    {"Conscripts", .62, 1.15},
-    {"Reservists", .8, 1.07},
+    {"Conscripts", .62, 1.15, 0, 1.6, .5, .3, 40},
+    {"Reservists", .8, 1.07, 0, 1.3, .25, .4, 25},
     {"Regulars"},
-    {"Seasoned", 1.12, .93, 5},
-    {"Veterans", 1.25, .85, 12},
-    {"Elite", 1.4, .75, 22},
+    {"Seasoned", 1.12, .93, 5, .75, 0, .6, 10},
+    {"Veterans", 1.25, .85, 12, .5, 0, .7, 5},
+    {"Elite", 1.4, .75, 22, .3, 0, .8, 0},
 }};
 
 } // namespace

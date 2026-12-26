@@ -23,16 +23,19 @@ struct Unload { int carrier = 0; Point at; };
 struct Launch { int team = 0; };                                       // a drone team sends up its next drone
 struct Recall { int drone = 0; };                                      // a drone flies home
 struct Fire { int unit = 0; WeaponId weapon{}; std::variant<int, Point> target; }; // at a unit or at the ground
+struct Sector { int unit = 0; WeaponId weapon{}; Point at; bool isFinal = false; }; // covers the ground in that direction, or lays a final protective line
+struct HoldFire { int unit = 0; bool on = true; };                     // no snap shots, or snap shots again
+struct Swap { int unit = 0; std::size_t from = 0, to = 0; };           // two of a vehicle's crew change places: numbers of jobs
 struct End {};                                                         // ends the acting group's turn
 struct Retreat {};                                                     // campaign only
 } // namespace order
 
-using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::End, order::Retreat>;
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::End, order::Retreat>;
 
 /** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
 namespace event {
 struct Moved { int unit = 0; std::vector<Point> path; };
-enum class Note : std::uint8_t { WayBlocked, Contact, Bounced, Missed };
+enum class Note : std::uint8_t { WayBlocked, Contact, Bounced, Missed, Strayed }; // Strayed: a wounded driver ended up somewhere else
 struct Said { Note note{}; int unit = 0; Point at; };                  // over a unit, or at a point if `unit` is 0
 struct Shot {
     int unit = 0;
@@ -42,12 +45,17 @@ struct Shot {
     Point from, at;                                                    // `at`: where it landed
     bool hit = false;
     std::optional<std::size_t> by{};                                   // number of the soldier who fires
+    bool reaction = false;                                             // fired in the enemy's turn
     bool atDrone = false, quick = false, arc = false, suicide = false, shotDown = false; // quick: one of a burst
 };
 struct Smoke { int unit = 0; Point from, at; double r = 0; bool arc = false; };
 struct Blast { Point at; Rings rings; bool air = false; };
 struct Hurt { int unit = 0; double amount = 0; Point at; };
 struct Down { int unit = 0; std::size_t man = 0; std::string name; };
+struct CrewHit { int unit = 0; std::size_t man = 0; std::string name; std::string_view job; bool isDead = false, isSerious = false; }; // somebody inside a vehicle
+struct Abandoned { int unit = 0; KindId kind{}; int side = 0; Point at; }; // a frightened crew has run from its vehicle
+struct Swapped { int unit = 0; };
+struct Covering { int unit = 0; };                                     // has been given a sector of fire
 struct Dead { int unit = 0; KindId kind{}; int side = 0; Point at; bool adrift = false; }; // adrift: a drone whose pilots fell
 struct Crew { Point at; int side = 0; std::vector<std::string> out, lost; }; // who got out of a destroyed vehicle
 struct Launched { int drone = 0, team = 0; };
@@ -61,7 +69,7 @@ struct Arrived { std::vector<int> units; };                            // a wave
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Abandoned, event::Swapped, event::Covering, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

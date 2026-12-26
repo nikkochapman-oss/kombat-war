@@ -1,6 +1,6 @@
 # Kombat-War for the PC
 
-The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. The campaign is its own, see `docs/PC_CAMPAIGN.md`.
+The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. Fire in the enemy's turn, armour and wounds go further than on the phone, see `docs/PC_COMBAT.md`. The campaign is its own, see `docs/PC_CAMPAIGN.md`.
 
 ## The first time
 
