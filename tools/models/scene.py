@@ -57,7 +57,10 @@ class Village:
     # what stands on the ground
 
     def buildings(self):
-        for n, b in self.near: put(ART / self.index['village'][n]['file'], *self.here(b['x'], b['z']), 0, b['turn'])
+        files = {e['mapIndex']: [e['file']] for e in self.index['village']}
+        files |= {e['mapIndex']: [layer['file'] for layer in e['layers'].values()] for e in self.index['finished']}
+        for n, b in self.near:
+            for file in files[n]: put(ART / file, *self.here(b['x'], b['z']), 0, b['turn'])
 
     def things(self):
         count = {}

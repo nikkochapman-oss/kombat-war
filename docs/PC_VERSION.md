@@ -65,3 +65,58 @@ Models that cannot be licensed are built in Blender by script, so every one can 
 **Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. The 44 of the village are done, each with its own design; the other four maps follow.
 
 Still to do: walls that break during play (each side of a house is one surface now), better vehicles and poplars, furnished rooms. Nothing has been loaded into Unreal yet.
+
+## Finished buildings
+
+A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Eleven are done. `finished.py` holds `khata`, `ruin` and `school` (new, for the first morning), `crossroads.py` the eight houses a player sees first. `mapIndex` in `index.json` is its place on the village map. There is no plain model for that place any more. `school` has no place, because it belongs to the town of the first morning.
+
+- `layers.py` holds storeys and rooms, `wear.py` the second pass, `furniture.py` what stands inside.
+- `rooms.py` divides a wing into rooms, joins them with doors, and furnishes them by use and by what has happened since: `lived`, `left`, `looted`, `held` by soldiers, or `burnt`. Walls step aside for windows, and every room can be reached. New houses should use it instead of placing every chair.
+- `joinery='WoodSound'` gives a house doors and cupboards whose paint still holds: for people who lived there until lately. Without it they peel.
+- `python3 tools/models/yard.py <folder>` takes the pictures. `WIDTH=900 SAMPLES=16` in front of it gives quick ones.
+- `wear.second_pass(house, Past(damp, cracks, growth, mended, litter), vines)` works on any building drawn as `Layers`. All chance comes from the seed of the building.
+
+Each building is several files in `pc/art/models/finished`, listed in `index.json` under `finished`:
+
+| File | What |
+| --- | --- |
+| `storey0`, `storey1`, `roof` | The building. Hide the roof and the upper storeys to look in |
+| `..._marks` | Dirt, cracks and window glass of that layer. See-through, so without Nanite |
+| `<name>_plan.json` | The floor plan for the rules |
+
+### Placing one in Unreal
+
+None of this is in `Content/Python` or the game yet. It has been checked against those scripts and the headers of 5.9, and never been seen running. Do 1 to 4 for place 0 first, look at it, then take all.
+
+1. **Import** (`models.py`, `import_all`). From every entry of `index['finished']` that has a `mapIndex`, take the files of `layers`. That takes two calls of `import_files`, because one call has one set of options: the files ending in `_marks` with `build_nanite` off, since they are see-through, the others with it on. In both, `pipeline.common_meshes_properties` needs `recompute_normals = False`, or vines and weeds are lit like walls. Then `finish` as for every model.
+2. **Light.** A storey is one mesh with all its rooms, and Lumen covers a mesh with 12 cards unless told otherwise, too few for the inside. Set `max_lumen_mesh_cards` to 64 on every `storeyN`, the way `keep_own_normals` sets its value. If rooms stay black or blotchy, this is the first place to look.
+3. **Materials** (`materials.py`). Two things:
+   - Slots with `"blend": true` (`Stains`, `Pane`) get a third parent, `M_Film`. It is `M_Surface`, two-sided, with `blend_mode` `BLEND_TRANSLUCENT`, `translucency_lighting_mode` `TLM_SURFACE`, no Nanite usage, and the red channel of `opacity` into `MP_OPACITY`. `build_instance` skips the opacity picture of everything that is not `cutOut`: let `blend` through as well. Until then the slots become `M_Surface` and the walls look boarded up with brown sheets.
+   - `LeavesVine`, `LeavesDull`, `Weeds` and `GrassesDull` need the switch `SameNormalOnBothSides`, without the other numbers of `GRASS`. Otherwise every second leaf is dark.
+4. **Place** (`battlefield.py`, `place_buildings`). Write an actor `ABuilding` next to `AScatter`, with `Fill(const TMap<FString, UStaticMesh*>& Layers)`: one static mesh component for each layer, all attached to the root without any offset. Add each one with `AddInstanceComponent` before `RegisterComponent`, or it is gone when the level is loaded again. Where `mapIndex` is the number of the building, spawn it at `at(spot)`, `turned(spot['turn'])` and add nothing to the turn: the files already face their street.
+5. **Collision.** `storeyN` and `roof` block with their own shape, which `finish` sees to. `_marks` get `NoCollision` and `LDMaxDrawDistance` 8000. Unreal uses a coarser copy of a Nanite mesh for this: good enough for the mouse. What can be seen and hit is decided by the rules from the floor plan, never by a line through these meshes.
+6. **Looking in.** `ABuilding::LookInto(Level)`: if one of the player's people is inside on level `n`, `roof` and every `storeyK` with `K > n` go, each with its `_marks`. With people on several levels the one who is selected counts. To go means `SetVisibility(false)` and `NoCollision`, so that the mouse reaches the floor. `Hidden Shadow` stays off, so that daylight falls into the open room. Who is inside follows from `outline` and `level` of the `rooms` in the plan.
+
+What to look for the first time: the front door faces the street, dirt lies thinly on the walls, the panes let the room show, and with the roof gone every room has light, a floor and its walls.
+
+A flat roof that people can stand on is a room of its own in the plan, on the level of the storey that leads out to it, and its model belongs to that storey. `tests/models.py` checks that nothing of a storey stands up above its walls once the layers over it are gone.
+
+### The floor plan
+
+The plan uses the frame of the model file: metres, x right, z towards the front, turns clockwise from above, like the boxes and wall posts of the map.
+
+- `rooms`: name, level, height of the floor, height of the room, outline.
+- `walls`: from, to, thickness, material, level, whether outside, `openings` (door or window, state, place along the wall, width, sill, height) and `sections` of about two metres, each `whole`, `holed` or `low`. A section is what a tank round takes out.
+- `posts`: where to stand at a window, and which way it looks. The same as a wall post of the map, with a level and the opening it belongs to.
+- `cover`: boxes for stoves, sandbags, cupboards and the like, with height and material.
+- `stairs`: the level they start on, their width, and `way`, the points one walks from the foot to the floor above.
+
+The state of a window is `whole`, `shot`, `burnt`, `shut` (shutters closed, somebody inside can open them) or `boarded`. Only boarded ones have no post.
+
+### What buildings cost
+
+- **Pictures** are shared. All buildings together, plain and finished, need about 150 MB of graphics memory, however many are added, as long as they use the slots of `materials.json`. A new texture set costs 1 to 10 MB, once.
+- **Files** cost about 2 to 3 MB for each finished building. Normals are stored in bytes (`KHR_mesh_quantization`), places and UVs are rounded to 1/2048, which Git can pack. Commit models once for each batch of houses, not after every change.
+- `tests/models.py` holds the limits.
+
+The rules still need: the strength of each material, sight and fire through openings, and a map place that points to a plan instead of a solid block. The models still need walls that can lose one section: each storey is one mesh today.

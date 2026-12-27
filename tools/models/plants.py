@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from foliage import SUN_BACK, SUN_HEAD, SUN_LEAF, SUN_STEM, TWIGS
+from foliage import BURDOCK, SUN_BACK, SUN_HEAD, SUN_LEAF, SUN_STEM, TWIGS
 from mesh import Mesh, move, spin
 
 
@@ -54,6 +54,74 @@ def poplar(seed, tall=15.0, wide=1.7):
                 spots.append((p + rng.normal(0, .16, 3), d / np.linalg.norm(d)))
     spots += [(trunk[-1] + rng.normal(0, .15, 3) - (0, 0, .5 * i / 6), np.array([0, 0, 1.0])) for i in range(6)]
     _crown(m, 'LeavesPoplar', spots, 1.25, np.array([0, 0, tall * .5]), .35)
+    return m
+
+
+def birch(seed, tall=11.0, wide=2.1, slot='LeavesBirch'):
+    """A birch that has sown itself: white trunk, thin hanging twigs, and half of its leaves already down."""
+    m = Mesh('birch', seed)
+    rng, spots = m.rng, []
+    trunk = _branch(m, 'Bark_Pale', (0, 0, -.2), (*rng.normal(0, .5, 2), tall), .14, .015, 8, .02)
+    for k in range(34):
+        share = .22 + .74 * k / 34
+        root = np.array([np.interp(share * tall, trunk[:, 2], trunk[:, i]) for i in range(3)])
+        a, reach = k * 2.4 + rng.normal(0, .3), wide * math.sin(math.pi * (.25 + .72 * share)) * rng.uniform(.6, 1.1)
+        path = _branch(m, 'Bark', root, root + (math.cos(a) * reach, math.sin(a) * reach, reach * rng.uniform(.3, .9)), .028 * (1.2 - share), .006, 4)
+        for p in path[1:]:
+            for _ in range(2):
+                d = _unit(np.array([math.cos(a), math.sin(a), rng.uniform(-1.6, .2)]) + rng.normal(0, .4, 3))
+                spots.append((p + rng.normal(0, .15, 3), d))
+    _crown(m, slot, spots, .95, np.array([0, 0, tall * .6]), .5)
+    return m
+
+
+def bush(seed, tall=1.9, wide=1.3, slot='LeavesDull'):
+    """Elder and lilac gone wild: many stems from one root."""
+    m = Mesh('bush', seed)
+    rng, spots = m.rng, []
+    for k in range(11):
+        a, lean = k * 2.4, rng.uniform(.2, .9)
+        end = math.cos(a) * wide * lean, math.sin(a) * wide * lean, tall * rng.uniform(.35, .62)                   # leaves stand above it
+        path = _branch(m, 'Bark', (0, 0, -.1), end, .022, .006, 4)
+        for p in path[2:]:
+            for _ in range(5):
+                out = np.array([math.cos(a) * .6, math.sin(a) * .6, .7]) + rng.normal(0, .6, 3)
+                spots.append((p + rng.normal(0, .09 * tall, 3), _unit(out)))
+    _crown(m, slot, spots, .33 * tall, np.array([0, 0, tall * .3]), .9)
+    return m
+
+
+def rosette(m, at, size, leaves=8):
+    """Burdock: broad leaves that rise from one root, arch over and hang down on all sides. `size` is how far they reach."""
+    rng, (x0, y0, x1, y1) = m.rng, BURDOCK
+    across, up = np.meshgrid(np.linspace(-1, 1, 3), np.linspace(0, 1, 5))
+    uvs = np.stack([x0 + (x1 - x0) * (across + 1) / 2, y1 + (y0 - y1) * up], -1)
+    for k in range(leaves):
+        inner = k / leaves                                                                  # the last ones are young and stand upright
+        long, rise = size * rng.uniform(.8, 1.1) * (1 - .35 * inner), .45 + .85 * inner + rng.normal(0, .08)
+        bend = rise - (1.5 - .9 * inner) * up                                                # the angle to the ground, falling along the leaf
+        out, high = (np.cumsum(f(bend), 0) * long / 5 for f in (np.cos, np.sin))
+        points = np.stack([across * long * .42, -out + long / 5, high + np.abs(across) * long * .10], -1)
+        m.grid('Weeds', points[:, ::-1], uvs[:, ::-1], at @ spin(k * 2.4 + rng.normal(0, .2)))
+
+
+def burdock(seed, size=.6):
+    m = Mesh('burdock', seed)
+    rosette(m, move(), size)
+    return m
+
+
+def weed(seed, slot, area, size, cards=2):
+    """Crossed cards of one weed, lit from above."""
+    m = tuft(seed, area, (size, size), cards, .04)
+    m._parts[slot] = m._parts.pop('Grasses')
+    return m
+
+
+def litter(seed, area, size=1.1):
+    """Dead leaves lying flat."""
+    m = Mesh('litter', seed)
+    m.card('Litter', area, (size, size), move(z=.02) @ spin(-math.pi / 2, 'x') @ move(z=-size / 2))
     return m
 
 

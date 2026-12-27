@@ -229,31 +229,55 @@ def grey_planks(size=2048):
     return s
 
 
-def painted_planks(size=2048):
-    """Oil paint on boards, split along the grain and gone where the weather gets at it."""
+def painted_planks(size=2048, sound=0):
+    """Oil paint on boards, split along the grain and gone where the weather gets at it. `sound` from 0 to 1 is how much of it has kept."""
     s, inside, v, pick = _planks(size, 121, 1.8, ((0, '#40372e'), (.35, '#6b6054'), (.7, '#8d8375'), (1, '#a59b8c')))
-    hold = noise(size, 127, 7, .5, (1, 5)) + .5 * noise(size, 128, 3, 1) - 1.1 * step(np.minimum(inside, 1 - inside), .09, 0) + pick(-.4, .4)
+    hold = noise(size, 127, 7, .5, (1, 5)) + .5 * noise(size, 128, 3, 1) - 1.1 * step(np.minimum(inside, 1 - inside), .09, 0) + pick(-.4, .4) + 1.5 * sound
     paint = step(hold, -1.22, -1.10)
     coat = ramp(noise(size, 129, 6, .7), (-2, '#cbc9c2'), (2, '#e6e4de'))
     grooves = np.clip(s.height * 260, -.4, .1)
     s.lay(paint, coat * (1 + .45 * grooves)[..., None], rough=.62, tint=1)
     s.height += paint * .0009
     hair = step(noise(size, 130, 60, .35, (1, 14)), 1.75, 2.3) * paint
-    s.lay(hair * .7, '#574b3e', height=-.0009, tint=.25)
+    s.lay(hair * .7 * (1 - .8 * sound), '#574b3e', height=-.0009, tint=.25)
     s.lay(step(hold, -.95, -1.10) * paint * .35, '#9c9488')                                        # thin, chalky paint round the bare spots
     _nails(s, inside, v, pick, .22)
     _dirt(s, 131, .10)
     return s
 
 
+def sound_paint(size=1024):
+    """The same paint indoors, on doors and cupboards of houses that were lived in until lately: worn, but not peeling."""
+    return painted_planks(size, 1)
+
+
 def floor_boards(size=1024):
-    """The brown-red oil paint of every village floor, worn through where people walk."""
-    s, inside, v, pick = _planks(size, 141, 1.8, ((0, '#3a2a1c'), (.5, '#7a5f42'), (1, '#9d8159')), .6)
-    keep = step(noise(size, 147, 4, .7) + .3 * noise(size, 148, 30, .5, (1, 6)), -.9, -.55)
-    s.lay(keep, ramp(noise(size, 149, 5, .6), (-2, '#6a3420'), (2, '#8b4a2c')), rough=.45)
+    """Oil paint on the boards of a village floor, worn through where people walk. White here: the slot gives it one of the usual colours."""
+    s, inside, v, pick = _planks(size, 141, 1.8, ((0, '#3a2f25'), (.5, '#746451'), (1, '#96866d')), .6)
+    worn = noise(size, 147, 4, .7) + .3 * noise(size, 148, 30, .5, (1, 6))
+    s.lay(step(worn, -.75, -.35), ramp(noise(size, 149, 5, .6), (-2, '#b7b1a6'), (2, '#d6d1c6')), rough=.5, tint=1)
+    s.lay(step(worn, .1, -.6) * .35, '#7d7263', rough=.8, tint=.4)                                  # thin round the bare places
     s.lay(step(noise(size, 150, 30, .4), 1.5, 2.6) * .5, '#a69c8a', rough=.95)                      # dust and crumbs of plaster
     _nails(s, inside, v, pick, 0)
     _dirt(s, 151, .12)
+    return s
+
+
+def linoleum(size=1024):
+    """Linoleum from the seventies: squares in two tones laid like tiles, scuffed, with holes down to the grey backing."""
+    s = Surface(size, 2.0, '#bdb6a6', .55)
+    x, y = grid(size, 8, 8)
+    odd = (np.floor(x) + np.floor(y)) % 2
+    s.tone(odd - .5, .20)
+    s.tone(noise(size, 341, 14, .5, (1, 3)) * (odd * 2 - 1), .06)
+    s.lay(step(np.minimum(np.minimum(x % 1, 1 - x % 1), np.minimum(y % 1, 1 - y % 1)), .03, .012) * .5, '#6f685c')
+    s.tint = np.ones((size, size), np.float32)
+    scuffed = step(noise(size, 342, 4, .6) + .3 * noise(size, 343, 40, .4), .4, 2.0)
+    s.lay(scuffed * .55, '#8f887b', rough=.85, tint=.4)
+    gone = step(noise(size, 344, 3, .6) + .2 * noise(size, 345, 30, .5), 1.75, 1.80)
+    s.lay(gone, ramp(noise(size, 346, 60, .4), (-2, '#4f4a42'), (2, '#7b7467')), height=-.003, rough=1, tint=0)
+    s.lay(cracks(size, 347, 12, 2.2) * .7, '#453f37', height=-.001, tint=.3)
+    _dirt(s, 348, .12)
     return s
 
 
@@ -462,6 +486,22 @@ def rubble(size=2048):
     s.scatter('stones', _pieces(rng, size, 1100, .012 * metre, .05 * metre, bricky + plastery[:2], 1 / metre * .8), rough=.10)
     s.scatter('stones', _pieces(rng, size, 5000, 1.5, 8, plastery, 1 / metre * .7), rough=.14)
     _dirt(s, 303, .10)
+    return s.half()
+
+
+def debris(size=2048):
+    """The skin of a heap of rubble: sharp-edged bits of brick, mortar and plaster pressed into grey dust."""
+    s = Surface(size, 1.6, ramp(noise(size, 321, 6, .5), (-2, '#6f675c'), (0, '#8a8175'), (2, '#a29a8c')), 1)
+    s.height += noise(size, 322, 5, .8) * .012
+    for seed, count, gap, share in ((323, 900, 9, .30), (326, 5200, 4, .42), (329, 26000, 2, .5)):   # large pieces first, crumbs over them
+        away, tone = cells(size, seed, count)
+        away = warp(away, noise(size, seed + 1, 60, .5) * 3, noise(size, seed + 2, 60, .5) * 3)
+        piece = step(away, gap, gap + 1.5) * (tone < share)
+        colour = ramp(tone / share, (0, '#7c4536'), (.22, '#94604c'), (.30, '#8e867a'), (.62, '#a8a092'), (.80, '#beb6a6'), (1, '#6d655a'))
+        s.lay(piece, colour, height=.03 * (40 / count) ** .5)
+        s.height += piece * (tone / share - .5) * .10 * (40 / count) ** .5
+    s.lay(step(noise(size, 333, 5, .6), .3, 2.2) * .35, '#90887b')                                  # dust that has settled
+    _dirt(s, 334, .10)
     return s.half()
 
 
