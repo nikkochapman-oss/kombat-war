@@ -1,0 +1,40 @@
+// Single soldiers, which only the PC version has. The same form as KINDS in bf/data.js, and read by tools/export-rules.js.
+// The PC battles are fought on small maps, so weapons reach less far than on the phone and lose more of their aim on the way:
+// falloff is the share of its aim that a weapon has lost at its full range, instead of the usual .45.
+// Names are military designations, never those of a company.
+const FOOT = { inf: 1, men: 1, hp: 100, armour: [0, 0, 0, 0], move: 48, drive: 'foot', sight: 240, sense: 2, senseNote: 'Eyes, ears and binoculars', eye: 1.6, size: 1.5 };
+
+const AK = (n, tip = 'A burst of three. The closer, the better.') => ({ id: 'ak', n, short: n, icon: 'mg', slot: 'main', range: 230, acc: .46, shots: 3, dmg: 1, pen: 2, need: 'los', falloff: .8, tip });
+const PK = n => ({ id: 'pk', n, short: n, icon: 'mg', slot: 'main', range: 280, acc: .27, shots: 7, dmg: 6, pen: 3, need: 'los', falloff: .65, tip: 'Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.' });
+const FRAG = (n, blast) => ({ id: 'frag', n, short: 'Grenade', icon: 'he', slot: 'bonus', range: 32, acc: .8, scatter: 3, shots: 1, dmg: 4, pen: 3, blast, area: 1, arc: 1, need: 'los', ammo: 2, tip: 'Thrown over walls. Check who stands near.' });
+const SMOKE = n => ({ id: 'smokeg', n, short: 'Smoke', icon: 'smoke', slot: 'bonus', range: 32, clouds: 1, cloudR: 11, area: 1, arc: 1, need: 'any', ammo: 2, tip: 'Nothing sees or aims through it for 2 rounds.' });
+const NLAW = { id: 'nlaw', n: 'NLAW anti-tank missile', short: 'NLAW', icon: 'missile', slot: 'main', range: 260, min: 20, acc: .85, shots: 1, dmg: 66, pen: 68, blast: [3, 6, 9], need: 'los', ammo: 2, top: 1, tip: 'Flies over the tank and strikes its thin roof.' };
+const LAW = { id: 'law', n: 'M72 light anti-tank weapon', short: 'M72', icon: 'heat', slot: 'main', range: 130, min: 10, acc: .72, shots: 1, dmg: 50, pen: 54, blast: [3, 5, 8], need: 'los', ammo: 1, area: 1, tip: 'Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.' };
+const RPG = { id: 'rpg', n: 'RPG-7V2 with PG-7VL rocket', short: 'RPG-7V2', icon: 'heat', slot: 'main', range: 160, min: 12, acc: .66, shots: 1, dmg: 56, pen: 64, blast: [3, 6, 9], need: 'los', ammo: 2, area: 1, tip: 'Hits hard from the side. Weak against the front of a tank.' };
+
+const card = (name, type, description) => ({ name, type, description });
+const UA = { side: 'UA', ...FOOT }, RU = { side: 'RU', ...FOOT };
+
+const KINDS = {
+    uaLeader: { ...UA, sense: 3, weapons: [AK('AK-74'), FRAG('M67 fragmentation grenade', [5, 10, 15]), SMOKE('M18 smoke grenade')], worth: 3, price: 2, job: 'Squad leader',
+        info: card('Squad leader', 'Soldier', 'Leads the group, carries the radio and an AK-74 with a rifle sight. Ukrainian squad leaders are often sergeants who decide for themselves, since orders from above may come too late.') },
+    uaRifle: { ...UA, weapons: [AK('AK-74'), LAW, FRAG('M67 fragmentation grenade', [5, 10, 15]), SMOKE('M18 smoke grenade')], worth: 2, price: 1, job: 'Rifleman',
+        info: card('Rifleman', 'Soldier', 'An AK-74 in 5.45 mm and one M72, a throwaway rocket that weighs less than four kilograms. Its warhead goes through about 300 mm of steel: plenty for a troop carrier, but a tank must be hit from the side or behind.') },
+    uaGunner: { ...UA, move: 42, weapons: [PK('PKM'), FRAG('M67 fragmentation grenade', [5, 10, 15])], worth: 3, price: 2, job: 'Machine gunner',
+        info: card('Machine gunner', 'Soldier', 'Carries a PKM in 7.62 x 54 mm. A machine gunner is given a left and a right limit, his sector of fire, and covers it so that the others can move.') },
+    uaRocket: { ...UA, move: 42, weapons: [AK('AKS-74U', 'Short and light, for a man who carries something heavier.'), NLAW, FRAG('M67 fragmentation grenade', [5, 10, 15])], worth: 3, price: 2, job: 'NLAW gunner',
+        info: card('NLAW gunner', 'Soldier', 'The NLAW is aimed by following the target for a few seconds. The missile then flies about a metre over the tank and fires its charge down into the roof.') },
+    uaMedic: { ...UA, weapons: [AK('AKS-74U', 'Short and light, for somebody with other work to do.'), SMOKE('M18 smoke grenade')], worth: 2.5, price: 2, job: 'Medic',
+        info: card('Medic', 'Soldier', 'Stops bleeding with tourniquets and packed gauze, then gets the casualty out. Drones have made that journey the most dangerous part of a medic’s work.') },
+    uaPilot: { ...UA, sense: 3, team: 'pilot', drones: { k: 'fpv', n: 3 }, weapons: [AK('AKS-74U', 'For self-defence.')], worth: 3, price: 2, job: 'Drone pilot',
+        info: card('Drone pilot', 'Soldier', 'Flies FPV drones with goggles on, so somebody else has to watch the door. The fibre-optic kind trails a thin glass cable and cannot be jammed.') },
+    ruRifle: { ...RU, weapons: [AK('AK-12'), FRAG('RGN fragmentation grenade', [4, 9, 14])], worth: 2, price: 1, job: 'Rifleman',
+        info: card('Rifleman', 'Soldier', 'An AK-12 in 5.45 mm. Many are sent forward after very little training, to find mines and to draw fire, so that others can see who is shooting.') },
+    ruGunner: { ...RU, move: 42, weapons: [PK('PKP Pecheneg')], worth: 3, price: 2, job: 'Machine gunner',
+        info: card('Machine gunner', 'Soldier', 'The PKP is a PKM with a heavy barrel that is cooled by air, so it can go on firing for longer without a change.') },
+    ruRocket: { ...RU, move: 42, weapons: [AK('AK-12'), RPG], worth: 3, price: 2, job: 'RPG gunner',
+        info: card('RPG gunner', 'Soldier', 'The PG-7VL rocket goes through about 500 mm of steel. The launcher throws a cloud of dust behind the man, which gives him away at once.') },
+};
+for (const [id, kind] of Object.entries(KINDS)) kind.id = id;
+
+module.exports = { KINDS };

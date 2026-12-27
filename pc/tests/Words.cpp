@@ -65,6 +65,7 @@ void addLines(const Unit& unit, Lines& lines) {
         for (const bool isBare : unit.bare) inside.add(isBare);
     }
     if (!unit.snap || unit.reloading || unit.holdsFire) lines["alert" + id].add(unit.snap).add(unit.reloading).add(unit.holdsFire);
+    if (isSoldier(unit)) lines["soldier" + id].add(unit.posture).real(unit.pressure).add(unit.isHurt).add(unit.carrying).add(unit.isAllied);
     if (unit.sector) lines["sector" + id].add(unit.sector->weapon).real(unit.sector->face).real(unit.sector->reach).add(unit.sector->shots).add(unit.sector->isFinal);
     if (!unit.men.empty()) {
         Words& men = lines["men" + id].add(unit.shape);
@@ -98,6 +99,12 @@ struct OrderWriter {
     void operator()(const order::Sector& sector) { words.add("sector").add(sector.unit).add(sector.weapon).add(sector.at).add(sector.isFinal); }
     void operator()(const order::HoldFire& hold) { words.add("hold").add(hold.unit).add(hold.on); }
     void operator()(const order::Swap& swap) { words.add("swap").add(swap.unit).add(swap.from).add(swap.to); }
+    void operator()(const order::Pose& pose) { words.add("pose").add(pose.unit).add(pose.posture); }
+    void operator()(const order::Suppress& suppress) { words.add("suppress").add(suppress.unit).add(suppress.weapon).add(suppress.at); }
+    void operator()(const order::Treat& treat) { words.add("treat").add(treat.unit).add(treat.casualty); }
+    void operator()(const order::Lift& lift) { words.add("lift").add(lift.unit).add(lift.casualty); }
+    void operator()(const order::SetDown& down) { words.add("setdown").add(down.unit); }
+    void operator()(const order::Call& call) { words.add("call").add(static_cast<int>(call.call.kind)).add(call.call.at); }
     void operator()(const order::End&) { words.add("end"); }
     void operator()(const order::Retreat&) { words.add("retreat"); }
 };
@@ -124,6 +131,10 @@ struct EventWriter {
     void operator()(const event::Abandoned& left) { words.add("abandon").add(left.unit).add(left.kind).add(left.side).add(left.at); }
     void operator()(const event::Swapped& swapped) { words.add("swap").add(swapped.unit); }
     void operator()(const event::Covering& covering) { words.add("sector").add(covering.unit); }
+    void operator()(const event::Posed& posed) { words.add("pose").add(posed.unit); }
+    void operator()(const event::Grazed& grazed) { words.add("graze").add(grazed.unit); }
+    void operator()(const event::Suppressed& fire) { words.add("suppress").add(fire.unit).add(fire.weapon).add(fire.at); }
+    void operator()(const event::Aid& aid) { words.add("aid").add(static_cast<int>(aid.kind)).add(aid.casualty).add(aid.by).add(aid.at).add(aid.name); }
     void operator()(const event::Dead& dead) { words.add("dead").add(dead.unit).add(dead.kind).add(dead.side).add(dead.at).add(dead.adrift); }
     void operator()(const event::Crew& crew) { words.add("crew").add(crew.at).add(crew.side).add(crew.out.size()).addAll(crew.out).addAll(crew.lost); }
     void operator()(const event::Launched& launched) { words.add("launch").add(launched.drone).add(launched.team); }
@@ -213,6 +224,9 @@ void addLines(const Battle& battle, Lines& lines) {
     for (const Fallen& dead : battle.fallen) fallen.add(dead.side).add(dead.kind).add(dead.name).add(dead.job);
     Words& escaped = lines["escaped"];
     for (const Escaped& crew : battle.escaped) escaped.add(crew.side).add(crew.uid).addAll(crew.crew).add(crew.trait);
+    for (const Casualty& casualty : battle.casualties) {
+        lines["casualty" + std::to_string(casualty.id)].add(casualty.name).add(Point(casualty)).add(static_cast<int>(casualty.severity)).add(casualty.rounds).add(casualty.isStable).add(casualty.isSafe).add(casualty.carrier);
+    }
     Words& units = lines["units"];
     for (const Unit& unit : battle.units) units.add(unit.id);
     for (const Unit& unit : battle.units) addLines(unit, lines);

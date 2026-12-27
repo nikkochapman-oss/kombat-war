@@ -2,6 +2,8 @@
 //   node tools/export-rules.js
 // Run it again after every change to bf/data.js or to the numbers, names, maps and missions in bf/core/.
 //
+// The single soldiers of the PC version come from tools/pc/soldiers.js.
+//
 // Written to pc/KombatWar/Source/KombatRules/:
 //   Public/Kombat/Generated/Ids.h         an enum for everything that has an id: kinds of unit, weapons, ground, maps ...
 //   Public/Kombat/Generated/Numbers.h     the constants of the rules, with the comments they have in bf/core/
@@ -27,7 +29,10 @@
 //   u32    number of things;      each: u8 kind, numbered like the enum PropId;  f64 x, z, turn
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
-const { KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
+const SOLDIERS = require('./pc/soldiers').KINDS;
+const { KINDS: PHONE_KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
+/** Everything on the phone, then the single soldiers of the PC version. */
+const KINDS = { ...PHONE_KINDS, ...SOLDIERS };
 
 const RULES = path.join(ROOT, 'pc', 'KombatWar', 'Source', 'KombatRules'), MAP_FOLDER = path.join(ROOT, 'pc', 'KombatWar', 'Content', 'MapData');
 const LAYOUT_VERSION = 1;
@@ -141,24 +146,25 @@ const weaponRecord = weapon => record({
     range: weapon.range, min: weapon.min, acc: weapon.acc, shots: weapon.shots, perMan: weapon.perMan, dmg: weapon.dmg, pen: weapon.pen,
     blast: weapon.blast && `Rings${list(weapon.blast)}`, scatter: weapon.scatter, ammo: weapon.ammo, setup: weapon.setup,
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
-    area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
+    falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
     quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly),
 });
 
+const jobsOf = id => JOBS[id] || (SOLDIERS[id] && [SOLDIERS[id].job]);
 const kindRecord = (id, kind) => record({
     id: kindId(id), name: text(kind.info.name), type: text(kind.info.type), description: text(kind.info.description), senseNote: text(kind.senseNote),
     faction: `Faction::${kind.side}`, inf: flag(kind.inf), air: flag(kind.air), high: flag(kind.high), swims: flag(kind.swims), team: flag(kind.team),
     men: kind.men, hp: kind.hp, armour: list(kind.armour), move: kind.move, drive: `Drive::${pascal(kind.drive)}`, seats: kind.seats,
     sight: kind.sight, radar: kind.radar, sense: kind.sense, eye: kind.eye, size: kind.size, post: kind.post,
-    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, weapons: kind.weapons.length ? `${id}Weapons` : undefined, jobs: JOBS[id] && `${id}Jobs`,
-    worth: WORTH[id], price: PRICE[id] ?? DRONE_PRICE[id],
+    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, weapons: kind.weapons.length ? `${id}Weapons` : undefined, jobs: jobsOf(id) && `${id}Jobs`,
+    worth: WORTH[id] ?? kind.worth, price: PRICE[id] ?? DRONE_PRICE[id] ?? kind.price,
 });
 
 function writeUnits() {
     const { ROWS, FOUND } = rules, kinds = Object.entries(KINDS), forces = table => list(Object.keys(table).map(side => `${side}${table === FORCES ? 'Forces' : 'Reinforcements'}`));
     const arrays = kinds.flatMap(([id, kind]) => [
         ...(kind.weapons.length ? [`constexpr Weapon ${id}Weapons[] = {\n${kind.weapons.map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};`] : []),
-        ...(JOBS[id] ? [`constexpr std::string_view ${id}Jobs[] = ${list(JOBS[id].map(text))};`] : []),
+        ...(jobsOf(id) ? [`constexpr std::string_view ${id}Jobs[] = ${list(jobsOf(id).map(text))};`] : []),
     ]);
     const forceArrays = [[FORCES, 'Forces'], [REINFORCEMENTS, 'Reinforcements']].flatMap(([table, name]) => Object.entries(table).map(([side, ids]) => `constexpr KindId ${side}${name}[] = ${list(ids.map(kindId))};`));
     write('Private/Generated/UnitData.cpp', `

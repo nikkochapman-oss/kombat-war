@@ -8,6 +8,8 @@
 namespace kombat {
 namespace {
 
+constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
+constexpr double SOLDIER_PRIZE = .6;           // a soldier alone does not hold a village
 constexpr double HOPELESS = .75; // trouble at the gun or the wheel that is worth a turn to end
 constexpr double CREWMAN = .2; // share of a vehicle's worth that one of its crew stands for
 
@@ -192,6 +194,7 @@ Point destination(const Battle& battle, const Unit& unit) {
     const UnitKind& kind = kindOf(unit);
     const Goal& goal = battle.goal;
     const double forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
+    if (unit.isAllied && battle.call && !kind.air) return battle.call->at;
     if (unit.kind == KindId::Lancet) { // hunts howitzers, as the real one does
         const auto gun = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side != unit.side && isGun(kindOf(other)) && other.loud; });
         if (gun != battle.units.end()) return {gun->x, gun->z - forward * 150};
@@ -216,6 +219,20 @@ void addTrenchSpots(const Map& map, const Unit& unit, std::vector<Point>& spots)
     }
 }
 
+/** Places for a single soldier behind walls and other solid things within reach. */
+void addCoverSpots(const Map& map, const Unit& unit, std::vector<Point>& spots) {
+    constexpr std::size_t MOST = 40;
+    std::vector<Point> near;
+    for (const std::vector<WallPost>& wall : map.shelter.wallPosts) {
+        if (gap(wall[0], unit) > unit.left + 40) continue;
+        for (std::size_t i = 0; i < wall.size(); i += 2) {
+            if (gap(wall[i], unit) < unit.left) near.push_back(wall[i]);
+        }
+    }
+    const std::size_t step = near.size() / MOST + 1;
+    for (std::size_t i = 0; i < near.size(); i += step) spots.push_back(near[i]);
+}
+
 /** Places with a shot at the side or rear of an enemy vehicle. */
 void addFlanks(const std::vector<const Unit*>& foes, std::vector<Point>& spots) {
     for (const Unit* foe : foes) {
@@ -237,6 +254,7 @@ std::vector<Point> candidates(const Situation& now, const Unit& unit) {
         spots.push_back({unit.x + math::cos(angle) * r, unit.z + math::sin(angle) * r});
     }
     if (kind.inf) addTrenchSpots(*now.battle.map, unit, spots);
+    if (isSoldier(unit)) addCoverSpots(*now.battle.map, unit, spots);
     else if (!kind.air && !isGun(kind)) addFlanks(now.foes, spots);
     for (Point& spot : spots) spot = {std::clamp(spot.x, 8.0, MW - 8), std::clamp(spot.z, 8.0, MH - 8)};
     return spots;
@@ -259,7 +277,10 @@ Wish wishFor(const Situation& now, const Unit& unit) {
     });
     // Vehicles wait short of the goal until someone has found the enemy.
     const bool isWary = !kind.air && !kind.inf && !isGun(kind) && battle.turn < 4 && onTheGround(now.foes).empty();
-    return {destination(battle, unit), (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1), isUrgent ? .35 : .6, isWary};
+    double fear = isUrgent ? .35 : .6;
+    if (isSoldier(unit)) fear = unit.skill <= CONSCRIPT ? RECKLESS : unit.skill >= SEASONED ? CAREFUL : fear; // conscripts are sent straight on
+    const double pull = isSoldier(unit) ? SOLDIER_PRIZE : 1;
+    return {destination(battle, unit), (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * pull, fear, isWary};
 }
 
 double dangerTo(const Situation& now, const Unit& unit) {
@@ -274,14 +295,25 @@ double dangerTo(const Situation& now, const Unit& unit) {
     return danger;
 }
 
+/** Cover from the nearest enemy, or from the enemy's side of the map as long as nobody is in sight. */
+double shelterAt(const Situation& now, const Unit& unit) {
+    const Unit* nearest = nullptr;
+    for (const Unit* foe : now.foes) {
+        if (!kindOf(*foe).air && (!nearest || gap(*foe, unit) < gap(*nearest, unit))) nearest = foe;
+    }
+    return coverFrom(*now.battle.map, unit, nearest ? Point(*nearest) : Point{unit.x, unit.side ? unit.z + 200 : unit.z - 200});
+}
+
 /** How good is it to be where the unit stands now? */
 double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool mayFire) {
     const Battle& battle = now.battle;
     const UnitKind& kind = kindOf(unit);
-    double value = -std::max(wish.wary ? 240.0 : 0.0, gap(unit, wish.goal)) / (kind.inf ? 130 : 170);
+    const double stride = isSoldier(unit) ? 60 : kind.inf ? 130 : 170; // metres that are worth as much as one point
+    double value = -std::max(wish.wary ? 240.0 : 0.0, gap(unit, wish.goal)) / stride;
     const bool canTakeGoal = !kind.air && kind.post == 0 && !isGun(kind) && !wish.wary;
     if (canTakeGoal && gap(unit, battle.goal) < battle.goal.r) value += wish.prize;
-    if (kind.inf) value += coverOf(*battle.map, unit) * 2;
+    if (isSoldier(unit)) value += shelterAt(now, unit) * 1.5;
+    else if (kind.inf) value += coverOf(*battle.map, unit) * 2;
     else if (hides(*battle.map, unit) > 0) value += .3;
     if (mayFire) {
         const std::optional<Shot> main = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt, bonus = unit.bonus ? bestShot(now, unit, WeaponSlot::Bonus) : std::nullopt;
@@ -419,6 +451,31 @@ const Weapon* sectorWeapon(const Battle& battle, const Unit& unit, const Unit* f
     return best;
 }
 
+/** A machine gunner with nobody to hit keeps the nearest enemy's head down. */
+std::optional<Outcome> keepHeadsDown(const Situation& now, Unit& unit) {
+    if (!isSoldier(unit) || !unit.main) return std::nullopt;
+    const Weapon* weapon = weaponOf(kindOf(unit), WeaponId::Pk);
+    if (!weapon) return std::nullopt;
+    for (const Unit* foe : now.foes) {
+        if (!isSoldier(*foe) || isPinned(*foe)) continue;
+        if (auto outcome = doSuppress(now.battle, unit, *weapon, *foe)) return outcome;
+    }
+    return std::nullopt;
+}
+
+/** Soldiers get low once they are where they want to be, and lie down under fire. */
+std::optional<Outcome> getLow(const Situation& now, Unit& unit) {
+    if (!isSoldier(unit)) return std::nullopt;
+    const Posture low = unit.pressure > 55 ? Posture::Prone : Posture::Crouch;
+    return unit.posture >= low ? std::nullopt : doPose(now.battle, unit, low);
+}
+
+/** Up again to walk, unless too much is flying about. */
+std::optional<Outcome> getUp(const Situation& now, Unit& unit) {
+    if (!isSoldier(unit) || unit.moved || unit.posture == Posture::Stand || unit.pressure > 45) return std::nullopt;
+    return gap(unit, destination(now.battle, unit)) > 40 ? doPose(now.battle, unit, Posture::Stand) : std::nullopt;
+}
+
 /** Whoever has not fired covers the ground that the enemy will come over. */
 std::optional<Outcome> coverSector(const Situation& now, Unit& unit) {
     if (now.battle.rules != RuleSet::Pc || !unit.main || unit.sector) return std::nullopt;
@@ -434,6 +491,7 @@ std::optional<Outcome> coverSector(const Situation& now, Unit& unit) {
 /** First pass: launch a drone, or move, then main weapon, then bonus weapon. */
 std::optional<Outcome> act(const Situation& now, Unit& unit) {
     if (auto outcome = changeSeats(now.battle, unit)) return outcome;
+    if (auto outcome = getUp(now, unit)) return outcome;
     if (auto outcome = doLaunch(now.battle, unit)) return outcome;
     if (auto outcome = catchLift(now.battle, unit)) return outcome;
     if (auto outcome = dropOff(now, unit)) return outcome;
@@ -461,7 +519,9 @@ std::optional<Outcome> finish(const Situation& now, Unit& unit) {
     }
     const std::optional<Shot> screen = smokePlan(now, unit);
     if (screen) return fire(now, unit, *screen);
-    return coverSector(now, unit);
+    if (auto outcome = keepHeadsDown(now, unit)) return outcome;
+    if (auto outcome = coverSector(now, unit)) return outcome;
+    return getLow(now, unit);
 }
 
 /** Last of all, a howitzer that was found gets away. */
@@ -485,6 +545,7 @@ std::optional<Outcome> Commander::step(Battle& battle) {
         if (known.contains(unit.id)) foes.push_back(&unit);
     }
     std::vector<Unit*> group = active(battle);
+    if (whose == Whose::Allies) std::erase_if(group, [](const Unit* unit) { return !unit->isAllied; });
     std::ranges::stable_sort(group, {}, [](const Unit* unit) { return rankInGroup(*unit); });
 
     const Situation now{battle, foes, known};

@@ -16,6 +16,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.skill = planned.skill;
     unit.fitted = planned.fitted;
     unit.boost = planned.boost;
+    unit.isAllied = planned.isAllied;
     for (const Weapon& weapon : kindOf(unit).weapons) {
         if (weapon.ammo) unit.ammo[weapon.id] += planned.boost.shells;
     }
@@ -52,7 +53,7 @@ Battle emptyBattle(MapPtr map, Faction faction, std::uint32_t seed) {
 void startBattle(Battle& battle) {
     nameCrews(battle);
     for (Unit& unit : battle.units) refresh(unit); // now that it is known who moves faster
-    sendFlankers(battle, 1);
+    if (!battle.plan || !battle.plan->area) sendFlankers(battle, 1);
     rollOrder(battle);
     startGroup(battle);
 }
@@ -77,7 +78,9 @@ template <class AnyBattle> auto activeUnits(AnyBattle& battle) {
 }
 
 bool expectsMore(const Battle& battle, int side) {
-    return side == 1 && battle.plan && std::ranges::any_of(battle.plan->waves, [&](const Wave& wave) { return wave.round > battle.turn; });
+    if (side != 1 || !battle.plan) return false;
+    const int next = battle.plan->sideBySide && battle.side == 0 ? battle.turn : battle.turn + 1; // this round's are still to come during the player's turn
+    return std::ranges::any_of(battle.plan->waves, [&](const Wave& wave) { return wave.round >= next; });
 }
 
 /** Brings on the enemies whose time has come. Whoever finds his place taken stands beside it. */
@@ -92,6 +95,7 @@ void reinforce(Battle& battle, Outcome& outcome) {
                 if (const std::optional<Point> beside = nearestPlace(battle, unit, unit)) put(battle, unit, *beside);
             }
             arrived.units.push_back(unit.id);
+            if (battle.plan->sideBySide) battle.order.push_back({unit.id, 1, 0, {}}); // they act at once
         }
     }
     if (arrived.units.empty()) return;
@@ -102,7 +106,8 @@ void reinforce(Battle& battle, Outcome& outcome) {
 void endRound(Battle& battle, Outcome& outcome) {
     battle.turn++;
     outcome.events.push_back(event::Round{});
-    reinforce(battle, outcome);
+    if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
+    bleed(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
     const auto isHolding = [&](int side) {
@@ -182,6 +187,29 @@ public:
         return unit ? doSwap(battle, *unit, swap.from, swap.to) : std::nullopt;
     }
 
+    std::optional<Outcome> operator()(const order::Pose& pose) const {
+        Unit* unit = find(pose.unit);
+        return unit ? doPose(battle, *unit, pose.posture) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Suppress& suppress) const {
+        Unit* unit = find(suppress.unit);
+        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), suppress.weapon) : nullptr;
+        return weapon ? doSuppress(battle, *unit, *weapon, suppress.at) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Treat& treat) const {
+        Unit* unit = find(treat.unit);
+        return unit ? doTreat(battle, *unit, treat.casualty) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Lift& lift) const {
+        Unit* unit = find(lift.unit);
+        return unit ? doLift(battle, *unit, lift.casualty) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::SetDown& down) const {
+        Unit* unit = find(down.unit);
+        return unit ? doSetDown(battle, *unit) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Call& call) const { return doCall(battle, call.call); }
+
 private:
     Unit* find(int id) const { return findUnit(battle, id); }
 
@@ -248,6 +276,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
 }
 
 void refresh(Unit& unit) {
+    calmDown(unit);
     unit.left = moveOf(unit);
     unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
     unit.bonus = unit.snap = true;
@@ -310,6 +339,7 @@ void rollOrder(Battle& battle) {
         rolls.push_back({std::move(entry), random(battle.rng)});
     }
     std::ranges::stable_sort(rolls, [](const Roll& a, const Roll& b) { return a.entry.score != b.entry.score ? a.entry.score > b.entry.score : a.tie > b.tie; });
+    if (battle.plan && battle.plan->sideBySide) std::ranges::stable_partition(rolls, [](const Roll& roll) { return roll.entry.side == 0; });
     battle.order.clear();
     for (Roll& roll : rolls) battle.order.push_back(std::move(roll.entry));
     battle.at = 0;
@@ -350,7 +380,9 @@ Outcome endSide(Battle& battle) {
     battle.orders.push_back(order::End{});
     Outcome outcome;
     do {
+        const bool isEnemyNext = battle.side == 0;
         battle.at = groupEnd(battle);
+        if (isEnemyNext && battle.plan && battle.plan->sideBySide) reinforce(battle, outcome);
         if (battle.at < battle.order.size()) continue;
         endRound(battle, outcome);
         if (battle.over) break;
@@ -386,7 +418,8 @@ void checkVictory(Battle& battle) {
     if (battle.over) return;
     const Goal& goal = battle.goal;
     for (const int side : {0, 1}) {
-        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air; }); // drones alone hold nothing
+        const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
+        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
         if (!canFight && !expectsMore(battle, side)) battle.over = {1 - side, Ending::Wiped};
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)]) battle.over = {side, Ending::Goal};
     }

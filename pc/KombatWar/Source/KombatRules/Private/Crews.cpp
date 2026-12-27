@@ -104,10 +104,11 @@ void nameCrews(Battle& battle) {
 
 double moveOf(const Unit& unit) {
     const bool isFlown = kindOf(unit).drones.has_value(); // what makes drones fly further does not make their pilots walk faster
-    return math::round(kindOf(unit).move * (unit.trait == Trait::Legs ? 1 + LEGS_BONUS : 1) * (isFlown ? 1 : unit.boost.move));
+    return math::round(kindOf(unit).move * (unit.trait == Trait::Legs ? 1 + LEGS_BONUS : 1) * (isFlown ? 1 : unit.boost.move) * paceOf(unit));
 }
 
 double handsOf(const Unit& unit) { return rankAt(unit.skill).aim * unit.boost.aim + (unit.trait == Trait::Aim ? AIM_BONUS : 0) - (unit.relief ? RELIEF_AIM : 0); }
+
 
 double troubleAt(const Unit& unit, Station station) {
     double least = 1;

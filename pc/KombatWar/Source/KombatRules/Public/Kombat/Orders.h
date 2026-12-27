@@ -12,6 +12,16 @@
 
 namespace kombat {
 
+enum class Posture : std::uint8_t { Stand, Crouch, Prone };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<Posture> = {"stand", "crouch", "prone"};
+
+/** What the player tells his allies to do. */
+struct Call {
+    enum Kind : std::uint8_t { Hold, Push, Follow };
+    Kind kind{};
+    Point at;
+};
+
 /** What a player or the computer can order. `unit` and `carrier` are ids of units. */
 namespace order {
 struct Setup {};                                                       // opens the set-up phase, only as the very first order
@@ -27,11 +37,17 @@ struct Fire { int unit = 0; WeaponId weapon{}; std::variant<int, Point> target; 
 struct Sector { int unit = 0; WeaponId weapon{}; Point at; bool isFinal = false; }; // covers the ground in that direction, or lays a final protective line
 struct HoldFire { int unit = 0; bool on = true; };                     // no snap shots, or snap shots again
 struct Swap { int unit = 0; std::size_t from = 0, to = 0; };           // two of a vehicle's crew change places: numbers of jobs
+struct Pose { int unit = 0; Posture posture{}; };                      // stand, crouch or lie down
+struct Suppress { int unit = 0; WeaponId weapon{}; kombat::Point at; }; // keeps heads down around a place
+struct Treat { int unit = 0; int casualty = 0; };
+struct Lift { int unit = 0; int casualty = 0; };                       // carries a casualty from now on
+struct SetDown { int unit = 0; };
+struct Call { kombat::Call call; };                                    // to the allies
 struct End {};                                                         // ends the acting group's turn
 struct Retreat {};                                                     // campaign only
 } // namespace order
 
-using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::End, order::Retreat>;
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Call, order::End, order::Retreat>;
 
 /** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
 namespace event {
@@ -59,6 +75,17 @@ struct Exploded { int unit = 0; KindId kind{}; Point at; };            // its am
 struct Abandoned { int unit = 0; KindId kind{}; int side = 0; Point at; }; // a frightened crew has run from its vehicle
 struct Swapped { int unit = 0; };
 struct Covering { int unit = 0; };                                     // has been given a sector of fire
+struct Posed { int unit = 0; };
+struct Grazed { int unit = 0; };                                       // a light wound
+struct Suppressed { int unit = 0; WeaponId weapon{}; Point at; };      // has fired to keep heads down there
+/** What happens to a casualty, and by whom. */
+struct Aid {
+    enum Kind : std::uint8_t { Down, Treated, Failed, Lifted, SetDown, Safe, Died };
+    Kind kind{};
+    int casualty = 0, by = 0;
+    Point at;
+    std::string name;
+};
 struct Dead { int unit = 0; KindId kind{}; int side = 0; Point at; bool adrift = false; }; // adrift: a drone whose pilots fell
 struct Crew { Point at; int side = 0; std::vector<std::string> out, lost; }; // who got out of a destroyed vehicle
 struct Launched { int drone = 0, team = 0; };
@@ -72,7 +99,7 @@ struct Arrived { std::vector<int> units; };                            // a wave
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

@@ -120,7 +120,7 @@ void enlist(Campaign& campaign, KindId kind) {
 std::vector<PlannedUnit> placeGroup(const Group& group, const std::vector<Start>& starts) {
     std::vector<PlannedUnit> units;
     for (const Start& start : starts) {
-        PlannedUnit unit{start, start.kind, group.skill, {}, {}, {}};
+        PlannedUnit unit{start, start.kind, group.skill, {}, {}, false, {}};
         if (!kindOf(start.kind).inf) {
             for (const Upgrade upgrade : group.fitted) unit.fitted[upgrade] = true;
         }
@@ -151,7 +151,10 @@ std::vector<PlannedUnit> deploy(const Mission& mission, const Map& map, int roun
 /** Everything that newBattle needs to set up the next battle. */
 Plan planBattle(const Campaign& campaign, const Map& map) {
     const Mission& mission = missionOf(campaign);
-    Plan plan{mission.map, campaign.stage, {}, mission.goal, {}, {}};
+    Plan plan;
+    plan.map = mission.map;
+    plan.stage = campaign.stage;
+    plan.goal = mission.goal;
     if (!campaign.hunter) plan.absent.emplace_back(hunter().name);
 
     std::vector<KindId> kinds;
@@ -159,7 +162,7 @@ Plan planBattle(const Campaign& campaign, const Map& map) {
     const std::vector<Start> starts = lineUp(map, kinds);
     for (std::size_t i = 0; i < starts.size(); i++) {
         const Member& member = campaign.army[i];
-        plan.forces[0].push_back({starts[i], member.kind, skillFor(member.xp), member.fitted, boostFor(campaign, member.kind), PlannedUnit::Veteran{member.id, member.hp, member.crew, member.trait, member.drones}});
+        plan.forces[0].push_back({starts[i], member.kind, skillFor(member.xp), member.fitted, boostFor(campaign, member.kind), false, PlannedUnit::Veteran{member.id, member.hp, member.crew, member.trait, member.drones}});
     }
     for (const Post post : {Post::Home, Post::Goal}) std::ranges::move(deploy(mission, map, 1, post), std::back_inserter(plan.forces[1]));
     std::set<int> rounds;

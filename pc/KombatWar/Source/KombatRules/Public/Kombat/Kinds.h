@@ -32,6 +32,7 @@ struct Weapon {
     double perMan = 0;           // rounds for each soldier with a clear line
     double dmg = 0, pen = 0;     // hull damage, and how much armour it beats
     std::optional<Rings> blast{};
+    double falloff = .45;        // share of its aim that is lost at full range
     double scatter = 0;          // metres that it lands off the mark
     int ammo = 0;                // 0 for no limit
     double setup = 0;            // metres of movement that firing takes

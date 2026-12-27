@@ -43,7 +43,7 @@ constexpr double BULLET_RISK = .3, BURST_RISK = .25, DART_RISK = .3, SHELL_RISK 
 
 std::optional<SmallArm> smallArmOf(const Weapon& weapon) {
     if (weapon.icon != WeaponIcon::Mg) return std::nullopt;
-    if (weapon.perMan > 0) return Rifle;
+    if (weapon.perMan > 0 || weapon.id == WeaponId::Ak) return Rifle;
     return weapon.id == WeaponId::Hmg ? HeavyMachineGun : MachineGun;
 }
 

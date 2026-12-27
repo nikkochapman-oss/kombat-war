@@ -69,6 +69,9 @@ bool mightSnap(const Battle& battle, const Unit& unit) {
     return unit.snap && !unit.holdsFire && !kind.air && !kind.team && !isFlying(battle, unit);
 }
 
+/** Who is pinned, or has a friend on his shoulders, does not react. */
+bool isAlert(const Unit& unit) { return !isPinned(unit) && !unit.carrying; }
+
 bool isAcrossFront(const Unit& unit, Point at) { return isInArc(unit.face, SNAP_HALF, unit, at) || (unit.men.empty() && isInArc(unit.aim, SNAP_HALF, unit, at)); }
 
 struct Reaction {
@@ -79,6 +82,7 @@ struct Reaction {
 
 /** How a unit reacts to an enemy that has moved so many metres in its view, if at all. */
 std::optional<Reaction> reactionTo(const Battle& battle, const Unit& unit, const Unit& mover, double inView) {
+    if (!isAlert(unit)) return std::nullopt;
     if (unit.sector && unit.sector->shots > 0 && covers(unit, mover)) {
         const Weapon& weapon = *weaponOf(kindOf(unit), unit.sector->weapon);
         const bool isUseful = isLoaded(unit, weapon) && gap(unit, mover) >= weapon.min && effectOf(battle, unit, weapon, mover) > 0 && !endangersFriends(battle, unit, weapon, mover);

@@ -71,6 +71,13 @@ struct Unit : Point {
     bool reloading = false;            // its gun is empty until its next turn
     bool holdsFire = false;            // fires no snap shots, so as not to give itself away
 
+    // Of a single soldier, see Soldiers.h.
+    Posture posture{};
+    double pressure = 0;               // from fire that passes close, 0 to 100
+    bool isHurt = false;               // lightly, and still fighting
+    int carrying = 0;                  // the id of a casualty
+    bool isAllied = false;             // on the player's side, but the computer gives its orders
+
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<int> uid;            // which unit of a campaign's army this is
@@ -109,6 +116,19 @@ struct Escaped {
     std::optional<Trait> trait;
 };
 
+enum class Severity : std::uint8_t { Light, Serious, Crippling, Deadly };
+/** One of the player's people who is down. */
+struct Casualty : Point {
+    int id = 0;                        // the same as the unit had
+    int uid = 0;
+    KindId kind{};
+    std::string name;
+    Severity severity{};               // a view must not show it before the battle is over, except that somebody has died
+    int rounds = 0;                    // until he bleeds to death
+    bool isStable = false, isSafe = false; // the bleeding has stopped; he has been carried off the field
+    int carrier = 0;                   // id of the unit that carries him
+};
+
 /** One reason for a unit's place in the turn order. */
 struct Reason {
     enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted };
@@ -126,6 +146,7 @@ struct PlannedUnit : Point {
     int skill = REGULAR;
     Fittings fitted;
     Boost boost;
+    bool isAllied = false;
     /** What a unit of the player's army brings along. The enemy's units are new. */
     struct Veteran {
         int id = 0;
@@ -142,6 +163,10 @@ struct Wave {
     std::vector<PlannedUnit> units;
 };
 /** What a campaign lays down for a battle. */
+/** A part of a map, in metres. */
+struct Area {
+    double left = 0, top = 0, right = 0, bottom = 0;
+};
 struct Plan {
     MapId map{};
     std::size_t stage = 0;
@@ -149,6 +174,8 @@ struct Plan {
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
     std::vector<Wave> waves;           // of side 1
+    std::optional<Area> area;          // the part of the map that is fought over
+    bool sideBySide = false;           // the whole of one side acts, then the whole of the other
 };
 
 /** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
@@ -181,6 +208,8 @@ struct Battle {
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;
     std::vector<Escaped> escaped;
+    std::vector<Casualty> casualties;
+    std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal

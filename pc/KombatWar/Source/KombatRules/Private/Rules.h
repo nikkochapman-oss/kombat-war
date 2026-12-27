@@ -135,6 +135,39 @@ double blastChance(const Weapon& weapon, const Unit& target, const Impact& impac
 /** Everything that a hit does to a vehicle. `damage`: to its hull, on average. */
 void strike(Battle& battle, Point from, const Weapon& weapon, Unit& victim, const Impact& impact, double damage, Action& action);
 
+// ── Soldiers.cpp ──
+
+/** Height that a unit looks from, and height at which others see it. */
+double eyeOf(const Unit& unit);
+double bodyOf(const Unit& unit);
+/** Metres within which a soldier who keeps low is found in the open, or 0. */
+double foundWithin(const Unit& unit);
+/** Factors on how far a soldier moves, how well he aims, and how easily he is hit. 1 for anything else. */
+double paceOf(const Unit& unit);
+double nerveOf(const Unit& unit);
+double exposureOf(const Unit& unit);
+/** Puts pressure on a soldier. */
+void press(Unit& unit, double amount);
+void pressByRound(Unit& unit);
+void pressAround(Battle& battle, Point at, double reach);
+/** Some of it wears off before his turn. */
+void calmDown(Unit& unit);
+/** A bullet, or a blast that would do so much damage, has hit a soldier. */
+void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
+void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
+/** The casualty that a unit carries moves with it, and is safe at home. */
+void bringAlong(Battle& battle, Unit& unit, Action& action);
+/** A round has gone by for everybody who is bleeding. */
+void bleed(Battle& battle, Outcome& outcome);
+Area areaOf(const Battle& battle);
+bool isInArea(const Battle& battle, Point at);
+std::optional<Outcome> doPose(Battle& battle, Unit& unit, Posture posture);
+std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weapon, Point at);
+std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int casualty);
+std::optional<Outcome> doLift(Battle& battle, Unit& unit, int casualty);
+std::optional<Outcome> doSetDown(Battle& battle, Unit& unit);
+std::optional<Outcome> doCall(Battle& battle, Call call);
+
 // ── Reactions.cpp ──
 
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */

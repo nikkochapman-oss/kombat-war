@@ -182,6 +182,11 @@ void fireAtSoldier(const Attack& attack, Unit& squad, const std::vector<std::siz
         at.z += random(rng) * 10 - 5;
     }
     attack.show(action, at, hit);
+    if (isSoldier(squad)) {
+        pressByRound(squad);
+        if (hit) injure(attack.battle, squad, attack.weapon, action);
+        return;
+    }
     if (hit) wound(attack.battle, squad, 70 + random(rng) * 70, action, man);
 }
 
@@ -252,6 +257,7 @@ void surrender(Battle& battle, Action& action) {
 } // namespace
 
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
+    if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (weapon.slot == WeaponSlot::Main && !unit.main) return Refusal::ActionUsed;
     if (weapon.slot == WeaponSlot::Bonus && !unit.bonus) return Refusal::BonusActionUsed;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
@@ -314,12 +320,12 @@ double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Uni
 
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
     const UnitKind& kind = kindOf(target);
-    const double falloff = weapon.flat ? 0 : .45 * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
+    const double falloff = weapon.flat ? 0 : weapon.falloff * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
     std::vector<std::size_t> inView;
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);
-    const double cover = coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
-    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * (1 - falloff) * (1 - cover * (weapon.flat ? .4 : 1));
+    const double cover = isSoldier(target) ? coverFrom(*battle.map, target, unit) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
+    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * (1 - falloff) * (1 - cover * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
     if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
@@ -430,6 +436,7 @@ void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
         battle.scars.push_back({at, rings.lethal * .55});
         if (battle.scars.size() > SCAR_LIMIT) battle.scars.erase(battle.scars.begin());
     }
+    if (battle.rules == RuleSet::Pc) pressAround(battle, at, rings.light * 1.5);
     std::vector<Unit*> inBlast; // before anybody is hurt, since a wreck lets out the squad inside
     for (Unit& unit : battle.units) {
         if (isInBlast(weapon, at, unit)) inBlast.push_back(&unit);
@@ -444,7 +451,8 @@ void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
         }
         for (std::size_t man = 0; man < unit->men.size(); man++) {
             const double damage = blastOnMan(map, weapon, at, *unit, unit->men[man]);
-            if (damage > 1) wound(battle, *unit, damage >= 99 ? 100 : damage * spread(battle), action, man); // nobody in the open survives the lethal ring
+            if (damage > 1 && isSoldier(*unit)) injureByBlast(battle, *unit, damage, action);
+            else if (damage > 1) wound(battle, *unit, damage >= 99 ? 100 : damage * spread(battle), action, man); // nobody in the open survives the lethal ring
         }
     }
 }

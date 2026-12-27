@@ -61,16 +61,17 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
     const bool isThere = from.x == observer.x && from.z == observer.z;
     const Eyes eyes = isThere ? eyesOf(observer, target) : Eyes{from};
     const auto isFound = [&](Point spot, double limit, double height) {
-        return std::ranges::any_of(eyes, [&](Point eye) { return gap(eye, spot) <= limit && clear(field, eye, kind.eye, spot, height); });
+        return std::ranges::any_of(eyes, [&](Point eye) { return gap(eye, spot) <= limit && clear(field, eye, eyeOf(observer), spot, height); });
     };
     if (target.men.empty()) {
         const double hidden = hides(field.map, target, kind.air);
         return isFound(target, hidden > 0 ? std::min(range, hidden) : range, bodyHeight(targetKind));
     }
+    const double low = foundWithin(target) > 0 && !kind.air ? foundWithin(target) : std::numeric_limits<double>::infinity();
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);
-        return man.hp > 0 && isFound(spot, std::min(range, manHides(field.map, target, spot, kind.air)), MAN_HEIGHT);
+        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field.map, target, spot, kind.air), low)), bodyOf(target));
     });
 }
 

@@ -54,6 +54,14 @@ void closeCellsOfEnemies(const Battle& battle, const Unit& unit, double limit, G
     }
 }
 
+/** Nobody leaves the part of the map that is fought over. */
+void closeCellsOutside(const Battle& battle, Grid<float>& tolls) {
+    if (!battle.plan || !battle.plan->area) return;
+    for (int cell = 0; cell < tolls.CELLS; cell++) {
+        if (!isInArea(battle, cellCentre(cell))) tolls[cell] = 0;
+    }
+}
+
 /** Nothing slows a drone, so its reach is a plain circle. */
 void flyingReach(int start, Reach& reach) {
     const int startI = start % GX, startJ = start / GX, radius = static_cast<int>(std::ceil(reach.limit / CELL));
@@ -234,6 +242,7 @@ Reach flood(const Battle& battle, const Unit& unit, double limit) {
         flyingReach(cellAt(unit), reach);
     } else {
         closeCellsOfEnemies(battle, unit, limit, reach.toll);
+        closeCellsOutside(battle, reach.toll);
         drivingReach(cellAt(unit), reach);
     }
     return reach;
@@ -257,7 +266,7 @@ std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& 
 
 std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optional<Shape> shape) {
     if (shape && unit.men.empty()) return std::nullopt;
-    if (battle.over || !isActive(battle, unit) || !isPoint(to) || unit.left < MIN_MOVE) return std::nullopt;
+    if (battle.over || !isActive(battle, unit) || !isPoint(to) || !isInArea(battle, to) || unit.left < MIN_MOVE) return std::nullopt;
     if (whyNoDriving(unit) != Refusal::Allowed) return std::nullopt;
     const Reach reach = flood(battle, unit, unit.left);
     std::uint32_t dice = battle.rng; // rolled for good only if the order is carried out
@@ -291,6 +300,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     if (!unit.men.empty()) placeSquad(*battle.map, unit, end, guardFace(battle, unit, end), shape.value_or(unit.shape)); // everyone finds his place
     unit.left = std::max(0.0, unit.left - spent);
     unit.moved = true;
+    bringAlong(battle, unit, action);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
     Outcome outcome{std::move(action.events)};

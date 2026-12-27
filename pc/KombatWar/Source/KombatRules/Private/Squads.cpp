@@ -149,7 +149,7 @@ template <class Condition> std::vector<std::size_t> menWho(const Unit& unit, Con
     return numbers;
 }
 
-double heightOf(const Target& target) { return target.unit ? bodyHeight(kindOf(*target.unit)) : 1; }
+double heightOf(const Target& target) { return !target.unit ? 1 : isSoldier(*target.unit) ? bodyOf(*target.unit) : bodyHeight(kindOf(*target.unit)); }
 
 } // namespace
 
@@ -220,6 +220,13 @@ double guardFace(const Battle& battle, const Unit& unit, Point at, const Known* 
 }
 
 void placeSquad(const Map& map, Unit& unit, Point at, double face, Shape shape) {
+    if (isSoldier(unit)) { // he stands where he is told
+        unit.x = at.x;
+        unit.z = at.z;
+        unit.face = face;
+        unit.men[0].x = unit.men[0].z = 0;
+        return;
+    }
     const std::vector<Point> spots = formation(map, shape, at, face, static_cast<std::size_t>(alive(unit)));
     const Point middle = usesShelter(shape) ? middleOf(spots) : at;
     unit.x = middle.x;
@@ -277,8 +284,8 @@ Eyes eyesOf(const Unit& unit, Point target) {
 
 std::vector<std::size_t> exposedMen(const Field& field, const Unit& unit, const Unit& target) {
     const Eyes eyes = eyesOf(unit, target);
-    const double eye = kindOf(unit).eye;
-    return menWho(target, [&](Point spot) { return std::ranges::any_of(eyes, [&](Point from) { return clear(field, from, eye, spot, MAN_HEIGHT); }); });
+    const double eye = eyeOf(unit), height = isSoldier(target) ? bodyOf(target) : MAN_HEIGHT;
+    return menWho(target, [&](Point spot) { return std::ranges::any_of(eyes, [&](Point from) { return clear(field, from, eye, spot, height); }); });
 }
 
 std::vector<std::size_t> shootersAt(const Field& field, const Unit& unit, const Target& target) {
@@ -289,12 +296,12 @@ std::vector<std::size_t> shootersAt(const Field& field, const Unit& unit, const 
         if (exposed.empty()) return {};
         aim = *std::ranges::min_element(exposed, {}, [&](Point spot) { return gap(spot, unit); });
     }
-    return menWho(unit, [&](Point from) { return clear(field, from, kindOf(unit).eye, aim, heightOf(target)); });
+    return menWho(unit, [&](Point from) { return clear(field, from, eyeOf(unit), aim, heightOf(target)); });
 }
 
 bool hasLine(const Field& field, const Unit& unit, const Target& target) {
     if (target.unit && !target.unit->men.empty()) return !exposedMen(field, unit, *target.unit).empty();
-    return std::ranges::any_of(eyesOf(unit, target), [&](Point from) { return clear(field, from, kindOf(unit).eye, target, heightOf(target)); });
+    return std::ranges::any_of(eyesOf(unit, target), [&](Point from) { return clear(field, from, eyeOf(unit), target, heightOf(target)); });
 }
 
 // ── Riding ── a squad inside a vehicle is in Unit::riders and not in Battle::units, so nothing can see or hit it
