@@ -109,7 +109,7 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 | 155 mm howitzers, by radio | twice three | after two rounds, or one with a clear voice | 18 m |
 
 - **The 60 mm mortar** is for two: the gunner carries the tube, somebody beside him the rounds. Then a round costs 4 points, alone 8. Both keep their rifles. The tube weighs 6.6 kg, a high-explosive bomb 2 kg. 45 to 600 m, over cover, not out of a dugout. Anybody can fire it, one rank below his own unless he is a mortar man. There is no limit to how many the group brings.
-- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. From the call until two rounds after the last salvo they are busy for everybody else. Nobody gets through where a jammer runs.
+- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. From the call until two rounds after the last salvo they are busy for everybody else. Nobody gets through where a jammer runs. A computer player who calls them as soon as he sees a target wins the test mission `Hold` in 96 instead of 94 of 100 battles and `Assault` in 97 instead of 92, and 1.7 instead of 2.6 of his people are dead or missing after `Assault`.
 - **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
 - **Smoke** comes from all of them. Illumination waits until there is night in the rules.
 
@@ -201,7 +201,7 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
 
-In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. A player who calls them well wins `Hold` in 96 instead of 94 of 100 battles and `Assault` in 97 instead of 92, and loses there 1.7 instead of 2.6 people for good. No enemy flies a drone in these missions: two of them in `Hold` bring the able player from 94% down to 80%.
+In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. No enemy flies a drone in these missions: two of them in `Hold` bring the able player from 94% down to 80%.
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
 
