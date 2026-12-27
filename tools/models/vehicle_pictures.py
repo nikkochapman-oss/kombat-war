@@ -82,7 +82,7 @@ def _far_country():
     """Flat fields to the horizon with lines of trees across them."""
     surface('fields', 'Stubble', ((-600, -600), (600, 600)), -.12)
     rng = np.random.default_rng(4)
-    trees = [path for path in sorted(PROPS.glob('SM_tree_*.glb'))]
+    trees = sorted(PROPS.glob('SM_tree_*.glb'))
     for along in (True, False):
         for line in (-78, 62):
             for place in np.arange(-150, 150, 4.5):
@@ -186,7 +186,9 @@ def main(*wanted, how='full'):
     names = [name for name in EXHIBITS if name in wanted] or list(EXHIBITS)
     views = [view for view in VIEWS | CHECKS if view in wanted] or list(VIEWS)
     for name in names:
-        for view in views: bench(name, view) if how == 'bench' else take(name, view, how == 'draft')
+        for view in views:
+            if how == 'bench': bench(name, view)
+            else: take(name, view, how == 'draft')
 
 
 if __name__ == '__main__':

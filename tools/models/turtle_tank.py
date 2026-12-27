@@ -123,8 +123,8 @@ def _frame(m):
         for k in SIDES: square_tube(m, (k * (OUT - .05), y, LOW), (k * (IN - .03), y, HIGH - .04), .045)
         square_tube(m, (-IN, y, HIGH - .04), (IN, y, HIGH - .04), .045)
     for k in SIDES:
-        for x, z in ((OUT - .05, LOW + .02), (_WIDE(2.0) - .05, 2.0), (IN - .03,
-                                                                        HIGH - .04)): square_tube(m, (k * x, FRONT, z), (k * x, BACK - .05, z), .045)
+        for x, z in ((OUT - .05, LOW + .02), (_WIDE(2.0) - .05, 2.0), (IN - .03, HIGH - .04)):
+            square_tube(m, (k * x, FRONT, z), (k * x, BACK - .05, z), .045)
         for y in (-1.9, 0, 1.9): square_tube(m, (k * 1.60, y, 1.36), (k * (OUT - .10), y, 1.30), .040)
     square_tube(m, (-_WIDE(SILL), FRONT, SILL), (_WIDE(SILL), FRONT, SILL), .050)
 

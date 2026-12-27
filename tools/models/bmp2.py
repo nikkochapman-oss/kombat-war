@@ -140,15 +140,12 @@ def hull(vehicle):
     m = vehicle.part('hull')
     low = [(NOSE[0] + .02, NOSE[1] - .06), (NOSE[0] + 1.04, BELLY), (2.72, BELLY), (STERN, .66), (STERN, WAIST), (-2.6, WAIST)]
     forged(m, 'Armour', prism(low, -TUB, TUB), edge=.010)
+    # half of the upper part, narrower at the roof
     plan = [(-1.17, NOSE[0], NOSE[1] - .05), (-1.17, NOSE[0], NOSE[1]), (-BODY, -2.55, WAIST - .06), (-TOP, GLACIS, ROOF), (-TOP, 2.70, ROOF),
             (-TOP + .10, STERN, ROOF - .02),
             (-BODY + .10, STERN, WAIST), (-BODY, 2.70, WAIST), (-1.17, STERN, WAIST - .10)]
-    # the upper part, narrower at the roof
-    forged(m, 'Armour', [(k * x, y, z) for k in SIDES for x, y, z in plan], edge=.010)
-    forged(m, 'Armour', [(k * x, y, z) for k in SIDES for x, y,
-                         z in ((1.17, NOSE[0] - .01, NOSE[1] - .03), (1.17, NOSE[0] + .30, .98), (1.17, NOSE[0] + .40, 1.16), (TUB, -2.40, .50),
-                               (TUB, -2.2, .60))],
-           edge=.010)                                                                                                 # the plate under the nose
+    under_nose = (1.17, NOSE[0] - .01, NOSE[1] - .03), (1.17, NOSE[0] + .30, .98), (1.17, NOSE[0] + .40, 1.16), (TUB, -2.40, .50), (TUB, -2.2, .60)
+    for half in (plan, under_nose): forged(m, 'Armour', [(k * x, y, z) for k in SIDES for x, y, z in half], edge=.010)
     _nose(m)
     _wave_board(m)
     _front_left(vehicle)
@@ -316,7 +313,7 @@ def _door(m, side):
     # step
     forged(m, 'Armour', [(middle + k * a, y, z) for k in SIDES for a, y, z in ((.30, .16, .33), (.30, .205, .30), (.27, .205, .25), (.27, .16, .22))],
            edge=.012)
-    blocks(m, 'Armour', [((middle, .14, .40), (.25, .13, .12))], edge=.010)                                              # the soldiers' periscope
+    blocks(m, 'Armour', [((middle, .14, .40), (.25, .13, .12))], edge=.010)                                    # the soldiers' periscope
     lathe(m, 'Armour', [(.055, 0), (.055, .025), (.036, .030), (.036, .05), (.001, .052)],
           move(middle - side * .21, .165, .385) @ spin(-QUARTER, 'x'), 14)
     if side > 0:                                                                                                      # only the left door has a port
@@ -370,9 +367,8 @@ def floats(m, look):
         low = [(3.02, WAIST - .005), (3.10, WAIST - .05), (3.36, 1.14), (3.28, 1.02), (3.02, .97)]
         slab(m, 'Armour', low, *sorted((side * (FLOAT_OUT - .012), side * FLOAT_OUT)))
         slab(m, 'Armour', low, *sorted((side * 1.18, side * 1.19)))
-        for (y0, z0), (y1, z1) in zip(low[:3], low[1:3]): forged(m, 'Armour',
-                                                                 [(side * x, y, z + d) for x in (1.18, FLOAT_OUT)
-                                                                  for y, z in ((y0, z0), (y1, z1)) for d in (0, -.008)], edge=.002)
+        for edge in zip(low[:3], low[1:3]):
+            forged(m, 'Armour', [(side * x, y, z + d) for x in (1.18, FLOAT_OUT) for y, z in edge for d in (0, -.008)], edge=.002)
         for z, y in ((1.32, 3.12), (1.24, 3.18), (1.16, 3.24), (1.08, 3.26), (1.01, 3.22)):                          # slats that throw the water back
             block(m, 'Armour', (side * 1.38, y, z), (.38, .14, .008), edge=.002)
 
@@ -455,9 +451,8 @@ def _cupola(vehicle, name, x, y, radius):
     lid, on_lid = vehicle.part(name), np.linalg.inv(hinge)
     lathe(lid, 'Armour', [(radius, .030), (radius, .058), (radius * .92, .070), (radius * .55, .080), (.001, .082)], on_lid, 28)
     rod(lid, 'Armour', (-radius * .5, 0, 0), (radius * .5, 0, 0), .020, 8)
-    for k in SIDES: forged(lid, 'Armour', [(k * .10 + dx, y_, z) for dx in (-.018, .018) for y_,
-                                           z in ((-radius * .9, .078), (-radius * .9, .092), (0, .03), (-.10, .040),
-                                                  (0, .0))], move(0, 0, -.062), .005)
+    arm = (-radius * .9, .078), (-radius * .9, .092), (0, .03), (-.10, .040), (0, .0)
+    for k in SIDES: forged(lid, 'Armour', [(k * .10 + dx, along, z) for dx in (-.018, .018) for along, z in arm], move(0, 0, -.062), .005)
     grab_rail(lid, move(0, -radius * 1.35, .014), .13, .035)
     return m, at
 

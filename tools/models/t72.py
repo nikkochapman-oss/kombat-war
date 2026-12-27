@@ -919,8 +919,8 @@ def burnt(tank):
     cage(tank.part('cage'))
     tank.burn('RustySheet')
     tank.fit('turret', tank.where('turret') @ move(.16, .10, .10) @ spin(.62) @ spin(.075, 'y') @ spin(.05, 'x'), 'hull')
-    for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05),
-                       ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
+    for name, turn in (('commander_hatch', -1.95), ('gunner_hatch', -2.05), ('gun', .135)):
+        tank.joints[name].place = tank.joints[name].place @ spin(turn, 'x')
     del tank.joints['roof_gun']
     # thrown off, lying about
     for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):

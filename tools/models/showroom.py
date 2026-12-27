@@ -212,7 +212,7 @@ def _dirty(n, colour, rough, metal, finish, where, geometry):
 
 def _cut_holes(n, m, shader, where):
     """Netting with strips of cloth knotted in: what is not strip is a hole."""
-    strips = n.noise(n.vector('MULTIPLY', where, (1, 1, 1)), 19, 2, .5)
+    strips = n.noise(where, 19, 2, .5)
     there = n.math('GREATER_THAN', strips, .47)
     out = next(node for node in m.node_tree.nodes if node.type == 'OUTPUT_MATERIAL')
     n.give(out.inputs['Surface'], n.new('MixShader', there, n.new('BsdfTransparent'), shader.outputs[0]))
