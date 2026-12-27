@@ -14,7 +14,25 @@ THINGS = {  # the same for the things that lie about, at their real size
     'hedgehog': ('SM_tank_trap', 'SM_tank_trap_wired'), 'logs': ('SM_log_pile', 'SM_log_pile_sawn'), 'bales': ('SM_bales_square',), 'barrels': ('SM_barrels',), 'crates': ('SM_crates',),
     'rubble': ('SM_rubble',), 'well': ('SM_well',), 'crater': ('SM_crater_a', 'SM_crater_b'),
 }
-EVENING = {'pitch': -13, 'yaw': -28, 'kelvin': 5200, 'lux': 7.5}  # a low sun from the west; the air itself makes it golden
+LIGHTS = {  # the light a battlefield can stand in; the first is the usual one. The settings of each actor, by its label in the level.
+    # A grey day: nearly all light comes from the whole sky. The sun only gives every shape a soft shadow, and stands in the west so that
+    # the shadow falls beside the thing and not behind it, where the player, who looks north, would not see it.
+    'overcast': {
+        'Sun': {'pitch': -50, 'yaw': 12, 'intensity': 2.5, 'temperature': 6700, 'light_source_angle': 16.0, 'shadow_amount': .75, 'volumetric_scattering_intensity': .3},
+        'Sky': {'rayleigh_scattering': unreal.LinearColor(.62, .64, .68, 1), 'rayleigh_scattering_scale': .05, 'mie_scattering_scale': .03},
+        'Light from the sky': {'intensity': 6.0},
+        'Haze': {'fog_density': .016, 'fog_height_falloff': .1, 'volumetric_fog_scattering_distribution': .2},
+        'Picture': {'auto_exposure_bias': -.25, 'bloom_intensity': .15, 'color_saturation': unreal.Vector4(1, 1, 1, .74), 'color_contrast': unreal.Vector4(1, 1, 1, 1.08)},
+    },
+    'evening': {  # a low sun from the west; the air itself makes it golden
+        'Sun': {'pitch': -13, 'yaw': -28, 'intensity': 7.5, 'temperature': 5200, 'light_source_angle': .9, 'volumetric_scattering_intensity': 1.4},
+        'Sky': {},
+        'Clouds': {},
+        'Light from the sky': {'intensity': 1.1},
+        'Haze': {'fog_density': .012, 'fog_height_falloff': .12, 'volumetric_fog_scattering_distribution': .55},
+        'Picture': {'auto_exposure_bias': .3, 'bloom_intensity': .35, 'color_saturation': unreal.Vector4(1, 1, 1, .94), 'color_contrast': unreal.Vector4(1, 1, 1, 1.04)},
+    },
+}
 
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -134,28 +152,30 @@ def settings_of(actor, kind, **values):
         component.set_editor_property(name, value)
 
 
-def light(world):
-    """A golden evening: low warm sun, long shadows, haze in the distance."""
-    sun = spawn(unreal.DirectionalLight, 'Sun', rotation=unreal.Rotator(roll=0, pitch=EVENING['pitch'], yaw=EVENING['yaw']))
-    settings_of(sun, unreal.DirectionalLightComponent, mobility=unreal.ComponentMobility.MOVABLE, intensity=EVENING['lux'], use_temperature=True,
-                temperature=EVENING['kelvin'], light_source_angle=.9, atmosphere_sun_light=True, volumetric_scattering_intensity=1.4)
-    spawn(unreal.SkyAtmosphere, 'Sky')
-    spawn(unreal.VolumetricCloud, 'Clouds')
-    settings_of(spawn(unreal.SkyLight, 'Light from the sky'), unreal.SkyLightComponent, mobility=unreal.ComponentMobility.MOVABLE, real_time_capture=True, intensity=1.1)
-    settings_of(spawn(unreal.ExponentialHeightFog, 'Haze', height=5), unreal.ExponentialHeightFogComponent, fog_density=.012, fog_height_falloff=.12,
-                enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.55, volumetric_fog_distance=60000.0)
-    set_picture(spawn(unreal.PostProcessVolume, 'Picture'))
+def light(mood):
+    """The sun, the sky and the look of the picture for one of LIGHTS. Whatever lit the level before is taken out."""
+    chosen = LIGHTS[mood]
+    actors.destroy_actors([actor for actor in actors.get_all_level_actors() if str(actor.get_folder_path()) == 'Light'])
+    sun = dict(chosen['Sun'])
+    settings_of(spawn(unreal.DirectionalLight, 'Sun', rotation=unreal.Rotator(roll=0, pitch=sun.pop('pitch'), yaw=sun.pop('yaw'))), unreal.DirectionalLightComponent,
+                mobility=unreal.ComponentMobility.MOVABLE, use_temperature=True, atmosphere_sun_light=True, **sun)
+    settings_of(spawn(unreal.SkyAtmosphere, 'Sky'), unreal.SkyAtmosphereComponent, **chosen['Sky'])
+    if 'Clouds' in chosen:
+        spawn(unreal.VolumetricCloud, 'Clouds')
+    settings_of(spawn(unreal.SkyLight, 'Light from the sky'), unreal.SkyLightComponent, mobility=unreal.ComponentMobility.MOVABLE, real_time_capture=True,
+                **chosen['Light from the sky'])
+    settings_of(spawn(unreal.ExponentialHeightFog, 'Haze', height=5), unreal.ExponentialHeightFogComponent, enable_volumetric_fog=True,
+                volumetric_fog_distance=60000.0, **chosen['Haze'])
+    set_picture(spawn(unreal.PostProcessVolume, 'Picture'), chosen['Picture'])
 
 
-def set_picture(volume):
+def set_picture(volume, look):
     """The look of the picture itself. Every value needs its own "override" switch to count."""
     volume.set_editor_property('unbound', True)
     settings = volume.get_editor_property('settings')
     for name, value in {
-        'auto_exposure_min_brightness': -1.0, 'auto_exposure_max_brightness': 5.0, 'auto_exposure_bias': .3,
-        'bloom_intensity': .35, 'vignette_intensity': .3, 'film_slope': .92, 'film_toe': .58,
-        'color_saturation': unreal.Vector4(1, 1, 1, .94), 'color_contrast': unreal.Vector4(1, 1, 1, 1.04),
-        'ambient_occlusion_intensity': .6, 'motion_blur_amount': 0.0,
+        'auto_exposure_min_brightness': -1.0, 'auto_exposure_max_brightness': 5.0, 'vignette_intensity': .3, 'film_slope': .92, 'film_toe': .58,
+        'ambient_occlusion_intensity': .6, 'motion_blur_amount': 0.0, **look,
     }.items():
         settings.set_editor_property(f'override_{name}', True)
         settings.set_editor_property(name, value)
