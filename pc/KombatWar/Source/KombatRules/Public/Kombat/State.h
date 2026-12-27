@@ -283,7 +283,7 @@ struct Plan {
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
-    bool restsOnDrones = false;        // side 1 falls back as soon as it has nobody left who flies
+    bool restsOnDrones = false;        // side 1 falls back as soon as it has no attack drone left, or nobody to fly it
 };
 
 enum class BattleSize : std::uint8_t { Skirmish, Full };

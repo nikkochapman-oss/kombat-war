@@ -152,7 +152,7 @@ Plan takeTheSquare() {
         enemy.isGuard = true;
         addTrenches(plan, {flip(enemy)});
     }
-    addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {452, 736}}); // for those who fall back, and two that stand empty
+    addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {438, 738}}); // for those who fall back, and two that stand empty
     Wave help{4, {}};
     addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
     plan.waves = {help};
@@ -207,13 +207,13 @@ Plan meetTheScouts() {
 }
 
 /**
- * Three pilots sit behind the houses at the far end: one looks from above, one flies attack drones over the radio and one on a
- * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it, and without pilots the rest go.
+ * Three pilots sit behind two houses at the far end: one looks from above, one flies attack drones over the radio and one on a
+ * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it. Without attack drones, or somebody to fly them, the rest go.
  */
 Plan crossUnderDrones() {
     Plan plan = planFor({440, 880});
     plan.goal.win = {4, 0};
-    plan.goal.limit = 24;
+    plan.goal.limit = 30;
     plan.goal.holder = 1;
     plan.restsOnDrones = true;
     plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}};
@@ -223,11 +223,11 @@ Plan crossUnderDrones() {
 
     plan.bands = {{Way::Fly, {}}, {Way::Defend, {}}};
     std::vector<PlannedUnit>& enemies = plan.forces[1];
-    addPilot(enemies, {430, 540}, Quad, 2);
-    addPilot(enemies, {418, 540}, Fpv, 3);
-    addPilot(enemies, {566, 550}, Ghoul, 3);
+    addPilot(enemies, {430, 537}, Quad, 2);
+    addPilot(enemies, {420, 537}, Fpv, 3);
+    addPilot(enemies, {362, 532}, Ghoul, 3);
     addEnemies(enemies, CONSCRIPT, 2, {{{512, 684}, RuRifle}});
-    addEnemies(enemies, RESERVIST, 2, {{{548, 584}, RuGunner}, {{444, 572}, RuRifle}});
+    addEnemies(enemies, RESERVIST, 2, {{{402, 584}, RuRifle}, {{446, 572}, RuRifle}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = enemy.holdsFire = true;
     return plan;
 }

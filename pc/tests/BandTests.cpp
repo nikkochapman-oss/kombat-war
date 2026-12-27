@@ -330,6 +330,23 @@ TEST("a drone team looks first, and launches an attack drone only when somebody 
     CHECK(team.wish(1).launches);
 }
 
+TEST("whoever looks from above does not stay where there is nothing to see, not even over houses") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Drones, 1);
+    std::erase_if(battle.units, [](const Unit& unit) { return unit.side == 0 && unit.uid != 1; });
+    Unit& hidden = battle.units.front();
+    static_cast<Point&>(hidden) = {650, 885}; // the last place that he looks at
+    Commander enemy;
+    std::set<std::pair<int, int>> places;
+    while (battle.turn <= 8 && !battle.over) {
+        while (battle.side == 1 && enemy.step(battle)) {}
+        for (const Unit& unit : battle.units) {
+            if (unit.kind == KindId::Quad) places.insert({static_cast<int>(unit.x / 20), static_cast<int>(unit.z / 20)});
+        }
+        applyOrder(battle, order::End{});
+    }
+    CHECK(places.size() >= 5);
+}
+
 TEST("an attack drone waits a round close to the place before it dives, goes home if nobody shows himself, and the next one takes time") {
     Team team;
     team.find();
@@ -642,6 +659,15 @@ TEST("every defender of the square lies in a trench, and some trenches are empty
     const auto isManned = [&](const Work& work) { return std::ranges::any_of(battle.units, [&](const Unit& unit) { return gap(unit, work) < 1; }); };
     CHECK(std::ranges::all_of(battle.units, [&](const Unit& unit) { return unit.side == 0 || workAt(battle, unit); }));
     CHECK(!std::ranges::all_of(battle.works, isManned));
+}
+
+TEST("nobody starts a test mission inside a house, where he could neither see nor be found, and neither does a trench") {
+    for (std::size_t i = 0; i < COUNT_OF<TestMission>; i++) {
+        const Battle battle = newTestBattle(mapOf(MapId::Village), static_cast<TestMission>(i), 1);
+        const auto isInside = [&](Point at) { return battle.map->kindAt(at) == Ground::House || battle.map->kindAt(at) == Ground::Obstacle; };
+        CHECK(std::ranges::none_of(battle.units, isInside));
+        CHECK(std::ranges::none_of(battle.works, isInside));
+    }
 }
 
 TEST("every wave of the test missions has room to arrive") {

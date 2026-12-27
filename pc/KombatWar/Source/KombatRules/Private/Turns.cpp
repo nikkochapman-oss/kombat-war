@@ -497,10 +497,16 @@ std::string describe(const Reason& reason) {
 
 namespace {
 
+/** Is this a pilot who has an attack drone left, in his bag or in the air? */
+bool canStrikeFromAbove(const Battle& battle, const Unit& unit) {
+    const bool isAttacker = unit.flies && !kindOf(*unit.flies, battle.rules).weapons.empty();
+    return isAttacker && isFighting(unit) && (unit.drones > 0 || isFlying(battle, unit));
+}
+
 /** Has side 1 lost so many of its units that the rest fall back? */
 bool hasBroken(const Battle& battle) {
     if (!battle.plan) return false;
-    if (battle.plan->restsOnDrones && stillToCome(battle) == 0 && std::ranges::none_of(battle.units, [](const Unit& unit) { return unit.side == 1 && unit.flies && isFighting(unit); })) return true;
+    if (battle.plan->restsOnDrones && stillToCome(battle) == 0 && std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.side == 1 && canStrikeFromAbove(battle, unit); })) return true;
     if (battle.plan->breaksAt == 0) return false;
     std::size_t sent = battle.plan->forces[1].size();
     for (const Wave& wave : battle.plan->waves) sent += wave.units.size();

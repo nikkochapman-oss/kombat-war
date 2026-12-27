@@ -203,7 +203,7 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 | `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. After round 30 brigade calls the attack off. |
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
-| `Drones` | The group crosses 130 m of open ground to the square and stands there for four rounds, or finds the pilots. The enemy has three pilots, one who looks and two who attack, and three other men. When nobody is left who flies, the rest go (`Plan::restsOnDrones`). |
+| `Drones` | The group crosses 130 m of open ground to the square and stands there for four rounds, or finds the pilots. The enemy has three pilots, one who looks and two who attack, and three other men. When he has no attack drone left, or nobody to fly it, the rest go (`Plan::restsOnDrones`). |
 
 In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. In `Drones` the 82 mm mortars answer one.
 

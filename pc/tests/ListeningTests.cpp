@@ -109,11 +109,18 @@ TEST("beside a house a camera finds somebody from less far away") {
     CHECK(beside > 5);
 }
 
-TEST("without anybody left who flies, a side that rests on its drones falls back") {
-    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Drones, 1);
-    checkVictory(battle);
-    CHECK(!battle.over);
-    std::erase_if(battle.units, [](const Unit& unit) { return unit.side == 1 && unit.flies; });
-    checkVictory(battle);
-    CHECK(battle.over && battle.over->winner == 0 && battle.over->why == Ending::Broken);
+TEST("a side that rests on its drones falls back when it has no attack drone left, or nobody to fly it") {
+    const auto isAttacker = [](const Unit& unit) { return unit.side == 1 && unit.flies && unit.flies != KindId::Quad; };
+    const Battle begun = newTestBattle(mapOf(MapId::Village), TestMission::Drones, 1);
+    Battle spent = begun, shot = begun;
+    for (Unit& unit : spent.units) {
+        if (isAttacker(unit)) unit.drones = 0;
+    }
+    std::erase_if(shot.units, isAttacker);
+    Battle flying = spent;
+    addUnit(flying, 1, KindId::Ghoul, {500, 600}).pilot = std::ranges::find_if(flying.units, isAttacker)->id; // the last one is still in the air
+    Battle untouched = begun;
+    for (Battle* battle : {&untouched, &flying, &spent, &shot}) checkVictory(*battle);
+    CHECK(!untouched.over && !flying.over);
+    for (const Battle* battle : {&spent, &shot}) CHECK(battle->over && battle->over->winner == 0 && battle->over->why == Ending::Broken);
 }

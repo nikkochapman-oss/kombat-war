@@ -35,7 +35,7 @@ const Sighting* sightingNear(const Memory& memory, Point at, double within) {
 Point lookoutFor(const Situation& now, const Unit& drone, const Unit& pilot, BandLog& log) {
     const Battle& battle = now.battle;
     if (const Sighting* known = sightingNear(now.memory, drone, MW + MH)) return shortOf(*known, drone, WATCHES_FROM);
-    const auto hasLooked = [&](Point place) { return gap(drone, place) < LOOKS_INTO && clear(battle, drone, eyeOf(drone), place, 1); };
+    const auto hasLooked = [&](Point place) { return gap(drone, place) < LOOKS_INTO; };
     if (std::erase_if(log.unsearched, hasLooked); log.unsearched.empty()) {
         log.unsearched = allPlaces(battle);
         std::erase_if(log.unsearched, hasLooked);
