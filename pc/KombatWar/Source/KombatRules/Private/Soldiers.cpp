@@ -26,6 +26,7 @@ constexpr double LAY_HANDS = .5, SKILLED_HANDS = .9; // chance that somebody who
 constexpr double FREEZING = 45;          // pressure that is too much for some
 constexpr double CARRYING = .5;          // share of his pace that is left with somebody on his shoulders
 constexpr double SIDE_ROOM = 2.5;
+constexpr double SOLID = .6;             // share of fire that a wall stops
 
 /** Chances that a hit wounds lightly, seriously, or for good. What is left kills. */
 struct Odds {
@@ -164,15 +165,14 @@ std::optional<Outcome> doPose(Battle& battle, Unit& unit, Posture posture) {
 
 // ── Cover ──
 
-double coverFrom(const Map& map, Point at, Point from) {
-    const Ground under = map.kindAt(at);
-    if (under == Ground::Trench) return .6;
-    const double distance = gap(at, from), natural = under == Ground::Woods ? .35 : 0;
-    if (distance < 1) return 0;
+double coverFrom(const Field& field, Point at, Point from, Posture posture) {
+    const Map& map = field.map;
+    const double distance = gap(at, from), natural = std::max(map.kindAt(at) == Ground::Woods ? .35 : 0, stopsFire(field, at, posture));
+    if (distance < 1 || natural >= SOLID) return natural;
     const double dx = (from.x - at.x) / distance, dz = (from.z - at.z) / distance;
     for (const double ahead : {1.5, 3.0, 4.5}) {
         for (const double aside : {0.0, -SIDE_ROOM, SIDE_ROOM}) {
-            if (ahead < distance && isSolidAt(map, {at.x + dx * ahead - dz * aside, at.z + dz * ahead + dx * aside})) return aside == 0 ? .6 : .5;
+            if (ahead < distance && isSolidAt(map, {at.x + dx * ahead - dz * aside, at.z + dz * ahead + dx * aside})) return aside == 0 ? SOLID : .5;
         }
     }
     return std::max(natural, manCover(map, at) * .5); // low things that do not block the way: a crater, a pile of logs

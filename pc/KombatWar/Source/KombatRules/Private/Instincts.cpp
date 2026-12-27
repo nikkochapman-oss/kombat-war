@@ -50,7 +50,7 @@ void react(Battle& battle, Unit& unit, int shooter, Point from, Action& action) 
 Instinct instinctOf(const Battle& battle, const Unit& unit, Point from) {
     if (const std::optional<Instinct> own = ownInstinct(unit)) return *own;
     if (isOffTheLeash(unit)) return Instinct::StayUp;
-    const bool usesCover = unit.skill >= SEASONED && coverFrom(*battle.map, unit, from) >= GOOD_COVER;
+    const bool usesCover = unit.skill >= SEASONED && coverFrom(battle, unit, from) >= GOOD_COVER;
     return usesCover ? Instinct::GetDown : Instinct::HitTheDeck;
 }
 

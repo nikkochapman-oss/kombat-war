@@ -28,7 +28,7 @@ Refusal whyNoLaunch(const Battle& battle, const Unit& team) {
 std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     if (battle.over || !isActive(battle, team) || whyNoLaunch(battle, team) != Refusal::Allowed) return std::nullopt;
     const Known known = knownEnemies(battle, team.side);
-    const Point ahead = facing(0, LAUNCH_AHEAD, team.face);
+    const Point ahead = wayOut(battle, team, LAUNCH_AHEAD);
     if (usesPoints(team)) pay(team, costOf(team, Deed::Launch));
     else team.main = false;
     team.drones--;

@@ -105,6 +105,8 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
 - **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row with what it gives and what it costs, in factors, for instance on his pace or his aim far away. A few are asked for by name in the rules. Hardly any is only good or only bad. A soldier has any number of them, and the factors multiply. No trait takes an order away from the player. `PlannedUnit::traits` brings them into a battle.
 - **First reaction.** When fire comes within 30 m for the first time in a battle, or from an enemy nobody had seen, everybody there does something by himself (`Instincts.cpp`). Most hit the deck. From seasoned soldiers on, whoever has good cover only crouches. Some traits decide otherwise. It costs no points, and it ends a walk. On his own turn he does what the player says.
+- **Digging in.** `Works.cpp`. `order::Dig` spends all the points somebody has left on a shallow scrape: 16 points, so two turns for a regular. It stays on the map. Half finished it helps half as much, and only somebody who lies in it.
+- **Trenches and dugouts** take days, so nobody digs them in a fight. The trenches of a map count, and `Plan::works` brings more of both. A dugout can be seen into, fired into and seen out of only through its entrance, 100 degrees wide. What strikes the roof does 5% of its harm, what bursts in front of the entrance about half, and what comes in through it all of it. A shell with a lethal ring of more than 9 m brings the roof down. A pilot inside sends his drones out through the entrance.
 - **Leaders.** `Unit::leads`, for squad leaders and for whoever has been promoted (`Leaders.cpp`). Authority comes from rank and from the traits that help him lead. Near him (30 m), and half as much over the radio, he softens what the others' traits cost them. From half of a full grip on he also corrects a bad first reaction. What a trait gives always stays.
 - **Off the leash.** When a leader of the player with an authority of .7 or more goes down, everybody he led runs wild for three turns, or four if he was outstanding. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, lone wolves and whoever carries a casualty stay sensible.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
@@ -122,6 +124,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Legend on the sticks | His drones hit 15% more often, and are hit 40% less | |
 | Old hand | A third less pressure | Drones hit him 15% more often |
 | Tourniquet, drag him | Treats like a medic, 90% sure. Lifts a casualty for one point and carries him faster | |
+| Field engineer | Digs 60% faster | |
 | Hunter | 35% more aim after a turn of keeping still | 10% less after walking |
 | Jumpy | Finds hidden people 40% sooner | First reaction: fires wildly. Snap shot at the first glimpse, at any distance, badly aimed, even when he should hold his fire |
 | Hothead | 10% more aim up close | Stays up. 30% less aim when he covers a sector |
@@ -137,5 +140,13 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Steady voice | A fifth less pressure for everybody, also over the radio |
 | Knows his people | A much firmer grip on their flaws |
 | Hard but fair | A friend who goes down shakes them less, most of all beside him |
+
+| Stops | Aimed fire | Fragments from the side | Overhead |
+| --- | --- | --- | --- |
+| Scrape, lying down | 45% | 50% | nothing |
+| Trench | 60% | 51% | 25% |
+| Dugout | 50% of what comes in at the entrance | 95% | 95% |
+
+A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
 `TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.

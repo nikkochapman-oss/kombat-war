@@ -21,6 +21,7 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Tourniquet", .tip = "Has stopped more bleeding than some medics."},
     {.name = "Drag him", .tip = "Has never left anybody lying.", .gift = {.laden = 1.4}},
     {.name = "Hunter", .tip = "Waits, and waits, and then fires once.", .cost = {.moving = .9}},
+    {.name = "Field engineer", .tip = "Has a spade in his hand before anybody has said a word.", .gift = {.digs = 1.6}},
     {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4}, .instinct = Instinct::FireWildly},
     {.name = "Hothead", .tip = "Quick to anger, and bad at waiting.", .gift = {.near = 1.1}, .cost = {.watching = .7}, .instinct = Instinct::StayUp},
     {.name = "Reckless", .tip = "Thinks about danger afterwards.", .gift = {.grief = -2, .rushed = .4}, .cost = {.exposed = 1.2}, .instinct = Instinct::StayUp},
@@ -45,7 +46,7 @@ const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
 Effects Effects::operator*(const Effects& other) const {
     return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
-        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, listens * other.listens};
+        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, listens * other.listens};
 }
 
 std::vector<SoldierTrait> traitsIn(const Traits& traits) {

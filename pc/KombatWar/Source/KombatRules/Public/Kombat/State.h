@@ -101,6 +101,15 @@ struct Unit : Point {
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
+/** Places that people have dug, from the least shelter to the most. See Works.h. */
+enum class WorkKind : std::uint8_t { Scrape, Trench, Dugout };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<WorkKind> = {"scrape", "trench", "dugout"};
+struct Work : Point {
+    WorkKind kind{};
+    double face = 0;                   // where the entrance of a dugout looks: radians
+    double left = 0;                   // action points until a scrape is finished
+};
+
 struct Smoke : Point {
     double r = 0;
     int rounds = 0; // it still lasts
@@ -204,6 +213,7 @@ struct Plan {
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
+    std::vector<Work> works;           // trenches and dugouts besides those of the map
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
@@ -233,6 +243,7 @@ struct Battle {
 
     std::list<Unit> units;             // living ones on the field. A list, so that a unit stays where it is in memory when others come and go
     std::vector<Smoke> smokes;
+    std::vector<Work> works;
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;
@@ -249,12 +260,13 @@ struct Battle {
     std::optional<Verdict> over;
 };
 
-/** What a sight line passes: the land and the smoke on it. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
+/** What a sight line passes: the land, the smoke on it and what people have dug. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
 struct Field {
     const Map& map;
     std::span<const Smoke> smokes;
+    std::span<const Work> works{};
     const std::list<Unit>* units = nullptr;
-    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), units(&battle.units) {}
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units) {}
     Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
 };
 

@@ -228,6 +228,10 @@ public:
         Unit* unit = find(establish.unit);
         return unit ? doEstablish(battle, *unit) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::Dig& dig) const {
+        Unit* unit = find(dig.unit);
+        return unit ? doDig(battle, *unit) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::CallBack& back) const {
         Unit *leader = find(back.unit), *soldier = find(back.soldier);
         return leader && soldier ? doCallBack(battle, *leader, *soldier) : std::nullopt;
@@ -272,6 +276,7 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     for (const int side : {0, 1}) {
         for (const PlannedUnit& planned : plan.forces[indexOf(side)]) addPlanned(battle, side, planned);
     }
+    battle.works = plan.works;
     battle.plan = std::move(plan);
     startBattle(battle);
     return battle;

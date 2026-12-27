@@ -107,6 +107,7 @@ struct OrderWriter {
     void operator()(const order::Lift& lift) { words.add("lift").add(lift.unit).add(lift.casualty); }
     void operator()(const order::SetDown& down) { words.add("setdown").add(down.unit); }
     void operator()(const order::Establish& establish) { words.add("establish").add(establish.unit); }
+    void operator()(const order::Dig& dig) { words.add("dig").add(dig.unit); }
     void operator()(const order::CallBack& back) { words.add("callback").add(back.unit).add(back.soldier); }
     void operator()(const order::Call& call) { words.add("call").add(static_cast<int>(call.call.kind)).add(call.call.at); }
     void operator()(const order::End&) { words.add("end"); }
@@ -153,6 +154,8 @@ struct EventWriter {
     void operator()(const event::Reacted& reacted) { words.add("react").add(reacted.unit).add(reacted.instinct); }
     void operator()(const event::OffTheLeash& wild) { words.add("offtheleash").add(wild.unit).add(wild.turns); }
     void operator()(const event::CalledBack& back) { words.add("calledback").add(back.unit).add(back.by).add(back.turns); }
+    void operator()(const event::Dug& dug) { words.add("dug").add(dug.unit).add(dug.at).add(dug.isDone); }
+    void operator()(const event::Collapsed& dugout) { words.add("collapsed").add(dugout.at); }
     void operator()(const event::GaveUp& prisoner) { words.add("giveup").add(prisoner.unit); }
     void operator()(const event::Arrived& arrived) { words.add("arrive").addAll(arrived.units); }
     void operator()(const event::Round&) { words.add("round"); }
@@ -226,6 +229,7 @@ void addLines(const Battle& battle, Lines& lines) {
     }
     Words& smokes = lines["smokes"];
     for (const Smoke& smoke : battle.smokes) smokes.add(Point(smoke)).real(smoke.r).add(smoke.rounds);
+    for (const Work& work : battle.works) lines["works"].add(work.kind).add(Point(work)).real(work.face).real(work.left);
     Words& scars = lines["scars"];
     for (const Scar& scar : battle.scars) scars.add(Point(scar)).real(scar.r);
     Words& wrecks = lines["wrecks"];

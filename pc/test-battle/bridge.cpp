@@ -146,6 +146,8 @@ void writeState(Json& json) {
     for (const Smoke& smoke : battle.smokes) json.open('{').at(smoke).pair("r", smoke.r).pair("ttl", smoke.rounds).close('}');
     json.close(']').key("wrecks").open('[');
     for (const Wreck& wreck : battle.wrecks) json.open('{').at(wreck).pair("kind", keyOf(wreck.kind)).pair("face", wreck.face).close('}');
+    json.close(']').key("works").open('[');
+    for (const Work& work : battle.works) json.open('{').at(work).pair("kind", keyOf(work.kind)).pair("face", work.face).pair("left", work.left).close('}');
     json.close(']').key("points").open('[');
     for (const CollectionPoint& point : battle.collectionPoints) json.open('{').at(point).pair("rear", point.isRear).close('}');
     json.close(']');
@@ -319,7 +321,7 @@ void writeForecast(Json& json, const Unit& unit, const Weapon& weapon, const Tar
     const Forecast result = forecast(battle, unit, weapon, target);
     json.open('{').pair("why", describe(result.why, &weapon)).pair("p", result.p.value_or(-1)).pair("shots", weapon.shots).pair("dmg", result.dmg).pair("kill", result.kill).pair("men", result.men);
     if (result.plate) json.pair("plate", *result.plate == Plate::Front ? "front" : *result.plate == Plate::Side ? "side" : *result.plate == Plate::Rear ? "rear" : "roof");
-    if (target.unit && isSoldier(*target.unit)) json.pair("cover", coverFrom(*battle.map, target, unit));
+    if (target.unit && isSoldier(*target.unit)) json.pair("cover", coverFrom(battle, target, unit, target.unit->posture));
     json.key("own").open('[');
     for (const Harm& harm : result.own) json.value(harm.unit->id);
     json.close(']').pair("foes", result.foes.size()).close('}');
@@ -350,9 +352,9 @@ void writeRoute(Json& json, const Unit& unit, Point to) {
         for (const Unit& foe : battle.units) { // cover from the nearest enemy in sight
             if (foe.side == 0 || kindOf(foe).air || gap(foe, end) >= nearest || !seen(battle, 0, foe)) continue;
             nearest = gap(foe, end);
-            cover = coverFrom(*battle.map, end, foe);
+            cover = coverFrom(battle, end, foe);
         }
-        if (cover < 0) cover = coverFrom(*battle.map, end, {end.x, end.z - 200}); // or from the enemy's end
+        if (cover < 0) cover = coverFrom(battle, end, {end.x, end.z - 200}); // or from the enemy's end
         json.pair("cover", cover);
     }
     json.close('}');
@@ -410,6 +412,7 @@ std::optional<Order> orderFrom(Words& words) {
     if (what == "recall") return order::Recall{unit};
     if (what == "treat") return order::Treat{unit, words.number()};
     if (what == "lift") return order::Lift{unit, words.number()};
+    if (what == "dig") return order::Dig{unit};
     if (what == "callback") return order::CallBack{unit, words.number()};
     if (what == "setdown") return order::SetDown{unit};
     if (what == "establish") return order::Establish{unit};

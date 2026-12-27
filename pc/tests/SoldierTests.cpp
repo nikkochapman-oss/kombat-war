@@ -87,7 +87,7 @@ TEST("a wall helps against fire from its side only") {
     const Map& map = *mapOf(MapId::Village);
     const WallPost post = map.shelter.wallPosts[0][5];
     const Point behindWall = {post.x - post.outX * 60, post.z - post.outZ * 60}, inTheOpen = {post.x + post.outX * 60, post.z + post.outZ * 60};
-    CHECK(coverFrom(map, post, behindWall) >= .5 && coverFrom(map, post, inTheOpen) < .3);
+    CHECK(coverFrom(Field(map, {}), post, behindWall) >= .5 && coverFrom(Field(map, {}), post, inTheOpen) < .3);
 }
 
 TEST("suppression pins people, conscripts sooner than old hands, and wears off") {

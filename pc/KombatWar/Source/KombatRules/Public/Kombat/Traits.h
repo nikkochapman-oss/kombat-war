@@ -18,12 +18,12 @@ struct Battle;
 struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
-    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter,
+    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer,
     Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision, LoneWolf,
     LeadsFromTheFront, SteadyVoice, KnowsHisPeople, HardButFair,
 };
-template <> inline constexpr std::array<std::string_view, 22> KEYS<SoldierTrait> = {
-    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter",
+template <> inline constexpr std::array<std::string_view, 23> KEYS<SoldierTrait> = {
+    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer",
     "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision", "loneWolf",
     "leadsFromTheFront", "steadyVoice", "knowsHisPeople", "hardButFair",
 };
@@ -56,6 +56,7 @@ struct Effects {
     double view = 1;                   // how far to either side he notices somebody crossing his front
     double nose = 1;                   // how far off he finds somebody who is hidden
     double light = 1, deadly = 1;      // share of his light and of his deadly wounds that are no more, or no less, than that
+    double digs = 1;                   // how fast
     double listens = 1;                // how much a leader does for him
     Effects operator*(const Effects& other) const;
 };

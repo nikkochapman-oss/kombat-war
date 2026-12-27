@@ -22,12 +22,6 @@ bool isBigGun(const Weapon& weapon) { return weapon.slot == WeaponSlot::Main && 
 /** Fired straight at what the gunner sees. */
 bool isDirect(const Weapon& weapon) { return weapon.need == Need::Los && !weapon.arc && !weapon.suicide && !weapon.clouds && !weapon.airOnly; }
 
-bool isInArc(double middle, double half, Point from, Point at) {
-    using math::HALF_TURN;
-    const double bearing = math::atan2(at.x - from.x, from.z - at.z);
-    return std::abs(std::remainder(bearing - middle, 2 * HALF_TURN)) <= half;
-}
-
 /** Can this weapon be fired now, whoever's turn it is? */
 bool isLoaded(const Unit& unit, const Weapon& weapon) {
     if (weapon.ammo && !unit.ammo[weapon.id]) return false;
@@ -158,6 +152,12 @@ private:
 };
 
 } // namespace
+
+bool isInArc(double middle, double half, Point from, Point at) {
+    using math::HALF_TURN;
+    const double bearing = math::atan2(at.x - from.x, from.z - at.z);
+    return std::abs(std::remainder(bearing - middle, 2 * HALF_TURN)) <= half;
+}
 
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon) {
     if (weapon.ammo) unit.ammo[weapon.id]--;

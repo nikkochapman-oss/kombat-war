@@ -33,3 +33,4 @@
 #include "Kombat/State.h"
 #include "Kombat/Traits.h"
 #include "Kombat/Turns.h"
+#include "Kombat/Works.h"

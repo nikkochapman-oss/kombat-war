@@ -234,7 +234,23 @@ bool takeIn(const Battle& battle, Casualty& casualty, Action& action, int by);
 /** At the end of a round: points that the enemy has taken are lost. */
 void holdPoints(Battle& battle, Outcome& outcome);
 
+// ── Works.cpp ──
+
+/** Does a roof keep these two places out of each other's sight? */
+bool isWalledOff(const Field& field, Point from, Point to);
+/** Shares that what people have dug at a place stops, of fire and of a blast. */
+double stopsFire(const Field& field, Point at, Posture posture);
+double stopsBlast(const Field& field, Point at, Posture posture, Point blast, bool isAirburst, bool cameIn);
+/** So many metres ahead, or out through the entrance: an offset on the map. */
+Point wayOut(const Battle& battle, const Unit& unit, double metres);
+/** Something strikes the ground here. A heavy shell brings down the roof of a dugout before it does its work. */
+void crushRoofs(Battle& battle, const Rings& rings, Point at, Action& action);
+std::optional<Outcome> doDig(Battle& battle, Unit& unit);
+
 // ── Reactions.cpp ──
+
+/** Does a place lie in this direction, or no more than `half` to either side of it? */
+bool isInArc(double middle, double half, Point from, Point at);
 
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon);
@@ -296,7 +312,8 @@ Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& we
 /** Hurt a vehicle, or soldier number `man` of a squad. */
 void wound(Battle& battle, Unit& target, double amount, Action& action, std::size_t man = 0);
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift = false);
-void explode(Battle& battle, const Weapon& weapon, Point at, Action& action);
+/** `cameIn`: through the entrance of a dugout, if there is one at that place. */
+void explode(Battle& battle, const Weapon& weapon, Point at, Action& action, bool cameIn = false);
 std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target);
 
 // ── Deploy.cpp ──

@@ -5,6 +5,7 @@
 namespace kombat {
 namespace {
 
+constexpr Discovery MAN_IN_DUGOUT = {40, 25};  // through the entrance: it is dark in there
 constexpr double KEEN = 1.5; // how much further off a drone finds what is hidden when a second pair of eyes watches the picture
 
 bool smokeBlocks(std::span<const Smoke> smokes, Point a, Point b, double lowerEnd) {
@@ -13,9 +14,12 @@ bool smokeBlocks(std::span<const Smoke> smokes, Point a, Point b, double lowerEn
 }
 
 /** Distance within which a man at this place is found. */
-double manHides(const Map& map, const Unit& unit, Point at, bool fromAir, double keenness) {
-    const Ground under = map.kindAt(at);
-    if (unit.loud || (under != Ground::Woods && under != Ground::Trench)) return std::numeric_limits<double>::infinity();
+double manHides(const Field& field, const Unit& unit, Point at, bool fromAir, double keenness) {
+    if (unit.loud) return std::numeric_limits<double>::infinity();
+    const std::optional<Work> work = field.works.empty() ? std::nullopt : workAt(field, at);
+    if (work && work->kind == WorkKind::Dugout) return MAN_IN_DUGOUT.by(fromAir) * keenness;
+    const Ground under = work && work->kind == WorkKind::Trench ? Ground::Trench : field.map.kindAt(at);
+    if (under != Ground::Woods && under != Ground::Trench) return std::numeric_limits<double>::infinity();
     return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir) * keenness;
 }
 
@@ -34,7 +38,7 @@ bool clear(const Field& field, Point a, double eyeHeight, Point b, double target
     const Map& map = field.map;
     const double dx = b.x - a.x, dz = b.z - a.z, distance = math::hypot(dx, dz), steps = std::max(1.0, std::ceil(distance / SIGHT_STEP));
     const double startY = map.surface(a) + eyeHeight, endY = map.surface(b) + targetHeight;
-    if (smokeBlocks(field.smokes, a, b, std::min(startY, endY))) return false;
+    if (smokeBlocks(field.smokes, a, b, std::min(startY, endY)) || isWalledOff(field, a, b)) return false;
     double leaves = 0;
     for (double step = 1; step < steps; step++) {
         const double t = step / steps, gx = (a.x + dx * t) / CELL, gz = (a.z + dz * t) / CELL, y = startY + (endY - startY) * t;
@@ -80,7 +84,7 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);
-        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field.map, target, spot, kind.air, keenness), low)), bodyOf(target));
+        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field, target, spot, kind.air, keenness), low)), bodyOf(target));
     });
 }
 
