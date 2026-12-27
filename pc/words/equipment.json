@@ -19,7 +19,7 @@
         {"name": "Front armour", "value": "worth 440 mm against darts, about 950 mm against shaped charges", "sources": ["odin-t72b3"]},
         {"name": "Night sight", "value": "thermal, about 1,000 m", "sources": ["odin-t72b3"]},
         {"name": "Smoke", "value": "8 launchers, all on the left of the turret", "sources": ["ar-t72b3m", "ar-t72b3", "commons-t72b3"]},
-        {"name": "Turret", "value": "five wedge-shaped boxes on each side of the gun, with gaps between them", "sources": ["commons-t72b3", "odin-t64bv"]}
+        {"name": "Turret", "value": "wedge-shaped boxes with gaps between them, five on the left of the gun and four on the right", "sources": ["commons-t72b3", "odin-t64bv"]}
       ],
       "history": [
         {"text": "It is an older T-72B with new sights, radios and reactive armour, in service since 2013.", "sources": ["odin-t72b3"]},
@@ -40,7 +40,7 @@
     },
     "manual": {
       "first": [
-        "Low, round turret with a collar of large wedges, five on each side of the gun. Rows of small bricks mean a T-64BV, one of ours.",
+        "Low, round turret with a collar of large wedges, five on the left of the gun and four on the right. Rows of small bricks mean a T-64BV, one of ours.",
         "Look for the extra sight box on the left of the turret and the thin wind sensor at the back."
       ],
       "some": [

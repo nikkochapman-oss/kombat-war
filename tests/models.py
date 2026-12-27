@@ -4,6 +4,7 @@ Run:  python3 tests/models.py        after python3 tools/models/build.py; needs 
 """
 import json
 import sys
+from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
 
@@ -12,9 +13,15 @@ sys.path.insert(0, str(ROOT / 'tools' / 'models'))
 import cv2
 import numpy as np
 
+import t72
+import turtle_tank
+from armour import t64bv
 from build import VILLAGE, front_of, village_map
+from concept_armour import LOOKS as T64_LOOKS
 from materials import ART, SETS, SHEETS, SLOTS
 from mesh import read_glb
+from motor_pool import FULL, LEVELS, VEHICLES
+from motor_pool import build as build_vehicle
 
 MOST_MEGABYTES = 90
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
@@ -163,11 +170,87 @@ def check_props():
     return kinds
 
 
+def spread(vehicle, axis, *joints):
+    """From where to where some joints of a vehicle reach along an axis."""
+    ends = []
+    for name in joints:
+        at = vehicle.where(name)
+        points = vehicle.parts[vehicle.joints[name].part].corners().reshape(-1, 3) @ at[:3, :3].T + at[:3, 3]
+        ends += [points[:, axis].min(), points[:, axis].max()]
+    return min(ends), max(ends)
+
+
+def check_measurements():
+    """The vehicles against the data sheets that their scripts name, to within three centimetres."""
+    tank, carrier = build_vehicle('t72b3_regular'), build_vehicle('bmp2_regular')
+    wheels = lambda v, last: v.where(f'wheel_left_{last}')[1, 3] - v.where('wheel_left_1')[1, 3]
+    tracks = lambda v: np.ptp(spread(v, 0, 'track_left', 'track_right'))
+    found = {
+        'T-72B3 with its gun': (t72.BACK - spread(tank, 1, 'gun')[0], 9.53), 'T-72B3 hull': (t72.BACK - t72.FRONT, 6.86),
+        'T-72B3 on the ground': (wheels(tank, 6), 4.27), 'T-72B3 over the tracks': (tracks(tank), 3.37),
+        'T-72B3 turret roof': (tank.where('turret')[2, 3] + max(z for _, z in t72.PROFILE), 2.19),
+        'BMP-2 hull': (np.ptp(spread(carrier, 1, 'hull')), 6.735), 'BMP-2 width': (np.ptp(spread(carrier, 0, 'hull')), 3.15),
+        'BMP-2 on the ground': (wheels(carrier, 6), 3.60), 'BMP-2 over the tracks': (tracks(carrier), 2.55 + .30),
+    }
+    for what, (is_, should) in found.items(): assert abs(is_ - should) < .03, f'{what}: {is_:.3f} m, should be {should}'
+
+
+def check_vehicle(name):
+    """One vehicle in one look: sound parts on joints that hold together, standing on the ground, in every level of detail."""
+    vehicle = build_vehicle(name)
+    for joint in vehicle.joints.values(): assert vehicle.parts[joint.part].slots, f'{name}: nothing in {joint.part}'
+    assert {joint.parent for joint in vehicle.joints.values()} <= vehicle.joints.keys() | {None}, name
+    low = vehicle.corners()[..., 2].min()
+    assert -.30 < low < .03, f'{name} stands {low:.2f} m above the ground'
+    assert vehicle.triangle_count() <= FULL, f'{name}: {vehicle.triangle_count()} triangles'
+    counts = [vehicle.triangle_count()]
+    for level, (budget, smallest) in LEVELS.items():
+        light = vehicle.lighter(budget, smallest)
+        counts.append(light.triangle_count())
+        assert counts[-1] <= budget * 1.05, f'{name} {level}: {counts[-1]} triangles'
+        body = light.joints if level == 'LOD1' else ('hull', 'track_left', 'track_right', 'gun')   # far away thin things may go
+        for k in range(3):
+            apart = np.abs(np.subtract(spread(light, k, *body), spread(vehicle, k, *body))).max()
+            assert apart < .12, f'{name} {level} has lost {apart:.2f} m along axis {k}'
+        check_parts(f'{name} {level}', light)
+    check_parts(name, vehicle)
+    return counts
+
+
+def check_parts(name, vehicle):
+    for part, m in vehicle.parts.items():
+        for slot in m.slots:
+            points, normals, uvs, triangles = m.joined(slot)
+            assert slot in SLOTS, f'{name} {part}: unknown slot {slot}'
+            assert np.isfinite(points).all() and np.isfinite(uvs).all(), (name, part, slot)
+            assert abs(np.linalg.norm(normals, axis=1) - 1).max() < .01, f'{name} {part} {slot}: normals are not of length 1'
+            a, b, c = (points[triangles[:, k]] for k in range(3))
+            agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-6
+            assert agree.mean() > .94, f'{name} {part} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
+
+
+def check_vehicles():
+    check_measurements()
+    counts = {name: check_vehicle(name) for name in VEHICLES}
+    first, again = (build_vehicle('bmp2_worn').corners() for _ in range(2))
+    assert np.array_equal(first, again), 'the same drawing must give the same vehicle'
+    for name in ('turtle_shed', 'turtle_brushes'):                                              # nothing of the turret may stick out of the shed
+        tank = build_vehicle(name)
+        assert spread(tank, 2, 'turret', 'cupola')[1] < turtle_tank.HIGH and max(map(abs, spread(tank, 0, 'turret'))) < turtle_tank.OUT, name
+    for name in ('t72b3_burnt', 'bmp2_burnt', 'turtle_burnt'):
+        assert not any('TrackRubber' in m.slots for m in build_vehicle(name).parts.values()), f'{name} still has rubber'
+    for look, *_ in T64_LOOKS.values():
+        bare = t64bv(replace(look, dress=lambda tank: None))
+        assert t64bv(look).triangle_count() > bare.triangle_count(), f'the crew of the T-64 {look.name} has added nothing'
+    return counts
+
+
 def main():
     check_slots()
     worst = check_textures()
     covers, reaches, nearest = check_village()
     props = check_props()
+    vehicles = check_vehicles()
     first, again = (VILLAGE[0]().finished('+z').corners() for _ in range(2))
     assert np.array_equal(first, again), 'the same drawing must give the same building'
     files = [f for f in ART.rglob('*') if f.is_file()]
@@ -177,6 +260,8 @@ def main():
     assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
     print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, nearest two differ by {nearest:.2f} m on average")
+    close, *_, far = (max(level) for level in zip(*vehicles.values()))
+    print(f"{len(vehicles)} vehicles of up to {close} triangles, {far} far away")
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")
 
 
