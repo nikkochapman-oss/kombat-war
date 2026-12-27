@@ -191,6 +191,7 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
             if (id < other && tie != Tie::None) order.bonds.push_back({id, other, tie});
         }
     }
+    order.teamTraits = picture.records[sortie.teams.front()].traits;
     if (sortie.people.front() == picture.commander) order.school = picture.school;
     if (isSupplied(picture.holders, sortie.from)) order.stores = picture.stores;
     else order.stores[Supply::Ammunition] = picture.teams[sortie.teams.front()].flownIn;

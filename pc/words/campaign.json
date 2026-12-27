@@ -371,6 +371,8 @@
     "saidNothing": "The prisoner has told us nothing we can use.",
     "shutUp": "The prisoner has shut up for good. That was the wrong tone.",
     "learned": "{name} has changed: {what}.",
+    "teamEarned": "Team {team}: {what}",
+    "teamLost": "Team {team}: {what}",
     "tookMemento": "{name} carries something of {other} now.",
     "headquartersMoved": "We have packed up. Headquarters is in {place} now.",
     "phaseBegan": "It is {date}. The war is not the one you knew.",
@@ -826,5 +828,43 @@
     "teamWatches": "Team {team} watches {place}",
     "holdThis": "Ask brigade for soldiers to hold it",
     "moveHere": "Move headquarters here"
+  },
+  "teamTrait": {
+    "ownsTheNight": {
+      "name": "Owns the night",
+      "tip": "They fight better in the dark, and it tires them less.",
+      "earned": "they have stopped being afraid of the dark. The dark should be afraid of them.",
+      "lost": "the night is only a night again."
+    },
+    "ghosts": {
+      "name": "Ghosts",
+      "tip": "They move so quietly that nobody knows they have been. What they see on a watch can be relied on.",
+      "earned": "three times out and back, and nobody over there has noticed.",
+      "lost": "they are heard again."
+    },
+    "bridgeHolders": {
+      "name": "Bridge holders",
+      "tip": "They dig twice as fast, and they do not run.",
+      "earned": "they have held the same place again. They talk about it as if they owned it.",
+      "lost": "they have let go of their place."
+    },
+    "droneHunters": {
+      "name": "Drone hunters",
+      "tip": "Where they stand, his small drones do not get through.",
+      "earned": "they keep the rotors of the drones they have shot down on a string.",
+      "lost": "the sky is full again."
+    },
+    "nobodyLeftBehind": {
+      "name": "Nobody left behind",
+      "tip": "They know that somebody will come for them. Losses hit them less hard.",
+      "earned": "whoever goes down with them is brought out. They all know it now.",
+      "lost": "somebody was left out there. They do not talk about it."
+    },
+    "wornThin": {
+      "name": "Worn thin",
+      "tip": "Too many fights without rest. They fight worse and sleep badly. A real rest helps.",
+      "earned": "too many fights, too little sleep. They are worn thin.",
+      "lost": "they have slept. Somebody laughed at breakfast."
+    }
   }
 }

@@ -130,6 +130,7 @@ void write(Json& json, const News& news) {
     pairIf(json, "supply", news.item);
     pairIf(json, "trait", news.trait);
     pairIf(json, "request", news.request);
+    pairIf(json, "together", news.together);
     json.close('}');
 }
 
@@ -171,6 +172,7 @@ void write(Json& json, const Campaign& now) {
         const Team& team = picture.teams[i];
         json.open('{').pair("at", keyOf(team.at)).pair("duty", keyOf(team.duty)).pair("hasActed", team.hasActed).pair("leader", leaderOf(picture, i));
         pairIf(json, "scouts", team.scouts);
+        writeList(json, "traits", picture.records[i].traits, [&](TeamTrait trait) { json.value(keyOf(trait)); });
         json.close('}');
     }
     json.close(']');

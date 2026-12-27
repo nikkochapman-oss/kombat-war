@@ -17,7 +17,7 @@ struct Voice {
     Source source{};
     int speaks = 0, right = 0;
 };
-constexpr Voice LOCALS{Source::Locals, 30, 60}, BRIGADE{Source::Brigade, 25, 70}, DRONES{Source::Drones, 60, 85}, HIGH_GROUND{Source::HighGround, 70, 85}, SCOUTS{Source::Scouts, 90, 90};
+constexpr Voice LOCALS{Source::Locals, 30, 60}, BRIGADE{Source::Brigade, 25, 70}, DRONES{Source::Drones, 60, 85}, HIGH_GROUND{Source::HighGround, 70, 85}, SCOUTS{Source::Scouts, 90, 90}, GHOSTS{Source::Scouts, 100, 100};
 
 Strength strengthOf(const Force& force) {
     const int might = mightOf(force);
@@ -167,7 +167,7 @@ void listenAtDawn(Campaign& campaign) {
         if (membersOf(picture, i).empty()) continue;
         const Team& team = picture.teams[i];
         if (hasPilot(picture, i) && isFlyingWeather(picture.weather)) hear(campaign, DRONES, hisNeighboursOf(picture.holders, team.at));
-        if (team.duty == Duty::Scout && team.scouts && picture.holders[*team.scouts] == Holder::Them && !team.hasActed) hear(campaign, SCOUTS, {*team.scouts});
+        if (team.duty == Duty::Scout && team.scouts && picture.holders[*team.scouts] == Holder::Them && !team.hasActed) hear(campaign, has(picture, i, TeamTrait::Ghosts) ? GHOSTS : SCOUTS, {*team.scouts});
     }
     watchForAttack(campaign);
     if (happens(campaign.truth.rng, RUMOUR_OF_OFFICER)) tipOff(campaign, Source::Locals, RIGHT_BED);

@@ -54,6 +54,7 @@ struct BattleOrder {
     std::vector<Person> people;        // the leader first. What counts are name, speciality, traits, experience, leadership, morale and tiredness
     std::optional<School> school;      // what the player's commander is best at, if he goes along. Then he is the leader
     std::vector<Bond> bonds;           // between these people
+    std::vector<TeamTrait> teamTraits; // of the leader's team
     Stores stores;                     // what they can take along, the 60 mm mortar and its rounds among it
     std::optional<FireSupport> fireSupport;
     std::optional<Vehicle> vehicle;    // the player stages it where he likes
@@ -103,6 +104,7 @@ struct CallForHelp {
 struct BattleResult {
     bool isWon = false;                // the operation did what it was for. For Hold: the attack is beaten off
     bool isWithdrawn = false;          // the player broke it off, and his people left the map. Whoever did not get off it is Missing
+    bool wasUnseen = false;            // nobody noticed them before they wanted it
     int done = 0;                      // how much of the task was done by then, in percent. For Hold: of the time
     std::vector<Fared> people{};       // whoever is not named came back unhurt and did nothing special. A rescued man is on the list as well
     std::vector<Incident> incidents{};

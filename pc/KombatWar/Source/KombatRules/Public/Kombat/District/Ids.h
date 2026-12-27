@@ -40,6 +40,8 @@ enum class Guns : std::uint8_t { Mortars82, Artillery };
 /** What brigade can be asked for. It decides itself what to send. */
 enum class Capability : std::uint8_t { Ammunition, Rockets, Drones, MortarRounds, FireSupport, Jamming, Vehicle, People, HoldGround };
 enum class RequestState : std::uint8_t { Waiting, OnItsWay };
+/** What a whole team earns by what it does together. WornThin is the bad one. */
+enum class TeamTrait : std::uint8_t { OwnsTheNight, Ghosts, BridgeHolders, DroneHunters, NobodyLeftBehind, WornThin };
 /** What a team does when it is not in a battle. */
 enum class Duty : std::uint8_t { Hold, Rest, Scout };
 /** Who says so. */
@@ -54,7 +56,7 @@ enum class PrisonerNature : std::uint8_t { Frightened, Tired, Silent, Liar };
 /** What became of the important man. */
 enum class TargetFate : std::uint8_t { NotThere, GotAway, Killed, Captured };
 /** What happened overnight. */
-enum class NewsKind : std::uint8_t { PlaceLost, AlliesHeld, AlliesShelled, TeamFellBack, AlliesArrived, Delivered, FlownIn, ShotDown, GunsPromised, VehicleArrived, RequestRefused, PromiseBroken, VolunteersCame, Joined, CameBack, FoundDead, FoundCaptured, Exchanged, Talked, SaidNothing, ShutUp, Learned, TookMemento, HeadquartersMoved, PhaseBegan, LastOperation };
+enum class NewsKind : std::uint8_t { PlaceLost, AlliesHeld, AlliesShelled, TeamFellBack, AlliesArrived, Delivered, FlownIn, ShotDown, GunsPromised, VehicleArrived, RequestRefused, PromiseBroken, VolunteersCame, Joined, CameBack, FoundDead, FoundCaptured, Exchanged, Talked, SaidNothing, ShutUp, Learned, TeamEarned, TeamLost, TookMemento, HeadquartersMoved, PhaseBegan, LastOperation };
 enum class FrontEnd : std::uint8_t { Holds, FightingRetreat };
 /** What brigade thinks of the company in the end. */
 enum class Opinion : std::uint8_t { Trusted, Respected, Doubted, WrittenOff };
@@ -84,6 +86,7 @@ template <> inline constexpr std::array<std::string_view, 10> KEYS<district::Sup
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::Guns> = {"mortars82", "artillery"};
 template <> inline constexpr std::array<std::string_view, 9> KEYS<district::Capability> = {"ammunition", "rockets", "drones", "mortarRounds", "fireSupport", "jamming", "vehicle", "people", "holdGround"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::RequestState> = {"waiting", "onItsWay"};
+template <> inline constexpr std::array<std::string_view, 6> KEYS<district::TeamTrait> = {"ownsTheNight", "ghosts", "bridgeHolders", "droneHunters", "nobodyLeftBehind", "wornThin"};
 template <> inline constexpr std::array<std::string_view, 3> KEYS<district::Duty> = {"hold", "rest", "scout"};
 template <> inline constexpr std::array<std::string_view, 7> KEYS<district::Source> = {"locals", "brigade", "drones", "scouts", "highGround", "prisoner", "battle"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Strength> = {"weak", "held", "strong", "massed"};
@@ -92,7 +95,7 @@ template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Pris
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::PrisonerRole> = {"rifle", "dronePilot", "gunner", "staff"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::PrisonerNature> = {"frightened", "tired", "silent", "liar"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::TargetFate> = {"notThere", "gotAway", "killed", "captured"};
-template <> inline constexpr std::array<std::string_view, 26> KEYS<district::NewsKind> = {"placeLost", "alliesHeld", "alliesShelled", "teamFellBack", "alliesArrived", "delivered", "flownIn", "shotDown", "gunsPromised", "vehicleArrived", "requestRefused", "promiseBroken", "volunteersCame", "joined", "cameBack", "foundDead", "foundCaptured", "exchanged", "talked", "saidNothing", "shutUp", "learned", "tookMemento", "headquartersMoved", "phaseBegan", "lastOperation"};
+template <> inline constexpr std::array<std::string_view, 28> KEYS<district::NewsKind> = {"placeLost", "alliesHeld", "alliesShelled", "teamFellBack", "alliesArrived", "delivered", "flownIn", "shotDown", "gunsPromised", "vehicleArrived", "requestRefused", "promiseBroken", "volunteersCame", "joined", "cameBack", "foundDead", "foundCaptured", "exchanged", "talked", "saidNothing", "shutUp", "learned", "teamEarned", "teamLost", "tookMemento", "headquartersMoved", "phaseBegan", "lastOperation"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::FrontEnd> = {"holds", "fightingRetreat"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Opinion> = {"trusted", "respected", "doubted", "writtenOff"};
 template <> inline constexpr std::array<std::string_view, 10> KEYS<district::Fame> = {"nightFighters", "groundHolders", "stormers", "raiders", "watchers", "manHunters", "goodNeighbours", "nobodyLeftBehind", "paidInBlood", "keptTheirHeadsDown"};

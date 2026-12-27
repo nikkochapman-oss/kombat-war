@@ -33,6 +33,13 @@ struct Team {
     int flownIn = 0;                   // crates of ammunition that drones have brought, while the team is cut off
 };
 
+/** What a team has been through together. */
+struct TeamRecord {
+    std::vector<TeamTrait> traits;
+    int nights = 0, unseen = 0, weary = 0, broughtBack = 0; // fights in a row: at night, without being noticed, tired from the start, with everybody hurt brought out
+    int dronesDown = 0;                // in all
+};
+
 /** What stands on a place of ours, apart from our teams. */
 struct Garrison {
     int allies = 0;                    // soldiers of brigade
@@ -121,6 +128,7 @@ struct News {
     std::optional<TraitName> trait{};
     std::optional<Capability> request{}; // that brigade refused or could not keep its promise about
     int count = 0;
+    std::optional<TeamTrait> together{}; // of the team with the number `count`
 };
 
 /** Everything that the player may see. */
@@ -138,6 +146,7 @@ struct Picture {
     std::vector<Trust> trust;          // a pair that is not here stands at 0
     std::vector<Memento> mementoes;
     std::array<Team, TEAMS> teams;
+    std::array<TeamRecord, TEAMS> records; // of these teams
     int commander = 0;                 // his id
     School school{};                   // what he is best at
     int commanders = 1;                // how many there have been
@@ -246,6 +255,7 @@ KOMBATRULES_API std::vector<int> membersOf(const Picture& picture, std::size_t t
 /** The commander, if he is with the team and well. Otherwise whoever has the highest grade, and then the most leadership. 0 if there is nobody. */
 KOMBATRULES_API int leaderOf(const Picture& picture, std::size_t team);
 KOMBATRULES_API bool hasCommander(const Picture& picture);
+KOMBATRULES_API bool has(const Picture& picture, std::size_t team, TeamTrait trait);
 /** How two people stand to each other. */
 KOMBATRULES_API Tie tieBetween(const Picture& picture, int a, int b);
 /** Morale so low that he does not go on a risky operation. */

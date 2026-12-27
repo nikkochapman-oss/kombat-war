@@ -68,6 +68,22 @@ void teach(Campaign& campaign, const Sortie& sortie, const BattleResult& result)
 /** His best friend keeps something of his. */
 void takeMemento(Picture& picture, int dead);
 
+// ── TeamTraits.cpp ──
+
+/** Is a team with this trait at a place of ours? */
+bool isAnyThere(const Picture& picture, PlaceId place, TeamTrait trait);
+/** Of these people, on average. */
+int tirednessOf(const Picture& picture, std::span<const int> people);
+/** How things stood before a battle and after it. */
+struct AfterFight {
+    int tiredBefore = 0;               // our people, on average
+    int enemiesLeft = 0;               // soldiers
+};
+/** What the teams of a battle earn or lose by it. It is in the diary already. */
+void earnTogether(Campaign& campaign, const Sortie& sortie, const BattleResult& result, const AfterFight& after);
+/** Rest makes up for too many fights. */
+void recoverTogether(Picture& picture);
+
 // ── Enemy.cpp ──
 
 Force freshForce(std::uint32_t& rng, Phase phase, PlaceId place);

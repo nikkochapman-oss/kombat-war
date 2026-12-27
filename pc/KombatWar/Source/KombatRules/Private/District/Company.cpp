@@ -29,6 +29,7 @@ int shareOfGrief(const Campaign& campaign, const Person& person) {
     const bool isWellLed = leader && leader != person.id && hasTrait(campaign, personOf(picture, leader), TraitName::HardButFair);
     const bool hearsHim = hasCommander(picture) && hasTrait(campaign, personOf(picture, picture.commander), TraitName::SteadyVoice);
     if (isWellLed || hearsHim) share = percentOf(65, share);
+    if (person.team && has(picture, *person.team, TeamTrait::NobodyLeftBehind)) share = percentOf(65, share); // they know that somebody would come for them
     return share;
 }
 
@@ -47,6 +48,7 @@ void sleep(const Campaign& campaign, Person& person) {
     tire(person, night.tiredness);
     if (person.tiredness >= EXHAUSTED) night.morale -= 4;
     if (hasTrait(campaign, person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > MISSES_HOME_AFTER) night.morale -= 2;
+    if (person.team && has(picture, *person.team, TeamTrait::WornThin)) night.morale -= 2;
     if (picture.grief > 1) night.morale -= 1; // nobody has said goodbye to them yet
     cheer(person, night.morale);
 }
@@ -187,6 +189,7 @@ void passNight(Campaign& campaign) {
             picture.news.push_back({.kind = NewsKind::CameBack, .person = person.id});
         }
     }
+    recoverTogether(picture);
 }
 
 PlaceId refugeFrom(const Holders& holders, PlaceId from) {

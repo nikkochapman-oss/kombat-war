@@ -20,6 +20,13 @@ constexpr EnumArray<OperationKind, int> IN_THE_WAY = {{{100, 85, 60, 50, 25, 55,
 int rocketsIn(const Stores& stores) { return stores[Supply::Rpg7] + stores[Supply::M72] + stores[Supply::Javelin]; }
 int dronesIn(const Stores& stores) { return stores[Supply::HomeMadeFpv] + stores[Supply::RadioFpv] + stores[Supply::FibreFpv]; }
 
+/** What a team that has learned to work together is worth in this battle, in percent. */
+int teamworkIn(const BattleOrder& order) {
+    const auto are = [&](TeamTrait trait) { return std::ranges::find(order.teamTraits, trait) != order.teamTraits.end(); };
+    return (are(TeamTrait::OwnsTheNight) && order.isNight ? 15 : 0) + (are(TeamTrait::Ghosts) && !isBig(order.kind) ? 10 : 0) + (are(TeamTrait::BridgeHolders) && order.kind == Hold ? 10 : 0) + (are(TeamTrait::DroneHunters) && order.enemy.drones ? 5 : 0)
+        - (are(TeamTrait::WornThin) ? 10 : 0);
+}
+
 int ourMight(const BattleOrder& order) {
     int might = 0;
     for (const Person& person : order.people) might += (PLAYER_IS_CLEVER + 5 * skillFor(person.xp)) * (70 + person.morale * 60 / 100) / 100 * (110 - person.tiredness / 2) / 100;
@@ -30,6 +37,7 @@ int ourMight(const BattleOrder& order) {
     if (order.stores[Supply::Mortar60] && order.stores[Supply::Mortar60Rounds]) might += 10;
     if (order.fireSupport) might += order.fireSupport->calls * (order.fireSupport->guns == Guns::Artillery ? 20 : 8);
     if (order.vehicle) might += 30;
+    might = percentOf(100 + teamworkIn(order), might);
     return (might + order.allies * 8) * (10 + static_cast<int>(order.works)) / 10;
 }
 
@@ -85,6 +93,7 @@ BattleResult fightOnPaper(const BattleOrder& order) {
         result.isWithdrawn = doesAsTold || happens(rng, 50);
         result.done = doesAsTold ? 100 : between(rng, 0, 90);
     }
+    result.wasUnseen = !isBig(order.kind) && isBeaten && happens(rng, order.isNight ? 60 : 35);
     result.people = casualtiesOf(order, rng, danger, isBeaten);
     if (order.sought && result.isWon) result.people.push_back({.id = *order.sought, .fate = order.isSoughtAlive ? Fate::SeriousWound : Fate::Dead});
 

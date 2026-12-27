@@ -193,9 +193,11 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
         return texts;
     }
 
-    function traitList(person) {
+    const traitList = traits => element('dl', {}, traits.map(({ name, tip, isFlaw }) => element('div', { class: isFlaw ? 'flaw' : '' }, element('dt', {}, name), element('dd', {}, tip))));
+
+    function traitsOf(person) {
         if (!person.traits.length) return paragraph(about(words.page.nobodyKnows, person), 'soft');
-        return element('dl', {}, person.traits.map(key => element('div', { class: book.flaws[key] ? 'flaw' : '' }, element('dt', {}, traitOf(key).name), element('dd', {}, traitOf(key).tip))));
+        return traitList(person.traits.map(key => ({ ...traitOf(key), isFlaw: Boolean(book.flaws[key]) })));
     }
 
     const warningsOf = person => [person.wantsOut && about(words.page.wantsOut, person), !person.wantsOut && person.refuses && about(words.page.refusesRisk, person)].filter(Boolean);
@@ -215,7 +217,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
         return [
             paragraph(personText(person)),
             ...warningsOf(person).map(text => paragraph(text, 'bad')),
-            traitList(person),
+            traitsOf(person),
             ...bondsOf(person).map(text => paragraph(text)),
             spoken && element('blockquote', {}, spoken),
             element('div', { class: 'orders' }, orders.filter(Boolean)),
@@ -241,6 +243,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
             { class: 'team' },
             heading(teamName(i)),
             paragraph(where.join(' ')),
+            team.traits.length ? traitList(team.traits.map(key => ({ ...words.teamTrait[key], isFlaw: key === 'wornThin' }))) : null,
             element(
                 'div',
                 { class: 'orders' },
@@ -256,7 +259,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
     function metCard(person) {
         return card(`met ${person.id}`, [element('b', {}, person.name), element('span', {}, words.speciality[person.speciality])], () => [
             paragraph(personText(person)),
-            traitList(person),
+            traitsOf(person),
             teller.lineOf(person, 'meet') && element('blockquote', {}, teller.lineOf(person, 'meet')),
             element('div', { class: 'orders' }, orderButton(about(words.page.welcome, person), `welcome ${person.id}`), orderButton(say('turnAway'), `turnAway ${person.id}`)),
         ], 'person');

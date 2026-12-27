@@ -126,6 +126,7 @@ void shell(Campaign& campaign) {
         if (!isHis(campaign, place) || !isLeftAlone(campaign, place) || (!force.hasGuns && !force.drones)) continue;
         for (const PlaceId target : neighboursOf(place)) {
             if (isHis(campaign, target)) continue;
+            if (!force.hasGuns && isAnyThere(campaign.picture, target, TeamTrait::DroneHunters)) continue; // his drones do not get through
             Garrison& garrison = campaign.picture.garrisons[target];
             const int hit = std::min(SHELLS_A_NIGHT, garrison.allies);
             garrison.allies -= hit;

@@ -118,7 +118,7 @@ bool leaveItToOthers(Campaign& campaign) {
 void digIn(Picture& picture) {
     for (std::size_t i = 0; i < TEAMS; i++) {
         const Team& team = picture.teams[i];
-        if (team.duty == Duty::Hold && !team.hasActed) picture.garrisons[team.at].dug += static_cast<int>(membersOf(picture, i).size());
+        if (team.duty == Duty::Hold && !team.hasActed) picture.garrisons[team.at].dug += static_cast<int>(membersOf(picture, i).size()) * (has(picture, i, TeamTrait::BridgeHolders) ? 2 : 1);
     }
     for (Garrison& garrison : picture.garrisons.values) garrison.dug = std::min(WELL_DUG, garrison.dug + garrison.allies / 2);
 }
@@ -191,6 +191,7 @@ void letMonthsPass(Campaign& campaign) {
         person.tiredness = 0;
         person.morale = (person.morale + 60) / 2;
     }
+    recoverTogether(picture);
     picture.grief = 0;
     picture.standing = (picture.standing + USUAL_STANDING) / 2; // praise and blame fade
 }

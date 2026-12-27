@@ -6,7 +6,7 @@ namespace {
 
 using enum OperationKind;
 
-constexpr int FIGHT_TIRES = 35, WOUND_TIRES = 25;
+constexpr int FIGHT_TIRES = 35, NIGHT_IS_HOME = 20, WOUND_TIRES = 25; // NIGHT_IS_HOME: a night battle, for a team that owns the night
 constexpr int PRICE_OF_A_LIFE = 3;                 // standing lost with each of the dead
 constexpr int TOO_MANY = 3;                        // enemies for each of ours who is still standing
 constexpr int NEARLY_DONE = 75;                    // percent
@@ -69,7 +69,7 @@ void harden(Picture& picture, const Sortie& sortie, bool isWon) {
     const bool wasBig = isBig(sortie.operation.kind);
     for (const int id : sortie.people) {
         Person& person = personIn(picture, id);
-        tire(person, FIGHT_TIRES);
+        tire(person, sortie.isNight && has(picture, sortie.teams.front(), TeamTrait::OwnsTheNight) ? NIGHT_IS_HOME : FIGHT_TIRES);
         cheer(person, isWon ? (wasBig ? 8 : 5) : -6);
     }
     Person& leader = personIn(picture, sortie.people.front());
@@ -128,12 +128,13 @@ void succeed(Campaign& campaign, const Sortie& sortie, const BattleResult& resul
     }
 }
 
-/** What the enemy has lost, whoever won. */
-void weaken(Truth& truth, const Operation& operation, const BattleResult& result) {
+/** What the enemy has lost, whoever won. Returns how many soldiers are left there. */
+int weaken(Truth& truth, const Operation& operation, const BattleResult& result) {
     Force& force = operation.kind == Hold ? *truth.attack->underway : truth.forces[operation.target];
     force.soldiers = std::max(0, force.soldiers - result.soldiersLost);
     force.vehicles = std::max(0, force.vehicles - result.vehiclesLost);
     force.drones = std::max(0, force.drones - result.dronesLost);
+    return force.soldiers;
 }
 
 int praiseFor(const Picture& picture, const Sortie& sortie, const BattleResult& result) {
@@ -213,6 +214,7 @@ bool settle(Campaign& campaign, const BattleResult& result) {
     if (picture.tip && operation.kind == KillOrCapture) picture.tip.reset();
 
     Fought entry{picture.day, operation.kind, operation.target, result.isWon, sortie.isNight, result.isWithdrawn, static_cast<int>(sortie.people.size())};
+    const int tiredBefore = tirednessOf(picture, sortie.people);
     drawCloser(campaign, sortie, result);
     teach(campaign, sortie, result);
     harden(picture, sortie, result.isWon);
@@ -236,7 +238,7 @@ bool settle(Campaign& campaign, const BattleResult& result) {
 
     truth.disturbed[operation.target] = picture.day;
     truth.decisive += isBig(operation.kind);
-    weaken(truth, operation, result);
+    earnTogether(campaign, sortie, result, {tiredBefore, weaken(truth, operation, result)});
     if (operation.kind == Hold) picture.garrisons[operation.target].allies = std::max(0, picture.garrisons[operation.target].allies - result.alliesLost);
     const bool isAccepted = giveAccount(campaign, sortie, entry, result);
     if (result.isWon) {
