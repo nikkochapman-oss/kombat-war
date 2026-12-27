@@ -53,7 +53,7 @@ void writeBook(Json& json) {
     json.close('}');
     writeKeys<Capability>(json, "capabilities");
     writeKeys<School>(json, "schools");
-    writeKeys<Duty>(json, "duties");
+    writeKeys<Closeness>(json, "closeness");
     json.close('}');
 }
 
@@ -153,6 +153,7 @@ void write(Json& json, const Epilogue& epilogue) {
     writeList(json, "dead", epilogue.dead, [&](int id) { json.value(id); });
     writeList(json, "friends", epilogue.friends, [&](const Bond& bond) { json.open('[').value(bond.a).value(bond.b).close(']'); });
     writeList(json, "mementoes", epilogue.mementoes, [&](const Memento& memento) { json.open('[').value(memento.carriedBy).value(memento.of).close(']'); });
+    json.pair("isWrittenUp", epilogue.isWrittenUp);
     json.close('}');
 }
 
@@ -161,7 +162,7 @@ void write(Json& json, const Campaign& now) {
     json.open('{');
     writeDate(json, "date", picture.day);
     json.pair("phase", keyOf(picture.phase)).pair("weather", keyOf(picture.weather)).pair("forecast", keyOf(picture.forecast)).pair("isMuddy", picture.isMuddy);
-    json.pair("headquarters", keyOf(picture.headquarters)).pair("commander", picture.commander).pair("hasCommander", hasCommander(picture)).pair("school", keyOf(picture.school)).pair("isMourning", picture.grief > 0);
+    json.pair("headquarters", keyOf(picture.headquarters)).pair("commander", picture.commander).pair("hasCommander", hasCommander(picture)).pair("school", keyOf(picture.school)).pair("isMourning", picture.grief > 0).pair("hasReporter", picture.reporterLeaves.has_value());
     json.pair("hasFought", picture.hasFought).pair("isFighting", picture.sortie.has_value()).pair("opinion", keyOf(opinionOf(picture.standing)));
     json.key("places").open('{');
     for (const PlaceId id : allPlaces()) write(json, picture, id);
@@ -248,6 +249,7 @@ std::optional<Decision> decisionFrom(Words& words) {
     }
     if (what == "launch") {
         decision::Launch launch{.operation = teamIn(words), .team = teamIn(words), .support = maybeTeamIn(words), .isNight = words.word() == "night", .vehicle = maybeNumberIn(words)};
+        launch.reporter = fromKey<Closeness>(words.word());
         launch.staying = numbersIn(words);
         return launch;
     }

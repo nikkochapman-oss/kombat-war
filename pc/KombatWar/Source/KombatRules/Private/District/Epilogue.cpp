@@ -94,6 +94,7 @@ void conclude(Campaign& campaign, bool isWon) {
     std::ranges::stable_sort(epilogue.dead, {}, [&](int id) { return personOf(picture, id).since; });
     epilogue.friends = friendsIn(picture);
     epilogue.mementoes = picture.mementoes;
+    epilogue.isWrittenUp = picture.stories > 0;
     campaign.epilogue = std::move(epilogue);
 }
 

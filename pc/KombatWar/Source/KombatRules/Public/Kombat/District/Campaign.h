@@ -90,6 +90,7 @@ struct Sortie {
     PlaceId from{};                    // where they set out
     bool isNight = false;
     std::optional<int> vehicle{};
+    std::optional<Closeness> reporter{};
     std::uint32_t seed = 0;
 };
 
@@ -176,6 +177,8 @@ struct Picture {
     int exchangeValue = 0;             // of the prisoners we have handed over
 
     Rival rival;
+    std::optional<int> reporterLeaves{}; // the day on which the war reporter goes again who is with us and would like to come along
+    int stories = 0;                   // that he got
     std::vector<Fought> diary;
     std::vector<News> news;            // of last night
 };
@@ -236,6 +239,7 @@ struct Epilogue {
     std::vector<int> dead;             // in the order they fell
     std::vector<Bond> friends;         // those who trust each other most and both live
     std::vector<Memento> mementoes;    // who carries what of whom
+    bool isWrittenUp = false;          // a reporter has told people about them
 };
 
 struct Campaign {

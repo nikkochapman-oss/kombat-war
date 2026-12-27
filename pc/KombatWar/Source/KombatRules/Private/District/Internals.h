@@ -153,6 +153,13 @@ void supplyAtNight(Campaign& campaign);
 void flySuppliesIn(Campaign& campaign);
 void seekTheMissing(Campaign& campaign);
 
+// ── Reporter.cpp ──
+
+/** Now and then a war reporter turns up and stays for a few days. */
+void expectReporter(Campaign& campaign);
+/** He was there. The battle is in the diary already. */
+void writeStory(Campaign& campaign, Closeness closeness, const BattleResult& result);
+
 // ── Epilogue.cpp ──
 
 /** The last operation is over, and with it the campaign. The war goes on. */

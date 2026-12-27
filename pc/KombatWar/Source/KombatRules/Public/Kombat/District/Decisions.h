@@ -77,6 +77,7 @@ struct Launch {
     bool isNight = false;
     std::optional<int> vehicle{};
     std::vector<int> staying{};
+    std::optional<Closeness> reporter{};
 };
 
 } // namespace decision
@@ -86,7 +87,7 @@ using Decision = std::variant<decision::March, decision::SetDuty, decision::Assi
 /** Why something cannot be decided. */
 enum class Objection : std::uint8_t {
     None, NotNow, NoSuchThing, NotReady, TeamHasActed, TeamIsFull, CutOff, NoWay, TooFar, NotAtFront, NobodyGoes, HasCommander, NeedsCommander, NeedsExperience, HighestGrade, IsCommander,
-    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken, SaysNoMore, AskedTwice
+    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken, SaysNoMore, AskedTwice, NoReporter
 };
 /** In words, for the player. */
 KOMBATRULES_API std::string_view describe(Objection objection);

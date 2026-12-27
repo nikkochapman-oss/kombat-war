@@ -204,6 +204,7 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
     order.enemy = enemyFor(campaign.truth, operation);
     order.enemyWorks = worksOf(order.enemy.dug);
     order.neighbour = operation.neighbour;
+    order.reporter = sortie.reporter;
     order.sought = operation.sought;
     order.isSoughtAlive = operation.sought && std::ranges::any_of(campaign.truth.leftBehind, [&](const LeftBehind& lost) { return lost.person == *operation.sought && lost.isAlive; });
     order.isTargetThere = operation.kind == KillOrCapture && campaign.truth.officer == operation.target;

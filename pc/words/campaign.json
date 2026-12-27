@@ -377,7 +377,12 @@
     "headquartersMoved": "We have packed up. Headquarters is in {place} now.",
     "phaseBegan": "It is {date}. The war is not the one you knew.",
     "lastOperation": "Something big is coming, and everybody knows it. It will be about {place}.",
-    "heardRival": "Somebody from the other side was on our radio."
+    "heardRival": "Somebody from the other side was on our radio.",
+    "reporterCame": "A reporter is here for a few days. She has a helmet that is too big for her, and she asks good questions.",
+    "storyOfPraise": "Her story about you is everywhere. A parcel came with it: {what}.",
+    "storyOfSympathy": "She wrote about those who did not come back. Strangers have been sending things ever since. So far {what}.",
+    "noStory": "The reporter has gone again. There was no story in it for her.",
+    "reporterHurt": "The reporter was hit. She will live. Brigade wants to know what she was doing there, and so does everybody else."
   },
   "mood": {
     "broken": "Cannot take any more",
@@ -473,7 +478,8 @@
       "transferred": "{name} left for another unit.",
       "dead": "{name} fell on {date}."
     },
-    "fell": "{name}, {date}, {place}"
+    "fell": "{name}, {date}, {place}",
+    "writtenUp": "A reporter wrote about you while you were here. People you will never meet know your names."
   },
   "trait": {
     "earForDrones": {
@@ -828,7 +834,9 @@
     "teamMarches": "Team {team} marches to {place}",
     "teamWatches": "Team {team} watches {place}",
     "holdThis": "Ask brigade for soldiers to hold it",
-    "moveHere": "Move headquarters here"
+    "moveHere": "Move headquarters here",
+    "reporter": "The reporter",
+    "staysHere": "She stays here"
   },
   "teamTrait": {
     "ownsTheNight": {
@@ -882,5 +890,10 @@
       "assaults": "You always come through the front door. So I have moved the furniture against it.",
       "stands": "You sit and wait for me. Good. I know by now where you like to sit."
     }
+  },
+  "closeness": {
+    "back": "She waits at the back",
+    "near": "She stays near the leader",
+    "front": "She goes in with you"
   }
 }

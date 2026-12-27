@@ -207,6 +207,7 @@ void beginPhase(Campaign& campaign, Phase phase) {
     picture.warnings.clear();
     picture.tip.reset();
     picture.fireSupport.reset();
+    picture.reporterLeaves.reset();
     picture.operations.clear();
     picture.phase = phase;
     picture.day = picture.phaseBegan = firstDayOf(truth.rng, phase);
@@ -313,6 +314,7 @@ bool endDay(Campaign& campaign) {
     supplyAtNight(campaign);
     plotAtNight(campaign);
     findPeople(campaign);
+    expectReporter(campaign);
     turnPage(campaign);
     dawn(campaign);
     return true;

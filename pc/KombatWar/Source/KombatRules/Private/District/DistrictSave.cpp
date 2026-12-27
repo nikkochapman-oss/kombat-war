@@ -133,7 +133,7 @@ template <class Archive> bool pass(Archive& archive, Report& it) { return all(ar
 template <class Archive> bool pass(Archive& archive, Warning& it) { return all(archive, it.day, it.source, it.region, it.target, it.when, it.strength); }
 template <class Archive> bool pass(Archive& archive, Tip& it) { return all(archive, it.place, it.day, it.source); }
 template <class Archive> bool pass(Archive& archive, Operation& it) { return all(archive, it.kind, it.target, it.team, it.neighbour, it.sought, it.order, it.isLast); }
-template <class Archive> bool pass(Archive& archive, Sortie& it) { return all(archive, it.operation, it.people, it.teams, it.from, it.isNight, it.vehicle, it.seed); }
+template <class Archive> bool pass(Archive& archive, Sortie& it) { return all(archive, it.operation, it.people, it.teams, it.from, it.isNight, it.vehicle, it.reporter, it.seed); }
 template <class Archive> bool pass(Archive& archive, Request& it) { return all(archive, it.id, it.what, it.where, it.state, it.askedOn); }
 template <class Archive> bool pass(Archive& archive, FireSupport& it) { return all(archive, it.guns, it.calls); }
 template <class Archive> bool pass(Archive& archive, Vehicle& it) { return all(archive, it.id, it.kind, it.condition); }
@@ -143,7 +143,7 @@ template <class Archive> bool pass(Archive& archive, Fought& it) { return all(ar
 template <class Archive> bool pass(Archive& archive, News& it) { return all(archive, it.kind, it.place, it.person, it.item, it.trait, it.request, it.count, it.together); }
 template <class Archive> bool pass(Archive& archive, Picture& it) {
     return all(archive, it.day, it.phaseBegan, it.phase, it.weather, it.forecast, it.isMuddy, it.holders, it.garrisons, it.headquarters, it.people, it.trust, it.mementoes, it.teams, it.records, it.commander, it.school, it.commanders, it.grief,
-        it.reports, it.warnings, it.tip, it.operations, it.last, it.sortie, it.hasFought, it.standing, it.requests, it.stores, it.fireSupport, it.vehicles, it.captives, it.exchangeValue, it.rival, it.diary, it.news);
+        it.reports, it.warnings, it.tip, it.operations, it.last, it.sortie, it.hasFought, it.standing, it.requests, it.stores, it.fireSupport, it.vehicles, it.captives, it.exchangeValue, it.rival, it.reporterLeaves, it.stories, it.diary, it.news);
 }
 template <class Archive> bool pass(Archive& archive, Force& it) { return all(archive, it.soldiers, it.skill, it.vehicles, it.drones, it.hasGuns, it.dug); }
 template <class Archive> bool pass(Archive& archive, Attack& it) { return all(archive, it.from, it.target, it.day, it.found, it.underway); }
@@ -154,7 +154,7 @@ template <class Archive> bool pass(Archive& archive, Truth& it) {
     return all(archive, it.rng, it.tomorrow, it.forces, it.disturbed, it.wary, it.attack, it.deafUntil, it.nextPlan, it.decisive, it.lastDay, it.officer, it.secrets, it.leftBehind, it.natures, it.deliveries, it.nid);
 }
 template <class Archive> bool pass(Archive& archive, Epilogue& it) {
-    return all(archive, it.day, it.front, it.last, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes);
+    return all(archive, it.day, it.front, it.last, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes, it.isWrittenUp);
 }
 template <class Archive> bool pass(Archive& archive, Campaign& it) { return all(archive, it.picture, it.truth, it.epilogue); }
 

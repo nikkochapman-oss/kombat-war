@@ -83,10 +83,10 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
     /** What the player has chosen for each operation, until the day is over. */
     let plans = new Map();
     function planFor(index) {
-        if (!plans.has(index)) plans.set(index, { team: null, support: null, isNight: false, vehicle: null, staying: new Set() });
+        if (!plans.has(index)) plans.set(index, { team: null, support: null, isNight: false, vehicle: null, reporter: null, staying: new Set() });
         return plans.get(index);
     }
-    const lineFor = (index, { team, support, isNight, vehicle, staying }) => ['launch', index, team, support ?? '-', isNight ? 'night' : 'day', vehicle ?? '-', ...staying].join(' ');
+    const lineFor = (index, { team, support, isNight, vehicle, reporter, staying }) => ['launch', index, team, support ?? '-', isNight ? 'night' : 'day', vehicle ?? '-', reporter ?? '-', ...staying].join(' ');
 
     const choiceRow = (options, current, onPick) =>
         element(
@@ -130,6 +130,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
                 rows.push(choiceRow([{ value: false, text: say('byDay') }, { value: true, text: say('atNight') }], plan.isNight, isNight => set({ isNight })));
                 if (supports.length) rows.push(choiceRow([{ value: null, text: say('alone') }, ...supports.map(value => ({ value, text: say('withTeam', { team: number(value + 1) }) }))], plan.support, support => set({ support })));
                 if (vehicles.length) rows.push(choiceRow([{ value: null, text: say('onFoot') }, ...vehicles.map(({ id, name }) => ({ value: id, text: `${say('with')} ${name}` }))], plan.vehicle, vehicle => set({ vehicle })));
+                if (picture.hasReporter) rows.push(paragraph(say('reporter'), 'soft'), choiceRow([{ value: null, text: say('staysHere') }, ...book.closeness.map(value => ({ value, text: words.closeness[value] }))], plan.reporter, reporter => set({ reporter })));
                 rows.push(paragraph(say('whoGoes'), 'soft'), peopleRow(operation, plan, [plan.team, plan.support].filter(team => team !== null), draw));
             }
             const line = lineFor(index, plan);

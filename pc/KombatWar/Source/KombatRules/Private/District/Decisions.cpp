@@ -125,6 +125,7 @@ struct Checker {
             if (!startFor(picture, *team, operation)) return Objection::TooFar;
         }
         if (groupFor(picture, launch).empty()) return Objection::NobodyGoes;
+        if (launch.reporter && !picture.reporterLeaves) return Objection::NoReporter;
         if (!launch.vehicle) return Objection::None;
         const auto vehicle = std::ranges::find(picture.vehicles, *launch.vehicle, &Vehicle::id);
         if (vehicle == picture.vehicles.end()) return Objection::NoSuchThing;
@@ -218,6 +219,7 @@ struct Doer {
         sortie.from = *startFor(picture, launch.team, sortie.operation);
         sortie.isNight = launch.isNight;
         sortie.vehicle = launch.vehicle;
+        sortie.reporter = launch.reporter;
         sortie.teams.push_back(launch.team);
         if (launch.support) sortie.teams.push_back(*launch.support);
         for (const std::size_t team : sortie.teams) {
@@ -268,6 +270,7 @@ std::string_view describe(Objection objection) {
         case Objection::NoSupport: return "Only the big battles of the first phase have room for two teams.";
         case Objection::VehicleBroken: return "It has to be repaired first.";
         case Objection::SaysNoMore: return "He has nothing more to say.";
+        case Objection::NoReporter: return "There is no reporter here.";
         case Objection::AskedTwice: return "Asking him again will not help.";
     }
     return "";

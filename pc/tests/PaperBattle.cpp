@@ -117,6 +117,7 @@ BattleResult fightOnPaper(const BattleOrder& order) {
         result.target = happens(rng, 50) ? TargetFate::Captured : TargetFate::Killed;
         if (result.target == TargetFate::Captured) result.prisoners.push_back({PrisonerRank::Officer, PrisonerRole::Staff, static_cast<PrisonerNature>(between(rng, 0, 3))});
     }
+    if (order.reporter) result.isReporterHurt = happens(rng, danger * static_cast<int>(*order.reporter) / 3);
     if (order.neighbour) result.calls.push_back({happens(rng, 60), happens(rng, 60), happens(rng, 50)});
     return result;
 }

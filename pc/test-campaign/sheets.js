@@ -163,7 +163,7 @@ window.createSheets = ({ teller, faultOf }) => {
     // ── The end ──
 
     function showEnd(picture, onAgain) {
-        const { front, last, won, lost, heart, opinion, commander, isFirstCommander, knownFor, dead, friends, mementoes } = picture.epilogue;
+        const { front, last, won, lost, heart, opinion, commander, isFirstCommander, knownFor, dead, friends, mementoes, isWrittenUp } = picture.epilogue;
         const { ending } = words;
         const name = id => firstName(personOf(id));
         const places = list => listed(list.map(placeName));
@@ -176,6 +176,7 @@ window.createSheets = ({ teller, faultOf }) => {
             ...knownFor.map(fame => ending.fame[fame]),
             ending.opinion[opinion],
             isFirstCommander ? '' : ending.commanders,
+            isWrittenUp ? ending.writtenUp : '',
         ].filter(Boolean);
         const people = picture.people.filter(person => !['met', 'wentAway', 'dead'].includes(person.whereabouts));
         const roles = person => (person.id === commander ? `${say('commander')}. ` : '');

@@ -63,6 +63,7 @@ struct BattleOrder {
     Force enemy;
     Works enemyWorks{};
     std::optional<NeighbourKind> neighbour;
+    std::optional<Closeness> reporter; // a war reporter comes along. He is a civilian
     std::optional<int> sought;         // Rescue: which of our people is missing here. Without one it is a drone crew of brigade
     bool isSoughtAlive = false;
     bool isTargetThere = false;        // KillOrCapture: the tip was right
@@ -116,6 +117,7 @@ struct BattleResult {
     std::vector<Vehicle> taken{};      // from the enemy and brought home; ids do not matter
     std::vector<Prisoner> prisoners{}; // brought home
     std::vector<CallForHelp> calls{};
+    bool isReporterHurt = false;
     TargetFate target{};               // KillOrCapture. Captured alive he is among the prisoners too
 };
 

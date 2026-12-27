@@ -55,10 +55,12 @@ enum class PrisonerRole : std::uint8_t { Rifle, DronePilot, Gunner, Staff };
 enum class PrisonerNature : std::uint8_t { Frightened, Tired, Silent, Liar };
 /** What our side does most, once the one who commands over there has seen through it. */
 enum class Habit : std::uint8_t { None, NightAttacks, Raids, Assaults, Stands };
+/** How close the player lets a war reporter get. From the back there is no story, and close by he can be hit. */
+enum class Closeness : std::uint8_t { Back, Near, Front };
 /** What became of the important man. */
 enum class TargetFate : std::uint8_t { NotThere, GotAway, Killed, Captured };
 /** What happened overnight. */
-enum class NewsKind : std::uint8_t { PlaceLost, AlliesHeld, AlliesShelled, TeamFellBack, AlliesArrived, Delivered, FlownIn, ShotDown, GunsPromised, VehicleArrived, RequestRefused, PromiseBroken, VolunteersCame, Joined, CameBack, FoundDead, FoundCaptured, Exchanged, Talked, SaidNothing, ShutUp, Learned, TeamEarned, TeamLost, TookMemento, HeadquartersMoved, PhaseBegan, LastOperation, HeardRival };
+enum class NewsKind : std::uint8_t { PlaceLost, AlliesHeld, AlliesShelled, TeamFellBack, AlliesArrived, Delivered, FlownIn, ShotDown, GunsPromised, VehicleArrived, RequestRefused, PromiseBroken, VolunteersCame, Joined, CameBack, FoundDead, FoundCaptured, Exchanged, Talked, SaidNothing, ShutUp, Learned, TeamEarned, TeamLost, TookMemento, HeadquartersMoved, PhaseBegan, LastOperation, HeardRival, ReporterCame, StoryOfPraise, StoryOfSympathy, NoStory, ReporterHurt };
 enum class FrontEnd : std::uint8_t { Holds, FightingRetreat };
 /** What brigade thinks of the company in the end. */
 enum class Opinion : std::uint8_t { Trusted, Respected, Doubted, WrittenOff };
@@ -97,8 +99,9 @@ template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Pris
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::PrisonerRole> = {"rifle", "dronePilot", "gunner", "staff"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::PrisonerNature> = {"frightened", "tired", "silent", "liar"};
 template <> inline constexpr std::array<std::string_view, 5> KEYS<district::Habit> = {"none", "nightAttacks", "raids", "assaults", "stands"};
+template <> inline constexpr std::array<std::string_view, 3> KEYS<district::Closeness> = {"back", "near", "front"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::TargetFate> = {"notThere", "gotAway", "killed", "captured"};
-template <> inline constexpr std::array<std::string_view, 29> KEYS<district::NewsKind> = {"placeLost", "alliesHeld", "alliesShelled", "teamFellBack", "alliesArrived", "delivered", "flownIn", "shotDown", "gunsPromised", "vehicleArrived", "requestRefused", "promiseBroken", "volunteersCame", "joined", "cameBack", "foundDead", "foundCaptured", "exchanged", "talked", "saidNothing", "shutUp", "learned", "teamEarned", "teamLost", "tookMemento", "headquartersMoved", "phaseBegan", "lastOperation", "heardRival"};
+template <> inline constexpr std::array<std::string_view, 34> KEYS<district::NewsKind> = {"placeLost", "alliesHeld", "alliesShelled", "teamFellBack", "alliesArrived", "delivered", "flownIn", "shotDown", "gunsPromised", "vehicleArrived", "requestRefused", "promiseBroken", "volunteersCame", "joined", "cameBack", "foundDead", "foundCaptured", "exchanged", "talked", "saidNothing", "shutUp", "learned", "teamEarned", "teamLost", "tookMemento", "headquartersMoved", "phaseBegan", "lastOperation", "heardRival", "reporterCame", "storyOfPraise", "storyOfSympathy", "noStory", "reporterHurt"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::FrontEnd> = {"holds", "fightingRetreat"};
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Opinion> = {"trusted", "respected", "doubted", "writtenOff"};
 template <> inline constexpr std::array<std::string_view, 10> KEYS<district::Fame> = {"nightFighters", "groundHolders", "stormers", "raiders", "watchers", "manHunters", "goodNeighbours", "nobodyLeftBehind", "paidInBlood", "keptTheirHeadsDown"};

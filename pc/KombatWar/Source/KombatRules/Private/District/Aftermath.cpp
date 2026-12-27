@@ -240,6 +240,7 @@ bool settle(Campaign& campaign, const BattleResult& result) {
     truth.decisive += isBig(operation.kind);
     earnTogether(campaign, sortie, result, {tiredBefore, weaken(truth, operation, result)});
     if (operation.kind == Hold) picture.garrisons[operation.target].allies = std::max(0, picture.garrisons[operation.target].allies - result.alliesLost);
+    if (sortie.reporter) writeStory(campaign, *sortie.reporter, result);
     const bool isAccepted = giveAccount(campaign, sortie, entry, result);
     if (result.isWon) {
         succeed(campaign, sortie, result);
