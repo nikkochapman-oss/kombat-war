@@ -17,9 +17,9 @@ import numpy as np
 
 import bmp2
 import t72
-import turtle_tank
-from armour import SIDES, Look
+from armour import SIDES
 from mesh import Mesh, move, spin
+from motor_pool import build
 from picture import camera, fresh, put, render, surface
 from scene import PROPS
 from showroom import SUNK, Finish, Nodes, Ruts, field_road, stand
@@ -30,15 +30,11 @@ TALL = 1.8
 
 @dataclass(frozen=True)
 class Exhibit:
-    """One vehicle in one look: how to build it, what covers it, and how its joints are turned."""
-    build: object
-    look: Look
+    """What covers a vehicle, what it presses into the ground, and how its joints are turned."""
     finish: Finish
     ruts: Ruts
     turned: dict = field(default_factory=dict)
     closer: float = 1.0                                             # smaller vehicles are looked at from less far
-
-    def vehicle(self): return self.build(self.look)
 
 
 def aimed(turret=0.0, gun=0.0, roof_gun=0.0):
@@ -50,15 +46,15 @@ BMP2_RUTS = Ruts(bmp2.TRACK_X, bmp2.TRACK_WIDE, bmp2.PITCH)
 T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
-    't72b3_regular': Exhibit(t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .45, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
-    't72b3_worn': Exhibit(t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .90, .80, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
-    't72b3_burnt': Exhibit(t72.t72b3, t72.BURNT, Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
-    'bmp2_regular': Exhibit(bmp2.bmp2, bmp2.REGULAR, Finish(('#4a5338', '#83856e', '#262829'), '#4a5338', .40, .45, .06, .62), BMP2_RUTS, aimed(.10, .10), 1.18),
-    'bmp2_worn': Exhibit(bmp2.bmp2, bmp2.WORN, Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .80, .72, 1.75), BMP2_RUTS, aimed(-.14, .06), 1.10),
-    'bmp2_burnt': Exhibit(bmp2.bmp2, bmp2.BURNT, Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True), BMP2_RUTS, closer=1.18),
-    'turtle_shed': Exhibit(turtle_tank.turtle, turtle_tank.SHED, Finish(('#454d3b',), '#6f6a4c', .90, .75, .62, 1.60), T72_RUTS),
-    'turtle_brushes': Exhibit(turtle_tank.turtle, turtle_tank.BRUSHES, Finish(('#454d3b',), '#6f6a4c', .95, .85, .75, 1.90), T72_RUTS),
-    'turtle_burnt': Exhibit(turtle_tank.turtle, turtle_tank.BURNT, Finish(('#454d3b',), '#454d3b', 0, .10, .10, .30, True), T72_RUTS),
+    't72b3_regular': Exhibit(Finish(('#3d4833',), '#3d4833', .40, .45, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
+    't72b3_worn': Exhibit(Finish(('#414a35',), '#6f6a4c', .90, .80, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
+    't72b3_burnt': Exhibit(Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
+    'bmp2_regular': Exhibit(Finish(('#4a5338', '#83856e', '#262829'), '#4a5338', .40, .45, .06, .62), BMP2_RUTS, aimed(.10, .10), 1.18),
+    'bmp2_worn': Exhibit(Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .80, .72, 1.75), BMP2_RUTS, aimed(-.14, .06), 1.10),
+    'bmp2_burnt': Exhibit(Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True), BMP2_RUTS, closer=1.18),
+    'turtle_shed': Exhibit(Finish(('#454d3b',), '#6f6a4c', .90, .75, .62, 1.60), T72_RUTS),
+    'turtle_brushes': Exhibit(Finish(('#454d3b',), '#6f6a4c', .95, .85, .75, 1.90), T72_RUTS),
+    'turtle_burnt': Exhibit(Finish(('#454d3b',), '#454d3b', 0, .10, .10, .30, True), T72_RUTS),
 }
 
 
@@ -159,7 +155,7 @@ def take(name, view, draft=False):
     exhibit = EXHIBITS[name]
     field_road([0], exhibit.ruts, 42000, 30, scorched=exhibit.finish.burnt)
     _far_country()
-    stand(exhibit.vehicle(), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
+    stand(build(name), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
     if view == 'side': _put_figure(1.6, 4.7 if exhibit.closer == 1 else 4.1)
     overcast()
     _haze()
@@ -176,7 +172,7 @@ def bench(name, view):
     exhibit = EXHIBITS[name]
     fresh()
     surface('floor', 'Concrete', ((-60, -60), (60, 60)), SUNK)
-    stand(exhibit.vehicle(), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
+    stand(build(name), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
     overcast()
     _look_from(*(VIEWS | CHECKS)[view], exhibit.closer)
     (OUT / 'bench').mkdir(parents=True, exist_ok=True)

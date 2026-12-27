@@ -98,9 +98,10 @@ def forged(m, slot, points, at=HERE, edge=.008):
     bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
     bevels = set(bmesh.ops.bevel(shape, geom=shape.edges[:], offset=edge, segments=1, profile=.5, affect='EDGES', clamp_overlap=True)['faces'])
     shape.verts.index_update()
-    normals = np.zeros((len(shape.verts), 3))
+    normals = np.array([v.normal if v.normal.length > .5 else (0, 0, 1) for v in shape.verts], float)
     for face in sorted(shape.faces, key=lambda f: (f not in bevels, f.calc_area())):                       # the widest face has the last word
-        for v in face.verts: normals[v.index] = face.normal
+        if face.calc_area() > 1e-9:
+            for v in face.verts: normals[v.index] = face.normal
     corners = np.array([v.co for v in shape.verts])
     across = np.array([(1, 2), (0, 2), (0, 1)])[np.abs(normals).argmax(1)]
     triangles = [[loop.vert.index for loop in loops] for loops in shape.calc_loop_triangles()]
@@ -618,6 +619,7 @@ class Vehicle:
         """Takes away everything a fire eats."""
         for m in self.parts.values():
             for slot in slots: m._parts.pop(slot, None)
+        self.joints = {name: joint for name, joint in self.joints.items() if self.parts[joint.part].slots}
 
     def triangle_count(self): return sum(self.parts[joint.part].triangle_count() for joint in self.joints.values())
 
@@ -629,9 +631,14 @@ class Vehicle:
     def lighter(self, budget, smallest):
         """The same vehicle for a view from further away: nothing smaller than `smallest` metres, and about `budget` triangles."""
         light = Vehicle()
-        light.joints, light.parts = {k: j for k, j in self.joints.items() if self.parts[j.part].slots}, {name: _without_small(m, smallest) for name, m in self.parts.items()}
-        share = min(1, budget / light.triangle_count())
-        light.parts = {name: _simplified(m, share) for name, m in light.parts.items()}
+        light.parts = {name: _without_small(m, smallest) for name, m in self.parts.items()}
+        light.joints = self.joints
+        full, share = light.parts, min(1, budget / light.triangle_count())
+        for _ in range(7):                                                                                  # links of chain cannot get simpler, so the rest has to
+            light.parts = {name: _simplified(m, share) for name, m in full.items()}
+            if light.triangle_count() <= budget: break
+            share *= .97 * budget / light.triangle_count()
+        light.joints = {name: joint for name, joint in light.joints.items() if light.parts[joint.part].slots}
         return light
 
     def save(self, folder, name):
@@ -667,6 +674,7 @@ def _simplified(m, share, crease=math.radians(38)):
         done = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         done.set_sharp_from_angle(angle=crease)
         done.calc_loop_triangles()
+        if not done.loop_triangles: continue
         loops = np.array([t.loops for t in done.loop_triangles]).ravel()
         places = np.array([v.co for v in done.vertices])[[done.loops[i].vertex_index for i in loops]]
         normals = np.array([done.corner_normals[i].vector for i in loops])

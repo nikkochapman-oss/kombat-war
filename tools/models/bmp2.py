@@ -23,7 +23,7 @@ from mesh import HERE, Mesh, basis, move, spin
 ROOF, WAIST, BELLY = 1.73, 1.40, .42                                # heights of the hull: its roof, where the floats join it, its floor
 TOP, BODY, TUB = 1.10, 1.30, 1.09                                   # half its width at the roof, at the waist, between the tracks
 NOSE, STERN, GLACIS = (-3.30, 1.29), 3.04, -1.30                    # the nose as (y, z), the stern, and where the front plate meets the roof
-FLOAT_OUT = 1.575
+FLOAT_OUT = 1.558                                                   # the grooves and hinges on them make up the full width
 
 TRACK_X, TRACK_WIDE, PITCH = 1.275, .30, .14
 WHEEL, TYRE, HALF_LINK = .315, .045, .036

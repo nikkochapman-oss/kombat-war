@@ -131,7 +131,7 @@ def _front(m):
         block(m, 'ShedGrey', (x, FRONT - .10, 2.72), (.52, .09, .13), edge=.012)
         m.box('Lens', (x, FRONT - .148, 2.715), (.46, .006, .085))
         for k in SIDES: block(m, 'BareSteel', (x + k * .20, FRONT - .05, 2.80), (.03, .10, .02), edge=.004)
-        m.tube('TrackRubber', [(x, FRONT - .06, 2.65), (x + .1, FRONT - .05, 2.50), (x + .22, FRONT - .04, 2.44), (.0, FRONT - .035, 2.42)], .008, 5)
+        m.tube('TrackRubber', [(x, FRONT - .06, 2.65), (x * .9, FRONT - .05, 2.52), (x * .6, FRONT - .04, 2.45), (.0, FRONT - .035, 2.42)], .008, 5)
     lamp = move(1.32, FRONT - .07, 2.22)
     lathe(m, 'ShedGrey', [(.001, -.06), (.06, -.05), (.082, .02), (.074, .03)], lamp @ spin(QUARTER, 'x'), 16)
     m.turned('Lens', [(.074, .02), (.001, .03)], lamp @ spin(QUARTER, 'x'), 14)
