@@ -27,6 +27,7 @@ constexpr Person FIRST_MORNING[] = {
 
 constexpr Area FIELD = {345, 515, 655, 890};
 constexpr int NO_LIMIT = 1000;      // rounds
+constexpr int ATTACK_CALLED_OFF = 30; // round after which brigade gives up on an attack
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
 
 struct Spot {
@@ -129,7 +130,7 @@ Plan holdTheSquare() {
  */
 Plan takeTheSquare() {
     Plan plan = planFor({352, 736});
-    plan.goal.limit = NO_LIMIT;
+    plan.goal.limit = ATTACK_CALLED_OFF;
     plan.goal.holder = 1;
     plan.breaksAt = .7;
     addGroup(plan.forces[0], GROUP, {{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}});

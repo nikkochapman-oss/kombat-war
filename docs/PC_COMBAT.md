@@ -197,7 +197,7 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 | Mission | What happens |
 | --- | --- |
 | `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last quarter gives up. The group starts in short trenches. |
-| `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. |
+| `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. After round 30 brigade calls the attack off. |
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
 
@@ -224,6 +224,7 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 - Whoever defends and still holds his fire throws no smoke either.
 - Allies stay where they are until the player calls them, and let the enemy come within 150 m. If he never does anything, they still win `Hold` for him in about one battle of five.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
+- Whoever has taken the ground, held it for longer than would win the battle and sees nobody looks for the rest, place by place, the nearest first. Good soldiers go by halves, and one half always covers the other. The others are sent three at a time, straight on, while machine guns and vehicles watch from where they are. Nobody knows where the hidden ones lie.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
 - Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
 

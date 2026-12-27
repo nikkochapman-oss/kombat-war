@@ -36,7 +36,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
             won: 'The village is yours',
             lost: 'The attack has failed',
-            reasons: {},
+            reasons: { time: 'It has taken too long, and brigade calls it off.' },
         },
         {
             id: 'hold',
