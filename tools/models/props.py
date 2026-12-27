@@ -7,18 +7,18 @@ import math
 import numpy as np
 
 import plants
-from foliage import GRASSES, WHEAT
+from foliage import DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SUCKERS, WHEAT
 from materials import tile_of
 from mesh import HERE, Mesh, move, spin
 from vehicles import bus, car, tractor
-from walls import beam, heap, loose
+from walls import beam, heap, loose, strew
 
 
 # ── Cover ──
 
-def _bag(m, at, long=.62, wide=.34, high=.17, slot='Burlap'):
+def bag(m, at, long=.62, wide=.34, high=.17, slot='Burlap', round_=10, rings=6):
     """One sandbag, slumped over what lies under it."""
-    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 10), np.linspace(-1, 1, 6))
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, round_), np.linspace(-1, 1, rings))
     full = np.clip(1 - np.abs(v) ** 3.5, .02, 1) ** .5
     lump = 1 + m.rng.uniform(-.05, .05, u.shape); lump[:, -1] = lump[:, 0]
     y = np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .75 * wide / 2 * full * lump
@@ -40,9 +40,9 @@ def sandbags(seed, long=6.0, high=1.2, curved=.0, loophole=False):
                 if loophole and row >= rows - 2 and abs(x) < .35 or row == rows - 1 and m.rng.random() < .22: continue
                 y = (deep - .5) * .33 + m.rng.normal(0, .02) + (0 if row < rows - 2 else .1) - curved * (x / long * 2) ** 2
                 across = deep == 1 and row % 3 == 1
-                _bag(m, move(x, y, row * .150) @ spin(m.rng.normal(0, .07) + (math.pi / 2 if across else 0) - curved * x * .25), .62, .34,
+                bag(m, move(x, y, row * .150) @ spin(m.rng.normal(0, .07) + (math.pi / 2 if across else 0) - curved * x * .25), .62, .34,
                      m.rng.uniform(.165, .19))
-    for _ in range(4): _bag(m, move(m.rng.uniform(-.4, .4) * long, -.95 + m.rng.uniform(-.15, .1)) @ spin(m.rng.uniform(0, 6)))
+    for _ in range(4): bag(m, move(m.rng.uniform(-.4, .4) * long, -.95 + m.rng.uniform(-.15, .1)) @ spin(m.rng.uniform(0, 6)))
     if loophole: m.boxes('WoodBrown', [((0, -.2 + i * .15, high + .02), (1.5, .14, .06)) for i in range(5)], grain=True)
     return m
 
@@ -169,7 +169,8 @@ def _crate(m, at, w, d, h, slot):
 def rubble(seed):
     """What is left of a wall: bricks in lumps and singly, a slab, beams, roofing, 6 m across."""
     m = Mesh('rubble', seed)
-    heap(m, HERE, 2.9, 2.3, .85, 'Rubble', 8, 22); heap(m, move(1.1, .5), 1.3, 1.1, 1.05, 'Rubble', 6, 16)
+    heap(m, HERE, 2.9, 2.3, .85, 'Debris', 8, 22); heap(m, move(1.1, .5), 1.3, 1.1, 1.05, 'Debris', 6, 16)
+    for slot, count in (('BrickRed', 90), ('Concrete', 60)): strew(m, HERE, 2.9, 2.3, .85, slot, count, (.12, .10, .06))
     loose(m, HERE, 'BrickRed', 150, (.24, .115, .065), 2.1, .84); loose(m, move(.8, .3), 'BrickRed', 60, (.24, .115, .065), 1.3, 1.0)
     loose(m, HERE, 'Plaster_White', 40, (.30, .24, .025), 2.0, .84); loose(m, HERE, 'WoodBrown', 9, (2.2, .12, .10), 1.6, .9, grain=True)
     for x, y, z, turn, lean in ((-1.2, .2, .55, .4, .35), (1.3, .8, .85, 2.2, -.5)):          # pieces of wall that fell whole
@@ -256,6 +257,32 @@ def wattle_fence(seed):
     return m
 
 
+def concrete_fence(seed):
+    """Half of the slab that fences every yard, works and school from Lviv to Luhansk: diamonds cast in relief, in a foot of concrete."""
+    m = Mesh('fence', seed)
+    m.box('Concrete', (1, 0, 1.02), (1.97, .10, 1.75)); m.box('Concrete_Dark', (1, 0, .10), (1.9, .34, .28))
+    for i in range(4):
+        for k in range(3):
+            x, z = .26 + i * .495, .42 + k * .60
+            corners = [(x - .22, 0, z), (x, 0, z - .27), (x + .22, 0, z), (x, 0, z + .27)]
+            for face in (-1, 1):
+                tip = (x, face * .115, z)
+                faces = [(np.add(a, (0, face * .05, 0)), np.add(b, (0, face * .05, 0)), tip) for a, b in zip(corners, corners[1:] + corners[:1])]
+                triangles = np.array([f if face < 0 else f[::-1] for f in faces])
+                m.soup('Concrete', triangles, triangles[..., [0, 2]] * (1, -1) / tile_of('Concrete'))
+    return m
+
+
+def gas_pipe(seed, over_gate=False):
+    """Four metres of the yellow gas pipe that runs on posts along the street of nearly every village. Over a gateway it steps up."""
+    m, low, high = Mesh('gas', seed), 2.2, 4.4
+    path = [(0, 0, low), (.35, 0, low), (.35, 0, high), (3.65, 0, high), (3.65, 0, low), (4, 0, low)] if over_gate else [(0, 0, low), (4, 0, low)]
+    for a, b in zip(path, path[1:]): m.tube('Metal_Yellow', [a, b], .032, 8, caps=True)
+    for x, tall in ((.35, high), (3.65, high)) if over_gate else ((2, low),):
+        m.tube('Metal_Grey', [(x, .09, 0), (x, .09, tall - .05)], .036, 7); m.box('Metal_Grey', (x, .05, tall - .05), (.05, .16, .03))
+    return m
+
+
 def gate(seed, slot='Metal_Green'):
     """A steel yard gate for a cart and a wicket beside it, 4 m wide, on brick piers."""
     m = Mesh('gate', seed)
@@ -311,13 +338,30 @@ ALL = {
             'Wood_Green'),
     'fence_pickets_broken': _of('fence', (2, 1.2, .1), picket_fence, 22, broken=True), 'fence_boards': _of('fence', (2, 1.9, .1), board_fence,
             23), 'fence_wattle': _of('fence', (2, 1.4, .1), wattle_fence, 24),
-    'gate': _of('gate', (4, 2.1, .5), gate, 25), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
+    'gate': _of('gate', (4, 2.1, .5), gate, 25), 'gas_pipe': _of('gas', (4, 2.3, .1), gas_pipe, 56),
+    'gas_pipe_gate': _of('gas', (4, 4.4, .1), gas_pipe, 57, True), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
     'sunflower_a': _of('sunflower', (.9, 1.8, .9), plants.sunflower, 27), 'sunflower_b': _of('sunflower', (.9, 2.0, .9), plants.sunflower, 28, 2.0,
             1.45, 15), 'sunflower_c': _of('sunflower', (.9, 1.5, .9), plants.sunflower, 29, 1.5, .8, 12),
     'wheat': _of('wheat', (.8, .85, .8), plants.tuft, 30, WHEAT, (.78, .86), 5, .10),
     'grass_dry': _of('grass', (.6, .4, .6), plants.tuft, 31, GRASSES[0], (.62, .42), 4, .07), 'grass_green': _of('grass', (.6, .35, .6), plants.tuft,
             32, GRASSES[1], (.58, .36), 4, .07), 'grass_tall': _of('grass', (.7, .75, .7), plants.tuft, 33, GRASSES[2], (.72, .78), 4, .08),
     'tree_poplar_a': _of('tree', (5.4, 15, 5.4), plants.poplar, 34), 'tree_poplar_b': _of('tree', (5.4, 12.5, 5.4), plants.poplar, 35, 12.0, 1.5),
+    'fence_concrete': _of('fence', (2, 1.9, .34), concrete_fence, 38),
+    'fence_pickets_faded': _of('fence', (2, 1.2, .1), picket_fence, 52, 'Wood_Faded'),
+    'fence_pickets_faded_broken': _of('fence', (2, 1.2, .1), picket_fence, 53, 'Wood_Faded', True),
+    'tree_birch_a': _of('tree', (4.6, 11, 4.6), plants.birch, 39), 'tree_birch_b': _of('tree', (4, 8, 4), plants.birch, 40, 8.0, 1.7),
+    'tree_old': _of('tree', (6.4, 6, 6.4), plants.orchard_tree, 41, 6.0, 2.9, 'LeavesDull'),
+    'bush_a': _of('bush', (2.8, 2, 2.8), plants.bush, 42), 'bush_b': _of('bush', (2.2, 1.5, 2.2), plants.bush, 43, 1.2, 1.0),
+    'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85, 3),
+    'weed_stalks': _of('weed', (1.1, 1.1, 1.1), plants.weed, 45, 'Weeds', DRY_STALKS, 1.1),
+    'weed_burdock': _of('weed', (1.1, .45, 1.1), plants.burdock, 46),
+    'weed_suckers': _of('weed', (1, 1, 1), plants.weed, 47, 'Weeds', SUCKERS, 1.0),
+    'grass_dull': _of('weed', (.6, .45, .6), plants.weed, 48, 'GrassesDull', GRASSES[1], .46, 3),
+    'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'GrassesDull', GRASSES[2], .70, 3),
+    'grass_dull_low': _of('weed', (.6, .5, .6), plants.weed, 54, 'GrassesDull', WHEAT, .50, 3),
+    'grass_dull_dry': _of('weed', (.6, .5, .6), plants.weed, 55, 'GrassesDull', GRASSES[0], .50, 3),
+    'litter_thick': _of('litter', (1.1, 0, 1.1), plants.litter, 50, FALLEN[0]),
+    'litter_thin': _of('litter', (1.1, 0, 1.1), plants.litter, 51, SCATTERED[0]),
     'tree_apple': _of('tree', (6, 5.4, 6), plants.orchard_tree, 36, 5.4, 2.6), 'tree_walnut': _of('tree', (8, 8, 8), plants.orchard_tree, 37, 8.2,
             3.7),
 }

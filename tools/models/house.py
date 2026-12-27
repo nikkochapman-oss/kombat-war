@@ -5,6 +5,7 @@ A wing is a block with its own walls and roof. Wings stand against each other or
 a neighbour has None for its row and is only a bare skin, of which no more than what shows above the neighbour is kept.
 """
 import math
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from materials import tile_of
 from mesh import Mesh, move, spin
 from walls import THICK, Look, Opening, beam, build_wall, corner, fill, glazed_wall, heap, loose, plinth, ragged, read_row, scars, steps
 
+ROOF = 'roof'                                                            # the layer that is lifted off first, see layers.py
 SIDES = {'front': 0, 'right': 1, 'back': 2, 'left': 3}                  # quarter turns
 
 
@@ -26,10 +28,12 @@ def side_of(direction):
 class Wing:
     """A built wing: its rectangle, its roof, and the places of its walls."""
 
-    def __init__(self, rect, tall, look):
+    def __init__(self, rect, tall, look, cover=''):
         self.x0, self.y0, self.x1, self.y1 = rect
-        self.tall, self.look, self.roof = tall, look, None
+        self.tall, self.look, self.cover, self.roof = tall, look, cover, None
+        self.over, self.storeys = ROOF, 1                                    # the layer its roof belongs to
         self.openings, self.breaches = {}, {}
+        self.tops = {}                                                       # of walls that have come down in part: (along, height) points
         self.open = False                                                    # a roof on posts, which hides nothing
         self.built = None                                                    # marks in the mesh before and after it, if nobody can look in from above
 
@@ -67,6 +71,8 @@ class House:
         self.mesh, self.size, self.look, self.cover = Mesh(name, seed), size, look, cover
         self.wings, self.known = [], known
 
+    def on(self, layer): return nullcontext()               # a plain house is one piece
+
     # ── Wings ──
 
     def wing(self, rect, tall=2.9, roof='gable', ridge='x', rise=2.0, front='.', back='.', left='.', right='.', cover=None, look=None, gable=None,
@@ -82,7 +88,7 @@ class House:
         low      for a lean-to: the side of the eave
         """
         look, cover = look or self.look, cover or self.cover
-        w = Wing(rect, tall, look)
+        w = Wing(rect, tall, look, cover)
         w.roof = self._shape(w, roof, ridge, tall, rise, low, reach, share, top, eave)
         started = self.mesh.mark()
         rows = dict(front=front, right=right, back=back, left=left)
@@ -93,14 +99,18 @@ class House:
         self._inside(w, roof, storeys, rooms)
         if roof == 'burnt':
             frame, half, depth = w.frame(ridge)
-            roofs.burnt_rafters(self.mesh, frame, half, depth, tall, rise)
+            with self.on(ROOF): roofs.burnt_rafters(self.mesh, frame, half, depth, tall, rise)
         elif roof == 'flat': self._flat_top(w, cover)
         else:
             for side, along, up, radius in holes: self._hole(w.roof, side, along, up, radius)
-            roofs.finish(self.mesh, w.roof, cover, barge or look.trim)
+            self._cover(w, cover, barge or look.trim)
         if roof != 'burnt' and not holes: w.built = started, self.mesh.mark()
         self.wings.append(w)
         return w
+
+    def _cover(self, w, cover, trim): roofs.finish(self.mesh, w.roof, cover, trim)
+
+    def _small_roof(self, roof, cover, trim): roofs.finish(self.mesh, roof, cover, trim)
 
     @staticmethod
     def _shape(w, roof, ridge, tall, rise, low, reach, share, top, eave):
@@ -258,7 +268,7 @@ class House:
     def veranda(self, rect, tall=2.5, rise=.55, low='front', door=None, cover=None, look=None, closed=(), diamonds=False, floor=.3):
         """A glazed veranda under a lean-to roof. `door` = (side, place along it), `closed` = sides that lean on the house."""
         look, m = look or self.look, self.mesh
-        w = Wing(rect, tall, look)
+        w = Wing(rect, tall, look, cover or self.cover)
         w.roof = self._shape(w, 'lean', 'x', tall, rise, low, (0, 0), 0, 0.0, .28)
         for side in SIDES:
             if side in closed: continue
@@ -268,14 +278,14 @@ class House:
                 m.polygon(look.trim, [(0, w.tall - .05), (w.long(side), w.tall - .05)] + top[::-1], (), w.place(side))
         cx, cy = w.middle
         m.box('FloorBoards', (cx, cy, floor - .03), (w.x1 - w.x0, w.y1 - w.y0, .06), leave_out=('z-',))
-        roofs.finish(m, w.roof, cover or self.cover, look.trim)
+        self._small_roof(w.roof, cover or self.cover, look.trim)
         self.wings.append(w)
         return w
 
     def shelter(self, rect, tall=2.3, rise=.5, low='front', cover=None, back=(), posts='WoodBrown', filled=None, boards='WoodGrey'):
         """An open lean-to on posts, boarded up on the sides named in `back`, with firewood, hay or odds and ends under it."""
         m = self.mesh
-        w = Wing(rect, tall, self.look.but(wall=boards, floor=0, corners='', cornice=''))
+        w = Wing(rect, tall, self.look.but(wall=boards, floor=0, corners='', cornice=''), cover or self.cover)
         w.roof = self._shape(w, 'lean', 'x', tall, rise, low, (0, 0), 0, 0.0, .3)
         for side in SIDES:
             long, at, top = w.long(side), w.place(side), w.roof.wall_top(*w.ends(side))
@@ -287,7 +297,7 @@ class House:
                 xs = [.07 + (long - .14) * i / count for i in range(count + 1)]
                 m.boxes(posts, [((x, .07, np.interp(x, *zip(*top)) / 2), (.12, .12, np.interp(x, *zip(*top)))) for x in xs], at, grain=True)
                 beam(m, posts, (0, .07, top[0][1] - .10), (long, .07, top[-1][1] - .10), .10, .16, at)
-        roofs.finish(m, w.roof, cover or self.cover, posts)
+        self._small_roof(w.roof, cover or self.cover, posts)
         self._fill_shelter(w, filled, low)
         w.open = True
         self.wings.append(w)
@@ -297,10 +307,15 @@ class House:
         side = {'front': 'back', 'back': 'front', 'left': 'right', 'right': 'left'}[low]
         long, deep = w.long(side), (w.y1 - w.y0 if side in ('front', 'back') else w.x1 - w.x0)
         inward = w.place(side) @ move(0, .2)
-        if filled == 'wood': self.firewood(inward @ move(.3), long - .6, 1.7, min(deep - .5, 1.6))
+        if filled == 'wood':
+            pile = min(deep - .5, 1.0)
+            self.firewood(inward @ move(long - .3, pile) @ spin(math.pi), long - .6, 1.7, pile)           # the ends of the logs look out
         elif filled == 'hay':
-            self.mesh.box('Straw', (long / 2, deep / 2 - .1, .75), (long - .7, deep - .9, 1.5), inward)
-            loose(self.mesh, inward @ move(long / 2, deep / 2, 1.45), 'Straw', 24, (.8, .4, .3), min(long, deep) * .33, .35)
+            count = max(2, round(long / 2))
+            for x in (np.arange(count) + .5) * long / count:                                  # forked in from the open side, one heap into the next
+                heap(self.mesh, inward @ move(x, deep / 2 - .1), min(1.5, long / 2 - .1), deep / 2 - .15, self.mesh.rng.uniform(1.1, 1.6), 'Straw',
+                     7, 18)
+            loose(self.mesh, inward @ move(long / 2, deep / 2, .9), 'Straw', 24, (.6, .12, .05), min(long, deep) * .33, .4)
         elif filled == 'junk': self._junk(inward, long, deep)
 
     def _junk(self, at, long, deep):
@@ -354,8 +369,9 @@ class House:
             m.boxes(look.trim, bars + [((k * (wide / 2 - .08), -deep / 2, floor + .90), (.07, deep, .06)) for k in (-1, 1)], at, grain=True)
         frame = at @ move(0, -deep / 2) @ spin(math.pi / 2)
         roof = roofs.gable(frame, deep / 2, wide / 2, tall + .05, wide * .28, .15, .20, reach=(0, .35))
-        roofs.finish(m, roof, cover or self.cover, look.trim)
-        m.polygon(look.trim, [(-wide / 2, tall), (wide / 2, tall), (0, tall + .05 + wide * .28)], (), at @ move(0, -deep + .04))
+        self._small_roof(roof, cover or self.cover, look.trim)
+        with self.on(ROOF):
+            self.mesh.polygon(look.trim, [(-wide / 2, tall), (wide / 2, tall), (0, tall + .05 + wide * .28)], (), at @ move(0, -deep + .04))
 
     def canopy(self, w, side, along, wide=1.6, slot='Metal_Green'):
         """A sheet on two struts over a door."""
@@ -410,7 +426,7 @@ class House:
                 + [((x, y - .4 + i * .15, top - .12), (.75 - i * .07, .012, .012)) for i in range(7)])
 
     def firewood(self, at, long, tall, deep):
-        """Split logs stacked with their ends out."""
+        """Split logs stacked with their ends towards -y, the last ones laid on top."""
         m, rng, size = self.mesh, self.mesh.rng, .20
         m.box('Bark', (long / 2, deep / 2 + .04, tall / 2 - .03), (long - .06, deep - .10, tall - .08), at, ('z-', 'y+'))
         ends = []
@@ -422,6 +438,8 @@ class House:
                              spin(rng.uniform(0, 1.5), 'y')))
         ends = [e for e in ends if e[0][0] < long - .05]
         m.boxes('LogEnd', ends, at, ('y+', 'x-', 'x+', 'z-', 'z+'), grain=True)
+        top = [((x, deep / 2, tall - .03), (.15, deep - .06, .10), spin(rng.normal(0, .06))) for x in np.arange(.1, long, .17)]
+        m.boxes('WoodGrey', top, at, ('z-', 'y+'), grain=True)
 
     def barrel(self, at, slot=None):
         slot = slot or self.mesh.rng.choice(('RustySheet', 'Metal_Blue', 'Metal_Green'))

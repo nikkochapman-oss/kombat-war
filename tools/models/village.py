@@ -1,4 +1,5 @@
-"""The 44 buildings of the village map, each drawn once and used once.
+"""The buildings of the village map that have not had their second pass yet, each drawn once and used once. The finished ones are in
+finished.py and crossroads.py.
 
 Every function draws the building of one place in the map's list. Its number is that place. Measures are in metres from the front
 left corner of the footprint, the street in front; the footprint is what the rules hold to be solid, so each design fills it with
@@ -30,20 +31,6 @@ SILICATE = Look('BrickSilicate', surround='brick', corners='brick', trim='Wood_W
 
 
 # ── 18 x 16 metres, one storey ──
-
-@design(0, SMALL, look=KHATA, cover='Shifer')
-def _(h):
-    """Whitewashed khata under a half-hipped roof, kitchen wing behind, firewood in its lee."""
-    main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='w.wdw.w', left='.w.w.', back=None, right=None)
-    back = h.wing((1.2, 8.5, 8.0, 15.4), 2.7, 'gable', 'y', 2.2, reach=(3.4, 0), front=None, left='.w..w', back='.w.', right='w..',
-                  gable='Wood_Blue', attic='s')
-    h.wing((13.2, 2.4, 17.4, 9.6), 1.95, 'lean', low='right', rise=.75, front='d', right='.s.s.', back='.', left=None,
-           look=h.look.but(shutters=False, surround='flat', floor=.12), cover='RustySheet')
-    h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', filled='wood', back=('right',), cover='Shifer_Dark')
-    h.chimney(5.2, 5.6); h.chimney(3.6, 11)
-    h.porch(main, 'front', 6.4, 2.4); h.bench(main, 'front', 2.7); h.scars(main, 'front', 11, 1.5)
-    h.gutter(back, 'left', (1,)); h.aerial(12.4, 6, 7.2)
-
 
 @design(4, SMALL, look=SILICATE.but(trim='Wood_Brown', frame='Wood_Brown'), cover='Metal_Green')
 def _(h):
@@ -85,20 +72,6 @@ def _(h):
     h.chimney(4, 6.4); h.vine(main, 'left', .6, 3.2); h.gutter(main, 'front', (0,))
 
 
-@design(12, SMALL, look=Look('PlasterBroken_Ochre', surround='flat', trim='Wood_Brown', frame='Wood_Brown'), cover='ClayTile')
-def _(h):
-    """Ochre house, hit twice: a shell through the front wall, another through the tiles."""
-    main = h.wing((.6, 1.2, 14.0, 8.8), 3.0, 'hip', 'x', 2.8, front='x.#.d.X', left='w.x', back=None, right='.x',
-                  holes=[('front', .28, .45, 1.35), ('right', .5, .3, .7)])
-    h.wing((4.2, 8.8, 11.4, 15.4), 2.8, 'gable', 'y', 2.2, reach=(3.7, 0), front=None, left='w.x.', back='.x.', right='.b.', gable='Wood_Brown',
-           attic='x', holes=[('left', .5, .5, .8)])
-    h.cellar((14.2, .8, 17.6, 6.4), 1.5)
-    h.shelter((11.6, 9.0, 17.3, 15.2), 2.0, .55, 'right', filled='junk', back=('back',), cover='Shifer')
-    h.wing((.7, 9.0, 4.2, 15.2), 2.0, 'lean', low='left', rise=.5, front=None, right=None, left='.o.d.', back='.', look=SHED, cover='Shifer_Dark')
-    h.fence((14.0, 7.6), (17.4, 7.6), 1.9, 'Wood_Brown', 'boards')
-    h.chimney(9, 6); h.scars(main, 'front', 5.2, 1.7, 1.6, 34); h.canopy(main, 'front', 8.6)
-
-
 @design(16, SMALL, look=Look('BrickRed', surround='lintel', trim='Wood_White', frame='Wood_White', door='Metal_Brown', cornice='BrickRed'),
         cover='Metal_Brown')
 def _(h):
@@ -112,20 +85,6 @@ def _(h):
     h.dish(main, 'left', 5, 2.3)
     h.gutter(main, 'front', (0, 1))
     h.canopy(main, 'front', 5.25, 2.2, 'Metal_Brown')
-
-
-@design(17, SMALL, look=Look('Plaster_Ochre', surround='flat', trim='Wood_White', shutters=True, plinth='BrickRed_Dark', cornice='Plaster_White'),
-        cover='Shifer_Dark')
-def _(h):
-    """Ochre farmhouse with white trim; a wing comes forward to the street."""
-    main = h.wing((.6, 5.2, 17.2, 12.0), 2.9, 'gable', 'x', 2.5, front='...w.d.w', left='.w.', right='w.w', back='....w.w.', gable='Wood_White',
-                  attic='s')
-    h.wing((.9, .8, 7.0, 5.2), 2.9, 'gable', 'y', 2.2, reach=(0, 3.3), front='w.w', left='.w', right='.w.', back=None, gable='Wood_White', attic='s')
-    h.veranda((7.0, 3.2, 12.8, 5.2), 2.3, .35, door=('front', 4.1), closed=('back', 'left'))
-    h.wing((.8, 12.0, 9.4, 15.4), 1.9, 'lean', low='back', rise=.6, front=None, left='d', back='.o.o.', right='.', look=SHED)
-    h.shelter((9.4, 12.0, 17.0, 15.3), 1.9, .6, 'back', filled='wood', cover='RustySheet')
-    h.chimney(5, 9.3); h.chimney(13.5, 9.3); h.firewood(main.place('front', 13.2) @ move(0, -.75), 2.6, 1.3, .7)
-    h.vine(main, 'right', .4, 3)
 
 
 @design(21, SMALL, look=KHATA.but(wall='Plaster_Blue', trim='Wood_White', plinth='Concrete_Dark'), cover='Metal_Blue')
@@ -242,22 +201,6 @@ def _(h):
     h.aerial(1.6, 10.2, 7)
 
 
-@design(5, WIDE, look=Look('Burnt', burnt=True, surround='plain', trim='WoodCharred', frame='WoodCharred', door='WoodCharred',
-                           plinth='Concrete_Dark'), cover='Metal_Red')
-def _(h):
-    """Half the house burnt to the walls, half still under its red roof with soot over every window."""
-    h.wing((.7, 1.2, 12.6, 10.0), 3.0, 'burnt', 'x', 2.8, front='u.U.e.u', left='.u.u.', back='u..u.u', right=None)
-    side = h.wing((12.6, 2.0, 23.2, 10.0), 2.9, 'hip', 'x', 2.5, front='x.d.x.x', right='.x.x.', left='.', back='.x..x.',
-                  look=Look('PlasterFlaked_White', surround='flat', trim='Wood_Grey', frame='Wood_Grey', burnt=True), holes=[('front', .25, .5, 1.1)])
-    h.wing((.8, 10.0, 11.0, 17.2), 2.3, 'burnt', 'x', 1.7, front=None, left='.e.', back='o..o', right='.')
-    h.wing((11.0, 10.4, 23.2, 17.2), 2.4, 'lean', low='back', rise=.5, front=None, right='.G.', back='.o.o.o.', left=None, look=BRICK_SHED,
-           sizes={'G': (2.4, 2.0, 0)}, cover='Shifer_Dark', holes=[('back', .3, .6, 1.3)])
-    h.chimney(6.0, 5.6, 6.8, 'BrickRed_Dark', cap=False)
-    h.chimney(17.8, 6.4)
-    h.rubble(9.2, .9, 2.0, .6, .5, 'BrickRed_Dark', 40)
-    h.scars(side, 'front', 5, 1.6, 2, 26)
-
-
 @design(7, WIDE, look=SILICATE.but(trim='Wood_Green', frame='Wood_Green', door='Metal_Green', cornice='BrickRed'), cover='Shifer')
 def _(h):
     """Long white-brick house for two families, a door and a veranda for each."""
@@ -275,55 +218,6 @@ def _(h):
     h.gas_pipe(main, 'front', 2.62, .3, 4.4)
     h.dish(main, 'front', 20.0, 2.5)
     h.tarp(main, 'front', .7, .5, 3.2, 2.6, 'Tarp_Olive')
-
-
-@design(11, WIDE, look=Look('Wood_Blue', True, surround='carved', trim='Wood_White', corners='boards', plinth='BrickRed_Dark', floor=.5),
-        cover='Shifer')
-def _(h):
-    """Blue boarded house with a wing to the street on each side of its porch."""
-    main = h.wing((.8, 5.4, 16.6, 12.4), 3.0, 'gable', 'x', 2.6, front='....w.d....', left='.w.', back='w..w..w', right='.w.', gable='Wood_White',
-                  attic='s')
-    for x0, x1 in ((1.0, 6.4), (11.0, 16.4)):
-        h.wing((x0, 1.0, x1, 5.4), 3.0, 'half', 'y', 2.1, front='w.w', left='.w' if x0 < 2 else '.', right='.' if x0 < 2 else '.w', back=None,
-               share=.5)
-    h.porch(main, 'front', 8.0, 2.4, 1.6)
-    h.wing((16.8, 1.6, 23.3, 12.0), 2.5, 'gable', 'y', 2.0, front='.G.', right='.o.o.o.', left='....d.', back='.o.', look=SHED, gable='WoodGrey',
-           cover='RustySheet', holes=[('right', .4, .5, .9)])
-    h.wing((1.0, 12.4, 12.0, 17.2), 2.1, 'lean', low='back', rise=.65, front=None, left='.d.', right='.', back='.o.o.o.', look=SHED,
-           cover='Shifer_Dark')
-    h.shelter((12.0, 12.6, 23.2, 17.2), 2.1, .6, 'back', filled='hay', back=('right',), cover='Shifer_Dark')
-    h.chimney(5, 9); h.chimney(12.6, 9); h.vine(main, 'right', 3.6, 6.4); h.gutter(main, 'back', (0,))
-
-
-@design(13, WIDE, look=Look('PlasterFlaked_Rose', surround='flat', trim='Wood_White', plinth='Concrete', cornice='Plaster_Grey', floor=.45),
-        cover='Metal_Green')
-def _(h):
-    """Rose-coloured house of a former village shop, its show window boarded up, stores behind."""
-    main = h.wing((.7, 1.0, 14.6, 10.4), 3.4, 'hip', 'x', 2.7, front='B.D.B.w.w', left='.w.w.', back='.d..w.', right='...w',
-                  sizes={'W': (2.4, 1.6, .7)})
-    h.canopy(main, 'front', 4.6, 2.6, 'Metal_Green')
-    h.wing((14.6, 2.4, 23.3, 10.0), 2.8, 'gable', 'x', 2.0, front='.g..d.', right='.s.s.', left=None, back='.',
-           look=BRICK_SHED.but(wall='PlasterFlaked_Grey', door='Metal_Red', surround='lintel'), cover='Shifer', rooms=False)
-    h.wing((1.0, 10.4, 9.0, 17.2), 2.6, 'gable', 'y', 1.9, reach=(3, 0), front=None, left='.w.w', back='.b.', right='.d..',
-           look=h.look.but(cornice=''), cover='Metal_Green')
-    h.shelter((9.2, 10.6, 16.0, 17.2), 2.2, .6, 'back', filled='junk', cover='RustySheet')
-    h.cellar((16.4, 11.0, 23.2, 17.1), 1.8, 'right')
-    h.chimney(5, 6); h.gas_pipe(main, 'left', 2.6, .5, 8.5); h.gutter(main, 'front', (0, 1)); h.scars(main, 'front', 9.6, 1.8, 1.2, 22)
-
-
-@design(18, WIDE, look=KHATA.but(wall='PlasterFlaked_White', trim='Wood_Turquoise', plinth='Concrete_Dark'), cover='RustySheet')
-def _(h):
-    """Old homestead that grew room by room: three roofs in a row, each lower than the last."""
-    main = h.wing((.7, 1.4, 10.4, 9.2), 3.0, 'half', 'x', 2.9, front='w.wd.w', left='.w.w.', back='.w.', right='.')
-    h.wing((10.4, 2.0, 17.4, 8.8), 2.6, 'gable', 'x', 2.2, front='w.d.b', right='.', left=None, back='.w.', cover='Shifer', gable='Wood_Turquoise')
-    h.wing((17.4, 2.6, 23.3, 8.4), 2.2, 'gable', 'x', 1.7, front='.d.o', right='.o.', left=None, back='.', look=SHED.but(wall='PlasterBroken_White'),
-           gable='WoodGrey', cover='Shifer_Dark')
-    h.wing((.9, 9.2, 8.6, 17.2), 2.4, 'gable', 'y', 1.9, reach=(3.8, 0), front=None, left='.G..', back='.o.', right='.d.o', look=SHED,
-           gable='WoodGrey', cover='Shifer', sizes={'G': (2.5, 2.05, 0)})
-    h.shelter((8.6, 9.0, 16.0, 13.4), 2.0, .5, 'back', filled='wood', cover='Shifer')
-    h.wing((16.0, 10.6, 23.2, 17.2), 2.3, 'hip', 'x', 1.5, front='.d.', left='s.', right='.s.', back='.', look=BRICK_SHED)
-    h.wing((8.6, 14.0, 15.6, 17.2), 1.9, 'lean', low='back', rise=.5, front='.d.o.', left=None, right='.', back='.', look=SHED, cover='RustySheet')
-    h.chimney(5, 5.6); h.chimney(13.6, 5.8); h.scars(main, 'front', 8.8, 1.6, 1, 20); h.vine(main, 'left', .6, 3); h.bench(main, 'front', 6.6)
 
 
 @design(23, WIDE, look=Look('Burnt', burnt=True, surround='plain', trim='WoodCharred', frame='WoodCharred', door='WoodCharred',
@@ -378,24 +272,6 @@ def _(h):
     h.gas_pipe(main, 'left', 2.6, .5, 14)
     h.dish(main, 'front', 5.9, 2.5)
     h.gutter(main, 'left', (0, 1))
-
-
-@design(29, WIDE, look=Look('PlasterBroken_Green', surround='flat', trim='Wood_Brown', frame='Wood_White', shutters=True, plinth='Concrete_Dark'),
-        cover='ClayTile')
-def _(h):
-    """Green house with its corner shot away and half its tiles on the ground."""
-    main = h.wing((.8, 1.8, 14.0, 9.6), 2.9, 'half', 'x', 2.8, front='#.x.d.w.w', left='.#.x.', back='.w.w.', right=None,
-                  holes=[('front', .16, .4, 1.8), ('back', .7, .5, 1.0), ('front', .72, .6, .6)])
-    h.wing((14.0, 2.6, 23.2, 9.2), 2.6, 'gable', 'x', 2.1, front='w.d..G.', right='.o.', left=None, back='.w..', gable='Wood_Brown', attic='x',
-           cover='Shifer', sizes={'G': (2.4, 2.1, 0)})
-    h.wing((1.0, 9.6, 11.8, 14.2), 2.2, 'lean', low='back', rise=.6, front=None, left='d', right='.', back='.x.o.o.',
-           look=h.look.but(floor=.1, shutters=False), cover='Shifer_Dark', holes=[('back', .7, .5, .9)])
-    h.wing((13.8, 10.6, 23.2, 17.2), 2.3, 'gable', 'y', 1.9, front='.d..', left='.o.o.', right='.G.', back='.o.', look=SHED, gable='WoodGrey',
-           cover='RustySheet', sizes={'G': (2.4, 1.95, 0)})
-    h.cellar((1.2, 14.4, 7.6, 17.3), 1.4, 'left')
-    h.fence((7.6, 16.8), (13.8, 16.8), 1.8, 'Wood_Brown', 'boards')
-    h.shelter((11.9, 9.8, 13.7, 16.7), 2, .3, 'left', filled='wood')
-    h.rubble(1.6, 1.2, 1.5, 1.3, .9); h.rubble(5.2, .9, 2.4, .6, .4, 'ClayTile', 50); h.chimney(9, 5.8); h.scars(main, 'front', 5, 1.6, 2, 40)
 
 
 @design(31, WIDE, look=Look('Plaster_White', surround='flat', trim='Wood_Blue', frame='Wood_White', plinth='Concrete', corners='Plaster_Blue',
@@ -579,42 +455,6 @@ def _(h):
     h.chimney(4.2, 5); h.chimney(8.4, 9.6); h.gutter(main, 'left', (0, 1)); h.gas_pipe(main, 'right', 2.7, .4, 2.9); h.dish(main, 'front', 7.6, 5)
 
 
-@design(36, WIDE, look=Look('Plaster_Ochre', surround='flat', trim='Plaster_White', frame='Wood_Brown', door='Wood_Brown', corners='Plaster_White',
-                            cornice='Plaster_White', plinth='Concrete', floor=.6), cover='RustySheet')
-def _(h):
-    """The house of culture at the crossroads: ochre with white columns, a hall behind."""
-    main = h.wing((.8, 2.6, 17.4, 11.0), 6.2, 'hip', 'x', 2.5, storeys=2, front='w.w.D.D.w.w/w.w.w.w.w.w', left='.w.w./.w.w.', right='..w./.w.w.',
-                  back='w.w.w.w/w.w.w.w')
-    _columns(h, main, 8.3, 7.2, 1.9)
-    h.wing((17.4, 3.6, 23.2, 11.6), 3.4, 'hip', 'y', 1.8, front='w.w', left=None, right='.w.w.', back='.d.', look=h.look.but(corners=''))
-    h.wing((1.4, 11.0, 15.0, 17.3), 4.0, 'gable', 'x', 2.0, front=None, left='.W.', right='.d.', back='.W.W.W.',
-           look=h.look.but(corners='', wall='PlasterFlaked_Ochre'), cover='Shifer', rooms=False)
-    h.wing((15.2, 11.8, 23.2, 17.3), 2.4, 'lean', low='back', rise=.5, front=None, left=None, right='.G.', back='.s.s.', look=BRICK_SHED,
-           sizes={'G': (2.4, 2.0, 0)}, cover='Shifer_Dark')
-    h.chimney(4, 6.8); h.chimney(14.2, 6.8); h.gutter(main, 'back', (0, 1)); h.scars(main, 'front', 3, 4.4, 1.6, 24)
-
-
-@design(37, WIDE, look=Look('BrickSilicate_Warm', surround='lintel', trim='Metal_White', frame='Wood_White', door='Metal_Blue', plinth='Concrete',
-                            cornice='', floor=.3), cover='Roofing')
-def _(h):
-    """The village store with flats above: flat roof, shop windows below, some of them shot out."""
-    main = h.wing((.8, 1.8, 16.4, 12.4), 6.6, 'flat', storeys=2, front='W.X.D.B.W/w.w.w.x.w.w', left='.w.w./.w.w.', right='.../.w.x.',
-                  back='.d.s.s.d./w.w.w.w.w', sizes={'W': (2.2, 1.65, .55)})
-    h.mesh.box('Metal_Blue', (8.6, 1.35, 3.25), (15.2, .95, .10)); h.mesh.boxes('Metal_Blue', [((8.6, .92, 3.42), (15.2, .05, .45))])
-    h.wing((16.4, 2.6, 23.2, 12.0), 3.2, 'flat', front='B.D', left=None, right='.w.w.', back='.d.', look=h.look.but(wall='PlasterFlaked_Blue'),
-           rooms=False)
-    h.wing((1.0, 12.4, 14.0, 17.3), 2.9, 'lean', low='back', rise=.5, front=None, left='.G.', right='.', back='.s.d.s.', look=BRICK_SHED,
-           sizes={'G': (2.6, 2.3, 0)}, cover='Shifer')
-    h.shelter((14.2, 12.2, 23.2, 17.2), 2.6, .5, 'back', filled='junk', back=('right',), cover='RustySheet')
-    h.chimney(5, 9, 8.2)
-    h.chimney(12.6, 9, 8.2)
-    h.dish(main, 'front', 7.8, 5.4)
-    h.dish(main, 'front', 2.1, 5.6)
-    h.gas_pipe(main, 'left', 3.4, .4, 9.8)
-    h.scars(main, 'front', 11.6, 4.2, 1.8, 40)
-    h.aerial(15.4, 11.4, 9)
-
-
 # ── Barns: 38 x 18 and 34 x 18 metres ──
 
 BARN, SHORT_BARN = (38, 18), (34, 18)
@@ -689,23 +529,6 @@ def _balcony(h, w, along, up, wide):
              1) for i in range(5)]
     h.mesh.boxes('Metal_Green', bars + [((0, -.90, 1.0), (wide, .05, .05))]
                  + [((k * (wide / 2 - .04), -.45, 1.0), (.05, .95, .05)) for k in (-1, 1)], at)
-
-
-def _columns(h, w, along, wide, deep):
-    """Four round columns under a pediment, two storeys high."""
-    at, floor, tall = w.place('front', along), w.look.floor, w.tall - .35
-    for i in range(4):
-        x = (i - 1.5) * (wide - .7) / 3
-        h.mesh.turned('Plaster_White', [(.33, floor), (.33, floor + .15), (.27, floor + .2), (.23, tall - .25), (.30, tall - .12), (.30, tall)],
-                      at @ move(x, -deep + .35), 18)
-    h.mesh.box('Concrete', (0, -deep / 2, floor / 2), (wide, deep, floor), at)
-    h.mesh.boxes('Concrete', [((0, -deep - .15 - .3 * i, floor - .15 * (i + 1) - .075), (wide - 1, .32, .15)) for i in range(3)], at)
-    h.mesh.box('Plaster_White', (0, -deep / 2, tall + .17), (wide + .1, deep + .1, .36), at)
-    crown = [(-wide / 2 - .2, tall + .35), (wide / 2 + .2, tall + .35), (0, tall + 1.75)]
-    h.mesh.plate('Plaster_White', crown, .25, (), at @ move(0, -deep - .05))
-    for k in (-1, 1):
-        h.mesh.boxes('RustySheet', [((k * wide / 4, -deep / 2 + .6, tall + 1.08), ((wide / 2 + .3) * 1.075, deep + 1.4, .04), spin(k * .376, 'y'))],
-                     at)
 
 
 def _vent(h, x, y, up):

@@ -14,6 +14,7 @@ import cv2
 
 import foliage
 import grounds
+import marks
 import surfaces
 
 ART = Path(__file__).parent.parent.parent / 'pc' / 'art'
@@ -22,17 +23,24 @@ TEXTURES = ART / 'textures'
 SETS = {                                                            # name: (maker, metres one picture covers)
     'Plaster': (surfaces.plaster, 4.0), 'PlasterFlaked': (surfaces.plaster_flaked, 4.0), 'PlasterBroken': (surfaces.broken_plaster, 3.12),
     'PlasterInside': (surfaces.inside_plaster, 2.0), 'BrickRed': (surfaces.red_brick, 3.12), 'BrickSilicate': (surfaces.silicate_brick, 3.12),
-    'Burnt': (surfaces.burnt_wall, 3.12), 'WoodGrey': (surfaces.grey_planks, 1.8), 'WoodPainted': (surfaces.painted_planks, 1.8),
-    'FloorBoards': (surfaces.floor_boards, 1.8), 'Shifer': (surfaces.cement_sheet, 4.5), 'RustySheet': (surfaces.rusty_sheet, 6.0),
+    'Burnt': (surfaces.burnt_wall, 3.12), 'WoodGrey': (surfaces.grey_planks, 1.8), 'WoodPainted': (surfaces.painted_planks, 1.8), 'WoodSound': (surfaces.sound_paint, 1.8),
+    'FloorBoards': (surfaces.floor_boards, 1.8), 'Linoleum': (surfaces.linoleum, 2.0), 'Shifer': (surfaces.cement_sheet, 4.5), 'RustySheet': (surfaces.rusty_sheet, 6.0),
     'MetalPainted': (surfaces.painted_metal, 3.0), 'ClayTile': (surfaces.clay_tiles, 2.4), 'Concrete': (surfaces.concrete, 4.0),
     'Glass': (surfaces.glass, 1.0), 'Gilt': (surfaces.gilding, 2.0), 'Burlap': (surfaces.burlap, 1.0), 'Bark': (surfaces.bark, 1.0),
-    'Rubble': (surfaces.rubble, 2.0), 'Straw': (surfaces.straw, 1.2),
+    'Rubble': (surfaces.rubble, 2.0), 'Debris': (surfaces.debris, 1.6), 'Straw': (surfaces.straw, 1.2),
     'GrassDry': (grounds.dry_grass, 4.0), 'DirtRoad': (grounds.dirt_road, 5.0), 'Asphalt': (grounds.asphalt, 5.0),
     'Ploughed': (grounds.ploughed, 4.0), 'Stubble': (grounds.stubble, 4.0), 'GardenSoil': (grounds.garden, 3.0),
     'LeavesPoplar': (foliage.poplar_leaves, 1.0), 'LeavesApple': (foliage.apple_leaves, 1.0),
     'Sunflower': (foliage.sunflower, 1.0), 'Grasses': (foliage.grasses, 1.0),
+    'Mud': (grounds.mud, 5.0), 'LeavesVine': (foliage.vine_leaves, 1.0), 'Weeds': (foliage.weeds, 1.0), 'Litter': (foliage.leaf_litter, 1.0),
+    'GrassesDull': (foliage.dull_grasses, 1.0),
+    'Netting': (marks.netting, 2.4), 'Stains': (marks.stains, 1.0), 'Pane': (marks.pane, 1.0), 'Papers': (marks.papers, 1.0),
+    'Mosaic': (marks.mosaic, 1.0),
 }
-SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses'      # cut-out sheets: they do not tile, their UVs run from 0 to 1
+# cut-out sheets: they do not tile, their UVs run from 0 to 1
+SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses', 'GrassesDull', 'LeavesVine', 'Weeds', 'Litter', 'Netting'
+BLENDED = 'Stains', 'Pane'                                          # see-through by degrees
+ATLASES = 'Papers', 'Mosaic', 'Stains'                              # many pictures on one sheet: parts are cut out by their UVs
 
 
 @dataclass(frozen=True)
@@ -48,7 +56,7 @@ def _tinted(prefix, base, colours, **more): return {f'{prefix}_{name}': Slot(bas
 
 LIME = {'White': '#fffdf6', 'Blue': '#b9d3df', 'Ochre': '#ecc98c', 'Green': '#c3d6b4', 'Rose': '#e8bfa6', 'Grey': '#d3d0c8'}
 PAINT = {'White': '#fbfaf5', 'Blue': '#4f8fb8', 'Green': '#5a8f63', 'Brown': '#75503c', 'Turquoise': '#58a49c', 'Red': '#a64432', 'Grey': '#9b9e9c',
-         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc'}
+         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc', 'Faded': '#7f9aa6', 'Spring': '#55ad62'}
 METAL = {'Green': '#4c7a58', 'Red': '#98402f', 'Blue': '#44719b', 'Brown': '#6d4a38', 'Grey': '#a6a9a8', 'White': '#f0efe9', 'Yellow': '#d9a92e',
          'Olive': '#6c7048', 'Sand': '#b9a77c', 'Black': '#3a3a3a'}
 
@@ -61,8 +69,10 @@ SLOTS = {
                                                         'BrickSilicate_Warm': Slot('BrickSilicate', '#f7e6cb'),
     'Burnt': Slot('Burnt'), 'WoodGrey': Slot('WoodGrey'), 'WoodBrown': Slot('WoodGrey', '#c49a70'), 'WoodDark': Slot('WoodGrey',
             '#8c7966'), 'WoodCharred': Slot('WoodGrey', '#35302c'),
-    **_tinted('Wood', 'WoodPainted', PAINT), 'FloorBoards': Slot('FloorBoards'),
-    'Shifer': Slot('Shifer', two_sided=True), 'Shifer_Dark': Slot('Shifer', '#c2beb6', two_sided=True), 'Shifer_Red': Slot('Shifer', '#d08a72',
+    **_tinted('Wood', 'WoodPainted', PAINT), 'WoodSound': Slot('WoodSound', PAINT['White']), 'FloorBoards': Slot('FloorBoards', '#8f7062'),
+    **_tinted('FloorBoards', 'FloorBoards', {'Ochre': '#bfa47c', 'Brown': '#80735c', 'Grey': '#b0ada4'}),
+    'Linoleum': Slot('Linoleum', '#d2c7b1'), **_tinted('Linoleum', 'Linoleum', {'Green': '#a9b3a2', 'Brown': '#b59c8a'}),
+    'Shifer': Slot('Shifer', two_sided=True), 'Shifer_Dark': Slot('Shifer', '#c2beb6', two_sided=True), 'Shifer_Mossy': Slot('Shifer', '#8f957f', two_sided=True), 'Shifer_Red': Slot('Shifer', '#d08a72',
             two_sided=True),
     'RustySheet': Slot('RustySheet', two_sided=True), 'Rust': Slot('RustySheet', '#a07a68', 1.3, True),
     **_tinted('Metal', 'MetalPainted', METAL, two_sided=True), 'ClayTile': Slot('ClayTile', '#dcdedf',
@@ -71,10 +81,17 @@ SLOTS = {
             '#33302e'),
     'Glass': Slot('Glass'), 'Gilt': Slot('Gilt'), 'Burlap': Slot('Burlap'), 'Bark': Slot('Bark'), 'Bark_Pale': Slot('Bark',
             '#e8e2d4'), 'LogEnd': Slot('WoodGrey', '#ecd0a0'),
-    'Rubble': Slot('Rubble'), 'Straw': Slot('Straw', two_sided=True), 'Tarp_Blue': Slot('PlasterInside', '#4677b5', .55,
+    'Rubble': Slot('Rubble'), 'Straw': Slot('Straw', '#b0b4d0', two_sided=True), 'Tarp_Blue': Slot('PlasterInside', '#4677b5', .55,
             True), 'Tarp_Olive': Slot('PlasterInside', '#74764f', .8, True),
     'GrassDry': Slot('GrassDry'), 'DirtRoad': Slot('DirtRoad'), 'Asphalt': Slot('Asphalt'), 'Ploughed': Slot('Ploughed'), 'Stubble': Slot('Stubble'), 'GardenSoil': Slot('GardenSoil'),
     **{name: Slot(name, two_sided=True) for name in SHEETS},
+    'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
+    'MudGround': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
+    'Debris': Slot('Debris'), 'BrickSilicate_Old': Slot('BrickSilicate', '#fbf0dd'),
+    'Burlap_Grey': Slot('Burlap', '#ccd6ee'), 'LeavesBirch': Slot('LeavesPoplar', '#dccda4', two_sided=True),
+    'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
+    **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
+    'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),
     # vehicles
     'Armour': Slot('MetalPainted', '#4f5a3c'), 'ArmourOther': Slot('MetalPainted', '#7b7350'), 'ArmourInside': Slot('MetalPainted', '#33372b'),
     'TrackSteel': Slot('RustySheet', '#6f6660'), 'BareSteel': Slot('RustySheet', '#55504c'), 'Cage': Slot('RustySheet', '#5b4a40', two_sided=True),
@@ -147,13 +164,15 @@ def write_list():
         kinds = {'baseColour': 'BC', 'normal': 'N', 'orm': 'ORM', 'tintMask': 'T', 'opacity': 'O'}
         return {key: f'textures/{file_name(name, kind)}' for key, kind in kinds.items() if (TEXTURES / file_name(name, kind)).exists()}
     slots = {name: {'set': s.set, 'tile': SETS[s.set][1], 'tint': tint_of(s), 'roughnessScale': s.rough, 'twoSided': s.two_sided,
-                    'cutOut': s.set in SHEETS} for name, s in SLOTS.items()}
+                    'cutOut': s.set in SHEETS, 'blend': s.set in BLENDED} for name, s in SLOTS.items()}
     about = {
         'colour': 'baseColour x lerp(1, tint, tintMask); a set without a tintMask is tinted all over. tint is linear light.',
         'tile': 'Metres that one picture covers. The UVs of the models already have this in them: 1 UV unit is 1 picture.',
         'normal': 'DirectX: green points down. baseColour is sRGB, every other picture is linear.',
         'orm': 'Red occlusion, green roughness (times roughnessScale), blue metal.',
-        'cutOut': 'Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4.',
+        'cutOut': 'Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4. '
+                  'Both sides are lit alike: do not turn the normal round on the back, or half of the grass goes black.',
+        'blend': 'Dirt and window glass: translucent, opacity is how much they cover. Models keep these slots in files of their own.',
     }
     (ART / 'materials.json').write_text(json.dumps({'about': about,
                                                     'sets': {name: {'tile': tile, **pictures(name)} for name, (_, tile) in SETS.items()},

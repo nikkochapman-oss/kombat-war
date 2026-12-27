@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import bpy
+import cv2
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -63,8 +64,26 @@ def material(name):
     link(green.outputs[1], flip.inputs[1])
     for source, target in ((green.outputs[0], 0), (flip.outputs[0], 1), (green.outputs[2], 2)): link(source, join.inputs[target])
     link(join.outputs[0], normal.inputs['Color']); link(normal.outputs[0], shader.inputs['Normal'])
-    if 'opacity' in files: _leaf(nodes, link, shader, _picture(nodes, files['opacity'], False), colour)
+    if slot.get('blend'): _film(nodes, link, shader, _picture(nodes, files['opacity'], False))
+    elif 'opacity' in files: _leaf(nodes, link, shader, _picture(nodes, files['opacity'], False), colour)
     return m
+
+
+def _film(nodes, link, shader, opacity):
+    """Lies over what is behind it, as thickly as the opacity says."""
+    out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+    clear, mix = nodes.new('ShaderNodeBsdfTransparent'), nodes.new('ShaderNodeMixShader')
+    link(opacity, mix.inputs[0]); link(clear.outputs[0], mix.inputs[1]); link(shader.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], out.inputs['Surface'])
+
+
+def _same_on_both_sides(nodes, link, shader):
+    """Lights the back of a card like its front. Left alone, the renderer turns the normal round there, and half of all grass goes black."""
+    side, sign, turned = nodes.new('ShaderNodeNewGeometry'), nodes.new('ShaderNodeMath'), nodes.new('ShaderNodeVectorMath')
+    sign.operation, sign.inputs[1].default_value, sign.inputs[2].default_value, turned.operation = 'MULTIPLY_ADD', -2, 1, 'SCALE'
+    normal = shader.inputs['Normal'].links[0].from_socket
+    link(side.outputs['Backfacing'], sign.inputs[0]); link(normal, turned.inputs[0]); link(sign.outputs[0], turned.inputs['Scale'])
+    link(turned.outputs[0], shader.inputs['Normal'])
 
 
 def _leaf(nodes, link, shader, opacity, colour):
@@ -72,6 +91,7 @@ def _leaf(nodes, link, shader, opacity, colour):
     out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
     cut, clear, through, both, mix = (nodes.new('ShaderNode' + n) for n in ('Math', 'BsdfTransparent', 'BsdfTranslucent', 'MixShader', 'MixShader'))
     cut.operation, cut.inputs[1].default_value = 'GREATER_THAN', .4
+    _same_on_both_sides(nodes, link, shader)
     link(opacity, cut.inputs[0]); link(colour, through.inputs[0])
     both.inputs[0].default_value = .35
     link(shader.outputs[0], both.inputs[1]); link(through.outputs[0], both.inputs[2])
@@ -143,6 +163,30 @@ def evening(turn=-42, high=20, strength=5.2):
     scene.collection.objects.link(sun)
 
 
+def overcast(turn=-35, high=48, strength=1.5, sky=1.05):
+    """A grey day: a bright layer of cloud, and a sun that only just gives things a lit side."""
+    scene = bpy.context.scene
+    world = scene.world = bpy.data.worlds.new('overcast')
+    world.use_nodes = True
+    nodes, link = world.node_tree.nodes, world.node_tree.links.new
+    where, split, ramp = (nodes.new('ShaderNode' + n) for n in ('TexCoord', 'SeparateXYZ', 'ValToRGB'))
+    back = next(n for n in nodes if n.type == 'BACKGROUND')
+    link(where.outputs['Generated'], split.inputs[0]); link(split.outputs[2], ramp.inputs[0])
+    clouds, flat = nodes.new('ShaderNodeTexNoise'), nodes.new('ShaderNodeVectorMath')
+    clouds.inputs['Scale'].default_value, clouds.inputs['Detail'].default_value = 2.4, 6
+    flat.operation, flat.inputs[1].default_value = 'MULTIPLY', (1, 1, 5)                              # cloud banks lie level
+    link(where.outputs['Generated'], flat.inputs[0]); link(flat.outputs[0], clouds.inputs['Vector'])
+    link(_mixed(nodes, link, 'OVERLAY', .42, ramp.outputs[0], clouds.outputs[0]), back.inputs[0])
+    stops = ramp.color_ramp.elements
+    stops[0].position, stops[0].color, stops[1].position, stops[1].color = 0, (.50, .53, .55, 1), .8, (.86, .92, 1, 1)
+    back.inputs[1].default_value = sky
+    light = bpy.data.lights.new('sun', 'SUN')
+    light.energy, light.color, light.angle = strength, (1, .95, .88), math.radians(14)
+    sun = bpy.data.objects.new('sun', light)
+    sun.rotation_euler = math.radians(90 - high), 0, math.radians(turn)
+    scene.collection.objects.link(sun)
+
+
 def camera(at, target, lens=35):
     scene = bpy.context.scene
     view = bpy.data.cameras.new('camera')
@@ -162,6 +206,32 @@ def render(path, width=1600, samples=48, exposure=.4, shape=(16, 9), sheets=12):
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = 'AgX', 'AgX - Medium High Contrast', exposure
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+
+
+def haze(path, start=30, full=260, most=.55, colour=(.72, .75, .77), colourful=.86):
+    """Puts mist into the distance of the picture just rendered, and takes some of its colour out."""
+    scene, view = bpy.context.scene, bpy.context.view_layer
+    fog = bpy.data.materials.new('distance')
+    fog.use_nodes = True
+    nodes, link = fog.node_tree.nodes, fog.node_tree.links.new
+    out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+    far, share, glow = (nodes.new('ShaderNode' + n) for n in ('CameraData', 'MapRange', 'Emission'))
+    share.inputs['From Min'].default_value, share.inputs['From Max'].default_value = start, full
+    link(far.outputs['View Distance'], share.inputs['Value']); link(share.outputs[0], glow.inputs[0]); link(glow.outputs[0], out.inputs['Surface'])
+    world, before = scene.world, (scene.cycles.samples, scene.cycles.use_denoising, scene.view_settings.view_transform,
+                                  scene.view_settings.look, scene.view_settings.exposure)
+    view.material_override, scene.world = fog, None
+    scene.cycles.samples, scene.cycles.use_denoising = 4, False
+    scene.view_settings.view_transform, scene.view_settings.exposure = 'Raw', 0
+    scene.render.filepath = str(path) + '.mist.png'
+    bpy.ops.render.render(write_still=True)
+    view.material_override, scene.world = None, world
+    scene.cycles.samples, scene.cycles.use_denoising, scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = before
+    mist_file = Path(str(path) + '.mist.png')
+    mist, picture = cv2.imread(str(mist_file))[..., :1] / 255, cv2.imread(str(path)) / 255
+    mist_file.unlink()
+    picture = picture * colourful + (picture @ (.11, .59, .30))[..., None] * (1 - colourful)
+    cv2.imwrite(str(path), ((picture + (np.array(colour[::-1]) - picture) * mist * most).clip(0, 1) * 255 + .5).astype(np.uint8))
 
 
 def line_up(out, paths, width=1600, samples=32):

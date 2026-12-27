@@ -11,9 +11,12 @@ import subprocess
 import sys
 
 import church
+import crossroads  # noqa: F401 (adds its houses to FINISHED)
+import finished  # noqa: F401
 import landmarks
 import materials
 import props
+from layers import FINISHED
 from materials import ART
 from village import DESIGNS
 
@@ -24,6 +27,8 @@ ABOUT = {
     'axes': 'glTF: metres, y up, x right. Origin on the ground in the middle of the footprint.',
     'village': 'mapIndex is the place in `buildings` of build/maps/village.json. Put the model at that x, y, z and turn it clockwise, seen from above, by `turn`: '
                'its x then lies along size.x and its z along size.z. Nothing else to turn: `front` names the side of the model that faces the street.',
+    'finished': 'mapIndex as above: these stand at the places that `village` leaves out. None if the building is not on this map. All files of '
+                'one building have the same origin and stand at the same place. See docs/PC_VERSION.md.',
     'props': 'Front is +z, which is where a vehicle drives to. realSize is the true size in metres; the map draws things 1.6 times as large.',
 }
 
@@ -31,6 +36,9 @@ ABOUT = {
 def village_map():
     if not MAP.exists(): subprocess.run(['node', 'tools/export-maps.js', 'build/maps'], cwd=ROOT, check=True)
     return json.loads(MAP.read_text())
+
+
+def roads_of(plan): return [road for road in (plan['mainRoad'], *plan['streets'], *plan['dirtRoads']) if road]
 
 
 def front_of(place, roads):
@@ -56,11 +64,12 @@ def describe(mesh, path, **more):
 
 
 def build_village():
-    """One model for each building of the map, no design twice."""
+    """One model for each building of the map that has no finished one, no design twice."""
     plan, entries = village_map(), []
-    roads = [road for road in (plan['mainRoad'], *plan['streets'], *plan['dirtRoads']) if road]
-    for number, place in enumerate(plan['buildings']):
-        make, front = VILLAGE[number], front_of(place, roads)
+    roads = roads_of(plan)
+    for number, make in sorted(VILLAGE.items()):
+        place = plan['buildings'][number]
+        front = front_of(place, roads)
         footprint = (place['size']['x'], place['size']['z'])
         assert make.kind == ('house' if place['kind'] == 'barn' else place['kind']), (number, make.kind, place['kind'])
         assert make.size == (footprint[::-1] if front == '-x' else footprint), (number, make.size, footprint)
@@ -87,9 +96,28 @@ def build_props():
     return entries
 
 
+def build_finished():
+    """The buildings one can go into: a file for each layer, and a floor plan for the rules."""
+    entries = []
+    for name, make in FINISHED.items():
+        h, folder, layers = make(), ART / 'models' / 'finished', {}
+        for layer, mesh in h.models(make.front).items():
+            mesh.name = f'SM_{name}_{layer}'
+            path = folder / f'{mesh.name}.glb'
+            mesh.save(path, compact=True)
+            layers[layer] = describe(mesh, path)
+        plan = folder / f'{name}_plan.json'
+        plan.write_text(json.dumps(h.floor_plan(make.front), separators=(',', ':')) + '\n')
+        entries.append({'name': name, 'mapIndex': make.place, 'kind': make.kind, 'footprint': make.size, 'storeys': make.storeys, 'front': make.front, 'about': make.about,
+                        'plan': str(plan.relative_to(ART)), 'layers': layers})
+        print(name, {layer: e['triangles'] for layer, e in layers.items()}, flush=True)
+    return entries
+
+
 def build_models():
-    index = {'about': ABOUT, 'village': build_village(), 'props': build_props()}
+    index = {'about': ABOUT, 'village': build_village(), 'finished': build_finished(), 'props': build_props()}
     kept = {ART / e['file'] for part in ('village', 'props') for e in index[part]}
+    kept |= {ART / layer['file'] for e in index['finished'] for layer in e['layers'].values()}
     for old in (ART / 'models').rglob('*.glb'):
         if old not in kept: old.unlink()
     (ART / 'index.json').write_text(json.dumps(index, indent=1) + '\n')

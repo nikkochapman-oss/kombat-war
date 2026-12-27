@@ -253,6 +253,34 @@ class Mesh:
         uvs = np.stack([np.broadcast_to([x0, x1], (rows, 2)), np.repeat((y1 + (y0 - y1) * t)[:, None], 2, 1)], -1)
         self.grid(slot, points, uvs, at, smooth=True)
 
+    def film(self, slot, area, spots, at=HERE, out=.0, mirrored=False):
+        """Flat pieces of one picture from a sheet, looking towards -y: dirt, a poster, a sign. `area` is (left, top, right, bottom) in shares
+        of the sheet, `spots` are (x0, z0, x1, z1, (left, top, right, bottom) of the area that this piece shows)."""
+        x0, y0, x1, y1 = area if not mirrored else (area[2], area[1], area[0], area[3])
+        for a, low, b, high, (l, t, r, f) in spots:
+            u0, u1, v0, v1 = x0 + (x1 - x0) * l, x0 + (x1 - x0) * r, y0 + (y1 - y0) * f, y0 + (y1 - y0) * t
+            self.raw(slot, [(a, -out, low), (b, -out, low), (b, -out, high), (a, -out, high)], [(0, -1, 0)] * 4,
+                     [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], [(0, 1, 2), (0, 2, 3)], at)
+
+    def divide(self, longest):
+        """Cuts edges longer than `longest` in halves until none is left, so that `bend` can move their middles. Neighbours agree on every
+        cut, so no gaps open between them."""
+        for parts in self._parts.values():
+            for i, part in enumerate(parts):
+                while (cut := _halved(*part, longest)) is not None: part = cut
+                parts[i] = part
+
+    def bend(self, moved):
+        """Moves every point to where `moved(points)` says: old houses sag and lean."""
+        for parts in self._parts.values():
+            for i, (points, *rest) in enumerate(parts): parts[i] = (moved(points), *rest)
+
+    def split(self, wanted):
+        """The model as two: one of the slots for which `wanted` is true, and one of the others."""
+        two = Mesh(self.name), Mesh(self.name)
+        for slot, parts in self._parts.items(): two[0 if wanted(slot) else 1]._parts[slot] += parts
+        return two
+
     # finished
 
     @property
@@ -303,9 +331,34 @@ class Mesh:
         for slot, parts in other._parts.items():
             for part in parts: self.raw(slot, *part, at)
 
-    def save(self, path):
+    def save(self, path, compact=False):
+        """Writes the file. `compact` stores normals in a third of the space (KHR_mesh_quantization), half a degree off at most, and
+        rounds places and UVs to 1/2048, which Git can pack."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots]))
+        path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots], compact))
+
+
+def _halved(points, normals, uvs, triangles, longest):
+    """One round of cutting long edges through the middle. None if there is nothing to cut."""
+    corners = points[triangles]
+    long = np.linalg.norm(corners - np.roll(corners, -1, 1), axis=2) > longest                    # edges 0-1, 1-2, 2-0
+    if not long.any(): return None
+    ends = np.sort(np.stack([triangles, np.roll(triangles, -1, 1)], -1), -1)
+    cuts, number = np.unique(ends[long], axis=0, return_inverse=True)
+    middle = np.zeros(triangles.shape, int); middle[long] = len(points) + number.ravel()
+    more = [np.concatenate([a, (a[cuts[:, 0]] + a[cuts[:, 1]]) / 2]) for a in (points, normals, uvs)]
+    more[1] /= np.maximum(np.linalg.norm(more[1], axis=1), 1e-9)[:, None]
+    made = [triangles[~long.any(1)]]
+    for turn in range(3):                                                                         # every pattern, turned so that edge 0 is cut
+        t, m, l = (np.roll(a, -turn, 1) for a in (triangles, middle, long))
+        one = l[:, 0] & ~l[:, 1] & ~l[:, 2]
+        made += [np.column_stack(c)[one] for c in ((t[:, 0], m[:, 0], t[:, 2]), (m[:, 0], t[:, 1], t[:, 2]))]
+        two = l[:, 0] & l[:, 1] & ~l[:, 2]
+        made += [np.column_stack(c)[two] for c in ((m[:, 0], t[:, 1], m[:, 1]), (t[:, 0], m[:, 0], m[:, 1]), (t[:, 0], m[:, 1], t[:, 2]))]
+    t, m, every = triangles, middle, long.all(1)
+    made += [np.column_stack(c)[every] for c in ((t[:, 0], m[:, 0], m[:, 2]), (m[:, 0], t[:, 1], m[:, 1]), (m[:, 2], m[:, 1], t[:, 2]),
+                                                 (m[:, 0], m[:, 1], m[:, 2]))]
+    return (*more, np.concatenate(made))
 
 
 def save_dressed(path, name, parts):
@@ -350,28 +403,32 @@ def _smooth_normals(points, triangles):
 
 # ── The .glb file ──
 
-FLOAT, SHORT, INT, ARRAY, ELEMENTS = 5126, 5123, 5125, 34962, 34963
+FLOAT, SHORT, INT, BYTE, ARRAY, ELEMENTS = 5126, 5123, 5125, 5120, 34962, 34963
+EXTRA = ['KHR_mesh_quantization']
 
 
-def _glb(name, parts):
+def _glb(name, parts, compact=False):
     """One mesh with one primitive for each slot. Materials are only names; no pictures inside."""
     blobs, views, accessors, primitives = [], [], [], []
 
     def store(array, kind, component, target, **limits):
         data = array.tobytes()
         views.append({'buffer': 0, 'byteOffset': sum(map(len, blobs)), 'byteLength': len(data), 'target': target})
+        if component == BYTE: views[-1]['byteStride'] = 4                                      # three bytes and one to fill up
         blobs.append(data + b'\0' * (-len(data) % 4))
         accessors.append({'bufferView': len(views) - 1, 'componentType': component, 'count': array.size if kind == 'SCALAR' else len(array),
                           'type': kind, **limits})
         return len(accessors) - 1
 
     for number, (slot, points, normals, uvs, triangles, *more) in enumerate(parts):
+        if compact: points, uvs = (np.round(a * 2048) / 2048 for a in (points, uvs))
         points, normals = (np.column_stack([a[:, 0], a[:, 2], -a[:, 1]]).astype('<f4') for a in (points, normals))
         wide = len(points) > 65535
         primitives.append({'material': number, 'indices': store(triangles.astype('<u4' if wide else '<u2').ravel(), 'SCALAR',
                                                                 INT if wide else SHORT, ELEMENTS), 'attributes': {
             'POSITION': store(points, 'VEC3', FLOAT, ARRAY, min=points.min(0).tolist(), max=points.max(0).tolist()),
-            'NORMAL': store(normals, 'VEC3', FLOAT, ARRAY), 'TEXCOORD_0': store(uvs.astype('<f4'), 'VEC2', FLOAT, ARRAY)}})
+            'NORMAL': store(_as_bytes(normals), 'VEC3', BYTE, ARRAY, normalized=True) if compact else store(normals, 'VEC3', FLOAT, ARRAY),
+            'TEXCOORD_0': store(uvs.astype('<f4'), 'VEC2', FLOAT, ARRAY)}})
         for key, kind, values in zip(('TEXCOORD_1', 'COLOR_0'), ('VEC2', 'VEC4'), more):                    # shares of 0 to 1 in whole numbers
             primitives[-1]['attributes'][key] = store((values.clip(0, 1) * 65535 + .5).astype('<u2'), kind, SHORT, ARRAY, normalized=True)
     binary = b''.join(blobs)
@@ -379,10 +436,14 @@ def _glb(name, parts):
         'asset': {'version': '2.0', 'generator': 'Kombat-War tools/models'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': name,
                 'mesh': 0}],
         'meshes': [{'name': name, 'primitives': primitives}], 'materials': [{'name': slot} for slot, *_ in parts],
-        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(binary)}]}, separators=(',', ':')).encode()
+        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(binary)}],
+        **({'extensionsUsed': EXTRA, 'extensionsRequired': EXTRA} if compact else {})}, separators=(',', ':')).encode()
     text += b' ' * (-len(text) % 4)
     return struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(binary)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s',
             len(binary), b'BIN\0') + binary
+
+
+def _as_bytes(normals): return np.column_stack([np.round(normals * 127), np.zeros(len(normals))]).astype(np.int8)
 
 
 def read_glb(path):
@@ -394,6 +455,9 @@ def read_glb(path):
     def fetch(number):
         a = text['accessors'][number]
         view, wide = text['bufferViews'][a['bufferView']], {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        if a['componentType'] == BYTE:
+            found = np.frombuffer(binary, np.int8, a['count'] * 4, view['byteOffset']).reshape(-1, 4)[:, :3] / np.float32(127)
+            return found / np.linalg.norm(found, axis=1)[:, None]
         kind = {FLOAT: '<f4', SHORT: '<u2', INT: '<u4'}[a['componentType']]
         found = np.frombuffer(binary, kind, a['count'] * wide, view['byteOffset'])
         return found.reshape(-1, wide) if wide > 1 else found
