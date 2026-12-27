@@ -45,8 +45,8 @@ def aimed(turret=0.0, gun=0.0, roof_gun=0.0):
 T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
-    't72b3_regular': Exhibit(t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .40, .20, .70), T72_RUTS, aimed(.10, .03, .12)),
-    't72b3_worn': Exhibit(t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .85, .62, .55, 1.35), T72_RUTS, aimed(-.12, .02, .05)),
+    't72b3_regular': Exhibit(t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .45, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
+    't72b3_worn': Exhibit(t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .90, .80, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
     't72b3_burnt': Exhibit(t72.t72b3, t72.BURNT, Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
 }
 
@@ -119,7 +119,7 @@ def _put_figure(x, y):
     paint = bpy.data.materials.new('figure')
     paint.use_nodes = True
     shader = next(node for node in paint.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
-    shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (.62, .60, .55, 1), 1
+    shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (.10, .10, .10, 1), 1
     corners = _figure(x, y).corners()
     mesh = bpy.data.meshes.new('figure')
     mesh.from_pydata(corners.reshape(-1, 3).tolist(), [], np.arange(len(corners) * 3).reshape(-1, 3).tolist())
@@ -135,7 +135,7 @@ def _look_from(turn, up, far, aim, lens):
 
 VIEWS = {                                                           # turn, height in degrees, distance, what is in the middle, lens
     'front': (38, 9, 13.0, (.10, -1.25, 1.10), 45), 'back': (146, 13, 12.5, (.15, .55, 1.15), 45),
-    'side': (90, 4, 30.0, (0, -.42, 1.45), 80), 'game': (-34, 44, 21.0, (0, -.9, .8), 58),
+    'side': (90, 4, 30.0, (0, -.42, 1.40), 86), 'game': (-34, 44, 21.0, (0, -.9, .8), 58),
     'close': (47, 15, 8.0, (.1, -1.15, 1.45), 48),
 }
 

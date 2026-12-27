@@ -30,7 +30,7 @@ class Finish:
 
 
 PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b37', 'Cage': '#4a3a30', 'TrackRubber': '#1f1e1d', 'Skirt': '#2a2a27',
-         'Canvas': '#4d503a', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Net': '#5d6a3a', 'Lens': '#0b1114'}
+         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Net': '#5d6a3a', 'Lens': '#0b1114'}
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8, 'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
@@ -119,11 +119,11 @@ def _clean(n, slot, finish, where, geometry):
 def _burnt(n, where, geometry):
     """What a fire leaves: fresh orange rust, darker where the paint has charred, black soot in tongues, pale ash on what faces up."""
     own = n.math('MULTIPLY_ADD', geometry.outputs['Random Per Island'], .30, .82)
-    rust = n.mix(n.step(n.noise(where, 7, 6, .7), .38, .62), linear('#6d4630'), linear('#8a5b3c'))
-    rust = n.mix(n.step(n.noise(where, 23, 4, .7), .54, .70), rust, linear('#40312a'))
+    rust = n.mix(n.step(n.noise(where, 7, 6, .7), .38, .62), linear('#4d3a30'), linear('#70503b'))
+    rust = n.mix(n.step(n.noise(where, 23, 4, .7), .54, .70), rust, linear('#2f2824'))
     colour = n.mix(1.0, rust, n.new('CombineColor', own, own, own), 'MULTIPLY')
-    soot = n.step(n.noise(n.vector('MULTIPLY', where, (1, 1, .55)), 1.5, 5, .62), .46, .60)
-    colour = n.mix(n.math('MULTIPLY', soot, .92), colour, linear('#1d1b1a'))
+    soot = n.step(n.noise(n.vector('MULTIPLY', where, (1, 1, .55)), 1.5, 5, .62), .40, .56)
+    colour = n.mix(n.math('MULTIPLY', soot, .90), colour, linear('#201e1d'))
     up = n.step(n.new('SeparateXYZ', geometry.outputs['Normal']).node.outputs[2], .55, .95)
     ash = n.math('MULTIPLY', up, n.step(n.noise(where, 4.5, 6, .7), .50, .66))
     return n.mix(n.math('MULTIPLY', ash, .75), colour, linear('#8f8a84'))
@@ -166,17 +166,18 @@ def _dirty(n, colour, rough, metal, finish, where, geometry):
     """Dust on everything that faces up and in every corner, mud from the ground up. Returns the share of mud as well."""
     place, normal = (n.new('SeparateXYZ', geometry.outputs[k]).node.outputs for k in ('Position', 'Normal'))
     blots = n.noise(where, 3.2, 5, .68)
-    height = n.math('ADD', place[2], n.math('MULTIPLY_ADD', blots, -1.5, .75))
-    mud = n.step(height, finish.mud + .22, finish.mud - .10)
-    spots = n.math('MULTIPLY', n.step(n.noise(where, 26, 4, .7), .55, .66), n.step(height, finish.splash + .15, finish.mud - .1))
-    mud = n.math('MAXIMUM', mud, spots)
+    lumps = n.math('ADD', n.math('MULTIPLY_ADD', blots, -1.1, .55), n.math('MULTIPLY_ADD', n.noise(where, 13, 8, .78), -1.5, .75))
+    height = n.math('ADD', place[2], lumps)
+    mud = n.step(height, finish.mud + .30, finish.mud - .15)
+    drops = n.math('MULTIPLY', n.step(n.noise(where, 38, 5, .75), .57, .66), n.step(blots, .35, .60))                      # thrown up by the tracks, in patches
+    mud = n.math('MAXIMUM', mud, n.math('MULTIPLY', n.math('MULTIPLY', drops, n.step(height, finish.splash + .2, finish.mud - .1)), .85))
     corners = n.new('AmbientOcclusion', None, .14, samples=2, only_local=True, out=1)
     streaks = n.step(n.noise(n.vector('MULTIPLY', where, (15, 15, 1.1)), 1, 3), .50, .72)
     upright = n.step(n.math('ABSOLUTE', normal[2]), .5, .1)
     grime = n.math('MAXIMUM', n.math('MULTIPLY', n.math('MULTIPLY', streaks, upright), .40), n.math('MULTIPLY', n.step(corners, .70, .25), .75))
     colour = n.mix(grime, colour, n.mix(1.0, colour, (.38, .34, .30, 1), 'MULTIPLY'))
     dust = n.math('ADD', n.math('MULTIPLY', n.step(normal[2], .2, 1), n.step(blots, .25, .75)),
-                  n.math('ADD', n.math('MULTIPLY', n.step(corners, .95, .60), .5), n.math('MULTIPLY', n.step(place[2], 1.7, .3), .55)))
+                  n.math('ADD', n.math('MULTIPLY', n.step(corners, .95, .60), .5), n.math('MULTIPLY', n.step(place[2], 1.9, .4), .85)))
     dust = n.math('MULTIPLY', dust, finish.dust, clamp=True)
     colour = n.mix(n.math('MULTIPLY', dust, .80), colour, linear(DUST))
     earth = n.mix(n.step(n.noise(where, 6, 4), .38, .62), linear(MUD), linear(MUD_WET))
@@ -253,8 +254,8 @@ def _field_road(scorched):
     if scorched:
         where = n.tree.nodes.new('ShaderNodeNewGeometry').outputs['Position']
         away = n.new('VectorMath', n.vector('MULTIPLY', where, (1, .62, 0)), operation='LENGTH', out=1)
-        edge = n.math('ADD', away, n.math('MULTIPLY_ADD', n.noise(where, 1.1, 6, .65), 3.4, -1.7))
-        ground = n.new('MixShader', n.math('MULTIPLY', n.step(edge, 3.9, 2.3), .93), ground, n.new('BsdfDiffuse', linear('#1b1917')))
+        edge = n.math('ADD', away, n.math('MULTIPLY_ADD', n.noise(where, .9, 6, .65), 5.0, -2.5))
+        ground = n.new('MixShader', n.math('MULTIPLY', n.step(edge, 5.0, 2.6), .95), ground, n.new('BsdfDiffuse', linear('#1b1917')))
     n.give(out.inputs['Surface'], ground)
     return m
 
@@ -294,7 +295,7 @@ def _grass(roads, count, reach=26, middle=(0, 0), scorched=False):
         off = min(abs(x - road) for road in roads)
         patch = noise.noise((x * .16, y * .16, 2))
         if off < 1.95 + .5 * rng.random() and not (off < .6 and rng.random() < .12 and abs(y) > 3.6): continue
-        if scorched and math.hypot(x, y * .62) < 3.6: continue
+        if scorched and math.hypot(x, y * .62) < 4.2: continue
         green = noise.noise((x * .1, y * .1, 8)) > .05
         kind = 'grass_tall' if patch > .12 and off > 2.7 and rng.random() < .5 else 'grass_green' if green else 'grass_dry'
         spots[kind].append((x, y, rng.uniform(0, 6.3), rng.uniform(.4, .85) * (.7 if off < 2.6 else 1)))

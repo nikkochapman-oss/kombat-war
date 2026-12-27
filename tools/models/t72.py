@@ -158,32 +158,39 @@ def on_front(x, down, up=0.0):
 
 
 def _front_plate(m):
-    """Reactive armour under flat steel covers: a wide band above the wave board and one below it, divided into boxes with bolted lids."""
-    for down, deep, count in ((.50, .40, 4), (1.10, .42, 6)):
-        wide = 2.04 / count
-        for i in range(count):
-            place = on_front((i - (count - 1) / 2) * wide, down)
-            block(m, 'Armour', (0, 0, .030), (wide - .010, deep, .060), place, .007)
-            lid = place @ move(0, -deep * .30 if count == 4 else deep * .08, .060)
-            block(m, 'Armour', (0, 0, .006), (min(.31, wide - .06), .13 if count == 4 else .20, .014), lid, .005)
-            bolts(m, 'BareSteel', [(k * (wide * .36 if count > 4 else .125), 0) for k in SIDES], .013, lid @ move(z=.012))
-            bolts(m, 'BareSteel', [(k * wide * .30, deep * .33) for k in (-1, 0, 1)], .010, place @ move(z=.060))
+    """Reactive armour in large flat boxes over nearly the whole plate: four above the wave board, below it four between two lower blocks.
+    Every box has a bolted cover and a lid through which it is filled."""
+    for x, wide in ((-.80, .50), (-.27, .52), (.27, .52), (.80, .50)): _front_box(m, x, .47, wide, .47, (.33, .125, -.155))
+    for x, wide in ((-.27, .52), (.27, .52)): _front_box(m, x, 1.10, wide, .44, (.32, .16, .04))
     for side in SIDES:
-        for x, y in ((.74, .05), (.84, .10), (.95, .02), (.80, -.06), (.92, -.10), (.99, -.02)):                 # what carries the mine plough
-            lathe(m, 'BareSteel', [(.036, 0), (.036, .010), (.024, .014), (.024, .045), (.019, .050), (.001, .050)],
-                  on_front(side * x, .46 - y, .062), 10)
-    m.boxes('Armour', [((0, -.010, .020), (2.14, .012, .050)), ], on_front(0, .27))
+        _front_box(m, side * .66, 1.10, .22, .44, None)
+        end = on_front(side * .92, 1.13)
+        forged(m, 'Armour', [(x, y, z) for x in (-.135, .135) for y, z in ((-.25, 0), (-.25, .06), (.20, .06), (.23, 0))], end, .008)
+        bolts(m, 'BareSteel', [(x, y) for x in (-.09, -.03, .03, .09) for y in (-.17, -.21)], .015, end @ move(z=.06))
+        for x, y in ((.66, .05), (.78, .11), (.93, .02), (.74, -.07), (.88, -.11), (.98, -.05)):                 # what carries the mine plough
+            lathe(m, 'BareSteel', [(.042, 0), (.042, .012), (.030, .018), (.030, .058), (.023, .064), (.001, .064)], on_front(side * x, .44 - y, .072), 10)
+    weld(m, [on_front(x, .225, .012)[:3, 3] for x in (-1.04, -.4, .3, 1.04)], .010)
     _wave_board(m)
     for side in SIDES:
         _headlamp(m, side)
-        _front_hook(m, on_front(side * .72, .90, .06))
-        grab_rail(m, on_front(side * .86, .16), .16, .06)
+        _front_hook(m, on_front(side * .60, .94, .07))
+        grab_rail(m, on_front(side * .80, .13), .16, .08)
         weld(m, [on_front(side * x, d, .004)[:3, 3] for x, d in ((1.05, .02), (1.05, 1.30))])
+
+
+def _front_box(m, x, down, wide, deep, lid):
+    """One box on the front plate. `lid` is its width, its depth, and how far uphill of the middle it lies."""
+    place = on_front(x, down)
+    block(m, 'Armour', (0, 0, .036), (wide - .020, deep, .072), place, .009)
+    bolts(m, 'BareSteel', [(k * wide * .34, deep * .30) for k in (-1, 0, 1)], .015, place @ move(z=.072))
+    if not lid: return
+    block(m, 'Armour', (0, lid[2], .081), (*lid[:2], .020), place, .006)
+    bolts(m, 'BareSteel', [(k * (lid[0] / 2 - .035), 0) for k in SIDES], .015, place @ move(0, lid[2], .091))
 
 
 def _wave_board(m):
     """The folded board that keeps a bow wave off the driver, across the middle of the front plate."""
-    place = on_front(0, .765, .06)
+    place = on_front(0, .785, .07)
     shape = [(-1.10, .0), (1.10, .0), (1.10, .15), (.72, .15), (.62, .11), (-.62, .11), (-.72, .15), (-1.10, .15)]
     m.plate('Armour', shape, .008, at=place @ spin(-.22, 'x'))
     rod(m, 'Armour', *[(place @ (x, -.016, .045, 1))[:3] for x in (-.92, .92)], .022, 8)
@@ -192,7 +199,7 @@ def _wave_board(m):
 
 def _headlamp(m, side):
     """One lamp a side: under a slotted cover on the left, an infrared one on the right, each in a guard of bent bars."""
-    place = on_front(side * .93, .74, .16) @ spin(-math.radians(22), 'x')
+    place = on_front(side * .96, .84, .20) @ spin(-math.radians(22), 'x') @ np.diag((1.22, 1.22, 1.22, 1))
     if side > 0:
         block(m, 'Armour', (0, -.02, 0), (.17, .15, .15), place, .03)
         m.box('ArmourInside', (0, -.097, .01), (.12, .008, .022), place)
@@ -266,8 +273,7 @@ def _mudguard(m, side, stations, inner):
 
 def _front_mudguard(m, side):
     """Pressed steel, its top level, then bent down in front of the track."""
-    stations = [(-2.30, 1.36, .98), (-2.62, 1.355, .92), (-2.84, 1.33, .87), (-3.04, 1.26, .83), (-3.20, 1.15, .81), (-3.33, 1.00, .80), (-3.41, .86, .79),
-                (FRONT, .80, .78)]
+    stations = [(-2.30, 1.36, .78), (-2.62, 1.360, .80), (-2.90, 1.340, .83), (-3.10, 1.275, .86), (-3.27, 1.170, .885), (-3.38, 1.06, .905), (FRONT, .965, .92)]
     _mudguard(m, side, stations[::-1], 1.02)
     inner = [(y, high) for y, high, _ in stations]
     slab(m, 'Armour', inner + [(-2.95, .98), (-2.30, 1.02)], *sorted((side * 1.02, side * 1.030)))                     # closes it towards the nose
@@ -422,24 +428,23 @@ def _side_panel(m, long, look):
         pouch(m, move(k * long / 4, -.034, 1.055), long / 2 - .012, .64, look)
 
 
-def pouch(m, at, wide, tall, look, deep=.125):
+def pouch(m, at, wide, tall, look, deep=.14):
     """A soft bag with reactive armour in it, hung on two straps: flat like a cushion, its lid folded over the top."""
     rng, columns, rows = m.rng, 9, 11
     u, v = np.meshgrid(np.linspace(-1, 1, columns), np.linspace(-1, 1, rows))
     bulge = (1 - np.abs(u) ** 6) * (1 - np.abs(v) ** 8)
     wave = .010 * np.sin(u * 2.3 + rng.uniform(0, 6)) * np.sin(v * 3.1 + rng.uniform(0, 6)) + .006 * np.sin(v * 9 + u * 3 + rng.uniform(0, 6))
     x = u * wide / 2 * (1 - .05 * np.abs(v) ** 3)
-    y = -deep * bulge ** .22 - wave * bulge + .012 * v * bulge
+    y = -deep * bulge ** .13 - wave * bulge + .012 * v * bulge
     z = v * tall / 2 * (1 + .015 * np.sin(u * 4 + rng.uniform(0, 6)))
     points = np.stack([x, np.minimum(y, 0), z], -1)
     at = at @ spin(rng.normal(0, .010 + .03 * look.battered), 'y')
     m.grid('Pouch', points, np.stack([x, -z], -1) / tile_of('Pouch'), at)
-    m.boxes('Pouch', [((0, -deep * .52, k * (tall / 2 - .010)), (wide * .94, deep * .96, .014)) for k in SIDES], at)
     for k in SIDES:
-        px = k * wide * .27
+        px = k * wide * .30
         strap = [(px, .03, tall / 2 + .035), (px, -deep * .4, tall / 2 + .022), (px, -deep - .010, tall / 2 - .05), (px, -deep - .016, 0),
                  (px, -deep - .012, -tall / 2 + .05), (px, -deep * .5, -tall / 2 - .012)]
-        _ribbon(m, strap, .038, at)
+        _ribbon(m, strap, .044, at)
         end = rng.uniform(.08, .22)
         _ribbon(m, [(px + .006, -deep - .018, tall / 2 - .12), (px + rng.normal(.01, .02), -deep - .030, tall / 2 - .12 - end)], .034, at)
         block(m, 'BareSteel', (px, -deep - .016, tall / 2 - .11), (.052, .008, .034), at, .003)
@@ -528,34 +533,35 @@ def _from_another(tank, name, look, make):
     return name
 
 
+# the short box is on the left only: on the right the machine gun fires through there
 CHEEK = ((.42, -1.60, 8, .27, .52, .32), (.715, -1.665, 15, .285, .60, .62), (1.045, -1.585, 31, .285, .60, .64),
          (1.32, -1.375, 40, .285, .59, .64), (1.54, -1.10, 50, .285, .585, .60))      # lip (x, y), degrees it faces off the gun, width, height and depth inside
 
 
 def _cheek(tank, side, name, look):
-    """Reactive armour on the front: five boxes a side like open beaks, one short one beside the gun."""
+    """Reactive armour on the front: four boxes a side like open beaks, and a short one on the left beside the gun."""
     m = tank.part('turret')
     for i, (x, y, degrees, *size) in enumerate(CHEEK):
-        if i > 1 and m.rng.random() < look.missing: continue
+        if i == 0 and side < 0 or i > 1 and m.rng.random() < look.missing: continue
         turn = side * math.radians(degrees) + m.rng.normal(0, .02 * look.battered)
         part = _from_another(tank, 'short_beak' if i == 0 else 'beak', look, lambda new, slot: _beak(new, slot, *size))
         tank.fit(f'beak_{name}_{i + 1}', move(side * x, y, 0) @ spin(turn), 'turret', part)
     belt = [(.36, -1.40), (.76, -1.36), (1.08, -1.10), (1.29, -.64), (1.31, -.20)]                                    # the thick lower edge of the casting
     for (x0, y0), (x1, y1) in zip(belt, belt[1:]):
         out = np.array((y0 - y1, x1 - x0)) / math.hypot(x1 - x0, y1 - y0) * -.045
-        forged(m, 'Armour', [(side * (x + k * out[0]), y + k * out[1], z) for x, y in ((x0, y0), (x1, y1)) for k in (-1, 1) for z in (.045, .205)], edge=.016)
+        forged(m, 'Armour', [(side * (x + k * out[0]), y + k * out[1], z) for x, y in ((x0, y0), (x1, y1)) for k in (-1, 1) for z in (.045, .225)], edge=.016)
 
 
 def _beak(m, slot, wide, high, deep):
     """A lid that falls towards the front, a plate below that falls back, and a narrow lip between them."""
-    lip, half = (.335, .395), wide / 2 - .006
+    lip, half = (.350, .410), wide / 2 - .006
     corner = lambda *line: [(k * half, a, b) for k in SIDES for a, b in line]
     forged(m, slot, corner((0, lip[1]), (0, lip[1] - .035), (deep, high), (deep, high - .085), (.03, lip[0] + .02)), edge=.006)
-    forged(m, slot, corner((.004, lip[0]), (.004, lip[0] + .035), (.30, .085), (.36, .13), (.06, lip[0] + .06)), edge=.006)
+    forged(m, slot, corner((.004, lip[0]), (.004, lip[0] + .035), (.26, .150), (.31, .195), (.06, lip[0] + .06)), edge=.006)
     forged(m, slot, corner((-.012, lip[0] - .004), (-.012, lip[1]), (0, lip[0] - .004), (0, lip[1])), edge=.003)
-    forged(m, 'ArmourInside', [(k * (half - .035), a, b) for k in SIDES for a, b in ((.05, .37), (deep, high - .05), (deep, .14), (.30, .12))], edge=.004)
+    forged(m, 'ArmourInside', [(k * (half - .060), a, b) for k in SIDES for a, b in ((.17, .375), (deep, high - .06), (deep, .20), (.30, .19))], edge=.004)
     weld(m, [(k * half, .004, lip[1] + .002) for k in (-1, 0, 1)], .006, slot)
-    bolts(m, 'BareSteel', [(k * (half - .035), .362) for k in SIDES], .011, move(y=-.012) @ spin(QUARTER, 'x'))
+    bolts(m, 'BareSteel', [(k * (half - .035), .378) for k in SIDES], .011, move(y=-.012) @ spin(QUARTER, 'x'))
     lathe(m, 'BareSteel', [(.030, 0), (.030, .02), (.018, .024), (.018, .045), (.001, .045)], move(half - .06, deep + .03, high - .05), 8)
 
 
@@ -790,9 +796,8 @@ def worn(tank):
     armour.log(hull, (-1.32, .95, 1.45), (-1.29, 2.62, 1.45), .065)
     armour.roll(hull, (1.18, 1.96, 1.50), (1.60, 2.70, 1.50), .11)
     for i, slot in enumerate(('ArmourOther', 'Armour')): armour.canister(hull, move(1.20 + i * .19, 1.80, 1.40) @ spin(QUARTER + .1 * i), slot)
-    armour.spare_links(hull, on_front(0, 1.14, .10), 5, .50, PITCH)
     armour.drape(hull, [hull], ((-1.10, 1.05), (.95, 1.95)), 'Canvas', .05, 1.4, .014, 1.36, .05)
-    camouflage_strips(tank.part('gun'), .95, 3.9)
+    camouflage_strips(tank.part('gun'), .82, 3.7)
 
 
 def cage(m):
@@ -837,13 +842,28 @@ def _dented_sheet(m, at, wide, deep, slot):
 
 
 def camouflage_strips(m, start, end):
-    """Strips of cloth knotted round the barrel, to break its straight line."""
-    for _ in range(int((end - start) * 150)):
-        y, a, long = -m.rng.uniform(start, end), m.rng.uniform(0, math.tau), m.rng.uniform(.06, .15)
-        place = move(.112 * math.cos(a), y, .112 * math.sin(a)) @ spin(-a + QUARTER, 'y') @ spin(m.rng.uniform(-.9, .9), 'z') @ spin(m.rng.uniform(.1, .8), 'x')
-        half, curl = m.rng.uniform(.012, .024), m.rng.uniform(-.02, .03)
-        points = np.array([[(-half, k * long, curl * k * k), (half, k * long, curl * k * k)] for k in (0, .5, 1)])
-        m.grid(('Canvas', 'Strap')[m.rng.integers(2)], points, points[..., :2], place)
+    """Sacking wound round the barrel and tied, its loose ends hanging down, to break the straight line."""
+    y = start
+    while y < end:
+        long = m.rng.uniform(.28, .55)
+        t, a = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, math.tau, 19), indexing='ij')
+        radius = .117 + .016 * np.sin(t * 19 + 2 * a) * np.sin(math.pi * t) + m.rng.uniform(0, .010, t.shape) + (y > 2.6) * (y < 3.4) * .036
+        radius[:, -1] = radius[:, 0]
+        points = np.stack([radius * np.cos(a), -y - t * long, radius * np.sin(a)], -1)
+        m.grid('Canvas', points, np.stack([a * .11, t * long], -1) / tile_of('Canvas'))
+        for _ in range(int(long * 40)): _hanging_end(m, y + long * m.rng.random(), float(radius.mean()))
+        y += long + (m.rng.uniform(.10, .35) if m.rng.random() < .4 else -.03)
+
+
+def _hanging_end(m, y, radius):
+    """A strip of cloth that lies on the side of the barrel and then hangs straight down."""
+    side, wide, fall = m.rng.choice(SIDES), m.rng.uniform(.018, .040), m.rng.uniform(.03, .17)
+    angles = np.linspace(m.rng.uniform(.2, .9), -.25, 4)
+    path = [(side * (radius + .004) * math.cos(a), (radius + .004) * math.sin(a)) for a in angles]
+    path += [(path[-1][0] * (1 - .12 * k), path[-1][1] - fall * k) for k in (.5, 1)]
+    lean = m.rng.normal(0, .03)
+    points = np.array([[(x, -y + k * wide / 2 + lean * i, z) for k in SIDES] for i, (x, z) in enumerate(path)])
+    m.grid(('Canvas', 'Strap')[m.rng.integers(2)], points, points[..., 1:] / tile_of('Canvas'))
 
 
 def burnt(tank):
@@ -856,7 +876,7 @@ def burnt(tank):
     for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05), ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
     del tank.joints['roof_gun']
     for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):                 # thrown off, lying about
-        tank.fit(f'thrown_{i}', move(x, y, .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x') @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
+        tank.fit(f'thrown_{i}', move(x, y, -.05 if part == 'beak' else .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x') @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
 
 
 REGULAR = Look('regular', dress=regular)
