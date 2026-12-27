@@ -65,6 +65,7 @@ struct BattleOrder {
     std::optional<NeighbourKind> neighbour;
     std::optional<Closeness> reporter; // a war reporter comes along. He is a civilian
     std::optional<int> sought;         // Rescue: which of our people is missing here. Without one it is a drone crew of brigade
+    std::string soughtName;            // of one of ours
     bool isSoughtAlive = false;
     bool isTargetThere = false;        // KillOrCapture: the tip was right
     bool isExpected = false;           // the enemy has learned that we like to do just this, and is ready for it

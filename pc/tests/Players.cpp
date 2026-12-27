@@ -13,18 +13,19 @@ bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAlli
 /** Leads the group as a careful person might, within the limits of a computer. */
 class Leader {
 public:
-    Leader(Battle& played, TestMission mission, bool leaves) : battle(played), leavesAtOnce(leaves) {
-        battle.plan->bands.push_back(bandFor(mission));
+    Leader(Battle& played, const Task& given, bool leaves) : battle(played), task(given), leavesAtOnce(leaves) {
+        battle.plan->bands.push_back(task.band);
         for (Unit& unit : battle.units) {
             if (isOwn(unit)) unit.band = static_cast<int>(battle.plan->bands.size());
         }
-        if (mission == TestMission::Assault) applyOrder(battle, order::Call{{Call::Push, battle.goal}});
-        if (mission == TestMission::Hold) applyOrder(battle, order::Call{{Call::Hold, LEFT_OF_THE_SQUARE}});
+        if (task.call) applyOrder(battle, order::Call{*task.call});
+        size = std::ranges::count_if(battle.units, isOwn);
     }
 
     void beginTurn() {
+        if (task.breaksOff && 2 * std::ranges::count_if(battle.units, isOwn) <= size) applyOrder(battle, order::Retreat{});
         if (isGoing()) {
-            battle.plan->bands.back() = {Way::Withdraw, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
+            battle.plan->bands.back() = {Way::Withdraw, {task.wayOut}};
             recallDrones();
         }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
@@ -33,17 +34,7 @@ public:
 
 private:
     /** Out of a raid as soon as it is done. From elsewhere only in the row that measures leaving. */
-    bool isGoing() const { return isTargetHit(battle) || (leavesAtOnce && mayLeave(battle)); }
-
-    static Band bandFor(TestMission mission) {
-        switch (mission) {
-            case TestMission::Assault: return {Way::Assault, {}};
-            case TestMission::Raid: return {Way::Assault, {{630, 677}}};
-            case TestMission::Hold: return {Way::Defend, {{500, 745}}};
-            case TestMission::FirstContact: break;
-        }
-        return {Way::Defend, {}};
-    }
+    bool isGoing() const { return isTargetHit(battle) || isErrandDone(battle) || battle.isBrokenOff || (leavesAtOnce && mayLeave(battle)); }
 
     /** The one with the missiles watches the road, as long as nobody is in sight. */
     void layAmbush() {
@@ -82,7 +73,9 @@ private:
     }
 
     Battle& battle;
+    Task task;
     bool leavesAtOnce;
+    std::ptrdiff_t size = 0;           // of the group
 };
 
 /** Everybody goes the same way at once, wherever it leads. */
@@ -102,10 +95,20 @@ void walkTogether(Battle& battle) {
 
 } // namespace
 
-std::vector<int> play(Battle& battle, TestMission mission, Player player, int lastRound) {
+Task taskFor(TestMission mission) {
+    switch (mission) {
+        case TestMission::Assault: return {{Way::Assault, {}}, Call{Call::Push, {500, 712}}, {500, 882}};
+        case TestMission::Raid: return {{Way::Assault, {{630, 677}}}, {}, {650, 800}};
+        case TestMission::Hold: return {{Way::Defend, {{500, 745}}}, Call{Call::Hold, LEFT_OF_THE_SQUARE}, {500, 882}};
+        case TestMission::FirstContact: break;
+    }
+    return {{Way::Defend, {}}, {}, {500, 882}};
+}
+
+std::vector<int> play(Battle& battle, const Task& task, Player player, int lastRound) {
     const bool isAble = player == Player::Able || player == Player::Leaving;
     std::optional<Leader> leader;
-    if (isAble) leader.emplace(battle, mission, player == Player::Leaving);
+    if (isAble) leader.emplace(battle, task, player == Player::Leaving);
     Commander everybody, allies(Commander::Whose::Allies);
     const auto size = std::ranges::count_if(battle.units, isOwn);
     std::vector<int> fallen;

@@ -261,6 +261,7 @@ event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target)
 
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (weapon.called) return Refusal::IsCalled;
+    if (unit.isUnarmed) return Refusal::IsUnarmed;
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;

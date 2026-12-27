@@ -437,8 +437,10 @@ std::optional<Battle> march(Campaign& campaign, MapPtr map) {
 
 /** Leave a battle that cannot be won. The units that are left come home, but it counts as lost. */
 std::optional<Outcome> doRetreat(Battle& battle) {
-    if (battle.over || !battle.plan) return std::nullopt;
+    if (battle.over || !battle.plan || battle.isBrokenOff) return std::nullopt;
     battle.orders.push_back(order::Retreat{});
+    battle.isBrokenOff = true;
+    if (battle.plan->sideBySide) return Outcome{}; // they have to walk
     battle.over = {1, Ending::Retreat};
     return Outcome{};
 }

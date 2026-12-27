@@ -14,7 +14,7 @@ enum class Refusal : std::uint8_t {
     Allowed,
     // firing
     ActionUsed, BonusActionUsed, NoneLeft, HasMoved, NoTimeToSetUp, OffTheMap, OutOfRange, TooClose, NeedsTarget, OwnUnit, NotInSight,
-    OnlyHitsDrones, CannotHitDrones, FliesTooHigh, TooFarToHitDrone, LineBlocked, NobodyAtWeapon, CannotCover, NoMachineGun, HasToReload, HasGivenUp, HandsFull, TooFarAway, NotEnoughTime,
+    OnlyHitsDrones, CannotHitDrones, FliesTooHigh, TooFarToHitDrone, LineBlocked, NobodyAtWeapon, CannotCover, NoMachineGun, HasToReload, HasGivenUp, IsUnarmed, HandsFull, TooFarAway, NotEnoughTime,
     // fire that is called
     IsCalled, NoRadio, BatteryBusy, RoofOverhead,
     // calling back, digging

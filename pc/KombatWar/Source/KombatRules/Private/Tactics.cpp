@@ -287,6 +287,21 @@ void withdraw(const Council& council) {
     }
 }
 
+// ── Follow ──
+
+void follow(const Council& council) {
+    const std::list<Unit>& units = council.now.battle.units;
+    const auto ahead = std::ranges::find_if(units, isOurs);
+    for (const Unit* unit : council.people) {
+        Wish wish = ownWish(council.now, *unit);
+        wish.goal = ahead == units.end() ? Point(*unit) : Point(*ahead);
+        wish.standOff = council.band.apart;
+        wish.prize = 0;
+        wish.fear = CAREFUL;
+        council.wishes[unit->id] = wish;
+    }
+}
+
 // ── Everybody ──
 
 constexpr int CALLED = 0; // number of the band of allies who follow a call
@@ -299,7 +314,7 @@ std::map<int, std::vector<const Unit*>> musterBands(const Battle& battle, int si
     std::map<int, std::vector<const Unit*>> bands;
     for (const Unit& unit : battle.units) {
         if (unit.side != side || !isFighting(unit) || kindOf(unit).air) continue;
-        if (unit.isAllied && battle.call) bands[CALLED].push_back(&unit);
+        if (unit.isAllied && !unit.isUnarmed && battle.call) bands[CALLED].push_back(&unit);
         else if (unit.band) bands[unit.band].push_back(&unit);
     }
     return bands;
@@ -329,6 +344,7 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
             case Way::Probe: probe(council); break;
             case Way::Infiltrate: infiltrate(council); break;
             case Way::Withdraw: withdraw(council); break;
+            case Way::Follow: follow(council); break;
         }
         for (const Unit* unit : council.people) {
             if (isNew && !isSoldier(*unit) && band.way != Way::Straight) wishes[unit->id].opensWithin = UNPREPARED;

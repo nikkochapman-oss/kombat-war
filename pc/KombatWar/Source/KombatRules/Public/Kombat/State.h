@@ -143,6 +143,7 @@ struct Unit : Point {
     std::optional<Point> guards;       // the computer keeps it near this place
     int band = 0;                      // number in Plan::bands, from 1
     bool isTarget = false;             // what the player has come for, see Leaving.h
+    bool isUnarmed = false;            // a civilian, such as a war reporter
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
@@ -202,6 +203,7 @@ struct Casualty : Point {
     bool isStable = false, isSafe = false; // the bleeding has stopped; he is at the point in the rear, and nothing can happen to him
     bool isCollected = false;          // lies at a forward collection point
     int carrier = 0;                   // id of the unit that carries him
+    int savedBy = 0;                   // uid of whoever stopped the bleeding, and then of whoever brought him in
 };
 
 /** Where casualties are brought. */
@@ -244,6 +246,7 @@ struct PlannedUnit : Point {
     bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
     int band = 0;                      // number in Plan::bands, from 1
     bool isTarget = false;             // what the player has come for, see Leaving.h
+    bool isUnarmed = false;            // a civilian
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -254,6 +257,11 @@ struct Wave {
 struct Area {
     double left = 0, top = 0, right = 0, bottom = 0;
 };
+/**
+ * What the player's people are sent for if it is neither the ground nor a marked target, see Leaving.h.
+ * Look: find out what is at the goal. Search: go there, for somebody who may not be there. Fetch: bring back Plan::sought.
+ */
+enum class Errand : std::uint8_t { Look, Search, Fetch };
 /** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
@@ -270,11 +278,13 @@ struct Plan {
     std::vector<Support> support;
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
+    std::optional<Errand> errand;
+    std::optional<Casualty> sought;    // somebody who has been lying out there since before the battle
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
 enum class BattleSize : std::uint8_t { Skirmish, Full };
-enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they were sent for, and have left
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Retreat: the player has broken it off. Away: they did what they were sent for, and have left
 struct Verdict {
     int winner = 0;
     Ending why{};
@@ -312,6 +322,9 @@ struct Battle {
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal
+    int errandRounds = 0;              // in which they were where their errand is done, see Leaving.h
+    bool isBrokenOff = false;          // the player has told his people to get out
+    bool isNoticed = false;            // the enemy has seen them before they struck
     int running = 0;                   // id of the soldier off the leash who is acting at this moment, against anybody's orders
     std::vector<Order> orders;         // every order carried out so far
     std::optional<Verdict> over;

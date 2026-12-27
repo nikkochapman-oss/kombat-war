@@ -8,7 +8,7 @@
 
 #include "Kombat/Api.h"
 #include "Kombat/District/Ids.h"
-#include "Kombat/Generated/Ids.h"
+#include "Kombat/Map.h"
 
 namespace kombat::district {
 
@@ -19,9 +19,11 @@ struct Place {
     std::string_view name;
     PlaceUse use{};
     Region region{};
-    MapId map{};                       // the battlefield
+    MapId map{};                       // the battlefield is a part of this map, and always the same one
     Holder start{};                    // who has it when the campaign begins
     int worth = 0;                     // to either side
+    Point middle;                      // what is fought over there, as it lies on the map. We always come from the bottom of it and the enemy from the top
+    std::string_view goal;             // and what it is called
 };
 KOMBATRULES_API const Place& placeOf(PlaceId id);
 KOMBATRULES_API std::span<const PlaceId> allPlaces();

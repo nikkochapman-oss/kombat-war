@@ -94,7 +94,8 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
         const std::optional<double> value = valueOf(now, unit, weapon, target);
         if (value && *value * share > (best ? best->value : WORTH_FIRING)) best = Shot{*value * share, weapon, target};
     };
-    for (const Weapon& weapon : kindOf(unit).weapons) {
+    for (const Weapon* carried : weaponsOf(unit)) {
+        const Weapon& weapon = *carried;
         const bool canSnap = hasMode(weapon, FireMode::Snap) && whyNoWeapon(unit, inMode(weapon, FireMode::Snap)) == Refusal::Allowed;
         if (weapon.slot != slot || weapon.clouds || (whyNoWeapon(unit, weapon) != Refusal::Allowed && !canSnap)) continue;
         for (std::size_t i = 0; i < now.foes.size(); i++) {

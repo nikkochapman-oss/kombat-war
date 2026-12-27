@@ -53,7 +53,7 @@ struct CeaseFire { int unit = 0; };                                    // ends a
 struct CallBack { int unit = 0; int soldier = 0; };                    // a leader spends his turn on somebody who is off the leash
 struct Call { kombat::Call call; };                                    // to the allies
 struct End {};                                                         // ends the acting group's turn
-struct Retreat {};                                                     // campaign only
+struct Retreat {};                                                     // campaign only. With single soldiers it ends nothing: from now on whoever gets to a way out is gone, see Leaving.h
 } // namespace order
 
 using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::Dig, order::Reload, order::HandOver, order::Jam, order::CallFire, order::CeaseFire, order::CallBack, order::Call, order::End, order::Retreat>;

@@ -275,7 +275,10 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
     battle.orders.push_back(order::Treat{unit.id, id});
     pay(unit, costOf(unit, Deed::Treat));
     casualty->isStable = isMedic(unit) || random(battle.rng) < (has(unit, SoldierTrait::Tourniquet) ? SKILLED_HANDS : LAY_HANDS);
-    if (casualty->isStable) note(battle, unit, &ServiceRecord::treated);
+    if (casualty->isStable) {
+        note(battle, unit, &ServiceRecord::treated);
+        casualty->savedBy = unit.uid.value_or(0);
+    }
     else casualty->rounds++; // it helps a little
     Action action;
     tell(action, casualty->isStable ? event::Aid::Treated : event::Aid::Failed, *casualty, unit.id);
@@ -327,6 +330,7 @@ void bringAlong(Battle& battle, Unit& unit, Action& action) {
     casualty->z = unit.z;
     if (!takeIn(battle, *casualty, action, unit.id)) return;
     note(battle, unit, &ServiceRecord::broughtIn);
+    casualty->savedBy = unit.uid.value_or(0);
     letGo(battle, unit);
 }
 

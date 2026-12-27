@@ -28,6 +28,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.holdsFire = planned.holdsFire;
     unit.band = planned.band;
     unit.isTarget = planned.isTarget;
+    unit.isUnarmed = planned.isUnarmed;
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -133,6 +134,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     fallShells(battle, outcome);
     holdPoints(battle, outcome);
     destroyByHand(battle, outcome);
+    runErrand(battle);
     letOut(battle);
     bleed(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
@@ -311,6 +313,10 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     }
     battle.works = plan.works;
     battle.support = plan.support;
+    if (plan.sought) {
+        plan.sought->id = battle.nid++;
+        battle.casualties.push_back(*plan.sought);
+    }
     battle.plan = std::move(plan);
     startBattle(battle);
     return battle;
@@ -459,6 +465,7 @@ Outcome endSide(Battle& battle) {
     Outcome outcome;
     runWild(battle, outcome);
     if (battle.over) return outcome;
+    noticeIntruders(battle);
     do {
         const bool isEnemyNext = battle.side == 0;
         battle.at = groupEnd(battle);
@@ -513,10 +520,10 @@ void checkVictory(Battle& battle) {
     for (const int side : {0, 1}) {
         const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
         const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
-        if (side == 0 && haveLeft(battle)) battle.over = {0, Ending::Away};
+        if (side == 0 && haveLeft(battle)) battle.over = mayLeave(battle) ? Verdict{0, Ending::Away} : Verdict{1, Ending::Retreat};
         else if (!canFight && (side == 0 || stillToCome(battle) == 0)) battle.over = {1 - side, Ending::Wiped};
         else if (side == 1 && hasBroken(battle)) battle.over = {0, Ending::Broken};
-        else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)] && !mayLeave(battle)) battle.over = {side, Ending::Goal};
+        else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)] && !canGetOut(battle)) battle.over = {side, Ending::Goal};
     }
     if (battle.over || battle.turn <= goal.limit) return;
     const int better = standing(battle, 0) >= standing(battle, 1) ? 0 : 1;
