@@ -1,3 +1,4 @@
+#include "Kombat/Leaving.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -23,6 +24,9 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.traits = planned.traits;
     unit.leads |= planned.leads;
     if (planned.kit) equip(unit, *planned.kit);
+    unit.holdsFire = planned.holdsFire;
+    unit.band = planned.band;
+    unit.isTarget = planned.isTarget;
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -92,10 +96,13 @@ template <class AnyBattle> auto groupOf(AnyBattle& battle, bool withWild) {
     return group;
 }
 
-bool expectsMore(const Battle& battle, int side) {
-    if (side != 1 || !battle.plan) return false;
+/** How many units of side 1 are still on their way. */
+std::size_t stillToCome(const Battle& battle) {
+    if (!battle.plan) return 0;
     const int next = battle.plan->sideBySide && battle.side == 0 ? battle.turn : battle.turn + 1; // this round's are still to come during the player's turn
-    return std::ranges::any_of(battle.plan->waves, [&](const Wave& wave) { return wave.round >= next; });
+    std::size_t count = 0;
+    for (const Wave& wave : battle.plan->waves) count += wave.round >= next ? wave.units.size() : 0;
+    return count;
 }
 
 /** Brings on the enemies whose time has come. Whoever finds his place taken stands beside it. */
@@ -123,6 +130,8 @@ void endRound(Battle& battle, Outcome& outcome) {
     outcome.events.push_back(event::Round{});
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
     holdPoints(battle, outcome);
+    destroyByHand(battle, outcome);
+    letOut(battle);
     bleed(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
@@ -476,7 +485,7 @@ bool hasBroken(const Battle& battle) {
     if (!battle.plan || battle.plan->breaksAt == 0) return false;
     std::size_t sent = battle.plan->forces[1].size();
     for (const Wave& wave : battle.plan->waves) sent += wave.units.size();
-    const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
+    const auto left = stillToCome(battle) + static_cast<std::size_t>(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; }));
     return static_cast<double>(left) <= static_cast<double>(sent) * (1 - battle.plan->breaksAt);
 }
 
@@ -488,9 +497,10 @@ void checkVictory(Battle& battle) {
     for (const int side : {0, 1}) {
         const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
         const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
-        if (!canFight && !expectsMore(battle, side)) battle.over = {1 - side, Ending::Wiped};
+        if (side == 0 && haveLeft(battle)) battle.over = {0, Ending::Away};
+        else if (!canFight && (side == 0 || stillToCome(battle) == 0)) battle.over = {1 - side, Ending::Wiped};
         else if (side == 1 && hasBroken(battle)) battle.over = {0, Ending::Broken};
-        else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)]) battle.over = {side, Ending::Goal};
+        else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)] && !mayLeave(battle)) battle.over = {side, Ending::Goal};
     }
     if (battle.over || battle.turn <= goal.limit) return;
     const int better = standing(battle, 0) >= standing(battle, 1) ? 0 : 1;

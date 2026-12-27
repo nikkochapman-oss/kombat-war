@@ -129,7 +129,7 @@
         ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
         if (!isBusy) ui.showActions(unit?.wild ? null : unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
-        ui.showCalls(mode, state.call);
+        ui.showCalls(mode, state);
         figures.highlight(selected);
         const canPlan = isRunning && !isBusy && !state.over;
         terrain.setReach(canPlan && unit && !unit.wild && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
@@ -371,7 +371,8 @@
         audio.unlock();
         audio.startAmbience();
         state = rules.ask(`start ${mission} ${newSeed()}`);
-        Object.assign(book, rules.ask('book')); // the goal is another one
+        Object.assign(book, rules.ask('book')); // the goal and the people are others
+        terrain.setGoal(book.goal);
         effects.clearAll();
         terrain.clearScars();
         figures.clear();
@@ -386,7 +387,7 @@
         selected = state.units.find(unit => unit.uid === 1).id;
         refresh();
         // Look towards the enemy: north in the defence, east in the assault.
-        camera.pose.yaw = state.assault ? 1.2 : 0;
+        camera.pose.yaw = state.mission === 'assault' ? 1.2 : 0;
         const { x, z } = current();
         camera.lookAt(x + 15 * Math.sin(camera.pose.yaw), z - 15 * Math.cos(camera.pose.yaw), { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
     }

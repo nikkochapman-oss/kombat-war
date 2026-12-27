@@ -17,6 +17,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / 'build' / 'test-battle'
 CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+MISSIONS = ['assault', 'hold', 'raid', 'contact']  # in the order of the briefing
 IDLE = 'TestBattle.isBusy === false'
 
 # The first order that every one of the player's people can carry out, tried in this order.
@@ -56,7 +57,7 @@ def main():
     parser.add_argument('--phone', action='store_true')
     parser.add_argument('--rounds', type=int, default=10)
     parser.add_argument('--seed', type=int, default=5)
-    parser.add_argument('--mission', choices=['assault', 'hold'], default='assault')
+    parser.add_argument('--mission', choices=MISSIONS, default='assault')
     options = parser.parse_args()
     options.pictures.mkdir(parents=True, exist_ok=True)
     look = f"{'phone' if options.phone else 'pc'}-{options.mission}"
@@ -73,7 +74,7 @@ def main():
         page.goto(f'{serve()}/index.html?seed={options.seed}')
         page.wait_for_selector('text=Begin >> nth=0')
         picture('briefing')
-        page.click(f"text=Begin >> nth={['assault', 'hold'].index(options.mission)}")
+        page.click(f"text=Begin >> nth={MISSIONS.index(options.mission)}")
         page.wait_for_timeout(1500)
         picture('start')
         tap = page.touchscreen.tap if options.phone else page.mouse.click

@@ -111,6 +111,7 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     #hint { grid-column: 1; font-size: 14px; }
     #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; }
     #calls { display: flex; flex: 2; }
+    #calls:empty { display: none; }
     #calls button { flex: 1; min-height: 44px; font-size: 13px; line-height: 1.1; padding: 2px 4px; }
     #end { flex: 1; }
     #banner { top: 118px; }
