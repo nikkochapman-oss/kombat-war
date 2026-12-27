@@ -6,6 +6,9 @@ Unreal's own build first writes a `*.generated.h` file for every header with cla
 stand-ins for those files and lets clang read each of our sources without building anything. It finds wrong names and
 wrong types in our own files. Complaints about the engine's headers are left out: they come from the stand-ins being simpler
 than the real thing. It cannot find link errors or mistakes that only show while the game runs.
+
+The rules are plain C++ and never see the engine, so pc/tests builds and tests them. Only their public headers are read here,
+because the game includes them next to the engine's own names and macros.
 """
 import re
 import subprocess
@@ -117,12 +120,15 @@ def main(engine):
     with tempfile.TemporaryDirectory() as temporary:
         write_stand_ins(modules.values(), Path(temporary))
         base = command(engine, modules, Path(temporary))
-        for source in sorted((PROJECT / 'Source/KombatWar').rglob('*.cpp')):
+        public = PROJECT / 'Source/KombatRules/Public'
+        headers = Path(temporary) / 'public headers of the rules.cpp'
+        headers.write_text(''.join(f'#include "{header.relative_to(public)}"\n' for header in sorted(public.rglob('*.h'))))
+        for source in [headers, *sorted((PROJECT / 'Source/KombatWar').rglob('*.cpp'))]:
             said = subprocess.run([*base, str(source)], capture_output=True, text=True).stderr.splitlines()
             ours = [line for line in said if 'error:' in line and line.startswith(str(PROJECT))]
             missing = [line for line in said if 'fatal error:' in line]  # then clang stopped before it reached our code
             failed += bool(ours or missing)
-            print('FAILED' if ours or missing else 'ok    ', source.relative_to(PROJECT))
+            print('FAILED' if ours or missing else 'ok    ', source.name if source == headers else source.relative_to(PROJECT))
             print(*ours, *missing, sep='\n', end='\n' if ours or missing else '')
     sys.exit(bool(failed))
 

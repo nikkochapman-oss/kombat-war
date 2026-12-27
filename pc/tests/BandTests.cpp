@@ -136,11 +136,14 @@ TEST("allies whom nobody has called let the enemy come close, and their tank doe
         battle.units.front().band = 1;
         if (isCalled) battle.call = Call{Call::Hold, {x, z}};
         Commander allies(Commander::Whose::Allies);
-        while (allies.step(battle)) {}
-        battle.turn++; // in the first round he would be surprised anyway
-        refresh(battle.units.front());
-        while (allies.step(battle)) {}
-        CHECK(battle.units.front().loud == isCalled && (isCalled || gap(battle.units.front(), {x, z}) == 0));
+        bool hasFired = false;
+        for (int round = 0; round < 2; round++) { // in the first one he would be surprised anyway
+            while (allies.step(battle)) {}
+            hasFired |= battle.units.front().loud;
+            battle.turn++;
+            refresh(battle.units.front());
+        }
+        CHECK(hasFired == isCalled && (isCalled || gap(battle.units.front(), {x, z}) == 0));
     }
 }
 

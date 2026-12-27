@@ -19,6 +19,9 @@ endif()
 if(SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -g)
     add_link_options(-fsanitize=address,undefined)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        add_compile_options(-Wno-array-bounds -Wno-stringop-overread) # g++ 13 sees faults in lists of one entry that are not there. The sanitizer itself finds the real ones
+    endif()
 endif()
 
 set(RULES ${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Source/KombatRules)
@@ -44,6 +47,10 @@ target_compile_definitions(kombat-campaigns PRIVATE MAP_FOLDER="${CMAKE_CURRENT_
 add_executable(kombat-missions Skirmishes.cpp Players.cpp Maps.cpp)
 target_link_libraries(kombat-missions PRIVATE KombatRules)
 target_compile_definitions(kombat-missions PRIVATE MAP_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Content/MapData")
+
+add_executable(kombat-district DistrictCampaigns.cpp DistrictPlayers.cpp PaperBattle.cpp)
+target_include_directories(kombat-district PRIVATE ${RULES}/Private)
+target_link_libraries(kombat-district PRIVATE KombatRules)
 
 enable_testing()
 add_test(NAME rules COMMAND kombat-tests)
