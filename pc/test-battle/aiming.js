@@ -185,7 +185,7 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
     function callFire(unit, { battery, isSmoke }, at) {
         clear();
         const place = `${battery} ${Number(isSmoke)} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`;
-        const { why, min, range, rings, cloud, observer, error, corrects, own } = rules.ask(`aimfire ${unit.id} ${place}`);
+        const { why, min, range, rings, cloud, observer, byAlly, error, corrects, own } = rules.ask(`aimfire ${unit.id} ${place}`);
         const widest = corrects ? 0 : error * 1.5;
         drawBurst(at, rings, cloud);
         if (range) for (const reach of [min, range]) marks.ring(unit.x, unit.z, reach - 0.3, reach + 0.3, PAINT.range);
@@ -193,9 +193,10 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
         const caller = unit.name ? firstName(unit.name) : 'The drone';
         if (!observer) return { why: range ? 'None of your people sees this place, so nobody can correct the fire.' : `${caller} does not see this place. Let somebody call who does.` };
         if (why) return { why };
+        const watcher = byAlly ? 'One of your allies' : firstName(observer);
         const metres = `${Math.round(widest / 5) * 5} m off`;
         tag(own ? 'Friends close by' : corrects ? 'corrected' : `up to ${metres}`, at.x, at.z, own > 0);
-        const words = corrects ? `${firstName(observer)} has seen the last ones fall. These come nearer.` : `${firstName(observer)} watches where it falls. The first rounds may be ${metres}, the next ones less.`;
+        const words = corrects ? `${watcher} has seen the last ones fall. These come nearer.` : `${watcher} watches where it falls. The first rounds may be ${metres}, the next ones less.`;
         return { order: `callfire ${unit.id} ${place}`, words: own ? `${words} Friends are close, so you will be asked first.` : words, isRisky: own > 0 };
     }
 
