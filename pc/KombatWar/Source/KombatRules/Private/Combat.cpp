@@ -5,6 +5,8 @@ namespace {
 
 constexpr double SHREDDED = 1.5;       // how much more a burst does inside a light vehicle
 constexpr double SPLINTER_RISK = .35; // chance that splinters which come through armour strike somebody
+constexpr double DEFT = 1.15, EVASIVE = .6, SLIPS_BY = .5; // a legend on the sticks: his aim, how easily his drone is hit, and how much less the guns round its target matter
+constexpr double GUIDED = 1.1;         // aim of a drone when a second pair of eyes watches the picture
 
 // ── May it fire? ──
 
@@ -14,6 +16,7 @@ bool canHitDrones(const Weapon& weapon) { return weapon.antiAir || (!weapon.suic
 /** What only matters for a shot at a unit. */
 Refusal whyNotAtUnit(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target, const Known* known) {
     if (target.side == unit.side && !weapon.clouds) return Refusal::OwnUnit;
+    if (!isFighting(target)) return Refusal::HasGivenUp;
     if (!sees(battle, unit.side, target, known)) return Refusal::NotInSight;
     if (weapon.clouds) return Refusal::Allowed;
     if (const Refusal mismatch = whyNoMatch(weapon, kindOf(target)); mismatch != Refusal::Allowed) return mismatch;
@@ -60,6 +63,9 @@ const Unit* correctorOf(const Battle& battle, int side, const Target& target) {
 
 // ── Blast ──
 
+/** What is fired straight at a dugout, or flown at somebody in it, comes in through the entrance. The rest strikes the roof. */
+bool comesIn(const Weapon& weapon, bool hitsUnit) { return weapon.need == Need::Los || (weapon.suicide && hitsUnit); }
+
 /** Share of a blast that gets from one point to another: most of it stops at a building. */
 double pastWalls(const Map& map, Point from, Point to) {
     const double steps = std::ceil(gap(to, from) / 3);
@@ -71,11 +77,13 @@ double pastWalls(const Map& map, Point from, Point to) {
 
 bool isInBlast(const Weapon& weapon, Point at, const Unit& target) { return (!kindOf(target).air || weapon.airburst) && gap(at, target) <= weapon.blast->light + SQUAD_REACH; }
 
-/** What a blast does to a soldier of a squad. */
-double blastOnMan(const Map& map, const Weapon& weapon, Point at, const Unit& squad, const Soldier& man) {
+/** What a blast does to a soldier. `cameIn`: through the entrance of a dugout, and not onto its roof. */
+double blastOnMan(const Field& field, const Weapon& weapon, Point at, bool cameIn, const Unit& squad, const Soldier& man) {
     if (man.hp <= 0) return 0;
+    const Map& map = field.map;
     const Point spot = spotOf(squad, man);
-    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - manCover(map, spot, weapon.airburst) * .85) * splintersOn(squad);
+    const double stopped = std::max(manCover(map, spot, weapon.airburst) * .85, stopsBlast(field, spot, squad.posture, at, weapon.airburst, cameIn));
+    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - stopped) * splintersOn(squad);
 }
 
 /** What a blast does to the hull of a vehicle or drone. */
@@ -105,18 +113,19 @@ double weighed(const Weapon& weapon, const Impact& impact, double damage) {
 int roundsOf(const Weapon& weapon, std::size_t shooters) { return weapon.perMan > 0 ? static_cast<int>(math::round(static_cast<double>(shooters) * weapon.perMan)) : weapon.shots; }
 
 /** Soldiers a blast is expected to put down. */
-double expectedFallen(const Map& map, const Weapon& weapon, Point at, const Unit& squad) {
+double expectedFallen(const Field& field, const Weapon& weapon, Point at, bool cameIn, const Unit& squad) {
     double sum = 0;
     for (const Soldier& man : squad.men) {
-        if (man.hp > 0) sum += std::min(1.0, blastOnMan(map, weapon, at, squad, man) / man.hp);
+        if (man.hp > 0) sum += std::min(1.0, blastOnMan(field, weapon, at, cameIn, squad, man) / man.hp);
     }
     return sum;
 }
 
-void expectBlast(const Battle& battle, const Unit& unit, const Weapon& weapon, Point at, const Known* known, Expected& expected) {
+void expectBlast(const Battle& battle, const Unit& unit, const Weapon& weapon, const Target& at, const Known* known, Expected& expected) {
+    const bool isComingIn = comesIn(weapon, at.unit != nullptr);
     for (const Unit& other : battle.units) {
         if (!sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
-        const double amount = other.men.empty() ? blastOnHull(*battle.map, battle.rules, weapon, at, other) : expectedFallen(*battle.map, weapon, at, other);
+        const double amount = other.men.empty() ? blastOnHull(*battle.map, battle.rules, weapon, at, other) : expectedFallen(battle, weapon, at, isComingIn, other);
         if (amount > .15) (other.side == unit.side ? expected.own : expected.foes).push_back({&other, other.men.empty() ? math::round(amount) : amount});
     }
 }
@@ -221,7 +230,7 @@ bool fireRound(Attack& attack, Action& action) {
     attack.show(action, at, hit && target.unit);
     if (target.unit && !hit) action.events.push_back(event::Said{event::Note::Missed, 0, at});
     if (target.unit && hit && target.unit->men.empty()) hitHull(attack, *attack.victim(), action);
-    if (weapon.blast) explode(battle, weapon, at, action);
+    if (weapon.blast) explode(battle, weapon, at, action, comesIn(weapon, target.unit && hit));
     return true;
 }
 
@@ -260,6 +269,7 @@ Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
+    if (!hasRounds(unit, weapon)) return unit.ammo[weapon.id] ? Refusal::HasToReload : Refusal::NoneLeft;
     if (unit.faults[Fault::Gun] && needsGun(weapon)) return Refusal::GunBroken;
     if (!unit.seats.empty() && !isManned(unit, stationOf(unit, weapon))) return Refusal::NobodyAtWeapon;
     if (weapon.still && unit.moved) return Refusal::HasMoved;
@@ -323,17 +333,20 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     std::vector<std::size_t> inView;
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);
-    const double cover = isSoldier(target) ? coverFrom(*battle.map, target, unit) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
-    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
+    const double cover = isSoldier(target) ? coverFrom(battle, target, unit, target.posture) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
+    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * knackOf(unit, gap(unit, target)) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
-    if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
+    if (kind.air) chance *= (weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots == 1 && !weapon.blast && !smallArmOf(weapon)) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
-        chance *= signalAt(battle, unit, target);
+        const bool isLegend = has(unit, SoldierTrait::SticksLegend);
+        const auto past = [&](double guard) { return isLegend ? std::lerp(guard, 1, SLIPS_BY) : guard; };
+        chance *= signalAt(battle, unit, target) * (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1);
+        chance *= traitFactor(target, &Effects::fromAbove);
         for (const Unit& other : battle.units) {
-            if (guardsAir(other, unit.side, target)) chance *= AIR_GUARD;
-            else if (screens(other, unit.side, target)) chance *= MG_SCREEN;
+            if (guardsAir(other, unit.side, target)) chance *= past(AIR_GUARD);
+            else if (screens(other, unit.side, target)) chance *= past(MG_SCREEN);
         }
     }
     return std::clamp(chance, kind.air ? .02 : .05, .95);
@@ -427,7 +440,7 @@ void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
     if (Unit* drone = droneOf(battle, unit)) destroy(battle, *drone, action, true);
 }
 
-void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
+void explode(Battle& battle, const Weapon& weapon, Point at, Action& action, bool cameIn) {
     const Map& map = *battle.map;
     const Rings& rings = *weapon.blast;
     action.events.push_back(event::Blast{at, rings, weapon.airburst});
@@ -436,6 +449,7 @@ void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
         if (battle.scars.size() > SCAR_LIMIT) battle.scars.erase(battle.scars.begin());
     }
     if (battle.rules == RuleSet::Pc) pressAround(battle, at, rings.light * 1.5);
+    if (!cameIn) crushRoofs(battle, rings, at, action);
     std::vector<Unit*> inBlast; // before anybody is hurt, since a wreck lets out the squad inside
     for (Unit& unit : battle.units) {
         if (isInBlast(weapon, at, unit)) inBlast.push_back(&unit);
@@ -449,7 +463,7 @@ void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
             continue;
         }
         for (std::size_t man = 0; man < unit->men.size(); man++) {
-            const double damage = blastOnMan(map, weapon, at, *unit, unit->men[man]);
+            const double damage = blastOnMan(battle, weapon, at, cameIn, *unit, unit->men[man]);
             if (damage > 1 && isSoldier(*unit)) injureByBlast(battle, *unit, damage, action);
             else if (damage > 1) wound(battle, *unit, damage >= 99 ? 100 : damage * spread(battle), action, man); // nobody in the open survives the lethal ring
         }
@@ -464,17 +478,21 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     order::Fire given{unit.id, weapon.id, Point(target), weapon.mode};
     if (target.unit) given.target = target.unit->id;
     battle.orders.push_back(given);
+    const bool isAmbush = isAmbushing(battle, unit);
     spendTime(unit, weapon);
     unit.aim = math::atan2(target.x - unit.x, unit.z - target.z);
     spendRound(battle, unit, weapon);
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);
     Action action;
+    const Point at = target;
     shoot(battle, unit, weapon, target, 1, false, action);
+    startle(battle, given.unit, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }
 
 void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action) {
+    note(battle, unit, &ServiceRecord::shots);
     std::vector<const Unit*> foes;
     for (const Unit& other : battle.units) {
         if (other.side != unit.side) foes.push_back(&other);
@@ -485,9 +503,9 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     fireRounds(attack, action);
     surrender(battle, action);
 
-    const auto kills = static_cast<int>(std::ranges::count_if(foes, [&](const Unit* foe) { return !isOnField(battle, *foe); }));
-    Unit* pilot = findUnit(battle, unit.pilot);
-    (pilot ? *pilot : unit).kills += kills; // a drone's success is its pilot's
+    for (const Unit* foe : foes) {
+        if (!isOnField(battle, *foe)) noteKill(battle, unit, *foe);
+    }
 }
 
 } // namespace kombat

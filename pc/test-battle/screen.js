@@ -93,6 +93,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         if (casualty) return casualty.dead ? 'Dead' : casualty.safe ? 'Safe in the rear' : casualty.collected ? 'At the collection point' : casualty.carrier ? 'Being carried' : casualty.stable ? 'Down, bleeding stopped' : 'Down, bleeding';
         if (!unit) return 'Dead';
         if (unit.flying) return 'Flying';
+        if (unit.wild) return 'Off the leash';
         if (unit.pinned) return 'Pinned down';
         const points = Math.floor(unit.points + 0.05);
         if (unit.sector) return unit.sector.final ? 'Final line' : 'Covers a sector';
@@ -145,7 +146,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         const who = byId('who');
         if (!unit) return who.replaceChildren(element('b', {}, 'Nobody chosen'), element('span', {}, 'Choose somebody'));
         const isPerson = Boolean(unit.uid);
-        const trouble = [unit.hurt && 'wounded', unit.pinned && 'pinned down', unit.carrying && 'carrying somebody'].filter(Boolean);
+        const trouble = [unit.wild && 'off the leash', unit.hurt && 'wounded', unit.pinned && 'pinned down', unit.carrying && 'carrying somebody'].filter(Boolean);
         const lines = [
             element('b', {}, isPerson ? unit.name : jobOf(unit.kind)),
             element('span', {}, isPerson ? `${jobOf(unit.kind)}, ${unit.rank.toLowerCase()}` : 'One way: gone when it hits'),
@@ -191,8 +192,14 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 gap();
                 add({ text: 'Sector of fire', note: `${price(main.points)} or more`, why: first.sector, isOn: mode.kind === 'sector', action: { kind: 'sector', weapon: main.id } });
                 if (main.id === 'pk') add({ text: 'Final line', note: `${price(main.points)} or more`, why: first.final, isOn: mode.kind === 'final', action: { kind: 'final', weapon: main.id } });
-                if (first.suppresses) add({ text: 'Suppress', note: price(main.points), why: first.why, isOn: mode.kind === 'suppress', action: { kind: 'suppress', weapon: main.id } });
+                if (first.suppresses) add({ text: 'Suppress', note: price(main.points), why: first.suppress, isOn: mode.kind === 'suppress', action: { kind: 'suppress', weapon: main.id } });
                 gap();
+                for (const { id, name, why } of options.runaways) add({ text: `Call back ${firstName(name)}`, note: 'his whole turn', why, action: { order: `callback ${unit.id} ${id}` } });
+                weapons.forEach(({ id, short }, i) => {
+                    const { loaded, full, magazines, reload, reloadCost } = options.weapons[i];
+                    if (full === false) add({ text: 'Reload', note: `${price(reloadCost)}, ${loaded} in it, ${magazines} left`, tip: short, why: reload, action: { order: `reload ${unit.id} ${id}` } });
+                });
+                for (const { to, name, weapon, short, why } of options.handovers) add({ text: `${short} to ${firstName(name)}`, note: price(costs.handover), why, action: { order: `handover ${unit.id} ${weapon} ${to}` } });
                 for (const casualty of options.aid) {
                     const name = firstName(casualty.name);
                     if (casualty.id !== unit.carrying) {
@@ -207,6 +214,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                     const isNow = unit.posture === id;
                     add({ text: name, note: isNow ? 'now' : price(costs.pose), why: isNow ? tip : options.postures[i], isOn: isNow, action: { order: `pose ${unit.id} ${id}` } });
                 });
+                add({ text: 'Dig in', note: 'all he has left', tip: 'A shallow scrape. It takes about two turns, and helps whoever lies in it.', why: options.dig, action: { order: `dig ${unit.id}` } });
                 add({ text: unit.holdsFire ? 'Fire at will' : 'Hold fire', why: '', action: { order: `hold ${unit.id} ${unit.holdsFire ? 0 : 1}` } });
             } else if (options.recall !== undefined) {
                 add({ text: 'Bring it back', why: options.recall, action: { order: `recall ${unit.id}` } });
@@ -279,6 +287,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('li', {}, 'A snap shot is cheap. A burst is best against somebody in the open. An aimed shot costs most, and is best far away or against somebody behind cover.'),
             element('li', {}, 'A loaded gun fires at whoever moves in front of it, on both sides. Tags say who is reloading or has fired: that is the moment to cross.'),
             element('li', {}, 'Fire that passes close puts pressure on people. Under pressure they aim and move worse, and in the end they are pinned.'),
+            element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you: Bohdan carries a second NLAW for Taras.'),
+            element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
             element('li', {}, 'Where a tank and a squad are next to you, they think for themselves. You can only call to them.')
         ),
@@ -291,7 +301,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('div', { class: 'missions' }, MISSIONS.map(({ id, name, text }) => element('div', {}, element('h2', {}, name), element('p', {}, text), goButton(isRunning ? 'Start again' : 'Begin', () => onStart(id))))),
             ...(isRunning ? [element('div', { class: 'go' }, goButton('Back to the battle', closeSheet))] : []),
             element('h2', {}, 'Your people'),
-            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${jobOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, person.story)))),
+            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${jobOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, person.story, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),
             ...howTo()
         );
     }

@@ -118,7 +118,7 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
 
 double nextShotValue(const Situation& now, Unit& unit) {
     const bool hasAction = std::exchange(unit.main, true);
-    const double points = std::exchange(unit.points, pointsAt(unit.skill));
+    const double points = std::exchange(unit.points, poolOf(unit));
     const std::optional<Shot> shot = bestShot(now, unit, WeaponSlot::Main);
     unit.main = hasAction;
     unit.points = points;

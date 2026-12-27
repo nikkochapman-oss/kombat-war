@@ -12,6 +12,9 @@ constexpr double SNAP_HALF = 1.2;                     // how far to either side 
 constexpr double SNAP_SHARE = .6, SNAP_REACH = 250;   // a snap shot goes no further than this share of the range, nor than these metres
 constexpr double DAZED = 20;                          // metres later that a vehicle without its commander reacts
 constexpr double WORTH_A_ROUND = .5;                  // hull damage below which nobody bothers
+constexpr double WASHOUT_REACH = 100;                 // metres to which somebody who is no good far out can cover a sector
+constexpr double JUMPY_AIM = .6;
+constexpr double OVERLOOKED = 15;                     // metres within which somebody who looks into the distance notices nobody
 
 bool isMachineGun(const Weapon& weapon) { return smallArmOf(weapon).has_value(); }
 /** One big round at a time, which somebody has to load. */
@@ -19,15 +22,9 @@ bool isBigGun(const Weapon& weapon) { return weapon.slot == WeaponSlot::Main && 
 /** Fired straight at what the gunner sees. */
 bool isDirect(const Weapon& weapon) { return weapon.need == Need::Los && !weapon.arc && !weapon.suicide && !weapon.clouds && !weapon.airOnly; }
 
-bool isInArc(double middle, double half, Point from, Point at) {
-    using math::HALF_TURN;
-    const double bearing = math::atan2(at.x - from.x, from.z - at.z);
-    return std::abs(std::remainder(bearing - middle, 2 * HALF_TURN)) <= half;
-}
-
 /** Can this weapon be fired now, whoever's turn it is? */
 bool isLoaded(const Unit& unit, const Weapon& weapon) {
-    if (weapon.ammo && !unit.ammo[weapon.id]) return false;
+    if ((weapon.ammo && !unit.ammo[weapon.id]) || !hasRounds(unit, weapon)) return false;
     if (isBigGun(weapon) && unit.reloading) return false;
     if (needsGun(weapon) && unit.faults[Fault::Gun]) return false;
     return unit.seats.empty() || isManned(unit, stationOf(unit, weapon));
@@ -54,7 +51,8 @@ const Weapon* snapWeapon(const Battle& battle, const Unit& unit, const Unit& tar
     for (const Weapon& weapon : kindOf(unit).weapons) {
         const bool isQuick = isDirect(weapon) && weapon.setup == 0 && !weapon.still && (weapon.ammo == 0 || weapon.shots > 1);
         const bool isWaste = !target.men.empty() && isBigGun(weapon);
-        if (!isQuick || isWaste || !isLoaded(unit, weapon) || gap(unit, target) > std::min(SNAP_REACH, weapon.range * SNAP_SHARE)) continue;
+        const double share = isAtMercyOf(unit, SoldierTrait::Jumpy) ? 1 : SNAP_SHARE;
+        if (!isQuick || isWaste || !isLoaded(unit, weapon) || gap(unit, target) > std::min(SNAP_REACH, weapon.range * share)) continue;
         if (const double effect = effectOf(battle, unit, weapon, target); effect > most) {
             best = &weapon;
             most = effect;
@@ -63,16 +61,22 @@ const Weapon* snapWeapon(const Battle& battle, const Unit& unit, const Unit& tar
     return best;
 }
 
+/** Some fire all the same when somebody turns up. */
+bool isHoldingFire(const Unit& unit) { return unit.holdsFire && !isOffTheLeash(unit) && !isAtMercyOf(unit, SoldierTrait::Jumpy); }
+
 /** Drone pilots and missile teams stay hidden; for the latter there is the sector of fire. */
 bool mightSnap(const Battle& battle, const Unit& unit) {
     const UnitKind& kind = kindOf(unit);
-    return unit.snap && !unit.holdsFire && !kind.air && !kind.team && !isFlying(battle, unit);
+    return unit.snap && isFighting(unit) && !isHoldingFire(unit) && !kind.air && !kind.team && !isFlying(battle, unit);
 }
 
 /** Who is pinned, or has a friend on his shoulders, does not react. */
-bool isAlert(const Unit& unit) { return !isPinned(unit) && !unit.carrying; }
+bool isAlert(const Unit& unit) { return !isPinned(unit) && !isFrozen(unit) && !unit.carrying; }
 
-bool isAcrossFront(const Unit& unit, Point at) { return isInArc(unit.face, SNAP_HALF, unit, at) || (unit.men.empty() && isInArc(unit.aim, SNAP_HALF, unit, at)); }
+bool isAcrossFront(const Unit& unit, Point at) {
+    const double half = SNAP_HALF * traitFactor(unit, &Effects::view);
+    return isInArc(unit.face, half, unit, at) || (unit.men.empty() && isInArc(unit.aim, half, unit, at));
+}
 
 struct Reaction {
     const Weapon* weapon = nullptr;
@@ -86,21 +90,25 @@ std::optional<Reaction> reactionTo(const Battle& battle, const Unit& unit, const
     if (unit.sector && unit.sector->shots > 0 && covers(unit, mover)) {
         const Weapon& weapon = *weaponOf(kindOf(unit), unit.sector->weapon);
         const bool isUseful = isLoaded(unit, weapon) && gap(unit, mover) >= weapon.min && effectOf(battle, unit, weapon, mover) > 0 && !endangersFriends(battle, unit, weapon, mover);
-        if (isUseful) return Reaction{&weapon, 1, true};
+        if (isUseful) return Reaction{&weapon, traitFactor(unit, &Effects::watching), true};
     }
     const Rank& rank = rankAt(unit.skill);
-    if (!mightSnap(battle, unit) || !isAcrossFront(unit, mover) || inView < rank.late + DAZED * troubleAt(unit, Station::Command)) return std::nullopt;
+    const bool isJumpy = isAtMercyOf(unit, SoldierTrait::Jumpy);
+    const double late = isJumpy ? 0 : rank.late + DAZED * troubleAt(unit, Station::Command);
+    const bool isOverlooked = isAtMercyOf(unit, SoldierTrait::EagleEyes) && gap(unit, mover) < OVERLOOKED;
+    if (!mightSnap(battle, unit) || !isAcrossFront(unit, mover) || isOverlooked || inView < late) return std::nullopt;
     const Weapon* weapon = snapWeapon(battle, unit, mover);
     if (!weapon || endangersFriends(battle, unit, *weapon, mover)) return std::nullopt;
-    return Reaction{weapon, rank.snap, false};
+    return Reaction{weapon, rank.snap * (isJumpy ? JUMPY_AIM : 1), false};
 }
 
 void react(Battle& battle, Unit& unit, const Reaction& reaction, const Unit& mover, Action& action) {
     if (reaction.fromSector) unit.sector->shots--;
     else unit.snap = false;
-    unit.aim = math::atan2(mover.x - unit.x, unit.z - mover.z);
-    spendRound(battle, unit, *reaction.weapon);
-    shoot(battle, unit, *reaction.weapon, mover, reaction.aim, true, action);
+    const bool isAmbush = isAmbushing(battle, unit);
+    const Point at = mover;
+    fireAtOnce(battle, unit, *reaction.weapon, mover, reaction.aim, action);
+    startle(battle, unit.id, at, isAmbush, action);
 }
 
 /** Everybody who has reacted to a move so far, and how long the others have had the mover in view. */
@@ -145,14 +153,34 @@ private:
 
 } // namespace
 
+bool isInArc(double middle, double half, Point from, Point at) {
+    using math::HALF_TURN;
+    const double bearing = math::atan2(at.x - from.x, from.z - at.z);
+    return std::abs(std::remainder(bearing - middle, 2 * HALF_TURN)) <= half;
+}
+
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon) {
     if (weapon.ammo) unit.ammo[weapon.id]--;
+    if (weapon.magazine) unit.loaded[weapon.id] = std::max(0, unit.loaded[weapon.id] - weapon.spends);
     if (!weapon.quiet) unit.loud = true;
     if (battle.rules == RuleSet::Pc && isBigGun(weapon) && unit.skill < ELITE) unit.reloading = true; // the best crews are done before anyone can use it
 }
 
+const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target) {
+    if (!isAlert(unit) || !mightSnap(battle, unit) || kindOf(target).air || !seen(battle, unit.side, target) || !hasLine(battle, unit, target)) return nullptr;
+    const auto weapon = std::ranges::find_if(kindOf(unit).weapons, [&](const Weapon& other) { return isMachineGun(other) && isLoaded(unit, other) && gap(unit, target) <= other.range; });
+    return weapon == kindOf(unit).weapons.end() ? nullptr : &*weapon;
+}
+
+void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action) {
+    unit.aim = math::atan2(target.x - unit.x, unit.z - target.z);
+    spendRound(battle, unit, weapon);
+    shoot(battle, unit, weapon, target, aim, true, action);
+}
+
 std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Point>& path, Action& action) {
     Watchers watchers(battle, mover, path);
+    const Posture posture = mover.posture;
     std::vector<Point> travelled = {path[0]}, unshown = {path[0]};
     const auto show = [&] {
         if (unshown.back().x != mover.x || unshown.back().z != mover.z) unshown.push_back(mover);
@@ -168,7 +196,7 @@ std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Po
             mover.x = step == steps ? b.x : a.x + (b.x - a.x) * step / steps;
             mover.z = step == steps ? b.z : a.z + (b.z - a.z) * step / steps;
             watchers.fire(battle, mover, length / steps, show, action);
-            if (!isOnField(battle, mover) || whyNoDriving(mover) != Refusal::Allowed) {
+            if (!isOnField(battle, mover) || whyNoDriving(mover) != Refusal::Allowed || mover.posture != posture) {
                 travelled.push_back(mover);
                 return travelled;
             }
@@ -185,7 +213,7 @@ std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Po
 Alert alertOf(const Battle& battle, const Unit& unit) {
     if (unit.sector && unit.sector->shots > 0) return Alert::Covering;
     if (unit.reloading) return Alert::Reloading;
-    if (unit.holdsFire) return Alert::HoldingFire;
+    if (isHoldingFire(unit)) return Alert::HoldingFire;
     return mightSnap(battle, unit) ? Alert::Ready : Alert::Spent;
 }
 
@@ -195,7 +223,8 @@ Sector sectorFor(const Unit& unit, const Weapon& weapon, Point at, bool isFinal)
         const double spare = std::max(0.0, unit.points - weapon.points);
         shots = isFinal ? 2 + static_cast<int>(spare / 2) : 1 + static_cast<int>(spare / 3);
     }
-    return {weapon.id, math::atan2(at.x - unit.x, unit.z - at.z), isFinal ? FINAL_HALF : SECTOR_HALF, isFinal ? std::min(FINAL_REACH, weapon.range) : weapon.range, shots, isFinal};
+    const double limit = has(unit, SoldierTrait::RangeWashout) ? WASHOUT_REACH : isFinal ? FINAL_REACH : weapon.range;
+    return {weapon.id, math::atan2(at.x - unit.x, unit.z - at.z), isFinal ? FINAL_HALF : SECTOR_HALF, std::min(limit, weapon.range), shots, isFinal};
 }
 
 bool covers(const Unit& unit, Point at) { return unit.sector && gap(unit, at) <= unit.sector->reach && isInArc(unit.sector->face, unit.sector->half, unit, at); }

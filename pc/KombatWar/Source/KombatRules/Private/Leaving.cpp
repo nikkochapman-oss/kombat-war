@@ -20,7 +20,7 @@ bool isTargetHit(const Battle& battle) { return isRaid(battle) && std::ranges::n
 
 void destroyByHand(Battle& battle, Outcome& outcome) {
     const auto hasNear = [&](Point at, int side, double within) {
-        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isSoldier(unit) && !isPinned(unit) && gap(unit, at) < within; });
+        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isSoldier(unit) && isFighting(unit) && !isPinned(unit) && gap(unit, at) < within; });
     };
     const auto target = std::ranges::find_if(battle.units, [&](const Unit& unit) {
         const bool isEmpty = unit.isTarget && !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun);

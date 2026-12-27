@@ -6,21 +6,22 @@ namespace kombat {
 namespace {
 
 using enum KindId;
+using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
-    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her."},
-    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop."},
-    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud."},
-    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last."},
-    {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank."},
-    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening."},
+    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true},
+    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, WeaponId::Nlaw},
+    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision})},
+    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner})},
+    {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
+    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes})},
 };
 
 /** The four of the first morning, before any of them had been in a fight. See pc/words/first_morning.json. */
 constexpr Person FIRST_MORNING[] = {
-    {UaLeader, "Andrii Stetsenko", REGULAR, "A crane driver, and a sergeant on paper. The officer cannot be reached, so since this morning everybody looks at him."},
+    {UaLeader, "Andrii Stetsenko", REGULAR, "A crane driver, and a sergeant on paper. The officer cannot be reached, so since this morning everybody looks at him.", {}, true},
     {UaGunner, "Bohdan Kravchuk", REGULAR, "Laid bricks until yesterday. Knocks on a wall before he trusts it."},
-    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher."},
+    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher.", {}, false, WeaponId::Nlaw},
     {UaMedic, "Iryna Sydorenko", REGULAR, "Eleven years on an ambulance. Has checked where everybody keeps the tourniquet."},
 };
 
@@ -58,6 +59,10 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
         const std::optional<DroneLoad>& load = kindOf(person.kind).drones;
         const int uid = static_cast<int>(units.size()) + 1;
         unit.veteran = PlannedUnit::Veteran{uid, kindOf(person.kind).hp, {std::string(person.name)}, std::nullopt, load ? load->count : 0};
+        unit.traits = person.traits;
+        unit.leads = person.leads;
+        unit.kit = kitOf(person.kind);
+        if (person.bringsOne) unit.kit->ammo[*person.bringsOne]++;
         units.push_back(std::move(unit));
     }
 }
@@ -172,7 +177,10 @@ Plan meetTheScouts() {
     plan.goal.holder = 0;
     plan.breaksAt = .6;
     addGroup(plan.forces[0], FIRST_MORNING, {{487, 746}, {465, 710}, {535, 696}, {461, 750}});
-    for (PlannedUnit& person : plan.forces[0]) person.isGuard = true; // lying in wait
+    for (PlannedUnit& person : plan.forces[0]) {
+        person.isGuard = true;                     // lying in wait
+        person.kit->gear[Item::Plates] = false;    // nobody had given them any. With plates and two missiles the rocket man could not fire
+    }
     plan.bands = {{Way::Column, {}}};
     Wave scouts{1, {}};
     addEnemies(scouts.units, REGULAR, 1, {{{496, 530}, RuRifle}, {{505, 526}, Btr}, {{512, 534}, RuGunner}, {{500, 540}, RuRifle}});

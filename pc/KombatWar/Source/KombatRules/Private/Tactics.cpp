@@ -153,7 +153,7 @@ void probe(const Council& council) {
 std::vector<const Unit*> peopleOf(const Battle& battle, int side, int number) {
     std::vector<const Unit*> people;
     for (const Unit& unit : battle.units) {
-        if (unit.side == side && unit.band == number && !kindOf(unit).air) people.push_back(&unit);
+        if (unit.side == side && isFighting(unit) && unit.band == number && !kindOf(unit).air) people.push_back(&unit);
     }
     return people;
 }
@@ -299,7 +299,7 @@ Band bandFor(const Call& call) { return {call.kind == Call::Push ? Way::Assault 
 std::map<int, std::vector<const Unit*>> musterBands(const Battle& battle, int side) {
     std::map<int, std::vector<const Unit*>> bands;
     for (const Unit& unit : battle.units) {
-        if (unit.side != side || kindOf(unit).air) continue;
+        if (unit.side != side || !isFighting(unit) || kindOf(unit).air) continue;
         if (unit.isAllied && battle.call) bands[CALLED].push_back(&unit);
         else if (unit.band) bands[unit.band].push_back(&unit);
     }

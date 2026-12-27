@@ -154,9 +154,13 @@ void pressByRound(Unit& unit);
 void pressAround(Battle& battle, Point at, double reach);
 /** Some of it wears off before his turn. */
 void calmDown(Unit& unit);
+/** Is he too frightened to do anything about it? */
+bool isFrozen(const Unit& unit);
 /** A bullet, or a blast that would do so much damage, has hit a soldier. */
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
+/** Puts down the casualty that a soldier carries, if there is one. */
+void letGo(Battle& battle, Unit& unit);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** A round has gone by for everybody who is bleeding. */
@@ -171,7 +175,48 @@ std::optional<Outcome> doSetDown(Battle& battle, Unit& unit);
 std::optional<Outcome> doCall(Battle& battle, Call call);
 
 bool isMedic(const Unit& unit);
+/** One of the player's own people, not of his allies. */
+bool isOurs(const Unit& unit);
 void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by = 0);
+
+// ── Prisoners.cpp ──
+
+/** A soldier puts his hands up. */
+void giveUp(Battle& battle, Unit& unit, Action& action);
+
+// ── Traits.cpp ──
+
+std::vector<SoldierTrait> traitsIn(const Traits& traits);
+bool has(const Unit& unit, SoldierTrait trait);
+/** Does he have this trait, with no leader near enough to keep it in check? */
+bool isAtMercyOf(const Unit& unit, SoldierTrait trait);
+/** One of the factors of Effects, from his own traits alone. */
+double ownFactor(const Unit& unit, double Effects::* which);
+/** The same with what his leader and his temper make of it. */
+double traitFactor(const Unit& unit, double Effects::* which);
+/** Factor on a soldier's aim at this distance, from his traits. */
+double knackOf(const Unit& unit, double distance);
+/** Does somebody with a good eye watch the picture of this drone beside its pilot? */
+bool isGuided(const std::list<Unit>& units, const Unit& drone);
+/** Opens the service records of everybody in the player's group. */
+void enlist(Battle& battle);
+/** Counts something in the service record of whoever has one. */
+void note(Battle& battle, const Unit& unit, int ServiceRecord::* what);
+void noteWalk(Battle& battle, const Unit& unit, double metres);
+/** The unit has put this enemy out of the fight. */
+void noteKill(Battle& battle, Unit& unit, const Unit& foe);
+
+// ── Leaders.cpp, OffTheLeash.cpp ──
+
+/** Has a leader so much hold on him that he does what he should? */
+bool isInHand(const Unit& unit);
+/** Works out anew what the leaders do for everybody. Call it when somebody has moved or is gone. */
+void guide(Battle& battle);
+/** A leader goes down. If he was a really good one, his people go off the leash. */
+void loseLeader(Battle& battle, const Unit& leader, Action& action);
+std::optional<Outcome> doCallBack(Battle& battle, Unit& leader, Unit& soldier);
+/** Everybody off the leash in the acting group does what he wants. */
+void runWild(Battle& battle, Outcome& outcome);
 
 // ── ActionPoints.cpp ──
 
@@ -193,6 +238,31 @@ bool takeIn(const Battle& battle, Casualty& casualty, Action& action, int by);
 /** At the end of a round: points that the enemy has taken are lost. */
 void holdPoints(Battle& battle, Outcome& outcome);
 
+// ── Kit.cpp ──
+
+/** Gives a new soldier everything he takes along. */
+void equip(Unit& unit, const Kit& kit);
+/** Are there enough rounds in the weapon for this way of firing it? */
+bool hasRounds(const Unit& unit, const Weapon& weapon);
+/** At the start of his turn. */
+void reloadIfEmpty(Unit& unit);
+std::optional<Outcome> doReload(Battle& battle, Unit& unit, const Weapon& weapon);
+std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId weapon);
+/** Does a bullet that has hit him end in one of his plates? */
+bool plateStops(Battle& battle, Unit& unit, const Weapon& weapon);
+
+// ── Works.cpp ──
+
+/** Does a roof keep these two places out of each other's sight? */
+bool isWalledOff(const Field& field, Point from, Point to);
+/** Shares that what people have dug at a place stops, of fire and of a blast. */
+double stopsFire(const Field& field, Point at, Posture posture);
+double stopsBlast(const Field& field, Point at, Posture posture, Point blast, bool isAirburst, bool cameIn);
+/** So many metres ahead, or out through the entrance: an offset on the map. */
+Point wayOut(const Battle& battle, const Unit& unit, double metres);
+/** Something strikes the ground here. A heavy shell brings down the roof of a dugout before it does its work. */
+void crushRoofs(Battle& battle, const Rings& rings, Point at, Action& action);
+std::optional<Outcome> doDig(Battle& battle, Unit& unit);
 // ── Leaving.cpp ──
 
 /** At the end of a round: people at the goal of a raid blow up an empty target if no enemy is near it. So it can be done when the rockets are gone. */
@@ -202,12 +272,26 @@ void letOut(Battle& battle);
 
 // ── Reactions.cpp ──
 
+/** Does a place lie in this direction, or no more than `half` to either side of it? */
+bool isInArc(double middle, double half, Point from, Point at);
+
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon);
-/** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped. */
+/** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped or threw itself down. */
 std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Point>& path, Action& action);
 std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon, Point at, bool isFinal);
+/** The rifle or machine gun with which a soldier could fire at this enemy at once, or null. */
+const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target);
+/** Fires it, outside his own turn. */
+void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action);
 std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
+
+// ── Instincts.cpp ──
+
+/** Is this unit about to fire from where its enemies have not seen it? */
+bool isAmbushing(const Battle& battle, const Unit& unit);
+/** A unit has fired at this place. Whoever is near it and did not expect that does something by himself. */
+void startle(Battle& battle, int shooter, Point at, bool isAmbush, Action& action);
 
 // ── Upgrades.cpp ──
 
@@ -251,7 +335,8 @@ Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& we
 /** Hurt a vehicle, or soldier number `man` of a squad. */
 void wound(Battle& battle, Unit& target, double amount, Action& action, std::size_t man = 0);
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift = false);
-void explode(Battle& battle, const Weapon& weapon, Point at, Action& action);
+/** `cameIn`: through the entrance of a dugout, if there is one at that place. */
+void explode(Battle& battle, const Weapon& weapon, Point at, Action& action, bool cameIn = false);
 std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target);
 
 // ── Deploy.cpp ──
