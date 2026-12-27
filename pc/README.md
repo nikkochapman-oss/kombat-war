@@ -1,6 +1,6 @@
 # Kombat-War for the PC
 
-The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. Fire in the enemy's turn, armour and wounds go further than on the phone, see `docs/PC_COMBAT.md`. The campaign is its own, see `docs/PC_CAMPAIGN.md`.
+The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. Fire in the enemy's turn, armour and wounds go further than on the phone, see `docs/PC_COMBAT.md`. The campaign is its own, see `docs/PC_CAMPAIGN.md`, and `docs/PC_CAMPAIGN_MAP.md` for the one that will replace it.
 
 ## The first time
 
@@ -29,6 +29,7 @@ Everything Unreal builds from `art` (levels, materials, imported models) is not 
 ## Checks without Unreal
 
 - `kombat-campaigns`, built with the tests: the computer plays whole campaigns with every commander. Run it after any change of missions, prices or bonuses.
+- `kombat-district`: simple players play whole campaigns on the district map. Run it after any change there.
 - `pc/tests`: replays recorded phone battles in the C++ rules and compares the state after every order. See `pc/tests/README.md`.
 - `python3 pc/tests/check_unreal.py <Unreal source>/Engine`: reads our C++ against the real engine headers.
 - `python3 pc/tests/check_python.py <Unreal source>/Engine`: runs the build scripts against every name the engine offers to Python.

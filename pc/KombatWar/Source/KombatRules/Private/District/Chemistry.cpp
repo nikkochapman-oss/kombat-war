@@ -34,6 +34,15 @@ void learnTrait(Picture& picture, Person& person, TraitName trait) {
     picture.news.push_back({.kind = NewsKind::Learned, .person = person.id, .trait = trait});
 }
 
+/** Now the player knows some of what was hidden in him. */
+template <class Which> void reveal(Campaign& campaign, Person& person, Which isShown) {
+    std::erase_if(campaign.truth.secrets, [&](const Secret& secret) {
+        if (secret.person != person.id || !isShown(secret.trait)) return false;
+        if (!has(person, secret.trait)) person.traits.push_back(secret.trait);
+        return true;
+    });
+}
+
 /** The one in this battle whom he looks up to: somebody with experience, and the closest of those. */
 const Person* modelFor(const Picture& picture, const Person& person, const Sortie& sortie) {
     const Person* model = nullptr;
@@ -47,15 +56,10 @@ const Person* modelFor(const Picture& picture, const Person& person, const Sorti
 
 /** What the battle has shown, given and taken, by its own account. */
 void takeOver(Campaign& campaign, Person& person, const Fared& fared) {
-    std::vector<Secret>& secrets = campaign.truth.secrets;
-    std::erase_if(secrets, [&](const Secret& secret) {
-        if (secret.person != person.id || std::ranges::find(fared.shown, secret.trait) == fared.shown.end()) return false;
-        person.traits.push_back(secret.trait);
-        return true;
-    });
+    reveal(campaign, person, [&](TraitName trait) { return std::ranges::find(fared.shown, trait) != fared.shown.end(); });
     const auto isLost = [&](TraitName trait) { return std::ranges::find(fared.lost, trait) != fared.lost.end(); };
     std::erase_if(person.traits, isLost);
-    std::erase_if(secrets, [&](const Secret& secret) { return secret.person == person.id && isLost(secret.trait); });
+    std::erase_if(campaign.truth.secrets, [&](const Secret& secret) { return secret.person == person.id && isLost(secret.trait); });
     for (const TraitName trait : fared.earned) learnTrait(campaign.picture, person, trait);
 }
 
@@ -74,14 +78,6 @@ void shape(Campaign& campaign, Person& person, const Sortie& sortie, bool wasOve
 void practise(Person& person, Speciality job) {
     person.practice[job]++;
     if (person.practice[job] > person.practice[person.speciality]) person.speciality = job;
-}
-
-void revealSecrets(Campaign& campaign, Person& person) {
-    std::erase_if(campaign.truth.secrets, [&](const Secret& secret) {
-        if (secret.person != person.id) return false;
-        person.traits.push_back(secret.trait);
-        return true;
-    });
 }
 
 } // namespace
@@ -128,7 +124,7 @@ void teach(Campaign& campaign, const Sortie& sortie, const BattleResult& result)
         if (isYoung) shape(campaign, person, sortie, fared.wasOverwhelmed || fared.fate == Fate::SeriousWound);
         person.xp += result.isWon ? lesson.won : lesson.lost;
         person.fights++;
-        if (person.fights >= KNOWN_AFTER) revealSecrets(campaign, person);
+        if (person.fights >= KNOWN_AFTER) reveal(campaign, person, [](TraitName) { return true; });
     }
 }
 

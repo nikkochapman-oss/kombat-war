@@ -26,7 +26,7 @@ constexpr int FOUGHT_TOGETHER = 20, SAVED_HIM = 40; // trust from the first morn
 constexpr int VETERAN_OF_KYIV = 7, NEWCOMER_KNOWS = 2; // experience at the start, at most for the newcomers
 constexpr int COMMANDER_LEADS = 45;                // his leadership after the time that nobody saw
 constexpr int ALLIES_AT_FRONT = 10, ALLIES_BEHIND = 4; // soldiers of brigade at the start
-constexpr int TRENCHES_AT_FRONT = 40, WELL_DUG = 120; // days of work: at the start, and as much as makes a difference
+constexpr int TRENCHES_AT_FRONT = 40;              // days of work at the start
 constexpr int AHEAD = 9;                           // places held, headquarters left out, that make the last operation an assault
 constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
@@ -180,8 +180,10 @@ void letMonthsPass(Campaign& campaign) {
     Picture& picture = campaign.picture;
     for (int i = 0; i < NIGHTS_BETWEEN_PHASES; i++) seekTheMissing(campaign);
     for (Person& person : picture.people) {
-        if (person.whereabouts == Whereabouts::InHospital || person.whereabouts == Whereabouts::OnLeave) send(picture, person, Whereabouts::Ready);
-        person.backOn = picture.day;
+        if (person.whereabouts == Whereabouts::Met) send(picture, person, Whereabouts::WentAway);
+        if (!isWithUs(person)) continue;
+        if (person.whereabouts != Whereabouts::Ready) send(picture, person, Whereabouts::Ready);
+        person.backOn = picture.day; // everybody has been home in between
         person.tiredness = 0;
         person.morale = (person.morale + 60) / 2;
     }
@@ -221,10 +223,8 @@ void beginPhase(Campaign& campaign, Phase phase) {
 /** The best place he has left that we can get at. */
 std::optional<PlaceId> prize(const Holders& holders) {
     std::optional<PlaceId> best;
-    for (const PlaceId place : allPlaces()) {
-        const bool canGetThere = std::ranges::any_of(neighboursOf(place), [&](PlaceId next) { return holders[next] == Holder::Us && isSupplied(holders, next); });
-        if (holders[place] == Holder::Us || isSource(place) || !canGetThere) continue;
-        if (!best || placeOf(place).worth > placeOf(*best).worth) best = place;
+    for (const PlaceId place : inReach(holders)) {
+        if (!isSource(place) && (!best || placeOf(place).worth > placeOf(*best).worth)) best = place;
     }
     return best;
 }

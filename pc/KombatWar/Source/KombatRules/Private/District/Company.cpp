@@ -5,7 +5,7 @@ namespace kombat::district {
 namespace {
 
 constexpr int REFUSES_BELOW = 20, WANTS_OUT_BELOW = 10;                      // morale
-constexpr int BONUS_FOR_LEAVE_AFTER = 10;                                    // days before the homesick suffer
+constexpr int MISSES_HOME_AFTER = 10;                                        // days, if he is homesick
 constexpr int SHORTEST_STAY = 5, LONGEST_STAY = 10;                          // days in hospital with a serious wound
 constexpr int NEVER_RECOVERS = 25;                                           // percent, without a hospital of our own
 constexpr int FRIEND_DIED = 20, TEAMMATE_DIED = 8, COMRADE_DIED = 4;         // morale lost
@@ -27,7 +27,7 @@ int shareOfGrief(const Campaign& campaign, const Person& person) {
     int share = hasTrait(campaign, person, TraitName::IronStomach) ? 50 : 100;
     const int leader = person.team ? leaderOf(picture, *person.team) : 0;
     const bool isWellLed = leader && leader != person.id && hasTrait(campaign, personOf(picture, leader), TraitName::HardButFair);
-    const bool hearsHim = hasCommander(picture) && has(personOf(picture, picture.commander), TraitName::SteadyVoice);
+    const bool hearsHim = hasCommander(picture) && hasTrait(campaign, personOf(picture, picture.commander), TraitName::SteadyVoice);
     if (isWellLed || hearsHim) share = percentOf(65, share);
     return share;
 }
@@ -46,7 +46,7 @@ void sleep(const Campaign& campaign, Person& person) {
     if (night.morale == 0) night.morale = person.morale < USUAL_MORALE ? 1 : person.morale > USUAL_MORALE ? -1 : 0;
     tire(person, night.tiredness);
     if (person.tiredness >= EXHAUSTED) night.morale -= 4;
-    if (hasTrait(campaign, person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > BONUS_FOR_LEAVE_AFTER) night.morale -= 2;
+    if (hasTrait(campaign, person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > MISSES_HOME_AFTER) night.morale -= 2;
     if (picture.grief > 1) night.morale -= 1; // nobody has said goodbye to them yet
     cheer(person, night.morale);
 }
@@ -85,6 +85,11 @@ bool wantsOut(const Person& person) { return person.whereabouts == Whereabouts::
 Person& personIn(Picture& picture, int id) { return picture.people[static_cast<std::size_t>(id) - 1]; }
 
 void cheer(Person& person, int by) { person.morale = within(0, person.morale + by, 100); }
+void cheerLocals(Picture& picture, PlaceId home, int by) {
+    for (Person& person : picture.people) {
+        if (person.home == home) cheer(person, by);
+    }
+}
 void tire(Person& person, int by) { person.tiredness = within(0, person.tiredness + by, 100); }
 
 std::vector<int> readyPeople(const Picture& picture) {

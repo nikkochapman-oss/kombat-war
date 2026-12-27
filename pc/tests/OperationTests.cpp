@@ -206,6 +206,7 @@ TEST("the big battles of the first phase have room for two teams and eight peopl
     campaign.picture.phase = Phase::Drones;
     CHECK(whyNot(campaign.picture, decision::Launch{.support = 1}) == Objection::NoSupport);
     campaign.picture.phase = Phase::Armour;
+    CHECK(whyNot(campaign.picture, decision::Launch{.support = 2}) == Objection::NobodyGoes && whyNot(campaign.picture, decision::Launch{.team = 2, .support = 1}) == Objection::NobodyGoes);
     CHECK(decide(campaign, decision::Launch{.support = 1}));
     const BattleOrder order = *battleOrderOf(campaign);
     CHECK(order.people.size() == EARLY_GROUP && order.people[0].id == campaign.picture.commander);

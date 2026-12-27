@@ -114,6 +114,7 @@ struct Checker {
         for (const std::optional<std::size_t> team : {std::optional(launch.team), launch.support}) {
             if (!team) continue;
             if (picture.teams[*team].hasActed) return Objection::TeamHasActed;
+            if (membersOf(picture, *team).empty()) return Objection::NobodyGoes;
             if (!startFor(picture, *team, operation)) return Objection::TooFar;
         }
         if (groupFor(picture, launch).empty()) return Objection::NobodyGoes;

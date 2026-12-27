@@ -120,6 +120,18 @@ TEST("somebody homesick needs leave sooner or later") {
     CHECK(decide(campaign, decision::SendOnLeave{person.id}) && person.whereabouts == Whereabouts::OnLeave && person.morale > 90);
 }
 
+TEST("somebody who grew up at a place takes it hard when it is lost, and is glad when it is free") {
+    Campaign campaign = quietCampaign();
+    const int id = anyone(campaign, 1).id, other = membersOf(campaign.picture, 1).back();
+    personIn(campaign.picture, id).home = SovynyiHai;
+    personIn(campaign.picture, other).home.reset();
+    lose(campaign, SovynyiHai, {.soldiers = 5});
+    const int sad = personOf(campaign.picture, id).morale;
+    CHECK(sad < personOf(campaign.picture, other).morale);
+    take(campaign, SovynyiHai);
+    CHECK(personOf(campaign.picture, id).morale > personOf(campaign.picture, other).morale);
+}
+
 TEST("with very low morale somebody refuses a risky operation, but not to defend his place, and asks to leave") {
     Campaign campaign = quietCampaign();
     Person& person = anyone(campaign);

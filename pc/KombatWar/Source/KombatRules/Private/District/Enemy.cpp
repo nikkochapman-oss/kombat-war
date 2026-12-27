@@ -7,12 +7,13 @@ namespace {
 constexpr int MOST_SOLDIERS = 24;                 // at one place, and in one attack
 constexpr int LEFT_TO_GUARD = 3;                  // soldiers who stay when the others attack
 constexpr int TOO_FEW = 6;                        // to attack with
-constexpr int FOR_THE_LAST_ATTACK = 36;           // soldiers he brings together, if he has them
+constexpr int FOR_THE_LAST_ATTACK = 40;           // soldiers he brings together, if he has them
 constexpr int MOST_VEHICLES = 4, MOST_DRONES = 6; // in that attack
 constexpr int QUIET_FOR = 2;                      // days without a fight before he digs again
-constexpr int WELL_DUG = 120;                     // more work changes nothing
+constexpr int HOME_LOST = -10, HOME_FREE = 15;    // morale of those who grew up there
 constexpr int WORKS_FACE_WRONG = 2;               // so whoever takes a place can use only half of them
-constexpr int LEAVES_ALONE = 6;                   // days after which a quiet place gets no more attention than others
+constexpr int LEAVES_ALONE = 5;                   // days after which a place counts as left alone
+constexpr int GETS_BETTER = 15;                   // percent chance a night there
 
 /** How he fights in a phase of the war. */
 struct Style {
@@ -56,7 +57,7 @@ void starve(Campaign& campaign) {
     }
 }
 
-/** New troops go where he plans something, and where nobody has bothered him for a while. */
+/** New troops go where he plans something, and where nobody has bothered him for a while. The more places he is left alone at, the more of them come, and the better they get. */
 void reinforce(Campaign& campaign) {
     Truth& truth = campaign.truth;
     std::vector<PlaceId> places;
@@ -67,7 +68,14 @@ void reinforce(Campaign& campaign) {
         weights.push_back(1 + within(0, campaign.picture.day - truth.disturbed[place], LEAVES_ALONE) + (truth.attack && truth.attack->from == place ? LEAVES_ALONE : 0));
     }
     const Style& style = styleOf(campaign);
-    for (int i = 0; i < style.growth; i++) addSoldiers(truth.forces[places[pickByWeight(truth.rng, weights)]], 1);
+    int growth = style.growth;
+    for (const PlaceId place : places) {
+        if (campaign.picture.day - truth.disturbed[place] < LEAVES_ALONE) continue;
+        growth++;
+        Force& force = truth.forces[place];
+        if (force.skill < SEASONED && happens(truth.rng, GETS_BETTER)) force.skill++;
+    }
+    for (int i = 0; i < growth; i++) addSoldiers(truth.forces[places[pickByWeight(truth.rng, weights)]], 1);
     Force& lucky = truth.forces[places[pickByWeight(truth.rng, weights)]];
     if (lucky.drones < style.drones) lucky.drones++;
     else if (lucky.vehicles < style.vehicles) lucky.vehicles++;
@@ -136,6 +144,7 @@ void take(Campaign& campaign, PlaceId place) {
     const Force left = std::exchange(truth.forces[place], {});
     holders[place] = Holder::Us;
     campaign.picture.garrisons[place] = {.dug = left.dug / WORKS_FACE_WRONG};
+    cheerLocals(campaign.picture, place, HOME_FREE);
     if (truth.attack && truth.attack->from == place) giveUpAttack(campaign);
     if (truth.officer == place) truth.officer = sourceOf(Holder::Them);
     for (const PlaceId next : neighboursOf(place)) {
@@ -151,6 +160,7 @@ void lose(Campaign& campaign, PlaceId place, Force attackers) {
     campaign.picture.garrisons[place] = {};
     campaign.truth.forces[place] = attackers;
     campaign.picture.news.push_back({.kind = NewsKind::PlaceLost, .place = place});
+    cheerLocals(campaign.picture, place, HOME_LOST);
     fallBack(campaign, place);
     checkHeadquarters(campaign);
     giveUpAttack(campaign);

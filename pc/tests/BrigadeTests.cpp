@@ -130,6 +130,20 @@ TEST("what a prisoner says depends on who he is: a conscript nothing, a sergeant
     CHECK(conscripts == 0 && sergeants > 20 && officers > 15);
 }
 
+TEST("a drone pilot tells about his own trade: where the other drones are") {
+    int told = 0;
+    for (std::uint32_t seed = 1; seed <= 40; seed++) {
+        Campaign campaign = withPrisoner(PrisonerRank::Soldier, PrisonerRole::DronePilot, PrisonerNature::Frightened, seed);
+        for (Force& force : campaign.truth.forces.values) force.drones = 0;
+        campaign.truth.forces[ChornyiTerykon].drones = 3;
+        campaign.picture.reports.clear();
+        CHECK(decide(campaign, decision::HandOver{campaign.picture.captives[0].id}));
+        for (const Report& report : campaign.picture.reports) CHECK(report.place == ChornyiTerykon && report.source == Source::Prisoner);
+        told += !campaign.picture.reports.empty();
+    }
+    CHECK(told > 15 && told < 40);
+}
+
 TEST("prisoners we hand over bring our own people back sooner") {
     int without = 0, with = 0;
     for (std::uint32_t seed = 1; seed <= 100; seed++) {
@@ -199,6 +213,7 @@ TEST("an order to hold at any cost cannot be slept through, if somebody could ha
         attackNow(campaign, OrlynaMohyla, SovynyiHai, 12);
         campaign.picture.operations = {{.kind = Hold, .target = SovynyiHai, .order = HoldOrder::AtAnyCost}};
         const int day = campaign.picture.day;
+        CHECK(fight(campaign, {.kind = Raid, .target = ChornyiTerykon}, {}, 1)); // fighting somewhere else is no excuse
         CHECK(endDay(campaign) && campaign.picture.holders[SovynyiHai] == Holder::Them && (campaign.truth.deafUntil > day) == isNear);
     }
 }

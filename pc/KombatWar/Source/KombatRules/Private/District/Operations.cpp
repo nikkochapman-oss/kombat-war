@@ -22,16 +22,6 @@ struct Chance {
 };
 constexpr Chance CHANCES[] = {{Assault, 6}, {Raid, 4}, {Snatch, 3}, {Rescue, 1}};
 
-/** The enemy's places next to ground of ours that has a way back. */
-std::vector<PlaceId> inReach(const Holders& holders) {
-    std::vector<PlaceId> places;
-    for (const PlaceId place : allPlaces()) {
-        const bool canGetThere = std::ranges::any_of(neighboursOf(place), [&](PlaceId next) { return holders[next] == Holder::Us && isSupplied(holders, next); });
-        if (holders[place] == Holder::Them && canGetThere) places.push_back(place);
-    }
-    return places;
-}
-
 bool isWorthARaid(const Picture& picture, PlaceId place) {
     const Report* report = newestReport(picture, place);
     return report && picture.day - report->day <= FRESH && (report->hasGuns || report->hasDrones || report->hasVehicles);
@@ -118,6 +108,15 @@ Force enemyFor(const Truth& truth, const Operation& operation) {
 }
 
 } // namespace
+
+std::vector<PlaceId> inReach(const Holders& holders) {
+    std::vector<PlaceId> places;
+    for (const PlaceId place : allPlaces()) {
+        const bool canGetThere = std::ranges::any_of(neighboursOf(place), [&](PlaceId next) { return holders[next] == Holder::Us && isSupplied(holders, next); });
+        if (holders[place] == Holder::Them && canGetThere) places.push_back(place);
+    }
+    return places;
+}
 
 std::optional<PlaceId> startFor(const Picture& picture, std::size_t team, const Operation& operation) {
     const Holders& holders = picture.holders;

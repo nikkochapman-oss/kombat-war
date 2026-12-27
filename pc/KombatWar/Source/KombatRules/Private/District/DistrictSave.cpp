@@ -172,7 +172,7 @@ bool isSound(const Campaign& campaign) {
         if (person.id != static_cast<int>(i) + 1 || (person.team && !isTeam(*person.team)) || person.xp < 0) return false;
     }
     if (!isPerson(picture.commander) || truth.natures.size() != picture.captives.size()) return false;
-    if (picture.holders[sourceOf(Holder::Us)] != Holder::Us || picture.holders[sourceOf(Holder::Them)] != Holder::Them) return false;
+    if ((picture.holders[sourceOf(Holder::Us)] != Holder::Us && !campaign.epilogue) || picture.holders[sourceOf(Holder::Them)] != Holder::Them) return false;
     if (!std::ranges::all_of(truth.leftBehind, isPerson, &LeftBehind::person)) return false;
     for (const Request& request : picture.requests) {
         const bool isListed = std::ranges::find(truth.deliveries, request.id, &Delivery::request) != truth.deliveries.end();

@@ -161,7 +161,8 @@ bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature)
     std::uint32_t& rng = campaign.truth.rng;
     const Holders& holders = campaign.picture.holders;
     if (captive.rank == Conscript || nature == PrisonerNature::Silent) return false; // a conscript knows the men he came with, and that fight is over
-    const int talks = (nature == PrisonerNature::Frightened ? 80 : 60) - (captive.rank == Officer ? 20 : 0);
+    const bool isSpecialist = captive.role != PrisonerRole::Rifle;
+    const int talks = (nature == PrisonerNature::Frightened ? 85 : 65) - static_cast<int>(captive.rank) * 8 - (isSpecialist ? 10 : 0); // the more he knows, the less he says
     if (!happens(rng, talks)) return false;
     const int age = campaign.picture.day - captive.takenOn, right = nature == PrisonerNature::Liar ? 10 : within(30, 90 - age * 10, 90);
     if (captive.rank == Officer && campaign.truth.attack && nature != PrisonerNature::Liar) {
@@ -172,8 +173,12 @@ bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature)
         tipOff(campaign, Source::Prisoner, right);
         return true;
     }
-    std::vector<PlaceId> known = hisNeighboursOf(holders, captive.takenAt);
-    if (holders[captive.takenAt] == Holder::Them) known.push_back(captive.takenAt);
+    std::vector<PlaceId> known; // a specialist knows where the others of his trade are, everybody else the next places
+    for (const PlaceId place : facingUs(holders)) {
+        const Force& force = campaign.truth.forces[place];
+        const bool isNear = place == captive.takenAt || areNeighbours(place, captive.takenAt);
+        if (captive.role == PrisonerRole::DronePilot ? force.drones > 0 : captive.role == PrisonerRole::Gunner ? force.hasGuns : isNear) known.push_back(place);
+    }
     if (known.empty()) return false;
     reportOn(campaign, pick(rng, known), Source::Prisoner, right, captive.takenOn);
     return true;

@@ -101,9 +101,11 @@ TEST("the war changes after a few fights for ground, months pass, and what was c
     campaign.picture.holders[MedovaBalka] = campaign.picture.holders[KovalskyiBrid] = Holder::Them;
     campaign.picture.teams[0].at = SovynyiHai;
     personIn(campaign.picture, membersOf(campaign.picture, 1)[0]).tiredness = 90;
-    const int day = campaign.picture.day;
+    meetSomebody(campaign, LypovaHreblia);
+    const int met = campaign.picture.people.back().id, day = campaign.picture.day;
     campaign.truth.decisive = 4;
     CHECK(endDay(campaign) && campaign.picture.phase == Phase::Drones && campaign.picture.day > day + 200 && isInNews(campaign, NewsKind::PhaseBegan));
+    CHECK(personOf(campaign.picture, met).whereabouts == Whereabouts::WentAway);
     CHECK(!isOurs(campaign.picture, SovynyiHai) && isSupplied(campaign.picture.holders, campaign.picture.teams[0].at));
     for (const Person& person : campaign.picture.people) CHECK(person.whereabouts != Whereabouts::InHospital && person.tiredness == 0);
 }
@@ -157,6 +159,14 @@ TEST("the last operation decides whether the front holds, and a failed assault c
         CHECK(campaign.epilogue && campaign.epilogue->front == (isWon ? FrontEnd::Holds : FrontEnd::FightingRetreat));
         CHECK(isOurs(campaign.picture, last.target) == isWon && isOurs(campaign.picture, from) == isWon);
     }
+}
+
+TEST("when even the depot is lost, the campaign is over but not broken") {
+    Campaign campaign = beforeTheEnd(std::array{StaraVarta});
+    CHECK(endDay(campaign));
+    while (!campaign.epilogue && !campaign.truth.attack->underway) CHECK(endDay(campaign));
+    CHECK(begin(campaign, *campaign.picture.last) && settle(campaign, {}));
+    CHECK(campaign.epilogue && campaign.epilogue->front == FrontEnd::FightingRetreat && campaign.epilogue->held.empty() && load(save(campaign)));
 }
 
 TEST("the epilogue tells what really happened: places, first people, the dead in the order they fell, friends and mementoes") {

@@ -200,7 +200,7 @@ bool settle(Campaign& campaign, const BattleResult& result) {
     if (!picture.sortie || !isAboutThis(*picture.sortie, result)) return false;
     const Sortie sortie = *std::exchange(picture.sortie, std::nullopt);
     const Operation& operation = sortie.operation;
-    picture.operations.clear();
+    std::erase_if(picture.operations, [&](const Operation& other) { return other.kind == operation.kind && other.target == operation.target; });
     if (picture.tip && operation.kind == KillOrCapture) picture.tip.reset();
 
     Fought entry{picture.day, operation.kind, operation.target, result.isWon, sortie.isNight, result.isWithdrawn, static_cast<int>(sortie.people.size())};

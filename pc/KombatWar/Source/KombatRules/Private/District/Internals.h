@@ -9,6 +9,8 @@
 namespace kombat::district {
 
 inline int within(int low, int value, int high) { return std::clamp(value, low, high); }
+/** Days of work in the ground after which more of it changes nothing. */
+inline constexpr int WELL_DUG = 120;
 /** Share of a whole number, in percent. */
 inline int percentOf(int share, int value) { return value * share / 100; }
 
@@ -17,6 +19,8 @@ inline int percentOf(int share, int value) { return value * share / 100; }
 Person& personIn(Picture& picture, int id);
 void cheer(Person& person, int by);
 void tire(Person& person, int by);
+/** Something has happened to the place where some of them grew up. */
+void cheerLocals(Picture& picture, PlaceId home, int by);
 /** Everybody who is ready, in a team or not. */
 std::vector<int> readyPeople(const Picture& picture);
 /** How many belong to the company, wherever they are. */
@@ -95,6 +99,8 @@ bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature)
 
 // ── Operations.cpp ──
 
+/** The enemy's places next to ground of ours that has a way back. */
+std::vector<PlaceId> inReach(const Holders& holders);
 void offerOperations(Campaign& campaign);
 
 // ── Brigade.cpp ──
