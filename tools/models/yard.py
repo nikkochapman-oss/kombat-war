@@ -282,7 +282,8 @@ CROSSROADS_THINGS = (('car_shot', -20, 1.2, 1.4), ('car_burnt', 21, -1.2, 1.9), 
 
 class Crossroads(Yard):
     places = {'homestead': (-43, ROW, .04), 'brick': (-15, ROW - 1, math.pi - .05), 'timber': (13, ROW, .03), 'shop': (42, ROW, math.pi + .03),
-              'ochre': (-42, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (13, BACK_ROW, math.pi - .04), 'flats': (42, BACK_ROW, math.pi)}
+              'ochre': (-42, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (13, BACK_ROW, math.pi - .04),
+              'flats': (42, BACK_ROW, math.pi)}
     puddles_at = ((-32, .6, 2.4, -.03), (-4, -1, 2.2, -.03), (28, 32.2, 2.2, -.05), (30, .8, 2.0, -.03), (-26, 32.8, 2.0, -.05))
     ground_over, grass_over = (-150, 150, -60, 190), (-84, 84, -26, 84)
     lived_in = -52, -31, 36, 56

@@ -68,8 +68,10 @@ Still to do: walls that break during play (each side of a house is one surface n
 
 ## Finished buildings
 
-A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Three are done to set the bar: `khata` (the house at place 0 of the village), `ruin` (place 29) and `school` (new, for the first morning). They are drawn in `finished.py`; `layers.py` holds storeys, rooms and levels of detail, `wear.py` the second pass, `furniture.py` what stands inside. `mapIndex` in `index.json` says which plain house of the village each one replaces; the school has none, because it belongs to the town of the first morning.
+A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Eleven are done. `finished.py` holds `khata`, `ruin` and `school` (new, for the first morning), `crossroads.py` the eight houses a player sees first. `mapIndex` in `index.json` says which plain house of the village each one replaces; `school` has none, because it belongs to the town of the first morning.
 
+- `layers.py` holds storeys, rooms and levels of detail, `wear.py` the second pass, `furniture.py` what stands inside.
+- `rooms.py` divides a wing into rooms, joins them with doors, and furnishes them by use and by what has happened since: `lived`, `left`, `looted`, `held` by soldiers, or `burnt`. Walls step aside for windows, and every room can be reached. New houses should use it instead of placing every chair.
 - `python3 tools/models/yard.py <folder>` takes the pictures. `WIDTH=900 SAMPLES=16` in front of it gives quick ones.
 - `wear.second_pass(house, Past(damp, cracks, growth, mended, litter), vines)` works on any building drawn as `Layers`. All chance comes from the seed of the building.
 
@@ -103,5 +105,14 @@ The plan uses the frame of the model file: metres, x right, z towards the front,
 - `walls`: from, to, thickness, material, level, whether outside, `openings` (door or window, state, place along the wall, width, sill, height) and `sections` of about two metres, each `whole`, `holed` or `low`. A section is what a tank round takes out.
 - `posts`: where to stand at a window, and which way it looks. The same as a wall post of the map, with a level and the opening it belongs to.
 - `cover`: boxes for stoves, sandbags, cupboards and the like, with height and material.
+- `stairs`: the level they start on, their width, and `way`, the points one walks from the foot to the floor above.
 
-The rules still need: the strength of each material, sight and fire through openings, the stairs as a way between levels, and a map place that points to a plan instead of a solid block. The models still need walls that can lose one section: each storey is one mesh today.
+The state of a window is `whole`, `shot`, `burnt`, `shut` (shutters closed, somebody inside can open them) or `boarded`. Only boarded ones have no post.
+
+### What buildings cost
+
+- **Pictures** are shared. All buildings together, plain and finished, need about 150 MB of graphics memory, however many are added, as long as they use the slots of `materials.json`. A new texture set costs 1 to 10 MB, once.
+- **Files** cost about 2 to 3 MB for each finished building. Normals are stored in bytes (`KHR_mesh_quantization`), and the two far models leave out every surface that is too narrow to be seen from there.
+- `tests/models.py` holds the limits.
+
+The rules still need: the strength of each material, sight and fire through openings, and a map place that points to a plan instead of a solid block. The models still need walls that can lose one section: each storey is one mesh today.

@@ -397,7 +397,8 @@ def _shutters(m, at, o, look):
     wide = w * .48
     for side in (-1, 1):
         if o.state != 'shut' and m.rng.random() < .06: continue                                    # torn off
-        hang = at @ move(x + side * (w / 2 + .115), -.05, z - .02) @ spin(side * -m.rng.choice((.05, .05, .08, .5))) @ spin(m.rng.normal(0, .008), 'y')
+        hang = at @ move(x + side * (w / 2 + .115), -.05, z - .02) @ spin(side * -m.rng.choice((.05, .05, .08, .5))) @ spin(m.rng.normal(0, .008),
+                                                                                                                            'y')
         if o.state == 'shut': hang = at @ move(x + side * w / 2, -.03, z - .02) @ spin(math.pi) @ move(y=-.05)
         cx = side * (wide / 2 + .01)
         m.boxes(look.trim, [((cx + (i - 1) * wide / 3, -.02, h / 2), (wide / 3 - .006, .025, h + .04)) for i in range(3)]

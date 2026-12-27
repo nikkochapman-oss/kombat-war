@@ -194,7 +194,7 @@ def picture_megabytes(slots):
 def check_finished():
     """The buildings with rooms: whole, within their budgets, lifted apart in the right places, and with a floor plan that hangs together."""
     assert [e['name'] for e in index['finished']] == list(FINISHED)
-    costs, places = {}, village_map()['buildings']
+    costs, plans, places = {}, [], village_map()['buildings']
     roads = roads_of(village_map())
     for entry in index['finished']:
         name, layers = entry['name'], entry['layers']
@@ -221,7 +221,9 @@ def check_finished():
         laid = json.loads((ART / entry['plan']).read_text())
         check_floor_plan(name, entry, laid, corners)
         check_lifting(name, entry['storeys'], laid['rooms'], corners)
+        plans.append((entry['footprint'], far[1], {'file': name}))
         costs[name] = (*found, size)
+    check_different(plans)
     used = index['village'] + [e for entry in index['finished'] for e in entry['layers'].values()]
     memory = picture_megabytes({slot for e in used for slot in e['slots']})
     assert memory <= PICTURE_MEGABYTES, f'the buildings use {memory:.0f} MB of pictures'

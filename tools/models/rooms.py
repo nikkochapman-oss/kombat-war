@@ -262,6 +262,9 @@ def lay_out(h, w, columns, level=0, state='lived', thick=.14):
     _doors(h, w, made, level, thick, (x0, y0, x1, y1), 'bare' if state == 'burnt' else None)
 
 
+def one_room(h, w, use, paint, floor, state='lived'): lay_out(h, w, [(None, [(None, use, paint, floor)])], state=state)
+
+
 def _clear(h, w, level, axis, wanted):
     """The place nearest to `wanted` along x or y at which a wall meets no window."""
     spans = []
