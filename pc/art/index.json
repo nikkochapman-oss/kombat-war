@@ -8,7 +8,7 @@
  "village": [
   {
    "file": "models/village/SM_village_00_house.glb",
-   "triangles": 15234,
+   "triangles": 15885,
    "bounds": {
     "min": [
      -8.9,
@@ -55,7 +55,7 @@
   },
   {
    "file": "models/village/SM_village_01_house.glb",
-   "triangles": 19488,
+   "triangles": 20144,
    "bounds": {
     "min": [
      -11.667,
@@ -149,15 +149,15 @@
   },
   {
    "file": "models/village/SM_village_03_house.glb",
-   "triangles": 15035,
+   "triangles": 16391,
    "bounds": {
     "min": [
      -9.81,
-     -0.328,
+     -0.183,
      -11.02
     ],
     "max": [
-     9.935,
+     9.958,
      7.138,
      10.713
     ]
@@ -179,6 +179,7 @@
     "Metal_Grey",
     "PlasterInside",
     "Plaster_White",
+    "Rubber",
     "RustySheet",
     "Shifer",
     "Shifer_Dark",
@@ -296,7 +297,7 @@
   },
   {
    "file": "models/village/SM_village_06_house.glb",
-   "triangles": 7201,
+   "triangles": 7479,
    "bounds": {
     "min": [
      -9.0,
@@ -343,7 +344,7 @@
   },
   {
    "file": "models/village/SM_village_07_house.glb",
-   "triangles": 17209,
+   "triangles": 17577,
    "bounds": {
     "min": [
      -11.8,
@@ -733,11 +734,11 @@
   },
   {
    "file": "models/village/SM_village_15_house.glb",
-   "triangles": 22369,
+   "triangles": 21634,
    "bounds": {
     "min": [
      -9.7,
-     -0.057,
+     -0.051,
      -10.54
     ],
     "max": [
@@ -757,11 +758,9 @@
     "GrassDry",
     "LogEnd",
     "Metal_Black",
-    "Metal_Blue",
     "Metal_Grey",
     "PlasterFlaked_Ochre",
     "PlasterInside",
-    "Rubber",
     "Rubble",
     "RustySheet",
     "Shifer",
@@ -831,15 +830,15 @@
   },
   {
    "file": "models/village/SM_village_17_house.glb",
-   "triangles": 13859,
+   "triangles": 14309,
    "bounds": {
     "min": [
      -8.9,
-     -0.391,
+     -0.355,
      -7.767
     ],
     "max": [
-     8.912,
+     9.023,
      6.323,
      7.7
     ]
@@ -879,11 +878,11 @@
   },
   {
    "file": "models/village/SM_village_18_house.glb",
-   "triangles": 15632,
+   "triangles": 15957,
    "bounds": {
     "min": [
-     -12.086,
-     -0.372,
+     -12.09,
+     -0.229,
      -8.71
     ],
     "max": [
@@ -928,7 +927,7 @@
   },
   {
    "file": "models/village/SM_village_19_house.glb",
-   "triangles": 19668,
+   "triangles": 20092,
    "bounds": {
     "min": [
      -10.582,
@@ -978,11 +977,11 @@
   },
   {
    "file": "models/village/SM_village_20_house.glb",
-   "triangles": 15488,
+   "triangles": 15976,
    "bounds": {
     "min": [
      -9.6,
-     -0.207,
+     -0.299,
      -10.706
     ],
     "max": [
@@ -1120,12 +1119,12 @@
   },
   {
    "file": "models/village/SM_village_23_house.glb",
-   "triangles": 13353,
+   "triangles": 13689,
    "bounds": {
     "min": [
      -11.7,
      -0.07,
-     -8.868
+     -9.215
     ],
     "max": [
      11.8,
@@ -1216,7 +1215,7 @@
   },
   {
    "file": "models/village/SM_village_25_house.glb",
-   "triangles": 11407,
+   "triangles": 11567,
    "bounds": {
     "min": [
      -11.97,
@@ -1266,7 +1265,7 @@
   },
   {
    "file": "models/village/SM_village_26_house.glb",
-   "triangles": 7729,
+   "triangles": 8153,
    "bounds": {
     "min": [
      -8.8,
@@ -1274,7 +1273,7 @@
      -7.7
     ],
     "max": [
-     9.351,
+     9.19,
      6.638,
      7.715
     ]
@@ -1314,7 +1313,7 @@
   },
   {
    "file": "models/village/SM_village_27_house.glb",
-   "triangles": 7576,
+   "triangles": 7944,
    "bounds": {
     "min": [
      -11.561,
@@ -1409,17 +1408,17 @@
   },
   {
    "file": "models/village/SM_village_29_house.glb",
-   "triangles": 14916,
+   "triangles": 15212,
    "bounds": {
     "min": [
      -12.211,
-     -0.074,
+     -0.069,
      -8.567
     ],
     "max": [
      11.7,
      7.066,
-     9.032
+     9.052
     ]
    },
    "slots": [
@@ -1558,7 +1557,7 @@
   },
   {
    "file": "models/village/SM_village_32_house.glb",
-   "triangles": 10776,
+   "triangles": 11101,
    "bounds": {
     "min": [
      -8.911,
@@ -1566,7 +1565,7 @@
      -7.9
     ],
     "max": [
-     8.601,
+     8.622,
      6.6,
      7.652
     ]
@@ -1592,6 +1591,7 @@
     "WoodBrown",
     "WoodCharred",
     "WoodDark",
+    "WoodGrey",
     "Wood_Grey"
    ],
    "mapIndex": 32,
@@ -1880,7 +1880,7 @@
   },
   {
    "file": "models/village/SM_village_39_barn.glb",
-   "triangles": 28582,
+   "triangles": 28638,
    "bounds": {
     "min": [
      -18.615,
@@ -1903,7 +1903,6 @@
     "LogEnd",
     "Metal_Black",
     "PlasterInside",
-    "Rubber",
     "RustySheet",
     "Shifer_Dark",
     "Straw",
@@ -1972,12 +1971,12 @@
   },
   {
    "file": "models/village/SM_village_41_barn.glb",
-   "triangles": 20402,
+   "triangles": 20886,
    "bounds": {
     "min": [
      -16.567,
-     -0.075,
-     -9.576
+     -0.057,
+     -9.561
     ],
     "max": [
      16.8,
@@ -2112,17 +2111,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_khata_storey0.glb",
-     "triangles": 29209,
+     "triangles": 28871,
      "bounds": {
       "min": [
-       -9.903,
-       -0.301,
-       -8.221
+       -9.861,
+       -0.32,
+       -8.22
       ],
       "max": [
-       9.852,
-       3.096,
-       8.785
+       10.029,
+       3.086,
+       8.901
       ]
      },
      "slots": [
@@ -2174,17 +2173,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_khata_storey0_marks.glb",
-     "triangles": 872,
+     "triangles": 734,
      "bounds": {
       "min": [
-       -8.453,
-       -0.155,
-       -6.567
+       -8.452,
+       -0.098,
+       -6.555
       ],
       "max": [
-       8.453,
-       2.799,
-       7.455
+       8.454,
+       2.795,
+       7.461
       ]
      },
      "slots": [
@@ -2194,17 +2193,17 @@
     },
     "roof": {
      "file": "models/finished/SM_khata_roof.glb",
-     "triangles": 15364,
+     "triangles": 15404,
      "bounds": {
       "min": [
-       -11.614,
-       0.184,
-       -20.303
+       -11.617,
+       0.185,
+       -20.282
       ],
       "max": [
-       9.255,
-       8.008,
-       7.796
+       9.297,
+       7.994,
+       7.791
       ]
      },
      "slots": [
@@ -2229,17 +2228,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_khata_roof_marks.glb",
-     "triangles": 1118,
+     "triangles": 986,
      "bounds": {
       "min": [
-       -7.033,
-       1.978,
-       -6.566
+       -8.117,
+       2.031,
+       -6.529
       ],
       "max": [
-       8.343,
-       5.337,
-       7.4
+       8.592,
+       5.155,
+       7.839
       ]
      },
      "slots": [
@@ -2249,17 +2248,17 @@
     },
     "far1": {
      "file": "models/finished/SM_khata_far1.glb",
-     "triangles": 16233,
+     "triangles": 15985,
      "bounds": {
       "min": [
-       -11.614,
-       -0.301,
-       -20.303
+       -11.617,
+       -0.32,
+       -20.282
       ],
       "max": [
-       9.852,
-       8.008,
-       8.528
+       9.297,
+       7.994,
+       8.901
       ]
      },
      "slots": [
@@ -2290,16 +2289,16 @@
     },
     "far2": {
      "file": "models/finished/SM_khata_far2.glb",
-     "triangles": 3664,
+     "triangles": 3386,
      "bounds": {
       "min": [
-       -9.197,
-       -0.301,
-       -7.018
+       -9.179,
+       -0.32,
+       -7.013
       ],
       "max": [
-       9.255,
-       7.171,
+       9.297,
+       7.169,
        7.9
       ]
      },
@@ -2339,17 +2338,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_ruin_storey0.glb",
-     "triangles": 54899,
+     "triangles": 53034,
      "bounds": {
       "min": [
-       -12.632,
-       -0.386,
-       -9.764
+       -12.816,
+       -0.285,
+       -9.884
       ],
       "max": [
-       12.798,
-       3.235,
-       9.52
+       12.919,
+       3.232,
+       9.521
       ]
      },
      "slots": [
@@ -2400,17 +2399,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_ruin_storey0_marks.glb",
-     "triangles": 1332,
+     "triangles": 1098,
      "bounds": {
       "min": [
-       -11.255,
-       -0.099,
+       -11.251,
+       -0.137,
        -8.221
       ],
       "max": [
-       11.254,
-       2.912,
-       7.256
+       11.252,
+       2.908,
+       7.255
       ]
      },
      "slots": [
@@ -2420,17 +2419,17 @@
     },
     "roof": {
      "file": "models/finished/SM_ruin_roof.glb",
-     "triangles": 14167,
+     "triangles": 14039,
      "bounds": {
       "min": [
-       -12.558,
+       -12.313,
        -0.052,
-       -8.59
+       -8.587
       ],
       "max": [
-       12.233,
-       5.821,
-       8.154
+       12.568,
+       5.817,
+       8.209
       ]
      },
      "slots": [
@@ -2448,7 +2447,6 @@
       "RustySheet",
       "Shifer",
       "Shifer_Dark",
-      "Shifer_Red",
       "WoodBrown",
       "WoodDark",
       "WoodGrey",
@@ -2458,17 +2456,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_ruin_roof_marks.glb",
-     "triangles": 895,
+     "triangles": 1139,
      "bounds": {
       "min": [
-       -10.628,
-       2.183,
-       -6.184
+       -10.572,
+       2.208,
+       -8.078
       ],
       "max": [
-       11.221,
-       5.371,
-       6.737
+       11.447,
+       5.357,
+       7.266
       ]
      },
      "slots": [
@@ -2478,17 +2476,17 @@
     },
     "far1": {
      "file": "models/finished/SM_ruin_far1.glb",
-     "triangles": 26982,
+     "triangles": 26095,
      "bounds": {
       "min": [
-       -12.558,
-       -0.386,
-       -9.499
+       -12.64,
+       -0.285,
+       -9.593
       ],
       "max": [
-       12.798,
-       5.821,
-       9.52
+       12.609,
+       5.817,
+       9.521
       ]
      },
      "slots": [
@@ -2529,17 +2527,17 @@
     },
     "far2": {
      "file": "models/finished/SM_ruin_far2.glb",
-     "triangles": 8330,
+     "triangles": 8461,
      "bounds": {
       "min": [
        -12.27,
-       -0.386,
-       -8.58
+       -0.285,
+       -8.586
       ],
       "max": [
-       12.17,
-       5.821,
-       9.52
+       12.074,
+       5.817,
+       9.521
       ]
      },
      "slots": [
@@ -2585,17 +2583,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_school_storey0.glb",
-     "triangles": 63037,
+     "triangles": 60221,
      "bounds": {
       "min": [
-       -18.658,
-       -0.319,
-       -7.513
+       -18.619,
+       -0.243,
+       -7.448
       ],
       "max": [
-       18.773,
-       4.259,
-       9.834
+       19.388,
+       4.268,
+       9.833
       ]
      },
      "slots": [
@@ -2641,17 +2639,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_school_storey0_marks.glb",
-     "triangles": 1520,
+     "triangles": 1446,
      "bounds": {
       "min": [
-       -17.262,
+       -17.253,
        0.0,
-       -5.975
+       -5.964
       ],
       "max": [
        17.253,
-       4.038,
-       4.969
+       3.855,
+       4.956
       ]
      },
      "slots": [
@@ -2661,17 +2659,17 @@
     },
     "storey1": {
      "file": "models/finished/SM_school_storey1.glb",
-     "triangles": 42920,
+     "triangles": 42714,
      "bounds": {
       "min": [
-       -17.712,
+       -17.705,
        -0.101,
-       -6.08
+       -6.092
       ],
       "max": [
-       17.396,
-       7.609,
-       7.363
+       17.417,
+       7.603,
+       7.35
       ]
      },
      "slots": [
@@ -2714,17 +2712,17 @@
     },
     "storey1_marks": {
      "file": "models/finished/SM_school_storey1_marks.glb",
-     "triangles": 400,
+     "triangles": 394,
      "bounds": {
       "min": [
-       -17.233,
-       2.532,
-       -5.937
+       -17.222,
+       2.862,
+       -5.954
       ],
       "max": [
-       17.206,
+       7.248,
        7.351,
-       4.935
+       4.922
       ]
      },
      "slots": [
@@ -2734,17 +2732,17 @@
     },
     "roof": {
      "file": "models/finished/SM_school_roof.glb",
-     "triangles": 15516,
+     "triangles": 15588,
      "bounds": {
       "min": [
-       -17.781,
+       -17.714,
        0.185,
-       -6.725
+       -6.56
       ],
       "max": [
-       16.121,
-       10.716,
-       5.621
+       16.177,
+       10.72,
+       5.596
       ]
      },
      "slots": [
@@ -2766,17 +2764,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_school_roof_marks.glb",
-     "triangles": 1454,
+     "triangles": 1510,
      "bounds": {
       "min": [
-       -16.927,
-       7.222,
-       -6.351
+       -17.297,
+       7.279,
+       -6.185
       ],
       "max": [
-       7.449,
-       9.67,
-       5.236
+       6.77,
+       9.648,
+       5.185
       ]
      },
      "slots": [
@@ -2785,17 +2783,17 @@
     },
     "far1": {
      "file": "models/finished/SM_school_far1.glb",
-     "triangles": 26520,
+     "triangles": 24964,
      "bounds": {
       "min": [
-       -18.33,
-       -0.319,
-       -7.405
+       -18.412,
+       -0.243,
+       -7.168
       ],
       "max": [
-       18.149,
-       10.716,
-       9.814
+       19.388,
+       10.72,
+       9.813
       ]
      },
      "slots": [
@@ -2833,16 +2831,16 @@
     },
     "far2": {
      "file": "models/finished/SM_school_far2.glb",
-     "triangles": 6478,
+     "triangles": 6054,
      "bounds": {
       "min": [
-       -17.819,
-       -0.319,
-       -6.401
+       -17.798,
+       -0.243,
+       -6.45
       ],
       "max": [
-       17.752,
-       10.716,
+       17.771,
+       10.72,
        7.65
       ]
      },

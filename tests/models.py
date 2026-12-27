@@ -37,7 +37,7 @@ CELL = .25                                      # metres of one cell in the plan
 FLOOR = .30
 HEADROOM = .55                                 # what may stand up above the walls of a storey, such as rafters fallen across them
 KNEE, HEAD = .40, 2.0                           # solid is what stands between these heights; steps are lower, eaves and gutters higher
-DOOR = .80, 1.75                                # the least width and height a person in armour gets through
+DOOR = .80, 1.70                                # the least width and height a person in armour gets through
 OPEN_AIR = 6                                    # a room this high has no ceiling: a flat roof one can stand on
 PAINT = .006                                    # metres that the paint of a room lies before its wall
 
