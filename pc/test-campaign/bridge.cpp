@@ -148,7 +148,7 @@ void write(Json& json, const Epilogue& epilogue) {
     places("won", epilogue.won);
     places("lost", epilogue.lost);
     pairIf(json, "heart", epilogue.heart);
-    json.pair("opinion", keyOf(epilogue.opinion)).pair("commander", epilogue.commander).pair("isFirstCommander", epilogue.commanders == 1);
+    json.pair("opinion", keyOf(epilogue.opinion)).pair("commander", epilogue.commander).pair("isFirstCommander", epilogue.commander == SERGEANT);
     writeList(json, "knownFor", epilogue.knownFor, [&](Fame fame) { json.value(keyOf(fame)); });
     writeList(json, "dead", epilogue.dead, [&](int id) { json.value(id); });
     writeList(json, "friends", epilogue.friends, [&](const Bond& bond) { json.open('[').value(bond.a).value(bond.b).close(']'); });
