@@ -15,26 +15,27 @@ struct OwnMagazines {};
 
 struct Row {
     std::variant<Item, Arm, Rounds, OwnMagazines, KindId> what;
+    std::string_view one, many;
     int most = 1;
     std::string_view tip{}; // if that of the thing itself does not say what matters here
 };
 
 const Row& rowOf(Load load) {
     static const EnumArray<Load, Row> ROWS = {{{
-        {Item::Plates},
-        {OwnMagazines{}, 10, "Spare ones, besides the one in his weapon."},
-        {Rounds{WeaponId::Frag}, 6},
-        {Rounds{WeaponId::Smokeg}, 6},
-        {Rounds{WeaponId::Law}, 4},
-        {Rounds{WeaponId::Nlaw}, 2},
-        {KindId::Fpv, 6, "Attacks once. No jammer stops it, but trees tear the fibre."},
-        {KindId::UaRadioFpv, 6, "Attacks once. Faster than one on a fibre, but a jammer cuts it off."},
-        {KindId::Quad, 6, "Carries nothing. Finds people, and helps to aim a mortar."},
-        {Arm{WeaponId::Shotgun}},
-        {Item::Jammer},
-        {Arm{WeaponId::Mortar60}, 1, detailsOf(BatteryId::Mortar60).tip},
-        {Rounds{WeaponId::Mortar60}, 10, "For the 60 mm mortar. Whoever stands beside the gunner hands them to him."},
-        {Rounds{WeaponId::Mortar60Smoke}, 10, "For the 60 mm mortar. A cloud where it falls."},
+        {Item::Plates, "armour plates", {}},
+        {OwnMagazines{}, "magazine", "magazines", 10, "Spare ones, besides the one in his weapon."},
+        {Rounds{WeaponId::Frag}, "hand grenade", "hand grenades", 6},
+        {Rounds{WeaponId::Smokeg}, "smoke grenade", "smoke grenades", 6},
+        {Rounds{WeaponId::Law}, "M72", "M72s", 4},
+        {Rounds{WeaponId::Nlaw}, "NLAW", "NLAWs", 2},
+        {KindId::Fpv, "FPV on a fibre", "FPVs on a fibre", 6, "Attacks once. No jammer stops it, but trees tear the fibre."},
+        {KindId::UaRadioFpv, "FPV on radio", "FPVs on radio", 6, "Attacks once. Faster than one on a fibre, but a jammer cuts it off."},
+        {KindId::Quad, "quadcopter", "quadcopters", 6, "Carries nothing. Finds people, and helps to aim a mortar."},
+        {Arm{WeaponId::Shotgun}, "shotgun", {}},
+        {Item::Jammer, "jammer", {}},
+        {Arm{WeaponId::Mortar60}, "60 mm mortar", {}, 1, detailsOf(BatteryId::Mortar60).tip},
+        {Rounds{WeaponId::Mortar60}, "mortar bomb", "mortar bombs", 10, "For the 60 mm mortar. Whoever stands beside the gunner hands them to him."},
+        {Rounds{WeaponId::Mortar60Smoke}, "smoke bomb", "smoke bombs", 10, "For the 60 mm mortar. A cloud where it falls."},
     }}};
     return ROWS[load];
 }
@@ -55,20 +56,16 @@ template <class... Cases> struct Match : Cases... { using Cases::operator()...; 
 
 } // namespace
 
-LoadKind detailsOf(Load load) {
-    const auto& [what, most, tip] = rowOf(load);
-    LoadKind details = std::visit(Match{
-        [](Item item) { return LoadKind{detailsOf(item).name, detailsOf(item).tip}; },
-        [](Arm arm) { return LoadKind{anyWeapon(arm.id)->shortName, anyWeapon(arm.id)->tip}; },
-        [](Rounds rounds) { return LoadKind{anyWeapon(rounds.id)->shortName, anyWeapon(rounds.id)->tip}; },
-        [](OwnMagazines) { return LoadKind{"Magazine or belt", {}}; },
-        [](KindId drone) { return LoadKind{kindOf(drone).name, {}}; },
-    }, what);
-    if (load == Load::Bombs) details.name = "Mortar bomb"; // the shell has the name of its mortar
-    if (load == Load::SmokeBombs) details.name = "Smoke bomb";
-    if (!tip.empty()) details.tip = tip;
-    details.most = most;
-    return details;
+LoadKind detailsOf(Load load, KindId who) {
+    const Row& row = rowOf(load);
+    if (load == Load::Magazines && smallArmOf(kindOf(who).weapons[0]) == SmallArm::MachineGun) return {"belt", "belts", row.tip, row.most};
+    const std::string_view ownTip = std::visit(Match{
+        [](Item item) { return detailsOf(item).tip; },
+        [](Arm arm) { return anyWeapon(arm.id)->tip; },
+        [](Rounds rounds) { return anyWeapon(rounds.id)->tip; },
+        [](auto) { return std::string_view{}; },
+    }, row.what);
+    return {row.one, row.many, row.tip.empty() ? ownTip : row.tip, row.most};
 }
 
 int countOf(const Kit& kit, KindId who, Load load) {
@@ -82,13 +79,13 @@ int countOf(const Kit& kit, KindId who, Load load) {
 }
 
 void pack(Kit& kit, KindId who, Load load, int wanted) {
-    const auto& [what, most, tip] = rowOf(load);
-    const int count = std::clamp(wanted, 0, most);
+    const Row& row = rowOf(load);
+    const int count = std::clamp(wanted, 0, row.most);
     std::visit(Match{
         [&](Item item) { kit.gear[item] = count > 0; },
         [&](Arm arm) {
             setExtra(kit, who, arm.id, count > 0);
-            kit.ammo[arm.id] = count ? usualRounds(*anyWeapon(arm.id)) : 0;
+            kit.ammo[arm.id] = count ? std::max(kit.ammo[arm.id], usualRounds(*anyWeapon(arm.id))) : 0;
         },
         [&](Rounds rounds) {
             kit.ammo[rounds.id] = count;
@@ -99,7 +96,7 @@ void pack(Kit& kit, KindId who, Load load, int wanted) {
             if (count) kit.drones = DroneLoad{drone, count};
             else if (countOf(kit, who, load)) kit.drones.reset();
         },
-    }, what);
+    }, row.what);
 }
 
 bool isOfHisTrade(KindId who, Load load) {

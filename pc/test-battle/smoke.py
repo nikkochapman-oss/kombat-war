@@ -109,8 +109,8 @@ def use_new_kit(page, picture, press, is_phone):
 
     page.click(f"text=Who carries what >> nth={MISSIONS.index('hold')}")
     picture('loadout')
-    for name, loads in {'Taras': [('One less', 'NLAW'), ('One more', '60 mm mortar')], 'Petro': [('One less', 'M72'), ('One more', 'Mortar bomb'), ('One more', 'Mortar bomb')], 'Nadia': [('One more', 'Small quadcopter with zoom')],
-                        'Olena': [('One more', 'Portable jammer')], 'Bohdan': [('One less', 'NLAW'), ('One more', '10-inch FPV quadcopter, radio')], 'Iryna': [('One more', 'Shotgun')]}.items():
+    for name, loads in {'Taras': [('One less', 'NLAWs'), ('One more', '60 mm mortar')], 'Petro': [('One less', 'M72s'), ('One more', 'mortar bombs'), ('One more', 'mortar bombs')], 'Nadia': [('One more', 'quadcopters')],
+                        'Olena': [('One more', 'jammer')], 'Bohdan': [('One less', 'NLAWs'), ('One more', 'FPVs on radio')], 'Iryna': [('One more', 'shotgun')]}.items():
         card = page.locator('.kits section', has_text=name)
         card.get_by_role('button', name='Change').click()
         for step, load in loads:

@@ -249,7 +249,7 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
         await camera.bringIntoView(x, z);
         const isOurs = scene.state.casualties.some(casualty => casualty.id === id);
         if (!isOurs) return;
-        labels.note(`${name.split(' ')[0]}: ${words[0].toLowerCase()}`, x, z, words[1]);
+        labels.note(`${book.firstName(name)}: ${words[0].toLowerCase()}`, x, z, words[1]);
         await wait(500);
     }
 

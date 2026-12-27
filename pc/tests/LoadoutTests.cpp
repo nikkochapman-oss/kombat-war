@@ -16,7 +16,7 @@ TEST("everybody can take along any of it, up to what one person can hold on to, 
     for (const KindId who : SOLDIERS) {
         for (std::size_t i = 0; i < COUNT_OF<Load>; i++) {
             const auto load = static_cast<Load>(i);
-            const int most = detailsOf(load).most;
+            const int most = detailsOf(load, who).most;
             Kit kit = kitOf(who);
             for (const int count : {most, 1, 0}) {
                 pack(kit, who, load, count);
@@ -26,7 +26,7 @@ TEST("everybody can take along any of it, up to what one person can hold on to, 
             CHECK(countOf(kit, who, load) == most);
             pack(kit, who, load, -1);
             CHECK(countOf(kit, who, load) == 0);
-            CHECK(!detailsOf(load).name.empty() && !detailsOf(load).tip.empty());
+            CHECK(!detailsOf(load, who).one.empty() && !detailsOf(load, who).tip.empty() && detailsOf(load, who).many.empty() == (most == 1));
         }
     }
 }
@@ -45,6 +45,10 @@ TEST("whoever takes a launcher or a grenade along can use it, and carrying bombs
     }
 }
 
+TEST("a machine gunner takes belts along, and everybody else magazines") {
+    for (const KindId who : SOLDIERS) CHECK(detailsOf(Load::Magazines, who).many == (who == KindId::UaGunner ? "belts" : "magazines"));
+}
+
 TEST("a shotgun and a mortar come with what they fire, and new drones replace the old ones") {
     Kit kit = kitOf(KindId::UaPilot);
     pack(kit, KindId::UaPilot, Load::Shotgun, 1);
@@ -52,6 +56,9 @@ TEST("a shotgun and a mortar come with what they fire, and new drones replace th
     CHECK(kit.ammo[WeaponId::Shotgun] > 0 && kit.ammo[WeaponId::Mortar60] > 0);
     pack(kit, KindId::UaPilot, Load::Shotgun, 0);
     CHECK(kit.ammo[WeaponId::Shotgun] == 0 && kit.extras.size() == 1);
+    pack(kit, KindId::UaPilot, Load::Bombs, 9);
+    pack(kit, KindId::UaPilot, Load::Mortar, 1); // the bombs that he has already are enough
+    CHECK(countOf(kit, KindId::UaPilot, Load::Bombs) == 9);
     CHECK(countOf(kit, KindId::UaPilot, Load::FibreFpv) > 0);
     pack(kit, KindId::UaPilot, Load::Quadcopter, 2);
     CHECK(countOf(kit, KindId::UaPilot, Load::FibreFpv) == 0 && countOf(kit, KindId::UaPilot, Load::Quadcopter) == 2);
@@ -88,8 +95,22 @@ TEST("a battle begins with the kits that were chosen, and any mix is allowed") {
     }
 }
 
-TEST("a missile or a drone is a trade of its own, and plates and magazines are not") {
+TEST("a missile or a drone is a trade of its own, and what anybody can use is not") {
     CHECK(isOfHisTrade(KindId::UaRocket, Load::Nlaw) && !isOfHisTrade(KindId::UaGunner, Load::Nlaw));
     CHECK(isOfHisTrade(KindId::UaPilot, Load::Quadcopter) && !isOfHisTrade(KindId::UaMedic, Load::RadioFpv));
-    for (const KindId who : SOLDIERS) CHECK(isOfHisTrade(who, Load::Plates) && isOfHisTrade(who, Load::Magazines) && isOfHisTrade(who, Load::Bombs));
+    for (const KindId who : SOLDIERS) {
+        for (const Load load : {Load::Plates, Load::Magazines, Load::Shotgun, Load::Mortar, Load::Bombs}) CHECK(isOfHisTrade(who, load));
+    }
+}
+
+TEST("the guns behind the map answer twice in Hold, once each in Assault, and nowhere else") {
+    const auto callsIn = [](TestMission mission) {
+        std::vector<std::pair<BatteryId, int>> calls;
+        for (const Support& support : newTestBattle(mapOf(MapId::Village), mission, 1).support) calls.emplace_back(support.battery, support.side == 0 ? support.missions : -1);
+        return calls;
+    };
+    using Calls = std::vector<std::pair<BatteryId, int>>;
+    CHECK((callsIn(TestMission::Hold) == Calls{{BatteryId::Mortars82, 2}}));
+    CHECK((callsIn(TestMission::Assault) == Calls{{BatteryId::Mortars82, 1}, {BatteryId::Howitzers155, 1}}));
+    CHECK(callsIn(TestMission::Raid).empty() && callsIn(TestMission::FirstContact).empty());
 }

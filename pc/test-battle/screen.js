@@ -21,7 +21,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
     const NO_LIMIT = 1000; // rounds, as in TestBattle.cpp
     const LEADER = 1; // uid
     const MEDIC = 4;
-    const firstName = name => name.split(' ')[0];
+    const { firstName } = book;
 
     // ── The missions ──
 
@@ -32,8 +32,8 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
             id: 'assault',
             name: 'Take the square',
             needsAllies: true,
-            gear: 'Nobody has seen a drone of his here. The 82 mm mortars and the howitzers have time for one call each.',
-            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
+            gear: 'Nobody has seen an enemy drone here. The 82 mm mortars and the howitzers have time for one call each.',
+            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready. After round 30 brigade calls the attack off.',
             news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
             won: 'The village is yours',
             lost: 'The attack has failed',
@@ -42,7 +42,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         {
             id: 'hold',
             name: 'Hold the square',
-            gear: 'Nobody has seen a drone of his here. The 82 mm mortars have time for two calls.',
+            gear: 'Nobody has seen an enemy drone here. The 82 mm mortars have time for two calls.',
             text: 'You are dug in. Hold for eight rounds, then you may go. He sends untrained men first, a few at a time, to find out who shoots. The ones who follow know what they are doing. Until you may go, he takes the village if he stands on the square alone for three rounds. You may also stay: he has only so many people, and when three quarters of them are lost the rest give up. A T-64 and a squad on your left are led by the computer. They stay where they are and let the enemy come close, unless you call them.',
             news: state => (state.mayLeave ? 'You have held long enough. Go, or stay and beat them' : squareNews(state)),
             won: 'The village held',
@@ -52,7 +52,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         {
             id: 'raid',
             name: 'Raid on a howitzer',
-            gear: 'Nobody has seen a drone of his here. No guns can help you this far out.',
+            gear: 'Nobody has seen an enemy drone here. No guns can help you this far out.',
             text: 'A howitzer stands in a yard behind the houses, under a net, while its crew sleeps. A few men guard it. Destroy it with a rocket or a drone, or end a round inside the ring round it with no enemy near, and then get everybody out: along your own edge of the map or the near part of either side. Better men will be here from round 12 on, and you have no tank with you.',
             news: state => (state.mayLeave ? 'The howitzer is gone. Get everybody out' : 'Destroy the howitzer'),
             won: 'The howitzer is gone',
@@ -193,26 +193,27 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
 
     const BACK = { kind: 'move' }; // what a tap on the field means when nothing else has been chosen
 
-    function callButton({ battery, smoke, short, tip, left, points, why, carried }, mode) {
-        const stock = carried ? `${left} with him` : left ? `${left} ${left > 1 ? 'calls' : 'call'} left` : 'no more calls';
+    function callButton({ battery, smoke, short, tip, left, points, why, carried, running }, mode) {
+        const calls = left ? `${left} ${left > 1 ? 'calls' : 'call'} left` : 'no more calls';
+        const stock = carried ? `carries ${left || 'none'}` : running ? 'shifts the fire' : calls;
         return {
             text: short,
             note: [points && price(points), stock].filter(Boolean).join(', '),
             tip,
             why,
             isOn: mode.battery === battery && mode.isSmoke === smoke,
-            action: { kind: 'callfire', battery, isSmoke: smoke },
+            action: { kind: 'callfire', battery, carried, isSmoke: smoke },
         };
     }
 
     /** What the buttons are while somebody is on the radio to the guns, or while they ask whether he means it. Nothing at any other time. */
     function radioButtons(unit, { calls, cease }, mode) {
-        if (mode.kind === 'confirm') return [{ text: 'Yes, fire', action: { order: mode.order } }, { text: 'No, leave it', action: BACK }];
+        if (mode.kind === 'confirm') return [{ text: 'Yes, fire', action: { order: mode.order } }, { text: 'No, another place', action: mode.call }];
         const byRadio = calls.filter(call => !call.carried);
         if (mode.kind !== 'radio' && !byRadio.some(call => mode.battery === call.battery)) return null;
         return [
             ...byRadio.map(call => callButton(call, mode)),
-            ...(cease === undefined ? [] : [{ text: 'Cease fire', note: 'ends what he has called', why: cease, action: { order: `cease ${unit.id}` } }]),
+            ...(cease === undefined ? [] : [{ text: 'Cease fire', note: 'ends what was called', why: cease, action: { order: `cease ${unit.id}` } }]),
             { text: 'Back', action: BACK },
         ];
     }
@@ -339,11 +340,6 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
     const goButton = (text, onclick) => element('button', { type: 'button', onclick }, text);
 
     const loadout = Client.createLoadout({ ask, sheet, nameOf: book.nameOf, onBegin: onStart });
-    /** With what is suggested, whatever was chosen before. */
-    function beginAsSuggested(id) {
-        ask(`kits ${id}`);
-        onStart(id);
-    }
 
     const howTo = () => [
         element('h2', {}, 'How to play'),
@@ -377,8 +373,8 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
                         {},
                         element('h2', {}, mission.name),
                         element('p', {}, mission.text),
-                        goButton(isRunning ? 'Start again' : 'Begin', () => beginAsSuggested(mission.id)),
-                        element('button', { type: 'button', class: 'second', onclick: () => loadout.show(mission) }, 'Who carries what')
+                        goButton(isRunning ? 'Start again' : 'Begin', () => onStart(mission.id)),
+                        element('button', { type: 'button', class: 'second', onclick: () => loadout.show(mission, () => showBriefing(isRunning)) }, 'Who carries what')
                     )
                 )
             ),
@@ -430,5 +426,5 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
     byId('end').addEventListener('click', onEnd);
     byId('help').addEventListener('click', () => showBriefing(true));
 
-    return { showRound, showSky, directionOf, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet, sheet };
+    return { showRound, showSky, directionOf, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet };
 };

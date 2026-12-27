@@ -121,6 +121,8 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     #who { display: flex; gap: 2px 9px; align-items: baseline; flex-wrap: wrap; }
     #actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -9px; padding: 0 9px; }
     #actions button { flex: none; }
+    #actions:has(> :nth-child(5)) { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: max-content; }
+    #actions .gap { display: none; }
     #hint { grid-column: 1; font-size: 14px; }
     #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; }
     #calls { display: flex; flex: 2; }

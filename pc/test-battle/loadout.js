@@ -3,12 +3,13 @@
 Client.createLoadout = ({ ask, sheet, nameOf, onBegin }) => {
     const { element } = Client;
     const button = (text, onclick, attributes = {}) => element('button', { type: 'button', onclick, ...attributes }, text);
-    const count = (number, name) => (number > 1 ? `${number} × ${name}` : name);
+    const capital = text => text[0].toUpperCase() + text.slice(1);
+    const nameFor = ({ one, many, count }) => (count > 1 ? `${count} ${many}` : one);
 
     /** The weight in words: a soldier feels nothing of a fighting load, and pays for everything beyond it. */
     function weightWords({ kilograms, comfortable, points, most, tooHeavyFor }) {
         const lost = most - points;
-        if (tooHeavyFor.length) return `Far too heavy: cannot fire ${tooHeavyFor.join(' or ')}`;
+        if (tooHeavyFor.length) return `Far too heavy: only ${points} AP are left, not enough for ${tooHeavyFor.join(' or ')}`;
         if (lost > 0) return `Heavy: ${lost} AP less each turn`;
         return kilograms > comfortable * 0.85 ? 'A full load, and still as fast as ever' : 'Light';
     }
@@ -20,25 +21,25 @@ Client.createLoadout = ({ ask, sheet, nameOf, onBegin }) => {
         return bar;
     }
 
-    function show(mission) {
-        let packed = ask(`kits ${mission.id}`);
+    /** `onBack` closes it without a battle. What has been chosen stays chosen for the next time. */
+    function show(mission, onBack) {
+        let people = ask(`kits ${mission.id}`);
         let open = -1;
 
         function change(answer) {
-            packed = answer;
+            people = answer;
             draw();
         }
 
-        function stepper(who, load) {
-            const { has, strange } = packed.people[who];
-            const now = has[load.id];
-            const give = (by, sign, label) => button(sign, () => change(ask(`pack ${who + 1} ${load.id} ${now + by}`)), { 'aria-label': `${label}: ${load.name}`, disabled: now + by < 0 || now + by > load.most });
-            const tip = strange.includes(load.id) ? `${load.tip} Without training it goes worse.` : load.tip;
-            return element('li', { class: now ? 'has' : '' }, element('div', {}, element('b', {}, load.name), element('small', {}, tip)), give(-1, '−', 'One less'), element('output', {}, now), give(1, '+', 'One more'));
+        function stepper(who, { id, one, many, tip, count, most, trained }) {
+            const name = most > 1 ? many : one;
+            const give = (by, sign, label) => button(sign, () => change(ask(`pack ${mission.id} ${who + 1} ${id} ${count + by}`)), { 'aria-label': `${label}: ${name}`, disabled: count + by < 0 || count + by > most });
+            const words = trained ? tip : `${tip} Harder without training.`;
+            return element('li', { class: count ? 'has' : '' }, element('div', {}, element('b', {}, capital(name)), element('small', {}, words)), give(-1, '−', 'One less'), element('output', {}, count), give(1, '+', 'One more'));
         }
 
         function person(someone, who) {
-            const carried = packed.loads.filter(({ id }) => someone.has[id]).map(({ id, name }) => count(someone.has[id], name));
+            const carried = someone.loads.filter(({ count }) => count).map(nameFor);
             const isOpen = open === who;
             const toggle = () => {
                 open = isOpen ? -1 : who;
@@ -50,8 +51,8 @@ Client.createLoadout = ({ ask, sheet, nameOf, onBegin }) => {
                 element('header', {}, element('h2', {}, someone.name, element('small', {}, nameOf(someone.kind))), button(isOpen ? 'Done' : 'Change', toggle, { 'aria-expanded': String(isOpen) })),
                 weightBar(someone),
                 element('p', { class: 'weight-words' }, weightWords(someone)),
-                element('p', {}, carried.join(', ')),
-                isOpen ? element('ul', {}, packed.loads.map(load => stepper(who, load))) : null
+                element('p', {}, carried.length ? capital(carried.join(', ')) : 'Only a weapon with what is in it'),
+                isOpen ? element('ul', {}, someone.loads.map(load => stepper(who, load))) : null
             );
         }
 
@@ -59,10 +60,10 @@ Client.createLoadout = ({ ask, sheet, nameOf, onBegin }) => {
             const { scrollTop } = Client.byId('sheet');
             sheet(
                 element('h1', {}, 'What they take along'),
-                element('p', {}, 'This is a sensible mix for the mission. Change what you like: any mix is allowed.'),
-                mission.gear ? element('p', {}, mission.gear) : null,
-                element('div', { class: 'kits' }, packed.people.map(person)),
-                element('div', { class: 'go sticky' }, button('Begin', () => onBegin(mission.id)), button('Back to the suggestion', () => change(ask(`kits ${mission.id}`))))
+                element('p', {}, 'The suggestion is a sensible mix for the mission. Change what you like: any mix is allowed.'),
+                element('p', {}, mission.gear),
+                element('div', { class: 'kits' }, people.map(person)),
+                element('div', { class: 'go sticky' }, button('Begin', () => onBegin(mission.id)), button('As suggested', () => change(ask(`suggest ${mission.id}`))), button('Back', onBack))
             );
             Client.byId('sheet').scrollTop = scrollTop;
         }
