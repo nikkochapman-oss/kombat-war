@@ -74,9 +74,18 @@ std::vector<const Unit*> onTheGround(const std::vector<const Unit*>& units) {
 
 // ── What is a shot worth? ──
 
-std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot) {
+namespace {
+
+/** Metres within which he is to fire now, whatever his weapon could reach. */
+double opensWithin(const Situation& now, const Unit& unit) {
     const auto wish = now.wishes.find(unit.id);
-    const double reach = wish == now.wishes.end() || wish->second.opensWithin == 0 ? MW + MH : wish->second.opensWithin;
+    return wish == now.wishes.end() || wish->second.opensWithin == 0 ? MW + MH : wish->second.opensWithin;
+}
+
+} // namespace
+
+std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot) {
+    const double reach = opensWithin(now, unit);
     const bool isRolling = now.battle.rules == RuleSet::Pc && unit.men.empty() && unit.moved; // its big gun does not find people before it has stood for a round: whoever sees it drive up has a turn to act
     std::vector<bool> inView;
     for (const Unit* foe : now.foes) inView.push_back(hasLine(now.battle, unit, *foe));
@@ -159,7 +168,7 @@ std::optional<Point> targetToSuppress(const Situation& now, const Unit& unit, co
     double most = 0;
     for (const auto& [id, sighting] : now.memory) {
         const Unit* foe = now.known.contains(id) ? findUnit(std::as_const(now.battle), id) : nullptr;
-        if (foe && (!isSoldier(*foe) || isPinned(*foe))) continue;
+        if (gap(sighting, unit) > opensWithin(now, unit) || (foe && (!isSoldier(*foe) || isPinned(*foe)))) continue;
         const double worth = (1.0 + sighting.shots) / (1 + gap(sighting, unit) / IN_THE_OPEN) * (foe ? 1 : .5);
         if (worth <= most || whyNoSuppression(now.battle, unit, weapon, sighting) != Refusal::Allowed) continue;
         most = worth;

@@ -168,6 +168,7 @@ struct PlannedUnit : Point {
     };
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
+    bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
     int band = 0;                      // number in Plan::bands, from 1
     bool isTarget = false;             // what the player has come for, see Leaving.h
 };

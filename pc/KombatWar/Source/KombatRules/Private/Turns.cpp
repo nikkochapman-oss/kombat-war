@@ -18,6 +18,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.fitted = planned.fitted;
     unit.boost = planned.boost;
     unit.isAllied = planned.isAllied;
+    unit.holdsFire = planned.holdsFire;
     unit.band = planned.band;
     unit.isTarget = planned.isTarget;
     if (planned.isGuard) {

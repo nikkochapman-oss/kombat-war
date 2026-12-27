@@ -120,7 +120,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 
 ## The enemy
 
-The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a drone that hunts howitzers knows roughly where one has fired.
+The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a howitzer's shot is heard, so a drone that hunts them knows where one has fired this round. A gun that moves after its shot is safe from that.
 
 A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Once a round `Tactics.cpp` tells everybody in it what to do. The numbers are at the top of that file and are ours. The other files choose the single moves and shots; `Commanding.h` lists them.
 
@@ -135,7 +135,9 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 
 - Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
 - A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.
-- Allies hold where they are until the player calls them.
+- Guards who expect nobody (`PlannedUnit::holdsFire`) cover no sector and fire no snap shots until somebody is seen. After that everybody knows.
+- Whoever defends and still holds his fire throws no smoke either.
+- Allies stay where they are until the player calls them, and let the enemy come within 150 m, their tank too. If he does nothing at all, they still win `Hold` for him in about one battle of five.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
 - Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).

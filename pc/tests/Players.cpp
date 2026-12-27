@@ -6,6 +6,8 @@ using namespace kombat;
 
 namespace {
 
+constexpr Point LEFT_OF_THE_SQUARE = {460, 750};
+
 bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAllied; }
 
 /** Leads the group as a careful person might, within the limits of a computer. */
@@ -17,6 +19,7 @@ public:
             if (isOwn(unit)) unit.band = static_cast<int>(battle.plan->bands.size());
         }
         if (mission == TestMission::Assault) applyOrder(battle, order::Call{{Call::Push, battle.goal}});
+        if (mission == TestMission::Hold) applyOrder(battle, order::Call{{Call::Hold, LEFT_OF_THE_SQUARE}});
     }
 
     void beginTurn() {

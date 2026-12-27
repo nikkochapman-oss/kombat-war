@@ -62,7 +62,7 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
     }
 }
 
-/** They hold where they are until the player calls them, so that nothing is won or lost without him. */
+/** They stay where they are until the player calls them, so that little is won or lost without him. See defend() in Tactics.cpp. */
 void addAllies(Plan& plan, std::initializer_list<Spot> spots) {
     plan.bands.push_back({Way::Defend, {}});
     for (const Spot& spot : spots) {
@@ -155,7 +155,7 @@ Plan raidTheGun() {
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
     addEnemies(guards, RESERVIST, 1, {{{641, 697}, RuRifle}});
     addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuGunner}, {{608, 744}, RuRifle}});
-    for (PlannedUnit& guard : guards) guard.isGuard = true;
+    for (PlannedUnit& guard : guards) guard.isGuard = guard.holdsFire = true;
 
     Wave near{12, {}}, far{15, {}};
     addEnemies(near.units, SEASONED, 2, {{{600, 552}, RuGunner}, {{608, 548}, RuRifle}, {{616, 552}, RuRifle}});

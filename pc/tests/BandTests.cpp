@@ -126,6 +126,76 @@ TEST("allies who are called somewhere all go at once, machine gun and tank too")
     }
 }
 
+TEST("allies whom nobody has called let the enemy come close, and their tank does not win the battle alone") {
+    const auto [x, z] = openField();
+    for (const bool isCalled : {false, true}) {
+        Battle battle = scene({{0, KindId::T64, x, z}, {1, KindId::Btr, x + 190, z}});
+        battle.plan = Plan{};
+        battle.plan->bands = {{Way::Defend, {}}};
+        battle.units.front().isAllied = true;
+        battle.units.front().band = 1;
+        if (isCalled) battle.call = Call{Call::Hold, {x, z}};
+        Commander allies(Commander::Whose::Allies);
+        while (allies.step(battle)) {}
+        CHECK(battle.units.front().loud == isCalled);
+    }
+}
+
+TEST("whoever lies in wait does not give himself away with smoke") {
+    const auto [x, z] = openField();
+    for (const double pressure : {0.0, 30.0}) {
+        Field1 field({{1, MAN, x, z}, {0, KindId::Bradley, x + 190, z}}, {{Way::Defend, {}}});
+        field.unit(0).pressure = pressure;
+        field.battle.side = 1;
+        field.battle.at = 1;
+        Commander commander;
+        while (commander.step(field.battle)) {}
+        CHECK(field.battle.smokes.empty() == (pressure == 0));
+    }
+}
+
+TEST("whoever is not to fire yet does not suppress either") {
+    const auto [x, z] = openField();
+    Field1 field({{1, GUNNER, x, z}, {0, KindId::UaRifle, x + 120, z}}, {{Way::Defend, {}}});
+    field.memory[field.unit(1).id] = {field.unit(1), 1, 0, 0};
+    const Known known = {field.unit(1).id};
+    const std::vector<const Unit*> foes = {&field.unit(1)};
+    const Situation now{field.battle, foes, known, field.memory, field.wishes};
+    const Weapon& gun = kindOf(GUNNER).weapons[0];
+    CHECK(targetToSuppress(now, field.unit(0), gun));
+    field.wishes[field.unit(0).id].opensWithin = 60;
+    CHECK(!targetToSuppress(now, field.unit(0), gun));
+}
+
+TEST("guards who expect nobody do not fire at the first one who shows himself, but then the alarm is raised") {
+    for (const bool isExpected : {false, true}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+        for (Unit& unit : battle.units) unit.holdsFire &= !isExpected;
+        const std::optional<Outcome> outcome = applyOrder(battle, order::Move{battle.units.front().id, {633, 842}});
+        CHECK(outcome && std::ranges::any_of(outcome->events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); }) == isExpected);
+        applyOrder(battle, order::End{});
+        Commander enemy;
+        while (enemy.step(battle)) {}
+        CHECK(std::ranges::none_of(battle.units, &Unit::holdsFire));
+    }
+}
+
+TEST("good defenders do not take it for a retreat when the nearest of several enemies falls") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 10, z}, {0, KindId::UaRifle, x + 100, z}, {0, KindId::UaRifle, x + 190, z}}, {{Way::Defend, {}}});
+    field.battle.goal = {{{x + 40, z}, 20, ""}, {}, 100, {}};
+    field.rank(SEASONED);
+    field.battle.side = 1;
+    Commander commander;
+    while (commander.step(field.battle)) {}
+    field.lose(2);
+    const Point before = field.unit(0);
+    field.battle.turn++;
+    for (Unit& unit : field.battle.units) refresh(unit);
+    while (commander.step(field.battle)) {}
+    CHECK(gap(field.unit(0), before) < 20);
+}
+
 // ── Probe and assault ──
 
 TEST("conscripts are sent forward three at a time") {
@@ -285,6 +355,21 @@ TEST("the computer does the same wherever an enemy is whom it has never seen") {
         }
     }
     CHECK(ends.size() == 4);
+}
+
+TEST("a drone that hunts howitzers knows where one has fired, but not where it went after that") {
+    const auto [x, z] = openField();
+    Battle battle = scene({{1, KindId::Lancet, x, z}, {0, KindId::Bohdana, x + 150, z}});
+    const Memory memory;
+    const std::map<int, Wish> wishes;
+    const Situation now{battle, {}, {}, memory, wishes};
+    Unit& gun = unitAt(battle, 1);
+    const auto isFound = [&] { return gap(ownWish(now, unitAt(battle, 0)).goal, gun) < 160; };
+    CHECK(!isFound());
+    gun.loud = true;
+    CHECK(isFound());
+    gun.moved = true;
+    CHECK(!isFound());
 }
 
 // ── Raids, and leaving ──

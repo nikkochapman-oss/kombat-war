@@ -7,7 +7,8 @@
 //   Screens.cpp      smoke
 //   Commander.cpp    turns all of that into orders, one at a time
 //
-// The computer knows only what its side sees or has seen, with one exception: a howitzer that fired gives away roughly where it is.
+// The computer knows only what its side sees or has seen, with one exception: a howitzer's shot is heard, so a drone that
+// hunts them knows where one has fired, until it moves.
 #pragma once
 
 #include "Rules.h"
@@ -16,6 +17,7 @@ namespace kombat {
 
 inline constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
 inline constexpr double FAR_OFF = 40; // metres to its goal that are worth getting up for
+inline constexpr double AT_ITS_POST = 40; // metres that are worth as much as one point to a unit that stays near its place
 
 /** What an order for one unit is weighed with. `foes` are the enemies in sight, and `known` their ids. `memory` holds those, and others seen lately. */
 struct Situation {

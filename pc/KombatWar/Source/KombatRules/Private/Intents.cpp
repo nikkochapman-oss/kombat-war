@@ -19,7 +19,8 @@ Point destination(const Battle& battle, const Unit& unit) {
     const double forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
     if (unit.guards) return *unit.guards;
     if (unit.kind == KindId::Lancet) { // hunts howitzers, as the real one does
-        const auto gun = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side != unit.side && isGun(kindOf(other)) && other.loud; });
+        const auto hasBeenHeard = [&](const Unit& gun) { return gun.loud && (battle.rules == RuleSet::Phone || !gun.moved); }; // a gun cannot move and then fire, so this one has left the place
+        const auto gun = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side != unit.side && isGun(kindOf(other)) && hasBeenHeard(other); });
         if (gun != battle.units.end()) return {gun->x, gun->z - forward * 150};
     }
     if (kind.high) return {goal.x, goal.z - forward * kind.post};
@@ -48,7 +49,7 @@ Wish ownWish(const Situation& now, const Unit& unit) {
     wish.prize = (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * (unit.guards ? 0 : pull);
     wish.fear = fear;
     wish.standOff = isWary && !unit.guards ? 240 : 0;
-    wish.stride = unit.guards ? 40 : isSoldier(unit) ? 60 : kind.inf ? 130 : 170;
+    wish.stride = unit.guards ? AT_ITS_POST : isSoldier(unit) ? 60 : kind.inf ? 130 : 170;
     return wish;
 }
 

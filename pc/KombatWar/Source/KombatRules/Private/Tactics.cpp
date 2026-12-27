@@ -118,7 +118,9 @@ void defend(const Council& council) {
         Wish wish = ownWish(now, unit);
         wish.prize = 0;
         wish.sharesGround = true;
-        if (isSoldier(unit) && unit.pressure == 0) wish.opensWithin = isExpecting ? OPENS_WITHIN : UNPREPARED;
+        const bool isUncalled = unit.isAllied && !now.battle.call; // he stays at his post, and a tank lets the enemy come close too
+        if (isUncalled) wish.stride = AT_ITS_POST;
+        if ((isSoldier(unit) || isUncalled) && unit.pressure == 0) wish.opensWithin = isExpecting ? OPENS_WITHIN : UNPREPARED;
         wish.suppresses = isGunner(unit) && (isFallingBack || target);
         wish.stays = isGunner(unit) && isFallingBack; // the machine guns leave last
         wish.order = wish.suppresses ? 0 : 1;

@@ -14,6 +14,7 @@ struct Sighting : Point {
     int turn = 0;
     int shots = 0;     // rounds in which he was seen to have fired
     int lastShot = 0;  // the last of them
+    double nearest = MW + MH; // metres that he has been from the battle's goal at his closest
 };
 using Memory = std::map<int, Sighting>; // by unit id
 
@@ -64,7 +65,6 @@ private:
     struct Mind {
         Memory memory;
         int firstContact = 0;         // round in which it first saw an enemy on the ground, or 0
-        double nearest = MW + MH;     // metres that the enemy has been from the goal at his closest
         std::map<int, BandLog> logs;  // by number of the band
         std::map<int, Wish> wishes;   // by unit id, for those who fight in a band
     };

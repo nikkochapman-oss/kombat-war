@@ -5,7 +5,7 @@ namespace {
 
 constexpr double HOPELESS = .75;   // trouble at the gun or the wheel that is worth a turn to end
 constexpr int REMEMBERS_FOR = 3;   // rounds
-constexpr double DRAWN_BACK = 60;  // metres further from the goal than before: the enemy is leaving
+constexpr double DRAWN_BACK = 60;  // metres further from the goal than before: he is leaving
 constexpr double CLOSE_LOOK = 60, BODY_SEEN_FROM = 240; // metres from which it is certain that nobody is there any more, or that he has fallen
 
 /** Drones scout and strike first, then the howitzer, vehicles and squads, so each acts on what the last one found. */
@@ -108,9 +108,10 @@ std::optional<Outcome> getUp(const Situation& now, Unit& unit, const Wish& wish)
     return wantsToGo ? doPose(now.battle, unit, upright) : std::nullopt;
 }
 
-/** Snap shots would give away whoever has to stay unseen. */
+/** Snap shots would give away whoever has to stay unseen. Guards who expect nobody are not ready for any until somebody is seen. */
 std::optional<Outcome> keepQuiet(const Situation& now, Unit& unit, const Wish& wish) {
-    return isSoldier(unit) && unit.holdsFire != wish.isQuiet ? doHoldFire(now.battle, unit, wish.isQuiet) : std::nullopt;
+    const bool holdsFire = wish.isQuiet || (unit.holdsFire && now.firstContact == 0);
+    return isSoldier(unit) && unit.holdsFire != holdsFire ? doHoldFire(now.battle, unit, holdsFire) : std::nullopt;
 }
 
 /** Smoke in front of those who are about to run. */
@@ -129,7 +130,7 @@ std::optional<Outcome> throwGrenade(const Situation& now, Unit& unit, const Wish
 
 /** Whoever has not fired covers the ground that the enemy will come over. */
 std::optional<Outcome> coverSector(const Situation& now, Unit& unit, const Wish& wish) {
-    if (now.battle.rules != RuleSet::Pc || !unit.main || unit.sector) return std::nullopt;
+    if (now.battle.rules != RuleSet::Pc || !unit.main || unit.sector || unit.holdsFire) return std::nullopt;
     const std::vector<const Unit*> grounded = onTheGround(now.foes);
     const auto nearest = std::ranges::min_element(grounded, {}, [&](const Unit* foe) { return gap(*foe, unit); });
     const Unit* foe = nearest == grounded.end() ? nullptr : *nearest;
@@ -156,6 +157,7 @@ void remember(const Battle& battle, const std::vector<const Unit*>& foes, const 
         Sighting& sighting = memory[foe->id];
         static_cast<Point&>(sighting) = *foe;
         sighting.turn = battle.turn;
+        sighting.nearest = std::min(sighting.nearest, gap(*foe, battle.goal));
         if (!foe->loud || sighting.lastShot == battle.turn) continue;
         sighting.shots++;
         sighting.lastShot = battle.turn;
@@ -201,7 +203,8 @@ std::optional<Outcome> finish(const Situation& now, Unit& unit) {
     if (shot && shot->value > strikeBar(now.battle, unit, true)) {
         if (auto outcome = fire(now, unit, *shot)) return outcome;
     }
-    const std::optional<Shot> screen = smokePlan(now, unit);
+    const bool isLyingInWait = wish.sharesGround && wish.opensWithin > 0; // smoke would give him away, and take his own view
+    const std::optional<Shot> screen = isLyingInWait ? std::nullopt : smokePlan(now, unit);
     if (screen) return fire(now, unit, *screen);
     if (auto outcome = keepHeadsDown(now, unit)) return outcome;
     if (auto outcome = getLow(now, unit, wish)) return outcome; // first, since watching a sector takes all the time a soldier has left
@@ -234,10 +237,7 @@ std::optional<Outcome> Commander::step(Battle& battle) {
     Mind& mind = minds[static_cast<std::size_t>(battle.side)];
     remember(battle, foes, known, mind.memory);
     if (mind.firstContact == 0 && !onTheGround(foes).empty()) mind.firstContact = battle.turn;
-    double distance = MW + MH;
-    for (const auto& [id, sighting] : mind.memory) distance = std::min(distance, gap(sighting, battle.goal));
-    mind.nearest = std::min(mind.nearest, distance);
-    const bool isEnemyLeaving = !mind.memory.empty() && distance > mind.nearest + DRAWN_BACK;
+    const bool isEnemyLeaving = !mind.memory.empty() && std::ranges::all_of(mind.memory, [&](const auto& entry) { return gap(entry.second, battle.goal) > entry.second.nearest + DRAWN_BACK; });
     const Situation now{battle, foes, known, mind.memory, mind.wishes, mind.firstContact, isEnemyLeaving};
     planBands(now, battle.side, mind.logs, mind.wishes);
     std::ranges::stable_sort(group, {}, [&](const Unit* unit) {
