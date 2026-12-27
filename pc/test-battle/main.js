@@ -52,9 +52,11 @@
     // ── Loading ──
 
     let rules;
+    let operation; // of the campaign, if that has opened this page
     try {
         rules = await window.createRules();
-        useMap('village');
+        operation = await window.askForOperation();
+        useMap(operation ? rules.ask(operation.line) : 'village');
         terrain = Terrain.create(scene, { quality: Math.min(screen.width, screen.height) < 600 ? 0.6 : 1 });
         terrain.show();
         stage.setMood({ sky: 0xb9c9c4 });
@@ -64,7 +66,8 @@
         return;
     }
 
-    let state = rules.ask(`start assault ${newSeed()}`);
+    const startLine = mission => (operation ? 'begin' : `start ${mission} ${newSeed()}`);
+    let state = rules.ask(startLine('assault'));
     const book = rules.ask('book');
     terrain.setGoal(book.goal);
     effects = Effects.create(scene);
@@ -76,7 +79,7 @@
     figures = Client.createFigures({ scene, camera, labels, marks, effects, book, requestFrame });
     const aiming = Client.createAiming({ rules, scene, marks: plans, standing, labels, figures, requestFrame });
     const playback = Client.createPlayback({ timeline, camera, effects, audio, labels, figures, terrain, book, requestFrame, pace: () => (isFast ? 0.45 : 1) });
-    const ui = Client.createScreen({ book, onSelect: choose, onAction: act, onCall: call, onEnd: endTurn, onStart: start });
+    const ui = Client.createScreen({ book, onSelect: choose, onAction: act, onCall: call, onEnd: endTurn, onStart: start, operation, onBreakOff: () => give('retreat'), onLeave: () => operation.close(state.over && rules.ask('result')) });
 
     function newSeed() {
         return Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
@@ -370,7 +373,7 @@
         timeline.reset();
         audio.unlock();
         audio.startAmbience();
-        state = rules.ask(`start ${mission} ${newSeed()}`);
+        state = rules.ask(startLine(mission));
         Object.assign(book, rules.ask('book')); // the goal and the people are others
         terrain.setGoal(book.goal);
         effects.clearAll();
@@ -387,7 +390,7 @@
         selected = state.units.find(unit => unit.uid === 1).id;
         refresh();
         // Look towards the enemy: north in the defence, east in the assault.
-        camera.pose.yaw = state.mission === 'assault' ? 1.2 : 0;
+        camera.pose.yaw = state.mission === 'assault' && !operation ? 1.2 : 0;
         const { x, z } = current();
         camera.lookAt(x + 15 * Math.sin(camera.pose.yaw), z - 15 * Math.cos(camera.pose.yaw), { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
     }
@@ -466,10 +469,10 @@
 
     figures.sync(state);
     updateLight();
-    Object.assign(camera.pose, { x: 480, z: 760, distance: 190 });
+    Object.assign(camera.pose, { x: book.goal.x, z: book.goal.z + 60, distance: 190 });
     camera.apply();
     ui.showBriefing();
 
     // For the test in smoke.py.
-    window.TestBattle = { rules, camera, figures, get state() { return state; }, get isBusy() { return isBusy; }, endTurn, choose, give, unitOf };
+    window.TestBattle = { rules, camera, figures, area: book.area, get state() { return state; }, get isBusy() { return isBusy; }, endTurn, choose, give, unitOf };
 })();

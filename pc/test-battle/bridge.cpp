@@ -1,6 +1,7 @@
 // Lets a web page play the test battle by the C++ rules. Built with build.sh.
 //
-// "start hold 5" starts a battle: a mission by its key in TestBattle.h, and any number for the dice.
+// "start hold 5" starts a battle: a mission by its key in TestBattle.h, and any number for the dice. "operation" with an order
+// from the campaign opens another one and says which map it needs, "begin" starts it, and "result" is what came of it.
 //
 // The page writes a line of text into buffer(), calls run() with its length and reads the answer, JSON, from the address
 // that run() returns; answer_length() tells how long it is. The commands are listed in run(). Grids go the other way as
@@ -12,6 +13,7 @@
 
 #include "Kombat/Leaving.h"
 #include "Kombat/TestBattle.h"
+#include "Operation.h"
 #include "Rules.h"
 #include "Talk.h"
 
@@ -22,9 +24,11 @@ namespace {
 constexpr std::size_t BUFFER = 1 << 20;
 char input[BUFFER];
 std::string answer;
-MapPtr village;
+EnumArray<MapId, MapPtr> maps;
 Battle battle;
 TestMission mission{};
+Operation operation;               // of the campaign, if it is one of those that is fought
+std::vector<Person> group;         // who fights in this battle, by uid from 1
 decltype(Battle::units) before; // the units as they were before the order that is being told
 Commander allies(Commander::Whose::Allies), enemy;
 Grid<float> reachCost(static_cast<float>(NO_WAY));
@@ -103,15 +107,15 @@ std::string_view keyOfEnding(Ending ending) {
         case Ending::Goal: return "goal";
         case Ending::Broken: return "broken";
         case Ending::Away: return "away";
-        case Ending::Time:
-        case Ending::Retreat: return "time";
+        case Ending::Time: return "time";
+        case Ending::Retreat: return "retreat";
     }
     return "";
 }
 
 void writeState(Json& json) {
-    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
-    if (mission == TestMission::Assault) {
+    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("mission", operation.isOpen() ? operation.name() : keyOf(mission)).pair("mayLeave", mayLeave(battle)).pair("brokenOff", battle.isBrokenOff);
+    if (mission == TestMission::Assault && !operation.isOpen()) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
         std::size_t sent = battle.plan->forces[1].size();
         for (const Wave& wave : battle.plan->waves) sent += wave.round <= battle.turn ? wave.units.size() : 0;
@@ -141,7 +145,7 @@ void writeState(Json& json) {
     if (battle.over) {
         json.key("over").open('{').pair("won", battle.over->winner == 0).pair("why", keyOfEnding(battle.over->why));
         json.key("fates").open('[');
-        for (std::size_t i = 1; i <= testGroup(mission).size(); i++) json.value(keyOfFate(fateOf(battle, static_cast<int>(i))));
+        for (std::size_t i = 1; i <= group.size(); i++) json.value(keyOfFate(fateOf(battle, static_cast<int>(i))));
         json.close(']').close('}');
     }
     json.close('}');
@@ -171,7 +175,7 @@ void writeBook(Json& json) {
         json.close(']').close('}');
     }
     json.close('}').key("people").open('[');
-    for (const Person& person : testGroup(mission)) {
+    for (const Person& person : group) {
         json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).key("traits").open('[');
         for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
             const auto trait = static_cast<SoldierTrait>(i);
@@ -394,6 +398,7 @@ void lookAround() {
 std::optional<Order> orderFrom(Words& words) {
     const std::string_view what = words.word();
     if (what == "end") return order::End{};
+    if (what == "retreat") return order::Retreat{};
     if (what == "call") {
         const auto kind = static_cast<Call::Kind>(words.number());
         return order::Call{{kind, words.point()}};
@@ -428,15 +433,35 @@ std::optional<Order> orderFrom(Words& words) {
     return std::nullopt;
 }
 
+void begin(Json& json) {
+    allies = Commander(Commander::Whose::Allies);
+    enemy = Commander();
+    writeState(json);
+}
+
 void command(std::string_view line, Json& json) {
     Words words(line);
     const std::string_view what = words.word();
     if (what == "start") {
         mission = fromKey<TestMission>(words.word()).value_or(TestMission::Hold);
-        battle = newTestBattle(village, mission, static_cast<std::uint32_t>(words.number()));
-        allies = Commander(Commander::Whose::Allies);
-        enemy = Commander();
-        return writeState(json);
+        operation.close();
+        group.assign(testGroup(mission).begin(), testGroup(mission).end());
+        battle = newTestBattle(maps[MapId::Village], mission, static_cast<std::uint32_t>(words.number()));
+        return begin(json);
+    }
+    if (what == "operation") { // the text of the order follows
+        const bool isOpen = operation.open(line.substr(std::min(what.size() + 1, line.size())));
+        json.value(isOpen ? keyOf(operation.map()) : "");
+        return;
+    }
+    if (what == "begin" && operation.isOpen()) {
+        battle = operation.begin(maps[operation.map()]);
+        group = operation.people(battle);
+        return begin(json);
+    }
+    if (what == "result" && operation.isOpen() && battle.over) {
+        json.value(operation.result(battle));
+        return;
     }
     if (what == "book") return writeBook(json);
     if (what == "state") return writeState(json);
@@ -483,10 +508,11 @@ void command(std::string_view line, Json& json) {
 #define EXPORT(name) __attribute__((export_name(#name)))
 extern "C" {
 EXPORT(buffer) char* buffer() { return input; }
-/** The bytes of the village's .kmap file lie in the buffer. */
+/** The bytes of a .kmap file lie in the buffer. */
 EXPORT(load_map) int load_map(int length) {
-    village = loadMap(std::as_bytes(std::span(input, static_cast<std::size_t>(length))));
-    return village != nullptr;
+    const MapPtr map = loadMap(std::as_bytes(std::span(input, static_cast<std::size_t>(length))));
+    if (map) maps[map->id] = map;
+    return map != nullptr;
 }
 EXPORT(run) const char* run(int length) {
     Json json;

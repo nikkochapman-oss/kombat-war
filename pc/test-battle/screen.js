@@ -1,6 +1,6 @@
 // Everything that is text: the six people, the dock with their orders, the cards, the briefing and the end.
 /* global Client */
-Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => {
+Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, operation = null, onBreakOff, onLeave }) => {
     const { byId, element } = Client;
     const POSTURE_NAMES = { stand: 'Standing', crouch: 'Crouching', prone: 'Lying down' };
     const ALERT_WORDS = {
@@ -66,7 +66,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             reasons: { broken: 'Most of them are down, and the rest have turned back.', time: 'They did not get through.', goal: 'They stand on the square, and you are gone from it.' },
         },
     ];
-    const missionOf = state => MISSIONS.find(({ id }) => id === state.mission);
+    const missionOf = state => operation?.mission || MISSIONS.find(({ id }) => id === state.mission);
 
     // ── Top ──
 
@@ -295,7 +295,22 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];
 
+    /** What the campaign has told us about this battle, and the ways out of it. */
+    function showOrders(isRunning) {
+        const { mission, words } = operation;
+        sheet(
+            element('h1', {}, mission.name),
+            element('p', {}, mission.text),
+            element('div', { class: 'go' }, isRunning ? goButton('Back to the battle', closeSheet) : goButton('Begin', () => onStart(mission.id)), goButton(words.later, onLeave)),
+            ...(isRunning ? [element('p', {}, words.breakOffMeans), element('div', { class: 'go' }, goButton(words.breakOff, () => (closeSheet(), onBreakOff())))] : []),
+            element('h2', {}, 'Your people'),
+            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${jobOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),
+            ...howTo()
+        );
+    }
+
     function showBriefing(isRunning = false) {
+        if (operation) return void showOrders(isRunning);
         sheet(
             element('h1', {}, 'Fight for the village'),
             element('div', { class: 'missions' }, MISSIONS.map(({ id, name, text }) => element('div', {}, element('h2', {}, name), element('p', {}, text), goButton(isRunning ? 'Start again' : 'Begin', () => onStart(id))))),
@@ -311,7 +326,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         const mission = missionOf(state);
         const reasons = {
             broken: 'He has lost too many, and the rest of them are falling back.',
-            wiped: won ? 'None of them is left in the village.' : 'None of your people is left standing.',
+            wiped: won ? 'None of them is left here.' : 'None of your people is left standing.',
             ...mission.reasons,
         };
         const survivors = [...state.units, ...state.away];
@@ -338,9 +353,10 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                     return element('div', { class: ['unhurt', 'light'].includes(fates[i]) ? '' : 'lost' }, element('dt', {}, person.name), element('dd', {}, `${FATES[fates[i]]}${count ? `, ${count} put out of action` : ''}`));
                 })
             ),
+            ...(operation ? [element('div', { class: 'go' }, goButton(operation.words.back, onLeave), goButton('Look at the field', closeSheet))] : [
             element('h2', {}, 'What I would like to know'),
             element('ul', {}, element('li', {}, 'Did you care who got hit?'), element('li', {}, 'Was there a moment when you had to think about what to do next?'), element('li', {}, 'What felt slow, unfair or confusing?')),
-            element('div', { class: 'go' }, goButton('Play again', () => onStart(mission.id)), goButton('Another battle', () => showBriefing()), copy, goButton('Look at the field', closeSheet))
+            element('div', { class: 'go' }, goButton('Play again', () => onStart(mission.id)), goButton('Another battle', () => showBriefing()), copy, goButton('Look at the field', closeSheet))])
         );
     }
 

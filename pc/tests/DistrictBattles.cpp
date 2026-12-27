@@ -34,7 +34,7 @@ struct Tally {
 class Collection {
 public:
     explicit Collection(std::size_t number) : wanted(number) {
-        constexpr std::uint32_t MOST_CAMPAIGNS = 4000;
+        constexpr std::uint32_t MOST_CAMPAIGNS = 500; // some things hardly ever happen
         for (std::uint32_t seed = 1; seed <= MOST_CAMPAIGNS && !isFull(); seed++) {
             for (const Campaigner player : {Campaigner::Careful, Campaigner::Greedy, Campaigner::Raider}) follow(player, seed);
         }

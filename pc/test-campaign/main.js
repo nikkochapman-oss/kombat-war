@@ -66,7 +66,8 @@
     /** Draws everything, and opens the sheet that cannot wait. */
     function show() {
         draw();
-        if (picture.epilogue) sheets.showEnd(picture, start);
+        if (picture.isFighting) decideBattle();
+        else if (picture.epilogue) sheets.showEnd(picture, start);
         else if (!picture.hasCommander && picture.people.some(({ whereabouts }) => whereabouts === 'ready')) sheets.showAppointment(picture, appoint);
     }
 
@@ -103,14 +104,40 @@
     }
 
     function launch(line) {
-        const before = picture.news.length;
         const why = ask(`do ${line}`);
         if (why) return tell(why);
-        const outcome = ask('fight');
+        draw();
+        return decideBattle();
+    }
+
+    /** A battle waits. It stays there until it has been decided, also when the page is closed in the middle of it. */
+    function decideBattle(isRefused = false) {
+        const sortie = ask('sortie');
+        if (!sortie.canBeFought) return takeOutcome(ask('fight'), 'noBattleYet');
+        return sheets.askHow(sortie, isRefused, { onFight: () => fight(sortie), onPaper: () => takeOutcome(ask('fight'), 'wasOnPaper') });
+    }
+
+    async function fight({ operation }) {
+        const name = teller.fill(words.operation[operation.kind].name, { place: teller.placeName(operation.target) });
+        const { text, ...mission } = words.battle[operation.kind];
+        const isTimed = operation.order === 'thenLeave';
+        try {
+            const result = await window.openBattle({ order: ask('order'), words: words.battle, title: name, mission: { id: operation.kind, name, text: isTimed ? `${text} ${words.battle.heldLongEnough}` : text, ...mission } });
+            const outcome = result && ask(`settle ${result}`);
+            if (outcome) takeOutcome(outcome);
+            else decideBattle();
+        } catch (error) {
+            Client.reportError(error);
+            decideBattle(true);
+        }
+    }
+
+    function takeOutcome(outcome, how) {
+        const before = picture.news.length;
         picture = ask('picture');
         teller.look(picture);
         const news = picture.news.slice(before).map(teller.newsText);
-        sheets.showOutcome(outcome, news, () => {
+        sheets.showOutcome(outcome, how, news, () => {
             sheets.close();
             turnTo('today');
             show();

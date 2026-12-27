@@ -3,10 +3,12 @@
 // The page writes a line of text into buffer(), calls run() with its length and reads the answer, JSON, from the address
 // that run() returns; answer_length() tells how long it is. The commands are listed in command().
 //
-// Only the Picture goes out, and no number that the player must not see: those leave as words, see Telling.h. The battles are
-// decided on paper by PaperBattle.cpp, as in the tests.
+// Only the Picture goes out, and no number that the player must not see: those leave as words, see Telling.h. A battle is
+// settled on paper by PaperBattle.cpp, as in the tests ("fight"), or it is fought somewhere else: "order" gives it away as text,
+// and "settle" takes the text of its result, see Kombat/District/Save.h.
 #include "../test-battle/Talk.h"
 #include "../tests/PaperBattle.h"
+#include "Kombat/District/Battles.h"
 #include "Kombat/District/Climate.h"
 #include "Kombat/District/Decisions.h"
 #include "Kombat/District/Save.h"
@@ -204,15 +206,13 @@ void write(Json& json, const Campaign& now) {
     json.close('}');
 }
 
-constexpr std::string_view FATES[] = {"unhurt", "lightWound", "seriousWound", "crippled", "dead", "missing"}; // in the order of Fate
-
 /** What the player learns when a battle is over. Whether somebody left behind is alive is not among it. */
 void writeOutcome(Json& json, const Operation& operation, const BattleResult& result) {
     json.open('{').key("operation");
     write(json, operation);
     json.pair("isWon", result.isWon).pair("isWithdrawn", result.isWithdrawn).pair("target", keyOf(result.target)).pair("prisoners", result.prisoners.size());
     writeList(json, "people", result.people, [&](const Fared& fared) {
-        json.open('{').pair("id", fared.id).pair("fate", FATES[static_cast<std::size_t>(fared.fate)]);
+        json.open('{').pair("id", fared.id).pair("fate", keyOf(fared.fate));
         pairIf(json, "savedBy", fared.savedBy);
         json.close('}');
     });
@@ -298,6 +298,13 @@ std::optional<CommanderPlan> planFrom(Words& words) {
     return plan;
 }
 
+/** False if there is no battle to which this result could belong. */
+void settleWith(Json& json, const BattleResult& result) {
+    const std::optional<Sortie> sortie = campaign->picture.sortie;
+    if (settle(*campaign, result)) writeOutcome(json, sortie->operation, result);
+    else json.value(false);
+}
+
 void command(std::string_view line, Json& json) {
     Words words(line);
     const std::string_view what = words.word();
@@ -346,10 +353,23 @@ void command(std::string_view line, Json& json) {
             json.value(false);
             return;
         }
-        const Operation operation = campaign->picture.sortie->operation;
-        const BattleResult result = fightOnPaper(*order);
-        settle(*campaign, result);
-        writeOutcome(json, operation, result);
+        settleWith(json, fightOnPaper(*order));
+    } else if (what == "sortie") { // the battle that waits to be decided
+        if (!campaign->picture.sortie) {
+            json.value(false);
+            return;
+        }
+        const Operation& operation = campaign->picture.sortie->operation;
+        json.open('{').key("operation");
+        write(json, operation);
+        json.pair("canBeFought", canBeFought(operation.kind)).close('}');
+    } else if (what == "order") {
+        const std::optional<BattleOrder> order = battleOrderOf(*campaign);
+        json.value(order ? save(*order) : "");
+    } else if (what == "settle") { // the text of the result follows
+        const std::optional<BattleResult> result = loadResult(line.substr(std::min(what.size() + 1, line.size())));
+        if (result) settleWith(json, *result);
+        else json.value(false);
     } else if (what == "endDay") {
         json.value(endDay(*campaign));
     } else {

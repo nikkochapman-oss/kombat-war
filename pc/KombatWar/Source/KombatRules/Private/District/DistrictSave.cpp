@@ -10,7 +10,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr std::string_view VERSION = "kombat-district-3";
+constexpr std::string_view VERSION = "kombat-district-3", ORDER_VERSION = "kombat-order-1", RESULT_VERSION = "kombat-result-1";
 constexpr std::size_t MOST_ENTRIES = 100000;       // in one list. More than that is not a saved game
 
 class Writer {
@@ -157,6 +157,17 @@ template <class Archive> bool pass(Archive& archive, Epilogue& it) {
     return all(archive, it.day, it.front, it.last, it.wereThere, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes, it.isWrittenUp);
 }
 template <class Archive> bool pass(Archive& archive, Campaign& it) { return all(archive, it.picture, it.truth, it.epilogue); }
+template <class Archive> bool pass(Archive& archive, BattleOrder& it) {
+    return all(archive, it.kind, it.place, it.phase, it.isLast, it.order, it.seed, it.weather, it.isMuddy, it.isNight, it.people, it.school, it.bonds, it.teamTraits, it.stores, it.fireSupport, it.vehicle, it.allies, it.works, it.enemy, it.enemyWorks,
+        it.neighbour, it.reporter, it.sought, it.soughtName, it.isSoughtAlive, it.isTargetThere, it.isExpected);
+}
+template <class Archive> bool pass(Archive& archive, Fared& it) { return all(archive, it.id, it.fate, it.isAlive, it.savedBy, it.isBroughtOut, it.usedAs, it.wasOverwhelmed, it.shown, it.earned, it.lost); }
+template <class Archive> bool pass(Archive& archive, Prisoner& it) { return all(archive, it.rank, it.role, it.nature); }
+template <class Archive> bool pass(Archive& archive, Incident& it) { return all(archive, it.by, it.to, it.isGood); }
+template <class Archive> bool pass(Archive& archive, CallForHelp& it) { return all(archive, it.wasPossible, it.wasAnswered, it.wentWell); }
+template <class Archive> bool pass(Archive& archive, BattleResult& it) {
+    return all(archive, it.isWon, it.isWithdrawn, it.wasUnseen, it.done, it.people, it.incidents, it.soldiersLost, it.vehiclesLost, it.dronesLost, it.alliesLost, it.used, it.vehicleCondition, it.taken, it.prisoners, it.calls, it.isReporterHurt, it.target);
+}
 
 template <class Archive, class... Fields> bool all(Archive& archive, Fields&... fields) { return (pass(archive, fields) && ...); }
 
@@ -192,24 +203,37 @@ bool isSound(const Campaign& campaign) {
     return !isHeld || isUnderway || picture.hasFought || campaign.epilogue;
 }
 
-} // namespace
-
-std::string save(const Campaign& campaign) {
+template <class Value> std::string written(std::string_view version, Value value) { // a copy: a Writer changes nothing, but shares its code with a Reader
     Writer writer;
-    std::string_view version = VERSION;
     writer.word(version);
-    Campaign copy = campaign; // a Writer changes nothing, but shares its code with a Reader
-    pass(writer, copy);
+    pass(writer, value);
     return std::move(writer.text);
 }
 
-std::optional<Campaign> load(std::string_view text) {
+template <class Value> std::optional<Value> read(std::string_view wanted, std::string_view text) {
     Reader reader(text);
     std::string_view version;
-    Campaign campaign;
-    const bool isRead = reader.word(version) && version == VERSION && pass(reader, campaign) && reader.isDone();
-    if (!isRead || !isSound(campaign)) return std::nullopt;
-    return campaign;
+    Value value;
+    const bool isRead = reader.word(version) && version == wanted && pass(reader, value) && reader.isDone();
+    return isRead ? std::optional(std::move(value)) : std::nullopt;
 }
+
+} // namespace
+
+std::string save(const Campaign& campaign) { return written(VERSION, campaign); }
+std::string save(const BattleOrder& order) { return written(ORDER_VERSION, order); }
+std::string save(const BattleResult& result) { return written(RESULT_VERSION, result); }
+
+std::optional<Campaign> load(std::string_view text) {
+    std::optional<Campaign> campaign = read<Campaign>(VERSION, text);
+    return campaign && isSound(*campaign) ? std::move(campaign) : std::nullopt;
+}
+
+std::optional<BattleOrder> loadOrder(std::string_view text) {
+    std::optional<BattleOrder> order = read<BattleOrder>(ORDER_VERSION, text);
+    return order && !order->people.empty() ? std::move(order) : std::nullopt;
+}
+
+std::optional<BattleResult> loadResult(std::string_view text) { return read<BattleResult>(RESULT_VERSION, text); }
 
 } // namespace kombat::district

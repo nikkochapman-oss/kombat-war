@@ -138,7 +138,18 @@ window.createSheets = ({ teller, faultOf }) => {
         return `${about(words.fate[fate], person)}${saved}`;
     }
 
-    function showOutcome({ operation, isWon, isWithdrawn, people, prisoners, taken, target }, news, onClose) {
+    /** The team is there. Whoever comes back to the page finds this again. */
+    function askHow({ operation }, isRefused, { onFight, onPaper }) {
+        const { name, does } = words.operation[operation.kind];
+        open(
+            element('h1', {}, teller.fill(name, { place: placeName(operation.target) })),
+            paragraph(does),
+            paragraph(say(isRefused ? 'cannotFight' : 'howToGoOn')),
+            element('div', { class: 'go' }, button(say('fightIt'), onFight, 'main'), button(say('settleOnPaper'), onPaper))
+        );
+    }
+
+    function showOutcome({ operation, isWon, isWithdrawn, people, prisoners, taken, target }, how, news, onClose) {
         const hurt = people.filter(({ fate }) => fate !== 'unhurt');
         const place = placeName(operation.target);
         const { name, changes } = words.operation[operation.kind];
@@ -152,7 +163,7 @@ window.createSheets = ({ teller, faultOf }) => {
             element('ul', { class: 'fates' }, hurt.map(fared => element('li', { class: fared.fate }, faredText(fared)))),
             paragraph(say(hurt.length ? 'allBack' : 'everybodyBack')),
             (found.length || news.length) && [heading(say('whatCame')), element('ul', {}, [...found, ...news].map(text => element('li', {}, text)))],
-            paragraph(say('onPaper'), 'known'),
+            how && paragraph(say(how), 'known'),
             element('div', { class: 'go' }, button(say('back'), onClose, 'main'))
         );
     }
@@ -215,5 +226,5 @@ window.createSheets = ({ teller, faultOf }) => {
     }
     const placeOfDeath = person => (person.lastSeen ? placeName(person.lastSeen) : told.firstMorningTown);
 
-    return { close, showStart, showArrival, showPhase, showRival, showAppointment, showOutcome, showTold, askBeforeNight, showEnd };
+    return { close, showStart, showArrival, showPhase, showRival, showAppointment, askHow, showOutcome, showTold, askBeforeNight, showEnd };
 };

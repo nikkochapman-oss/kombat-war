@@ -117,13 +117,29 @@ void askBrigade(Campaign& campaign, const Style& style) {
 }
 
 constexpr std::size_t FEWEST_PEOPLE = 4;           // without whom nobody looks for a fight
+constexpr int WORN_OUT = 60;                       // tiredness of somebody who is not asked to help another team
+
+/** Who could go if this team does: its own people, and then the freshest from teams that have not acted. */
+std::vector<int> readyPeopleIn(const Picture& picture, std::size_t team) {
+    std::vector<int> people = membersOf(picture, team), others;
+    for (std::size_t other = 0; other < TEAMS; other++) {
+        if (other == team || picture.teams[other].hasActed || !isSupplied(picture.holders, picture.teams[other].at)) continue;
+        std::ranges::copy_if(membersOf(picture, other), std::back_inserter(others), [&](int id) { return personOf(picture, id).tiredness < WORN_OUT; });
+    }
+    std::ranges::stable_sort(others, {}, [&](int id) { return personOf(picture, id).tiredness; });
+    const bool canJoin = !people.empty() && isSupplied(picture.holders, picture.teams[team].at);
+    for (const int id : others) {
+        if (canJoin && people.size() < TEAM_SIZE) people.push_back(id);
+    }
+    return people;
+}
 
 /** How much he wants to do this with that team, or 0. */
 int appealOf(const Picture& picture, const Style& style, std::size_t team, const Operation& operation) {
     const int tired = tirednessOf(picture, team);
     if (operation.isLast) return 200 - tired;
     const bool canWait = operation.kind != Hold && operation.kind != BreakOut;
-    if (canWait && membersOf(picture, team).size() < FEWEST_PEOPLE) return 0;
+    if (canWait && readyPeopleIn(picture, team).size() < FEWEST_PEOPLE) return 0;
     int appeal = style.likes[operation.kind];
     if (!appeal || (canWait && tired >= style.restsFrom)) return 0;
     const Report* report = newestReport(picture, operation.target);
@@ -160,7 +176,9 @@ void launchBest(Campaign& campaign, const Style& style) {
             bestAppeal = appeal;
         }
     }
-    if (best) decide(campaign, withEverything(picture, *best));
+    if (!best) return;
+    for (const int id : readyPeopleIn(picture, best->team)) decide(campaign, decision::Assign{id, best->team});
+    decide(campaign, withEverything(picture, *best));
 }
 
 /** Teams that are not fighting rest, or stand where he is expected and look out. */
