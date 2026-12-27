@@ -58,7 +58,7 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
                 for (const Operation& operation : picture.operations) CHECK(isOurs(picture, operation.target) == (operation.kind == OperationKind::Hold));
                 CHECK(load(save(now)).has_value());
             });
-            CHECK(campaign.epilogue.has_value());
+            CHECK(campaign.epilogue && load(save(campaign)));
         }
     }
 }
@@ -74,7 +74,10 @@ TEST("a campaign that was saved and loaded goes on as if nothing had happened, a
         std::uint32_t rng = 4, sameRng = 4;
         while (!played.epilogue) {
             CHECK(playDay(played, player, rng) && playDay(reloaded, player, sameRng));
-            reloaded = *load(save(reloaded));
+            const std::optional<Campaign> loaded = load(save(reloaded));
+            CHECK(loaded);
+            if (!loaded) return;
+            reloaded = *loaded;
         }
         CHECK(save(played) == save(reloaded));
     }
