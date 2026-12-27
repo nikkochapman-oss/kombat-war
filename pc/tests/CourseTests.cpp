@@ -49,7 +49,7 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
         for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
             const Campaign campaign = play(player, seed, [](const Campaign& now) {
                 const Picture& picture = now.picture;
-                CHECK(picture.operations.size() >= 2 && std::ranges::count(picture.operations, OperationKind::Reconnaissance, &Operation::kind) == 1);
+                CHECK(picture.operations.size() >= 3 && std::ranges::count(picture.operations, OperationKind::Reconnaissance, &Operation::kind) == 1);
                 CHECK(readyPeople(picture).size() >= 4);
                 CHECK(isOurs(picture, picture.headquarters) && isSupplied(picture.holders, picture.headquarters));
                 CHECK(isOurs(picture, StaraVarta) && !isOurs(picture, SkhidnyiVuzol));

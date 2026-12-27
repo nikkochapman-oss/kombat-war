@@ -186,7 +186,7 @@ void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day) {
 
 PlaceId planLastAttack(Campaign& campaign, int day) {
     const Holders& holders = campaign.picture.holders;
-    std::optional<PlaceId> target; // the best that we have left, headquarters only if there is nothing else
+    std::optional<PlaceId> target; // the best that we have left, the depot only if there is nothing else
     for (const PlaceId place : allPlaces()) {
         if (holders[place] != Holder::Us || !isAtFront(holders, place) || !isSupplied(holders, place)) continue;
         if (!target || isSource(*target) || (!isSource(place) && placeOf(place).worth > placeOf(*target).worth)) target = place;

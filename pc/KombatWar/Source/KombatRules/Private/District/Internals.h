@@ -42,7 +42,7 @@ void meetSomebody(Campaign& campaign, PlaceId place);
 bool hasTrait(const Campaign& campaign, const Person& person, TraitName trait);
 /** People heal, rest and tire, and come back. */
 void passNight(Campaign& campaign);
-/** The nearest place of ours with a way to headquarters. */
+/** The nearest place of ours with a way to the depot. */
 PlaceId refugeFrom(const Holders& holders, PlaceId from);
 /** Headquarters packs up. The less time there is, the more stays behind: this share of the stores, in percent. */
 void moveHeadquarters(Campaign& campaign, PlaceId to, int left);

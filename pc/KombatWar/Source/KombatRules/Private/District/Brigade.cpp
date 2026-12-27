@@ -16,12 +16,12 @@ constexpr int EXCHANGE_ANYWAY = 1, PER_VALUE = 3, AT_BEST = 30; // percent chanc
 constexpr int EXCHANGE_COSTS = 2;                  // of the value of the prisoners we handed over
 constexpr int COMES_BACK_WEAK = 8;                 // days in hospital after captivity
 
-/** What lies on the shelf for a request, how much of it, and how often. The third number counts only with a good name at brigade. */
+/** What lies on the shelf for a request: how many, how often compared with the others, and what it takes to get it. */
 struct Shelf {
     Item item{};
     int number = 0, weight = 0;
-    int standing = 0;                              // needed
-    Phase from{};
+    int standing = 0;                              // at least
+    Phase from{};                                  // nor any earlier in the war
 };
 constexpr Shelf ROCKETS[] = {{Item::Rpg7, 3, 6}, {Item::M72, 5, 3}, {Item::Javelin, 1, 1, 60}};
 constexpr Shelf DRONES[] = {{Item::HomeMadeFpv, 4, 5}, {Item::RadioFpv, 4, 4}, {Item::FibreFpv, 2, 3, 50, Phase::SmallGroups}};
