@@ -12,6 +12,7 @@ namespace {
 using enum OperationKind;
 
 constexpr int PLAYER_IS_CLEVER = 24;               // what a soldier led by a player is worth, against 10 for one of the enemy's
+constexpr int IS_READY_FOR_US = 120;                // percent of the enemy's strength when he has learned what we like to do
 constexpr int MOST_ROCKETS = 3, MOST_DRONES = 4;   // used in one battle
 
 /** Share of the enemy's strength that has to be beaten for each kind of operation, in percent. */
@@ -46,6 +47,7 @@ int theirMight(const BattleOrder& order) {
     if (!isFlyingWeather(order.weather)) enemy.drones /= 2;
     int might = percentOf(IN_THE_WAY[order.kind], mightOf(enemy));
     if (order.kind != Hold && (order.isNight || order.weather == Weather::Fog)) might = percentOf(85, might);
+    if (order.isExpected) might = percentOf(IS_READY_FOR_US, might);
     return std::max(might, 1);
 }
 

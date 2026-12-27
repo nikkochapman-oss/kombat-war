@@ -376,7 +376,8 @@
     "tookMemento": "{name} carries something of {other} now.",
     "headquartersMoved": "We have packed up. Headquarters is in {place} now.",
     "phaseBegan": "It is {date}. The war is not the one you knew.",
-    "lastOperation": "Something big is coming, and everybody knows it. It will be about {place}."
+    "lastOperation": "Something big is coming, and everybody knows it. It will be about {place}.",
+    "heardRival": "Somebody from the other side was on our radio."
   },
   "mood": {
     "broken": "Cannot take any more",
@@ -865,6 +866,21 @@
       "tip": "Too many fights without rest. They fight worse and sleep badly. A real rest helps.",
       "earned": "too many fights, too little sleep. They are worn thin.",
       "lost": "they have slept. Somebody laughed at breakfast."
+    }
+  },
+  "rival": {
+    "title": "On our frequency",
+    "meetings": [
+      "Good evening. No, do not switch it off. They call me Filin. I have the other half of your map. I wanted to hear what you sound like.",
+      "It is me again. A year, or is it more? We have both lost people whose names we knew. You are still here. So am I.",
+      "I thought I should say this while there is still somebody to say it to. I have drawn your lines on my map so often that I could find your kitchen in the dark. One of us will have to stop soon."
+    ],
+    "expects": {
+      "none": "I cannot make you out. Every time I think I know you, you do something else. It costs me sleep.",
+      "nightAttacks": "You always come at night. So now we sleep in the daytime.",
+      "raids": "You come, you break something, and you are gone. I have told my people to wait beside the things you like to break.",
+      "assaults": "You always come through the front door. So I have moved the furniture against it.",
+      "stands": "You sit and wait for me. Good. I know by now where you like to sit."
     }
   }
 }

@@ -113,6 +113,13 @@ void pushOn(Campaign& campaign, PlaceId from);
 /** Nobody of ours has answered his attack today. True if brigade's soldiers held the place alone. */
 bool settleWithoutUs(Campaign& campaign);
 
+// ── Rival.cpp ──
+
+/** Once in every phase he turns up on our radio: after a few battles, or at the latest when it ends. By then he has learned from what we did in it. */
+void hearRival(Campaign& campaign, bool isPhaseOver);
+/** Is he ready for this? */
+bool isExpected(const Picture& picture, const Sortie& sortie);
+
 // ── Intelligence.cpp ──
 
 /** Somebody tells the player about a place. The report is right with this chance in percent, and says how it was on that day. */

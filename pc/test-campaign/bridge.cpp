@@ -193,6 +193,7 @@ void write(Json& json, const Campaign& now) {
     writeList(json, "captives", picture.captives, [&](const Captive& captive) {
         json.open('{').pair("id", captive.id).pair("rank", keyOf(captive.rank)).pair("role", keyOf(captive.role)).pair("takenAt", keyOf(captive.takenAt)).pair("isDone", captive.isDone).pair("timesAsked", captive.askedBy.size()).close('}');
     });
+    json.key("rival").open('{').pair("meetings", picture.rival.meetings).pair("expects", keyOf(picture.rival.expects)).close('}');
     writeList(json, "news", picture.news, [&](const News& news) { write(json, news); });
     if (now.epilogue) write(json.key("epilogue"), *now.epilogue);
     json.close('}');

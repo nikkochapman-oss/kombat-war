@@ -51,7 +51,7 @@
         hideMessage = setTimeout(() => (node.hidden = true), TOLD_FOR);
     }
 
-    function show() {
+    function draw() {
         picture = ask('picture');
         teller.look(picture);
         byId('date').textContent = teller.dateText(picture.date);
@@ -61,6 +61,11 @@
         map.show(picture, panels.chosen());
         panels.show(picture);
         keep();
+    }
+
+    /** Draws everything, and opens the sheet that cannot wait. */
+    function show() {
+        draw();
         if (picture.epilogue) sheets.showEnd(picture, start);
         else if (!picture.hasCommander && picture.people.some(({ whereabouts }) => whereabouts === 'ready')) sheets.showAppointment(picture, appoint);
     }
@@ -122,8 +127,16 @@
         ask('endDay');
         panels.forgetPlans();
         turnTo('today');
-        show();
-        if (!picture.epilogue && picture.phase !== phase) sheets.showPhase(picture, sheets.close);
+        draw();
+        const pages = [];
+        if (picture.news.some(({ kind }) => kind === 'heardRival')) pages.push(next => sheets.showRival(picture.rival, next));
+        if (picture.phase !== phase) pages.push(next => sheets.showPhase(picture, next));
+        const turnPage = () => {
+            sheets.close();
+            if (pages.length) pages.shift()(turnPage);
+            else show();
+        };
+        turnPage();
         const attack = picture.operations.find(({ kind }) => kind === 'hold');
         if (attack && !picture.epilogue) tell(say('attackToday', { place: teller.placeName(attack.target) }));
     }

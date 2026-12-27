@@ -15,7 +15,7 @@ PERSON = re.compile(r'\{"(\w+)", "([^"]+)", "([^"]+)", (\d+), (?:PlaceId::(\w+)|
 KEYS = re.compile(r'KEYS<(?:district::)?(\w+)> = \{(.*?)\}', re.S)
 PLACE = re.compile(r'\{"([^"]+)", PlaceUse::')
 # Where the words for a list of names stand in campaign.json, if not under the name of the list.
-ELSEWHERE = {'OperationKind': ['operation'], 'NeighbourKind': ['neighbour'], 'NewsKind': ['news'], 'TraitName': ['trait'], 'FrontEnd': ['ending/front'], 'Fame': ['ending/fame'], 'Opinion': ['opinion', 'ending/opinion'],
+ELSEWHERE = {'OperationKind': ['operation'], 'NeighbourKind': ['neighbour'], 'NewsKind': ['news'], 'Habit': ['rival/expects'], 'TraitName': ['trait'], 'FrontEnd': ['ending/front'], 'Fame': ['ending/fame'], 'Opinion': ['opinion', 'ending/opinion'],
              'Weather': ['weather', 'weatherMeans']}
 NO_WORDS = {'PlaceId', 'PrisonerNature'}                                    # places have names, and what a prisoner is like the player finds out
 HAS_NONE = {('Tie', 'none')}

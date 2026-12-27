@@ -83,6 +83,16 @@ TEST("a usual campaign has 12 to 15 battles") {
     CHECK(battles >= 12 * 3 * MANY && battles <= 15 * 3 * MANY);
 }
 
+TEST("the one who commands over there turns up on the radio three times in every campaign, whoever plays") {
+    for (const Player player : PLAYERS) {
+        for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
+            int heard = 0;
+            const Campaign campaign = play(player, seed, [&](const Campaign& now) { heard += isInNews(now, NewsKind::HeardRival); });
+            CHECK(heard == 3 && campaign.picture.rival.meetings == 3);
+        }
+    }
+}
+
 TEST("the same seed and the same decisions make the same campaign, and another seed another one") {
     const auto story = [](std::uint32_t seed) { return save(play(Player::Careful, seed, [](const Campaign&) {})); };
     CHECK(story(5) == story(5) && story(5) != story(6));

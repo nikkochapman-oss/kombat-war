@@ -255,8 +255,10 @@ void keepLastGoing(Campaign& campaign) {
 
 void turnPage(Campaign& campaign) {
     Picture& picture = campaign.picture;
+    const bool isOver = isPhaseOver(campaign);
+    if (!picture.last) hearRival(campaign, isOver);
     if (picture.last) keepLastGoing(campaign);
-    else if (!isPhaseOver(campaign)) return;
+    else if (!isOver) return;
     else if (picture.phase == Phase::SmallGroups) announceLast(campaign);
     else beginPhase(campaign, static_cast<Phase>(static_cast<int>(picture.phase) + 1));
 }

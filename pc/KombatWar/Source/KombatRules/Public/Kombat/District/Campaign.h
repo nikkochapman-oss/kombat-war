@@ -111,6 +111,12 @@ struct Captive {
     bool isDone = false;               // he has told what he knows, or will not say another word to anybody
 };
 
+/** The one who commands on the other side of the district. He turns up on our radio once in every phase of the war, and says too much. */
+struct Rival {
+    int meetings = 0;
+    Habit expects{};                   // what he has learned about us by then, and is ready for
+};
+
 /** One line in the diary of the company. */
 struct Fought {
     int day = 0;
@@ -169,6 +175,7 @@ struct Picture {
     std::vector<Captive> captives;
     int exchangeValue = 0;             // of the prisoners we have handed over
 
+    Rival rival;
     std::vector<Fought> diary;
     std::vector<News> news;            // of last night
 };

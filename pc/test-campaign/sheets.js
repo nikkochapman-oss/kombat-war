@@ -108,6 +108,12 @@ window.createSheets = ({ teller, faultOf }) => {
         open(element('h1', {}, name), paragraph(dateText(picture.date), 'soft'), paragraph(text), element('div', { class: 'go' }, button(say('back'), onClose, 'main')));
     }
 
+    /** The one who commands over there speaks to us. */
+    function showRival({ meetings, expects }, onClose) {
+        const { title, meetings: greetings, expects: learned } = words.rival;
+        open(element('h1', {}, title), element('blockquote', {}, greetings[meetings - 1]), element('blockquote', {}, learned[expects]), element('div', { class: 'go' }, button(say('back'), onClose, 'main')));
+    }
+
     // ── Somebody has to lead ──
 
     function showAppointment(picture, onAppoint) {
@@ -189,5 +195,5 @@ window.createSheets = ({ teller, faultOf }) => {
     }
     const placeOfDeath = person => (person.lastSeen ? placeName(person.lastSeen) : told.firstMorningTown);
 
-    return { close, showStart, showArrival, showPhase, showAppointment, showOutcome, askBeforeNight, showEnd };
+    return { close, showStart, showArrival, showPhase, showRival, showAppointment, showOutcome, askBeforeNight, showEnd };
 };

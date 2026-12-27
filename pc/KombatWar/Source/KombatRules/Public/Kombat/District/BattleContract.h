@@ -66,6 +66,7 @@ struct BattleOrder {
     std::optional<int> sought;         // Rescue: which of our people is missing here. Without one it is a drone crew of brigade
     bool isSoughtAlive = false;
     bool isTargetThere = false;        // KillOrCapture: the tip was right
+    bool isExpected = false;           // the enemy has learned that we like to do just this, and is ready for it
 };
 
 /** How somebody came out of it. */
