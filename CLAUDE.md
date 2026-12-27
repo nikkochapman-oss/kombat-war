@@ -46,7 +46,7 @@ Known and left open:
 - `kombat/roads.py` repeats numbers of `tools/pc/terrain.py`; `terrain.py` should write the lines of the roads into `map.json`.
 - The three sunflower models stand on the same spots: 1200 plants per 100 square metres are 400 places.
 
-**After that:** play the test battle (`TestBattle.h`, now only in the browser through `pc/test-battle`) in the real village, with units, camera, controls and panels.
+**Next for the PC:** the list in `docs/PC_NEXT.md`, in its order.
 
 ## Rules for the code
 
