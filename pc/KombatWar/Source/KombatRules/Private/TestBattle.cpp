@@ -9,12 +9,12 @@ using enum KindId;
 using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
-    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true},
+    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true, {}, 3},
     {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, WeaponId::Nlaw},
-    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision})},
-    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner})},
+    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision}), false, {}, 1},
+    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner}), false, {}, 6},
     {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
-    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes})},
+    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes}), false, {}, 4},
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
@@ -48,6 +48,7 @@ void addGroup(std::vector<PlannedUnit>& units, const std::array<Point, std::size
         unit.veteran = PlannedUnit::Veteran{static_cast<int>(i) + 1, kindOf(GROUP[i].kind).hp, {std::string(GROUP[i].name)}, std::nullopt, load ? load->count : 0};
         unit.traits = GROUP[i].traits;
         unit.leads = GROUP[i].leads;
+        if (GROUP[i].closeTo) unit.friends = {GROUP[i].closeTo};
         if (GROUP[i].bringsOne) {
             unit.kit = kitOf(GROUP[i].kind);
             unit.kit->ammo[*GROUP[i].bringsOne]++;

@@ -1,5 +1,7 @@
 #include "Kombat/Leaders.h"
 
+#include <ranges>
+
 #include "Rules.h"
 
 namespace kombat {
@@ -8,7 +10,8 @@ namespace {
 constexpr double NEAR_LEADER = 30;                            // metres within which he is heard and seen
 constexpr double BY_RADIO = .5;                               // share of his grip that the radio carries
 constexpr double ORDINARY = .4, BY_RANK = .12, BY_TRAIT = .1; // authority of a regular, and what adds to it
-constexpr double REALLY_GOOD = .7, OUTSTANDING = .85;         // authority from which his people cannot bear to lose him
+constexpr double TRUE_LEADER = .8, OUTSTANDING = .9;          // authority from which those beside him cannot bear to lose him
+constexpr std::ptrdiff_t MOST_RUN = 2;                        // people off the leash at the same time. The others hold each other back
 constexpr double OBEYED = .5;                                 // authority that is enough to call somebody back for good
 constexpr double IN_HAND = .5;                                // grip under which people behave
 
@@ -63,16 +66,38 @@ void guide(Battle& battle) {
 
 bool isOffTheLeash(const Unit& unit) { return unit.wild > 0; }
 
-void loseLeader(Battle& battle, const Unit& leader, Action& action) {
-    const double authority = authorityOf(leader);
-    if (!isOurs(leader) || authority < REALLY_GOOD) return;
+namespace {
+
+/** Turns for which losing him makes somebody run wild, or 0. */
+int turnsWithout(const Unit& fallen, const Unit& unit) {
+    const double authority = authorityOf(fallen);
+    const bool sawItsLeaderFall = isUnder(fallen, unit) && !has(unit, SoldierTrait::LoneWolf) && gap(fallen, unit) <= NEAR_LEADER;
+    if (sawItsLeaderFall && authority >= TRUE_LEADER) return authority >= OUTSTANDING ? 4 : 3;
+    return isCloseTo(unit, fallen) && canHear(fallen, unit) ? 2 : 0;
+}
+
+/** Other leaders keep their heads, and whoever has a friend on his shoulders or a drone in the air stays with that. */
+bool couldRun(const Battle& battle, const Unit& fallen, const Unit& unit) {
+    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && !isOffTheLeash(unit) && !isFlying(battle, unit);
+}
+
+} // namespace
+
+bool isCloseTo(const Unit& unit, const Unit& other) { return other.uid && std::ranges::find(unit.friends, *other.uid) != unit.friends.end(); }
+
+void lose(Battle& battle, const Unit& fallen, Action& action) {
+    if (!isOurs(fallen)) return;
+    std::vector<Unit*> stricken;
     for (Unit& unit : battle.units) {
-        const bool wasHis = isUnder(leader, unit) && !unit.leads && !has(unit, SoldierTrait::LoneWolf);
-        if (!wasHis || unit.carrying || isFlying(battle, unit)) continue; // whoever has a friend on his shoulders or a drone in the air stays with that
-        unit.wild = authority >= OUTSTANDING ? 4 : 3;
-        unit.pressure = 0;
-        unit.sector.reset();
-        action.events.push_back(event::OffTheLeash{unit.id, unit.wild});
+        if (couldRun(battle, fallen, unit) && turnsWithout(fallen, unit) > 0) stricken.push_back(&unit);
+    }
+    std::ranges::stable_sort(stricken, {}, [&](const Unit* unit) { return std::pair(!isCloseTo(*unit, fallen), gap(*unit, fallen)); });
+    const std::ptrdiff_t room = MOST_RUN - std::ranges::count_if(battle.units, isOffTheLeash);
+    for (Unit* unit : stricken | std::views::take(std::max<std::ptrdiff_t>(room, 0))) {
+        unit->wild = turnsWithout(fallen, *unit);
+        unit->pressure = 0;
+        unit->sector.reset();
+        action.events.push_back(event::OffTheLeash{unit->id, unit->wild});
     }
 }
 

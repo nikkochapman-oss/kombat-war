@@ -59,7 +59,7 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     const std::string name = unit.crew.empty() ? "" : unit.crew[0];
     action.events.push_back(event::Down{unit.id, 0, name});
     letGo(battle, unit);
-    loseLeader(battle, unit, action);
+    lose(battle, unit, action);
     for (Unit& other : battle.units) {
         if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN * traitFactor(other, &Effects::grief));
     }

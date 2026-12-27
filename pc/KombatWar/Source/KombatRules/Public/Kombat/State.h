@@ -98,6 +98,7 @@ struct Unit : Point {
     int plates = 0;                    // hits that his plates can still take
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
+    std::vector<int> friends;          // uids of the people who are closest to him
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
@@ -202,6 +203,7 @@ struct PlannedUnit : Point {
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
+    std::vector<int> friends{};
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */

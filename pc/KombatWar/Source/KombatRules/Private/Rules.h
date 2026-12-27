@@ -210,8 +210,8 @@ void noteKill(Battle& battle, Unit& unit, const Unit& foe);
 bool isInHand(const Unit& unit);
 /** Works out anew what the leaders do for everybody. Call it when somebody has moved or is gone. */
 void guide(Battle& battle);
-/** A leader goes down. If he was a really good one, his people go off the leash. */
-void loseLeader(Battle& battle, const Unit& leader, Action& action);
+/** One of ours goes down. Some of those who were close to him, or whom he led really well, go off the leash. */
+void lose(Battle& battle, const Unit& fallen, Action& action);
 std::optional<Outcome> doCallBack(Battle& battle, Unit& leader, Unit& soldier);
 /** Everybody off the leash in the acting group does what he wants. */
 void runWild(Battle& battle, Outcome& outcome);

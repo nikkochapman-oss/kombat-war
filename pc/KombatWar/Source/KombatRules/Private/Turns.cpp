@@ -22,6 +22,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.isAllied = planned.isAllied;
     unit.traits = planned.traits;
     unit.leads |= planned.leads;
+    unit.friends = planned.friends;
     if (planned.kit) equip(unit, *planned.kit);
     if (planned.isGuard) {
         unit.guards = Point(unit);

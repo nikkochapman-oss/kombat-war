@@ -104,7 +104,7 @@ struct Unloaded { int unit = 0, carrier = 0; Point at; };
 struct Bailed { int unit = 0, side = 0; Point at; int men = 0; };      // men of a squad who got out of its destroyed vehicle
 struct Surrendered { int unit = 0; KindId kind{}; int side = 0; Point at; int men = 0; }; // a squad of poor troops has had enough
 struct Reacted { int unit = 0; Instinct instinct{}; };                 // what a soldier did by himself when he came under fire
-struct OffTheLeash { int unit = 0; int turns = 0; };                   // his leader is down, and nobody can hold him for so many turns
+struct OffTheLeash { int unit = 0; int turns = 0; };                   // he has lost somebody, and nobody can hold him for so many turns
 struct CalledBack { int unit = 0; int by = 0; int turns = 0; };        // turns: that he will still be off the leash
 struct Dug { int unit = 0; Point at; bool isDone = false; };
 struct Collapsed { Point at; };                                        // the roof of a dugout has fallen in
