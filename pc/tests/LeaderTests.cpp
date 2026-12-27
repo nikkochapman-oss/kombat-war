@@ -89,7 +89,7 @@ TEST("the right leader corrects a bad first reaction over the radio as well, and
     near.posture = Posture::Prone;
     CHECK(instinctOf(team.battle, near, from) == Instinct::FireBack);
     near.posture = Posture::Stand;
-    team.battle.works = {{near, WorkKind::Trench, 0, 0}};
+    team.battle.works.push_back({near, WorkKind::Trench, 0, 0});
     CHECK(instinctOf(team.battle, near, from) == Instinct::FireBack);
     near.traits = traitsOf({Jumpy});
     CHECK(instinctOf(team.battle, near, from) == Instinct::HitTheDeck);

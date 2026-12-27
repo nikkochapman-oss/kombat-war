@@ -1,4 +1,6 @@
 // How somebody moves whom nobody can stop: straight at the nearest enemy, and he fires for as long as he has time.
+#include <iterator>
+
 #include "Rules.h"
 
 namespace kombat {
