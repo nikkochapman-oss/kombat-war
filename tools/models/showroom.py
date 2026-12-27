@@ -30,7 +30,7 @@ class Finish:
 
 
 PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b37', 'Cage': '#4a3a30', 'TrackRubber': '#1f1e1d', 'Skirt': '#2a2a27',
-         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Net': '#5d6a3a', 'Lens': '#0b1114'}
+         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Net': '#4b5535', 'Lens': '#0b1114'}
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8, 'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them

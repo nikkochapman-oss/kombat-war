@@ -152,7 +152,7 @@ def take(name, view, draft=False):
     bpy.context.scene.cycles.adaptive_threshold = .05                                  # stop early where the picture is calm already
     folder = OUT / 'draft' if draft else OUT
     folder.mkdir(parents=True, exist_ok=True)
-    render(folder / f'{name}_{view}.png', *((1100, 10) if draft else (1920, 32)), .75, (16, 10), 64)
+    render(folder / f'{name}_{view}.png', *((1100, 10) if draft else (1760, 26)), .75, (16, 10), 64)
     print('picture', folder / f'{name}_{view}.png')
 
 
