@@ -39,7 +39,7 @@ struct BandLog {
     int plannedFor = 0;      // round
     int since = 0;           // round in which its present stage began
     std::size_t stage = 0;   // see Tactics.cpp
-    struct Member : Point {  // where he held out last
+    struct Member : Point {  // with the place where he was at first
         int id = 0;
     };
     std::vector<Member> people; // everybody it has had, the leader first
