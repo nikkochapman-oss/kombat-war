@@ -1,0 +1,71 @@
+# The campaign on the district map
+
+The rules without pictures. They replace the eight battles of `PC_CAMPAIGN.md`. Code: `pc/KombatWar/Source/KombatRules`, folders `District`, namespace `kombat::district`. Start with `Campaign.h`.
+
+One district, one company, days that pass. Each day the player looks at what he believes, places his people, fights at most one battle, and lives with it. The enemy does the same on the same map. The front can be held or lost. The war is never won.
+
+## The objects
+
+| Object | What it is |
+| --- | --- |
+| Place | One of 16 invented places, named as in `pc/words`, with a holder, a use and a battlefield. Repair yard, hospital, drone workshop, rail stop, crossroads and high ground each give something |
+| Road | Joins two places. A place is **supplied** if own ground connects it to brigade's depot, or the enemy's to his railhead. Anything else is a **pocket**: no supplies, and heart and strength sink, on both sides |
+| Person | Who he is, what he can do, how he feels, and where he is: ready, in hospital, missing, captured, gone home, dead and so on |
+| Team | Three of them, up to six people each. One thing a day: march, fight, rest, scout or dig in. The commander travels with one and leads all |
+| Force | What the enemy really has at a place. Whoever attacks comes from there, and whoever falls is missing there |
+| Operation | A fight on offer: assault, hold, raid, snatch, reconnaissance, kill or capture, break out, rescue |
+
+## What he knows and what is true
+
+`Campaign` has two halves. The **picture** is everything the player may see. The **truth** holds the enemy's forces and plans, tomorrow's weather, hidden traits, the fate of those left behind, and the dice. Decisions are checked against the picture alone, so a refusal gives nothing away. A view that takes only the picture cannot leak, and the simulated players get no more either.
+
+A **report** has a day, a source and a rough strength, and can be old or wrong. A **warning** of an attack starts as "something in the north" and sharpens with every source. There is no clock, only "soon" or "in a few days", and that can be wrong too. The enemy does not know where our teams are. He goes by what ground is worth and by his own strength.
+
+## A day
+
+1. **Dawn.** Today's weather is known, tomorrow's is a forecast. Reports come in. If he attacks today, that is known now. At least three operations are on offer, one of them a cheap look at the place we know least about.
+2. **The player decides**: teams, duties, promotions, leave, a memorial, requests, prisoners, new people, headquarters. All of it is in `Decisions.h`.
+3. **One battle**, or none. An attack he does not answer is settled without him: brigade's soldiers hold or lose the place, and a team of ours there falls back.
+4. **Night.** People heal and tire, brigade delivers or does not, the enemy brings up troops, digs and plans.
+
+## The rules that matter
+
+- **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place. What he is best at counts in every battle he goes to.
+- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that.
+- **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears "trusts" or "does not get on", the player only words. The one who trusted a dead man most keeps something of his, if he was brought out.
+- **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns much faster in his first six battles if he is rested and in good heart, takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
+- **Wounds and morale.** Serious wounds take days, longer without the hospital. Very low morale, and somebody refuses a risky operation. Rest, leave, a memorial and kept promises help.
+- **An enemy who is left alone.** Where we have not struck for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
+- **Digging.** Scrapes, a trench, then dugouts grow with days and people, on both sides, and are the starting positions in battle.
+- **Headquarters** lies in one of the places. If it is lost or cut off, headquarters moves and stores stay behind. Moving in time costs less.
+- **Brigade** is asked for a capability and sends what is on the shelf, sooner if crossroads and rail stop are ours. It can hold a place that has a way to it. Guns behind the map are granted for one operation, as a few calls.
+- **Orders.** Brigade may want a place held at any cost, or for a time and then left. The player can do otherwise. Leaving is judged by losses, the enemy's strength, what was done, and whether the place was cut off. Without a reason it means deaf ears for a while and an enemy who pushes on. Winning where the place was written off is remembered.
+- **Neighbours.** A call for help that could not be answered never counts against him.
+- **Prisoners.** Everyone handed over counts towards an exchange, whether he talks or not. A conscript knows nothing of the district, a specialist his trade, an officer the plan or where another one sleeps. Some lie.
+- **Left behind** means missing. Only the truth knows whether he is dead or a prisoner. Brigade may find out, and may get him back.
+
+## Three phases and one last operation
+
+Armour in 2022, drones over everything in 2023, small groups in the war as it is now. A few fights for ground end a phase, whoever wins them, or else time does. Months pass in between.
+
+The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 4 fights for ground, or at the latest after 4, 3 and 6 days, and the last operation waits two or three days more. Whoever fights every day has 13 to 16 operations. Each phase begins with an attack of his being prepared.
+
+Then comes one last big operation: an assault on the best place he has left if we hold much, a stand at the best place we have left if we do not. If it goes well, this part of the front holds. If not, it is a fighting retreat. The war goes on either way. The **epilogue** is facts for others to put into words: the front, the places, brigade's opinion, what the team is known for, friends, mementoes, the first people, and the dead in the order they fell. Nothing else ends a campaign.
+
+## Where it meets the battle
+
+`BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it.
+
+## Last simulation
+
+`kombat-district 400`, 26 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
+
+| Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Careful | 46% | 14 | 14 | 10.6 | 1.6 | 237 | 4% |
+| Greedy | 48% | 13 | 13 | 13.0 | 2.4 | 166 | 8% |
+| Raider | 19% | 16 | 16 | 7.0 | 1.6 | 151 | 10% |
+| Passive | 24% | 16 | 3 | 7.9 | 0.7 | 88 | 8% |
+| Random | 0% | 16 | 5 | 7.1 | 0.5 | 200 | 6% |
+
+Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground and never asks brigade for soldiers to hold any, so he stands with little behind him in the end.
