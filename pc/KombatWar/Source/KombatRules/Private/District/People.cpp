@@ -139,6 +139,7 @@ CommanderFault whyNoCommander(const CommanderPlan& plan) {
     if (plan.traits.empty()) return CommanderFault::NoTrait;
     if (plan.traits.size() > MOST_TRAITS) return CommanderFault::TooManyTraits;
     if (std::ranges::any_of(plan.traits, [](TraitName trait) { return flawWeight(trait) > 0; })) return CommanderFault::FlawAmongTraits;
+    if (std::ranges::find(plan.traits, ForeignVolunteer) != plan.traits.end()) return CommanderFault::NotFromHere; // the sergeant was at the school north of Kyiv on the first morning
     if (std::ranges::any_of(plan.flaws, [](TraitName trait) { return flawWeight(trait) == 0; })) return CommanderFault::NoFlaw;
     std::set<TraitName> chosen(plan.traits.begin(), plan.traits.end());
     chosen.insert(plan.flaws.begin(), plan.flaws.end());

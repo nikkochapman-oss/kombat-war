@@ -72,8 +72,15 @@ def check_campaign(campaign, headers, traits_of_battle):
             expect(set(words) == needed, f'campaign.json, {path}: missing or left over: {sorted(set(words) ^ needed)}')
 
 
+def check_first_morning(morning, places, flaws):
+    """What is said on the way east fits the map, and his people have something to say about every flaw that a commander can have."""
+    numbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split()
+    expect(f'{numbers[len(places)]} places' in morning['toTheEast']['arrival'][0], f'the map has {len(places)} places, the arrival in the east says something else')
+    expect(set(morning['whatTheySayAboutYou']['flaws']) == flaws, f"nothing said about these flaws, or too much: {sorted(set(morning['whatTheySayAboutYou']['flaws']) ^ flaws)}")
+
+
 def main(words):
-    people, names, campaign = (json.loads((words / f'{name}.json').read_text('utf-8')) for name in ('people', 'names', 'campaign'))
+    people, names, campaign, morning = (json.loads((words / f'{name}.json').read_text('utf-8')) for name in ('people', 'names', 'campaign', 'first_morning'))
     code = (RULES / 'Private/District/People.cpp').read_text('utf-8')
     places = {name.replace(' ', ''): name for name in PLACE.findall((RULES / 'Private/District/Places.cpp').read_text('utf-8'))}
     check_people(code, people, places)
@@ -82,6 +89,8 @@ def main(words):
     headers = [path.read_text('utf-8') for path in sorted((RULES / 'Public/Kombat/District').glob('*.h'))]
     traits_of_battle = dict(KEYS.findall((RULES / 'Public/Kombat/Traits.h').read_text('utf-8')))['SoldierTrait']
     check_campaign(campaign, headers, re.findall(r'"(\w+)"', traits_of_battle))
+    flaws = {name[0].lower() + name[1:] for name in re.findall(r'case (\w+):', (RULES / 'Private/District/TraitNames.cpp').read_text('utf-8'))}
+    check_first_morning(morning, places, flaws)
     print(*problems, sep='\n', end='\n' if problems else '')
     print(f'{len(problems)} problems' if problems else 'all names are those of the words, and nothing in the campaign is without words')
     return 1 if problems else 0

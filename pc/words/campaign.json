@@ -650,7 +650,8 @@
     "flawAmongTraits": "That is a weakness, not a strength.",
     "noFlaw": "That is a strength, not a weakness.",
     "chosenTwice": "Nobody has the same thing twice.",
-    "flawsDoNotPay": "So many strengths have to be paid for with weaknesses."
+    "flawsDoNotPay": "So many strengths have to be paid for with weaknesses.",
+    "notFromHere": "You were here on the first morning. You are no volunteer from abroad."
   },
   "months": [
     "January",

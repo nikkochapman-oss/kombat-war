@@ -20,7 +20,7 @@ constexpr TraitName HIS_OWN[] = {TraitName::Ox, TraitName::RangeWashout, TraitNa
 struct Lesson {
     int won = 0, lost = 0;
 };
-constexpr Lesson USUAL{2, 1}, GREEN{3, 2}, CARED_FOR{4, 2}, SHAPED{5, 2};    // the last three for somebody young: worn out, treated well, and led well on top of that
+constexpr Lesson USUAL{2, 1}, GREEN{3, 1}, CARED_FOR{4, 1}, SHAPED{5, 2};    // the last three for somebody young: worn out, treated well, and led well on top of that
 
 auto isPair(int a, int b) {
     return [=](const Trust& trust) { return trust.a == std::min(a, b) && trust.b == std::max(a, b); };

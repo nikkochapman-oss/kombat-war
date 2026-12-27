@@ -68,10 +68,10 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 | Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Careful | 46% | 13 | 13 | 10.5 | 1.3 | 245 | 3% |
-| Greedy | 53% | 12 | 12 | 13.0 | 2.2 | 149 | 6% |
-| Raider | 32% | 15 | 15 | 7.3 | 1.3 | 133 | 8% |
-| Passive | 22% | 15 | 2 | 7.9 | 0.7 | 80 | 11% |
-| Random | 0% | 15 | 4 | 7.2 | 0.4 | 186 | 5% |
+| Careful | 46% | 13 | 13 | 10.6 | 1.5 | 252 | 2% |
+| Greedy | 42% | 12 | 12 | 12.5 | 2.5 | 172 | 5% |
+| Raider | 39% | 15 | 15 | 7.4 | 1.5 | 153 | 7% |
+| Passive | 21% | 15 | 2 | 7.9 | 0.7 | 83 | 12% |
+| Random | 0% | 15 | 4 | 7.2 | 0.4 | 192 | 4% |
 
-Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face. A young soldier with five to seven battles behind him is elite in 31% (Greedy) to 53% (Raider) of all cases. Before the rules on raids and on young soldiers, Raider held the front in 19% and Passive in 24%, and with Careful 85% of the young ones became elite.
+Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face. A young soldier with five to seven battles behind him is elite in 24% (Greedy) to 45% (Raider) of all cases. Before the rules on raids and on young soldiers, Raider held the front in 19% and Passive in 24%, and with Careful 85% of the young ones became elite.

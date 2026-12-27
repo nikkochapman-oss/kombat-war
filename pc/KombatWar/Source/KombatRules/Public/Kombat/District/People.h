@@ -64,7 +64,7 @@ struct CommanderPlan {
     School school{};
     std::vector<TraitName> traits, flaws;
 };
-enum class CommanderFault : std::uint8_t { None, NoTrait, TooManyTraits, FlawAmongTraits, NoFlaw, ChosenTwice, FlawsDoNotPay };
+enum class CommanderFault : std::uint8_t { None, NoTrait, TooManyTraits, FlawAmongTraits, NotFromHere, NoFlaw, ChosenTwice, FlawsDoNotPay };
 /** One trait is free, a second costs one point of flaws and a third two more. */
 KOMBATRULES_API CommanderFault whyNoCommander(const CommanderPlan& plan);
 
@@ -72,6 +72,6 @@ KOMBATRULES_API CommanderFault whyNoCommander(const CommanderPlan& plan);
 
 namespace kombat {
 
-template <> inline constexpr std::array<std::string_view, 7> KEYS<district::CommanderFault> = {"none", "noTrait", "tooManyTraits", "flawAmongTraits", "noFlaw", "chosenTwice", "flawsDoNotPay"};
+template <> inline constexpr std::array<std::string_view, 8> KEYS<district::CommanderFault> = {"none", "noTrait", "tooManyTraits", "flawAmongTraits", "notFromHere", "noFlaw", "chosenTwice", "flawsDoNotPay"};
 
 } // namespace kombat
