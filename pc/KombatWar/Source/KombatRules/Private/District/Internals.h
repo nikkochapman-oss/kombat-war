@@ -27,8 +27,15 @@ int leaderAmong(const Picture& picture, std::span<const int> people);
 void send(Picture& picture, Person& person, Whereabouts to, std::optional<PlaceId> lastSeen = {});
 void sendToHospital(Campaign& campaign, Person& person, PlaceId from);
 /** Somebody has died, or it has become known. His friends take it hard. */
-void bury(Picture& picture, Person& person, std::optional<PlaceId> place);
-void enlist(Campaign& campaign);
+void bury(Campaign& campaign, Person& person, std::optional<PlaceId> place, bool isBroughtOut);
+/** Puts somebody new on the list. */
+Person& introduce(Campaign& campaign, Person person, Whereabouts whereabouts);
+/** Brigade sends somebody whom the player cannot choose, green and hard to read. */
+void sendReplacement(Campaign& campaign);
+/** Our people come across somebody who might join. */
+void meetSomebody(Campaign& campaign, PlaceId place);
+/** Does he have it, whether the player knows or not? */
+bool hasTrait(const Campaign& campaign, const Person& person, TraitName trait);
 /** People heal, rest and tire, and come back. */
 void passNight(Campaign& campaign);
 /** The nearest place of ours with a way to headquarters. */
@@ -39,6 +46,17 @@ void moveHeadquarters(Campaign& campaign, PlaceId to, int left);
 void checkHeadquarters(Campaign& campaign);
 /** Every team at a place that is lost gets out to the nearest safe one. */
 void fallBack(Campaign& campaign, PlaceId from);
+
+// ── Chemistry.cpp ──
+
+/** What one says of the other changes by this much. */
+void change(Picture& picture, int a, int b, int by);
+/** Those who fought together know each other better afterwards, for better or worse. */
+void drawCloser(Campaign& campaign, const Sortie& sortie, const BattleResult& result);
+/** Everybody learns from a battle, and somebody young learns most. */
+void teach(Campaign& campaign, const Sortie& sortie, const BattleResult& result);
+/** His best friend keeps something of his. */
+void takeMemento(Picture& picture, int dead);
 
 // ── Enemy.cpp ──
 

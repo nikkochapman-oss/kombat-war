@@ -4,11 +4,12 @@
 namespace kombat::district {
 namespace {
 
-constexpr std::size_t MOST_FAMOUS_FOR = 3;
+constexpr int STANDS_OUT = 45;
+constexpr std::size_t MOST_FAMOUS_FOR = 3, MOST_FRIENDS = 3;
 
 Opinion opinionOf(int standing) { return standing >= 70 ? Opinion::Trusted : standing >= 45 ? Opinion::Respected : standing >= 20 ? Opinion::Doubted : Opinion::WrittenOff; }
 
-/** How strongly something stands out, in percent of what makes it the first thing people say. */
+/** How strongly something stands out. From STANDS_OUT on people speak of it. */
 struct Claim {
     Fame fame{};
     int strength = 0;
@@ -28,25 +29,38 @@ std::vector<Fame> fameOf(const Picture& picture) {
         helped += fought.helped;
     }
     for (const Garrison& garrison : picture.garrisons) stood = std::max(stood, garrison.stood);
+    const auto shareOf = [&](int number) { return fights ? number * 100 / fights : 0; };
     std::vector<Claim> claims = {
-        {Fame::GroundHolders, won[Hold] * 12 + stood * 10},
-        {Fame::Stormers, won[Assault] * 14},
-        {Fame::Raiders, (won[Raid] + won[Snatch]) * 18},
-        {Fame::Watchers, won[Reconnaissance] * 12},
-        {Fame::ManHunters, won[KillOrCapture] * 35},
-        {Fame::NightFighters, fights ? nights * 130 / fights : 0},
-        {Fame::GoodNeighbours, helped * 22 + won[Rescue] * 20},
-        {Fame::NobodyLeftBehind, leftBehind ? 0 : wounded * 8},
-        {Fame::PaidInBlood, dead * 9},
+        {Fame::GroundHolders, shareOf(won[Hold]) + stood * 12},
+        {Fame::Stormers, shareOf(won[Assault]) * 2},
+        {Fame::Raiders, shareOf(won[Raid] + won[Snatch])},
+        {Fame::Watchers, shareOf(won[Reconnaissance]) * 2},
+        {Fame::ManHunters, shareOf(won[KillOrCapture]) * 5},
+        {Fame::NightFighters, shareOf(nights) * 7 / 10},
+        {Fame::GoodNeighbours, shareOf(helped + won[Rescue]) * 2},
+        {Fame::NobodyLeftBehind, leftBehind ? 0 : wounded * 7},
+        {Fame::PaidInBlood, shareOf(dead) * 2},
         {Fame::KeptTheirHeadsDown, fights < 10 ? 100 - fights * 8 : 0},
     };
     std::ranges::stable_sort(claims, std::ranges::greater(), &Claim::strength);
     std::vector<Fame> fame;
     for (const auto& [what, strength] : claims) {
-        if (strength >= 40 && fame.size() < MOST_FAMOUS_FOR) fame.push_back(what);
+        if (strength >= STANDS_OUT && fame.size() < MOST_FAMOUS_FOR) fame.push_back(what);
     }
     if (fame.empty()) fame.push_back(claims.front().fame);
     return fame;
+}
+
+std::vector<Bond> friendsIn(const Picture& picture) {
+    std::vector<Trust> pairs = picture.trust;
+    const auto lives = [&](int id) { return personOf(picture, id).whereabouts != Whereabouts::Dead; };
+    std::erase_if(pairs, [&](const Trust& pair) { return tieBetween(picture, pair.a, pair.b) != Tie::Trusts || !lives(pair.a) || !lives(pair.b); });
+    std::ranges::stable_sort(pairs, std::ranges::greater(), &Trust::value);
+    std::vector<Bond> friends;
+    for (const Trust& pair : pairs) {
+        if (friends.size() < MOST_FRIENDS) friends.push_back({pair.a, pair.b, Tie::Trusts});
+    }
+    return friends;
 }
 
 std::optional<PlaceId> heartOf(const Picture& picture) {
@@ -80,8 +94,8 @@ void conclude(Campaign& campaign, bool isWon) {
         if (person.whereabouts == Whereabouts::Dead) epilogue.dead.push_back(person.id);
     }
     std::ranges::stable_sort(epilogue.dead, {}, [&](int id) { return personOf(picture, id).since; });
-    const auto lives = [&](int id) { return personOf(picture, id).whereabouts != Whereabouts::Dead; };
-    std::ranges::copy_if(picture.bonds, std::back_inserter(epilogue.friends), [&](const Bond& bond) { return lives(bond.a) && lives(bond.b); });
+    epilogue.friends = friendsIn(picture);
+    epilogue.mementoes = picture.mementoes;
     campaign.epilogue = std::move(epilogue);
 }
 

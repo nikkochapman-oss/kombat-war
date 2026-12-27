@@ -23,7 +23,7 @@ namespace kombat::district {
 
 inline constexpr std::size_t TEAMS = 3, TEAM_SIZE = 6;
 inline constexpr std::size_t EARLY_GROUP = 8;   // how many can fight in the big battles of the first phase
-inline constexpr std::size_t ROSTER = 15;       // people the company has room for
+inline constexpr std::size_t ROSTER = 15;       // people the player can choose to have. Nobody who comes back is turned away
 
 struct Team {
     PlaceId at = sourceOf(Holder::Us);
@@ -115,6 +115,7 @@ struct News {
     std::optional<PlaceId> place{};
     std::optional<int> person{};
     std::optional<Item> item{};
+    std::optional<TraitName> trait{};
     int count = 0;
 };
 
@@ -129,8 +130,9 @@ struct Picture {
     EnumArray<PlaceId, Garrison> garrisons;
     PlaceId headquarters = PlaceId::TryDorohy; // where our people live and the stores lie. It moves when the place is lost or cut off
 
-    std::vector<Person> people;        // everybody who ever belonged to the company. Number i has the id i + 1
-    std::vector<Bond> bonds;
+    std::vector<Person> people;        // everybody who ever belonged to the company or could have. Number i has the id i + 1
+    std::vector<Trust> trust;          // a pair that is not here stands at 0
+    std::vector<Memento> mementoes;
     std::array<Team, TEAMS> teams;
     int commander = 0;                 // his id
     School school{};                   // what he is best at
@@ -165,6 +167,11 @@ struct Attack {
     int found = 0;                     // how often somebody of ours has noticed something
     std::optional<Force> underway{};   // those who went, once it has begun
 };
+/** Something about somebody that the player has not found out. */
+struct Secret {
+    int person = 0;
+    TraitName trait{};
+};
 /** Somebody who was left behind. */
 struct LeftBehind {
     int person = 0;
@@ -187,6 +194,7 @@ struct Truth {
     int decisive = 0;                  // fights for ground in this phase, whoever won them
     int lastDay = 0;                   // when the last operation can wait no longer
     PlaceId officer = sourceOf(Holder::Them); // where the important man sleeps
+    std::vector<Secret> secrets;
     std::vector<LeftBehind> leftBehind;
     std::vector<PrisonerNature> natures; // of the captives, in their order
     std::vector<Delivery> deliveries;  // of requests that are on their way
@@ -205,7 +213,8 @@ struct Epilogue {
     int commander = 0, commanders = 0; // the last one's id, and how many there were
     std::vector<int> firstPeople;      // their ids. Everything about them is in the picture
     std::vector<int> dead;             // in the order they fell
-    std::vector<Bond> friends;         // bonds of which both live
+    std::vector<Bond> friends;         // those who trust each other most and both live
+    std::vector<Memento> mementoes;    // who carries what of whom
 };
 
 struct Campaign {
@@ -232,6 +241,8 @@ KOMBATRULES_API std::vector<int> membersOf(const Picture& picture, std::size_t t
 /** The commander, if he is with the team and well. Otherwise whoever has the highest grade, and then the most leadership. 0 if there is nobody. */
 KOMBATRULES_API int leaderOf(const Picture& picture, std::size_t team);
 KOMBATRULES_API bool hasCommander(const Picture& picture);
+/** How two people stand to each other. */
+KOMBATRULES_API Tie tieBetween(const Picture& picture, int a, int b);
 /** Morale so low that he does not go on a risky operation. */
 KOMBATRULES_API bool refuses(const Person& person, OperationKind kind);
 /** Morale so low that he asks to be transferred. */

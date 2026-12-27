@@ -11,7 +11,7 @@ namespace {
 
 using enum OperationKind;
 
-constexpr int PLAYER_IS_CLEVER = 30;               // what a soldier led by a player is worth, against 10 for one of the enemy's
+constexpr int PLAYER_IS_CLEVER = 24;               // what a soldier led by a player is worth, against 10 for one of the enemy's
 constexpr int MOST_ROCKETS = 3, MOST_DRONES = 4;   // used in one battle
 
 /** Share of the enemy's strength that has to be beaten for each kind of operation, in percent. */
@@ -30,7 +30,7 @@ int ourMight(const BattleOrder& order) {
     if (order.stores[Item::Mortar60] && order.stores[Item::Mortar60Rounds]) might += 10;
     if (order.fireSupport) might += order.fireSupport->calls * (order.fireSupport->guns == Guns::Artillery ? 20 : 8);
     if (order.vehicle) might += 30;
-    return (might + order.allies * 12) * (10 + static_cast<int>(order.works)) / 10;
+    return (might + order.allies * 8) * (10 + static_cast<int>(order.works)) / 10;
 }
 
 int theirMight(const BattleOrder& order) {
@@ -78,7 +78,7 @@ BattleResult fightOnPaper(const BattleOrder& order) {
     BattleResult result;
     const int ours = ourMight(order), theirs = theirMight(order);
     const bool isBeaten = happens(rng, 100 * ours * ours / (ours * ours + theirs * theirs));
-    const int danger = within(5, 30 * theirs / ours, 70) + (isBeaten ? 0 : 10);
+    const int danger = within(5, 38 * theirs / ours, 70) + (isBeaten ? 0 : 10);
     result.isWon = isBeaten && (order.kind != KillOrCapture || order.isTargetThere);
     if (!isBeaten) {
         const bool doesAsTold = order.order == HoldOrder::ThenLeave && happens(rng, 60);

@@ -13,19 +13,22 @@ struct Chapter {
     int longest = 0;                               // days after which it ends anyway
 };
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
-    {2022y / April / 10d, 2022y / July / 1d, 4, 12},
-    {2023y / June / 1d, 2024y / January / 15d, 5, 16},
-    {2025y / October / 1d, 2026y / August / 1d, 8, 26},
+    {2022y / April / 10d, 2022y / July / 1d, 3, 5},
+    {2023y / June / 1d, 2024y / January / 15d, 3, 7},
+    {2025y / October / 1d, 2026y / August / 1d, 5, 11},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with
 constexpr std::size_t FEWEST_READY = 4;            // brigade always finds people when fewer than that can fight
-constexpr int SOMEBODY_JOINS = 25;                 // percent a night, while there are fewer than at first
+constexpr int IS_REPLACED = 20;                    // percent a night, while there are fewer than at first
+constexpr int MEETS_SOMEBODY = 6, WAITS_FOR_ANSWER = 3; // percent a night, and days
+constexpr int FOUGHT_TOGETHER = 20, SAVED_HIM = 40; // trust from the first morning
 constexpr int VETERAN_OF_KYIV = 7, NEWCOMER_KNOWS = 2; // experience at the start, at most for the newcomers
 constexpr int COMMANDER_LEADS = 45;                // his leadership after the time that nobody saw
 constexpr int ALLIES_AT_FRONT = 10, ALLIES_BEHIND = 4; // soldiers of brigade at the start
 constexpr int TRENCHES_AT_FRONT = 40, WELL_DUG = 120; // days of work: at the start, and as much as makes a difference
 constexpr int AHEAD = 9;                           // places held, headquarters left out, that make the last operation an assault
+constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
 constexpr Stores START_STORES = {{{12, 3, 2, 1, 3, 2, 0, 1, 6, 0}}};
 
@@ -43,9 +46,14 @@ void gatherSurvivors(Campaign& campaign, std::span<const Fared> firstMorning) {
         person.leadership = 20;
         person.fights = 1;
     }
+    for (const Person& a : firstMorningPeople()) {
+        for (const Person& b : firstMorningPeople()) {
+            if (a.id < b.id) change(picture, a.id, b.id, FOUGHT_TOGETHER);
+        }
+    }
     for (const Fared& fared : firstMorning) {
         Person& person = personIn(picture, fared.id);
-        if (fared.savedBy && fared.fate != Fate::Dead) picture.bonds.push_back({std::min(fared.id, *fared.savedBy), std::max(fared.id, *fared.savedBy)});
+        if (fared.savedBy && fared.fate != Fate::Dead) change(picture, fared.id, *fared.savedBy, SAVED_HIM);
         if (fared.fate == Fate::Crippled) person.whereabouts = Whereabouts::WentHome;
         if (fared.fate == Fate::Dead) person.whereabouts = Whereabouts::Dead;
         if (fared.fate != Fate::Missing) continue; // other wounds have healed by now
@@ -57,9 +65,9 @@ void gatherSurvivors(Campaign& campaign, std::span<const Fared> firstMorning) {
 void fillUp(Campaign& campaign) {
     Picture& picture = campaign.picture;
     while (strengthOf(picture) < AT_FIRST) {
-        enlist(campaign);
-        picture.people.back().isFirst = true;
-        picture.people.back().xp = between(campaign.truth.rng, 0, NEWCOMER_KNOWS);
+        Person& person = introduce(campaign, newcomer(campaign.truth.rng, picture.people), Whereabouts::Ready);
+        person.isFirst = true;
+        person.xp = between(campaign.truth.rng, 0, NEWCOMER_KNOWS);
     }
 }
 
@@ -115,9 +123,16 @@ void digIn(Picture& picture) {
     for (Garrison& garrison : picture.garrisons.values) garrison.dug = std::min(WELL_DUG, garrison.dug + garrison.allies / 2);
 }
 
+/** Brigade fills the gaps that the player has not filled himself, and he meets people who might. */
 void findPeople(Campaign& campaign) {
-    while (readyPeople(campaign.picture).size() < FEWEST_READY) enlist(campaign);
-    if (strengthOf(campaign.picture) < AT_FIRST && happens(campaign.truth.rng, SOMEBODY_JOINS)) enlist(campaign);
+    Picture& picture = campaign.picture;
+    std::uint32_t& rng = campaign.truth.rng;
+    while (readyPeople(picture).size() < FEWEST_READY) sendReplacement(campaign);
+    if (strengthOf(picture) < AT_FIRST && happens(rng, IS_REPLACED)) sendReplacement(campaign);
+    for (Person& person : picture.people) {
+        if (person.whereabouts == Whereabouts::Met && picture.day - person.since > WAITS_FOR_ANSWER && happens(rng, 40)) send(picture, person, Whereabouts::WentAway);
+    }
+    if (happens(rng, MEETS_SOMEBODY)) meetSomebody(campaign, picture.teams[0].at);
 }
 
 void turnWeather(Campaign& campaign) {
@@ -174,6 +189,7 @@ void letMonthsPass(Campaign& campaign) {
     picture.captives.clear();
     campaign.truth.natures.clear();
     picture.grief = 0;
+    picture.standing = (picture.standing + USUAL_STANDING) / 2; // praise and blame fade
 }
 
 void beginPhase(Campaign& campaign, Phase phase) {

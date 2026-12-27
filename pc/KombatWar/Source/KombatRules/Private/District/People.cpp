@@ -9,6 +9,7 @@ using enum TraitName;
 
 struct Written {
     std::string_view key, name, trade;
+    int age = 0;
     std::optional<PlaceId> home;
     bool isWoman = false;
     Speciality speciality{};
@@ -18,26 +19,26 @@ struct Written {
 /** People written by hand, with the keys, names, trades and homes of pc/words/people.json. The first four play the first morning, the others may join in the east. */
 const std::vector<Written>& writtenPeople() {
     static const std::vector<Written> ALL = {
-        {"sergeant", "Andrii Stetsenko", "crane driver", {}, false, Speciality::Rifle, {}},
-        {"zakhar", "Zakhar Perevoznyk", "minibus driver", {}, false, Speciality::Radio, {Talker, ClearVoice}},
-        {"iryna", "Iryna Sydorenko", "paramedic", {}, true, Speciality::Medic, {Tourniquet, Hothead}},
-        {"bohdan", "Bohdan Kravchuk", "bricklayer", {}, false, Speciality::MachineGun, {CalmUnderFire, LoneWolf}},
-        {"taras", "Taras Melnyk", "wedding photographer", {}, false, Speciality::Rockets, {QuickHands, Superstitious}},
-        {"nadia", "Nadia Kravets", "electrician", PlaceId::KolisnyiDvir, true, Speciality::Drones, {SticksLegend, LoneWolf}},
-        {"petro", "Petro Hnatiuk", "student", PlaceId::TryDorohy, false, Speciality::Rifle, {Runner, Jumpy}},
-        {"oksana", "Oksana Bondar", "air traffic controller", {}, true, Speciality::Radio, {CalmCaller}},
-        {"yurii", "Yurii Tkachenko", "forest warden", PlaceId::SovynyiHai, false, Speciality::Drones, {EagleEyes, TunnelVision}},
-        {"stepan", "Stepan Moroz", "farmer", PlaceId::DovhiSady, false, Speciality::Driver, {MapReader, BadKnees}},
-        {"larysa", "Larysa Panchenko", "maths teacher", PlaceId::SovynyiHai, true, Speciality::Rifle, {BigBrother, RangeStar}},
-        {"vasyl", "Vasyl Rudenko", "miner", PlaceId::ChornyiTerykon, false, Speciality::Engineer, {MineNose, HeavySmoker}},
-        {"kateryna", "Kateryna Lytvyn", "nurse", PlaceId::LypovaHreblia, true, Speciality::Medic, {MedicsHands, Homesick}},
-        {"mykola", "Mykola Shapoval", "railwayman", PlaceId::VilkhovaStantsiia, false, Speciality::MachineGun, {IronStomach, Hothead}},
-        {"sofiia", "Sofiia Yarema", "physics student", {}, true, Speciality::Drones, {DroneKid, ThermalEye}},
-        {"hryhorii", "Hryhorii Pavlenko", "mechanic", PlaceId::KolisnyiDvir, false, Speciality::Driver, {GreaseMonkey, EscapeArtist}},
-        {"nazar", "Nazar Oliinyk", "beekeeper", PlaceId::MedovaBalka, false, Speciality::Rifle, {Hunter, GunShy}},
-        {"halyna", "Halyna Zinchenko", "shopkeeper", PlaceId::HirkaKrynytsia, true, Speciality::Radio, {Scrounger, LooseLips}},
-        {"denys", "Denys Havryliuk", "demolition worker", {}, false, Speciality::Engineer, {SteadyHands, RangeWashout}},
-        {"ryan", "Ryan Novak", "carpenter", {}, false, Speciality::Rockets, {ForeignVolunteer, SteadyHands}},
+        {"sergeant", "Andrii Stetsenko", "crane driver", 0, {}, false, Speciality::Rifle, {}},
+        {"zakhar", "Zakhar Perevoznyk", "minibus driver", 54, {}, false, Speciality::Radio, {Talker, ClearVoice}},
+        {"iryna", "Iryna Sydorenko", "paramedic", 36, {}, true, Speciality::Medic, {Tourniquet, Hothead}},
+        {"bohdan", "Bohdan Kravchuk", "bricklayer", 47, {}, false, Speciality::MachineGun, {CalmUnderFire, LoneWolf}},
+        {"taras", "Taras Melnyk", "wedding photographer", 33, {}, false, Speciality::Rockets, {QuickHands, Superstitious}},
+        {"nadia", "Nadia Kravets", "electrician", 29, PlaceId::KolisnyiDvir, true, Speciality::Drones, {SticksLegend, LoneWolf}},
+        {"petro", "Petro Hnatiuk", "student", 21, PlaceId::TryDorohy, false, Speciality::Rifle, {Runner, Jumpy}},
+        {"oksana", "Oksana Bondar", "air traffic controller", 41, {}, true, Speciality::Radio, {CalmCaller}},
+        {"yurii", "Yurii Tkachenko", "forest warden", 45, PlaceId::SovynyiHai, false, Speciality::Drones, {EagleEyes, TunnelVision}},
+        {"stepan", "Stepan Moroz", "farmer", 58, PlaceId::DovhiSady, false, Speciality::Driver, {MapReader, BadKnees}},
+        {"larysa", "Larysa Panchenko", "maths teacher", 50, PlaceId::SovynyiHai, true, Speciality::Rifle, {BigBrother, RangeStar}},
+        {"vasyl", "Vasyl Rudenko", "miner", 52, PlaceId::ChornyiTerykon, false, Speciality::Engineer, {MineNose, HeavySmoker}},
+        {"kateryna", "Kateryna Lytvyn", "nurse", 31, PlaceId::LypovaHreblia, true, Speciality::Medic, {MedicsHands, Homesick}},
+        {"mykola", "Mykola Shapoval", "railwayman", 44, PlaceId::VilkhovaStantsiia, false, Speciality::MachineGun, {IronStomach, Hothead}},
+        {"sofiia", "Sofiia Yarema", "physics student", 22, {}, true, Speciality::Drones, {DroneKid, ThermalEye}},
+        {"hryhorii", "Hryhorii Pavlenko", "mechanic", 39, PlaceId::KolisnyiDvir, false, Speciality::Driver, {GreaseMonkey, EscapeArtist}},
+        {"nazar", "Nazar Oliinyk", "beekeeper", 37, PlaceId::MedovaBalka, false, Speciality::Rifle, {Hunter, GunShy}},
+        {"halyna", "Halyna Zinchenko", "shopkeeper", 55, PlaceId::HirkaKrynytsia, true, Speciality::Radio, {Scrounger, LooseLips}},
+        {"denys", "Denys Havryliuk", "demolition worker", 34, {}, false, Speciality::Engineer, {SteadyHands, RangeWashout}},
+        {"ryan", "Ryan Novak", "carpenter", 38, {}, false, Speciality::Rockets, {ForeignVolunteer, SteadyHands}},
     };
     return ALL;
 }
@@ -65,6 +66,7 @@ constexpr TraitName RECRUIT_SKILLS[] = {CalmUnderFire, RangeWashout, RangeStar, 
 constexpr TraitName RECRUIT_FLAWS[] = {Jumpy, Talker, GlassJaw, Hothead, HeavySmoker, Superstitious, GunShy, TunnelVision, BadKnees, Homesick};
 constexpr int HAS_FLAW = 50, IS_LOCAL = 40, IS_WOMAN = 25;         // percent
 constexpr int FOLLOWER = 5, BORN_LEADER = 30;       // the leadership somebody arrives with is between these
+constexpr int OLD_ENOUGH = 18, OLDEST = 50;         // years
 constexpr std::size_t MOST_TRAITS = 3;
 
 Person personFrom(const Written& written) {
@@ -72,12 +74,15 @@ Person personFrom(const Written& written) {
     person.key = written.key;
     person.name = written.name;
     person.trade = written.trade;
+    person.age = written.age;
     person.home = written.home;
     person.isWoman = written.isWoman;
     person.speciality = written.speciality;
     person.traits = written.traits;
     return person;
 }
+
+} // namespace
 
 Person stranger(std::uint32_t& rng, std::span<const Person> known) {
     const auto isTaken = [&](const std::string& name) {
@@ -88,15 +93,15 @@ Person stranger(std::uint32_t& rng, std::span<const Person> known) {
     do {
         person.name = std::string(person.isWoman ? pick(rng, WOMEN) : pick(rng, MEN)) + ' ' + std::string(pick(rng, SURNAMES));
     } while (isTaken(person.name));
+    person.age = between(rng, OLD_ENOUGH, OLDEST);
     person.trade = pick(rng, TRADES);
     if (happens(rng, IS_LOCAL)) person.home = pick(rng, allPlaces());
     person.speciality = static_cast<Speciality>(between(rng, 0, static_cast<int>(COUNT_OF<Speciality>) - 1));
     person.traits.push_back(pick(rng, RECRUIT_SKILLS));
     if (happens(rng, HAS_FLAW)) person.traits.push_back(pick(rng, RECRUIT_FLAWS));
+    person.leadership = between(rng, FOLLOWER, BORN_LEADER);
     return person;
 }
-
-} // namespace
 
 bool has(const Person& person, TraitName trait) { return std::ranges::find(person.traits, trait) != person.traits.end(); }
 
@@ -122,8 +127,8 @@ Person newcomer(std::uint32_t& rng, std::span<const Person> known) {
     for (const Written& written : std::span(writtenPeople()).subspan(FIRST_MORNING)) {
         if (std::ranges::none_of(known, [&](const Person& other) { return other.name == written.name; })) waiting.push_back(&written);
     }
-    Person person = waiting.empty() ? stranger(rng, known) : personFrom(*pick(rng, waiting));
-    person.id = static_cast<int>(known.size()) + 1;
+    if (waiting.empty()) return stranger(rng, known);
+    Person person = personFrom(*pick(rng, waiting));
     person.leadership = between(rng, FOLLOWER, BORN_LEADER);
     return person;
 }

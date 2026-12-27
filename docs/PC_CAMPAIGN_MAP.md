@@ -36,6 +36,9 @@ There is no clock. The player hears "soon" or "in a few days", and that can be w
 ## Rules that matter
 
 - **The first morning** is played before the campaign with four people, the player's own man a sergeant among them. The survivors come east as the core of the company, with more experience than those who join there, and what became of the man who briefed them is remembered. Only then does the player make the sergeant his commander: one trait is free, the second needs one point of flaws, the third two more. If the sergeant fell, the next survivor takes his place.
+- **New people.** We meet some on operations and on the map, and the player says yes or no. A gap he does not fill himself is filled by brigade with somebody he cannot choose, whom nobody knows. Of people met he knows one trait, of a replacement none. The rest shows in battle.
+- **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears only "trusts" or "does not get on", the player only words. When somebody dies and was brought out, the one who trusted him most keeps something of his.
+- **Learning.** Everybody learns and becomes what he is used for. Somebody under 25 learns much faster in his first six battles if he is rested and in good heart, takes after the experienced one he trusts most, good and bad, and may keep a flaw from a day that was too much for him.
 - **Weather** hits both sides the same and goes into the battle. Fog and wind keep drones down, so there are fewer reports as well. Rain leaves mud. "Fog tomorrow" is a reason to wait, if the forecast is right.
 - **Pockets** get no supplies and lose heart. The enemy's do too, so cutting him off is a way to win a strong place.
 - **Wounds.** Light ones heal at once, serious ones take days in hospital, crippled people go home. If the hospital is lost, healing takes longer and some never come back.

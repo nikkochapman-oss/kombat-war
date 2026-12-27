@@ -52,9 +52,9 @@ bool hasPilot(const Picture& picture, std::size_t team) {
     return std::ranges::any_of(membersOf(picture, team), [&](int id) { return personOf(picture, id).speciality == Speciality::Drones; });
 }
 
-bool leadsWith(const Picture& picture, std::size_t team, TraitName trait) {
-    const int leader = leaderOf(picture, team);
-    return leader && has(personOf(picture, leader), trait);
+bool leadsWith(const Campaign& campaign, std::size_t team, TraitName trait) {
+    const int leader = leaderOf(campaign.picture, team);
+    return leader && hasTrait(campaign, personOf(campaign.picture, leader), trait);
 }
 
 /** Whoever has a view of what is going on says so, and the more there are, the likelier the attack is noticed. */
@@ -74,7 +74,7 @@ void watchForAttack(Campaign& campaign) {
         if (membersOf(picture, i).empty()) continue;
         const Team& team = picture.teams[i];
         if (team.scouts == attack.from && happens(rng, BY_SCOUTS)) warn(campaign, Source::Scouts);
-        if (canSeeIt(team.at) && leadsWith(picture, i, TraitName::ReportsEarly) && happens(rng, BY_GOOD_LEADER)) warn(campaign, Source::Scouts);
+        if (canSeeIt(team.at) && leadsWith(campaign, i, TraitName::ReportsEarly) && happens(rng, BY_GOOD_LEADER)) warn(campaign, Source::Scouts);
     }
 }
 

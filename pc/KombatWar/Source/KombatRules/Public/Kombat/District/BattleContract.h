@@ -35,6 +35,12 @@ struct Vehicle {
     int condition = 100;               // 0 to 100
 };
 
+/** Two people who trust each other cover each other sooner. Two who do not get on do the opposite. */
+struct Bond {
+    int a = 0, b = 0;                  // ids, the lower one first
+    Tie tie{};
+};
+
 /** What a battle needs to know. */
 struct BattleOrder {
     OperationKind kind{};
@@ -46,7 +52,7 @@ struct BattleOrder {
     Weather weather{};
     bool isMuddy = false, isNight = false;
     std::vector<Person> people;        // the leader first. What counts are name, speciality, traits, experience, leadership, morale and tiredness
-    std::vector<Bond> bonds;
+    std::vector<Bond> bonds;           // between these people
     Stores stores;                     // what they can take along, the 60 mm mortar and its rounds among it
     std::optional<FireSupport> fireSupport;
     std::optional<Vehicle> vehicle;    // the player stages it where he likes
@@ -66,13 +72,23 @@ struct Fared {
     Fate fate{};                       // Missing means that he was left behind
     bool isAlive = true;               // of somebody missing. The player is not told
     std::optional<int> savedBy{};      // who got him out
-    std::vector<TraitName> earned{}, lost{}; // traits, for what he did in this battle
+    bool isBroughtOut = true;          // of somebody dead
+    std::optional<Speciality> usedAs{}; // the job he did. Without one it was his own
+    bool wasOverwhelmed = false;       // pinned for long, or alone among too many
+    std::vector<TraitName> shown{};    // traits that anybody could see in what he did
+    std::vector<TraitName> earned{}, lost{};
 };
 
 struct Prisoner {
     PrisonerRank rank{};
     PrisonerRole role{};
     PrisonerNature nature{};
+};
+
+/** Something between two of our people that neither will forget. Who saved whom is in Fared. */
+struct Incident {
+    int by = 0, to = 0;                // ids
+    bool isGood = false;               // covered him when it mattered, or nearly shot him
 };
 
 /** A neighbour asked the player for help on the radio. */
@@ -87,14 +103,15 @@ struct BattleResult {
     bool isWon = false;                // the operation did what it was for. For Hold: the attack is beaten off
     bool isWithdrawn = false;          // the player broke it off, and his people left the map. Whoever did not get off it is Missing
     int done = 0;                      // how much of the task was done by then, in percent. For Hold: of the time
-    std::vector<Fared> people;         // whoever is not named came back unhurt. A rescued man is on the list as well
+    std::vector<Fared> people{};       // whoever is not named came back unhurt and did nothing special. A rescued man is on the list as well
+    std::vector<Incident> incidents{};
     int soldiersLost = 0, vehiclesLost = 0; // by the enemy, prisoners included
     int alliesLost = 0;                // of those who held the place with us
-    Stores used;
+    Stores used{};
     int vehicleCondition = 0;          // of the vehicle that came along, 0 if it is lost
-    std::vector<Vehicle> taken;        // from the enemy and brought home; ids do not matter
-    std::vector<Prisoner> prisoners;   // brought home
-    std::vector<CallForHelp> calls;
+    std::vector<Vehicle> taken{};      // from the enemy and brought home; ids do not matter
+    std::vector<Prisoner> prisoners{}; // brought home
+    std::vector<CallForHelp> calls{};
     TargetFate target{};               // KillOrCapture. Captured alive he is among the prisoners too
 };
 

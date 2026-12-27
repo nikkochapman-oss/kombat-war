@@ -10,20 +10,23 @@ constexpr int SHORTEST_STAY = 5, LONGEST_STAY = 10;                          // 
 constexpr int NEVER_RECOVERS = 25;                                           // percent, without a hospital of our own
 constexpr int FRIEND_DIED = 20, TEAMMATE_DIED = 8, COMRADE_DIED = 4;         // morale lost
 constexpr int MOVING_TIRES = 30, LEFT_IN_A_HURRY = 40;                       // tiredness, and percent of the stores
+constexpr int IS_YOUNG = 60;                                                 // percent of those whom brigade sends
+constexpr int IN_A_DEAD_MANS_PLACE = -15;                                    // trust
 constexpr int EXHAUSTED = 80;                                                // tiredness that wears people down
 
 /** Morale and tiredness that a night brings. */
 struct Night {
     int morale = 0, tiredness = 0;
 };
-constexpr Night AT_HEADQUARTERS{3, -25}, RESTING{6, -30}, ON_DUTY{0, -10}, IN_A_POCKET{-8, 5};
+constexpr Night AT_HEADQUARTERS{3, -20}, RESTING{6, -25}, ON_DUTY{0, -8}, IN_A_POCKET{-8, 5};
 constexpr int USUAL_MORALE = 50;
 
 /** Those who have seen a lot, and those who are well led, get over it sooner. */
-int shareOfGrief(const Picture& picture, const Person& person) {
-    int share = has(person, TraitName::IronStomach) ? 50 : 100;
+int shareOfGrief(const Campaign& campaign, const Person& person) {
+    const Picture& picture = campaign.picture;
+    int share = hasTrait(campaign, person, TraitName::IronStomach) ? 50 : 100;
     const int leader = person.team ? leaderOf(picture, *person.team) : 0;
-    const bool isWellLed = leader && leader != person.id && has(personOf(picture, leader), TraitName::HardButFair);
+    const bool isWellLed = leader && leader != person.id && hasTrait(campaign, personOf(picture, leader), TraitName::HardButFair);
     const bool hearsHim = hasCommander(picture) && has(personOf(picture, picture.commander), TraitName::SteadyVoice);
     if (isWellLed || hearsHim) share = percentOf(65, share);
     return share;
@@ -36,13 +39,14 @@ Night nightFor(const Picture& picture, const Person& person) {
     return team.duty == Duty::Rest && !team.hasActed ? RESTING : ON_DUTY;
 }
 
-void sleep(const Picture& picture, Person& person) {
+void sleep(const Campaign& campaign, Person& person) {
+    const Picture& picture = campaign.picture;
     Night night = nightFor(picture, person);
-    if (night.morale < 0) night.morale = -percentOf(shareOfGrief(picture, person), -night.morale);
+    if (night.morale < 0) night.morale = -percentOf(shareOfGrief(campaign, person), -night.morale);
     if (night.morale == 0) night.morale = person.morale < USUAL_MORALE ? 1 : person.morale > USUAL_MORALE ? -1 : 0;
     tire(person, night.tiredness);
     if (person.tiredness >= EXHAUSTED) night.morale -= 4;
-    if (has(person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > BONUS_FOR_LEAVE_AFTER) night.morale -= 2;
+    if (hasTrait(campaign, person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > BONUS_FOR_LEAVE_AFTER) night.morale -= 2;
     if (picture.grief > 1) night.morale -= 1; // nobody has said goodbye to them yet
     cheer(person, night.morale);
 }
@@ -116,23 +120,56 @@ void sendToHospital(Campaign& campaign, Person& person, PlaceId from) {
     person.backOn = picture.day + (hasHospital ? stay : stay * 2);
 }
 
-void bury(Picture& picture, Person& person, std::optional<PlaceId> place) {
+void bury(Campaign& campaign, Person& person, std::optional<PlaceId> place, bool isBroughtOut) {
+    Picture& picture = campaign.picture;
     const std::optional<std::size_t> team = person.team;
     for (Person& other : picture.people) {
         if (other.id == person.id || !isWithUs(other)) continue;
-        const bool isFriend = std::ranges::any_of(picture.bonds, [&](const Bond& bond) { return bond == Bond{std::min(person.id, other.id), std::max(person.id, other.id)}; });
-        const int blow = isFriend ? FRIEND_DIED : team && other.team == team ? TEAMMATE_DIED : COMRADE_DIED;
-        cheer(other, -percentOf(shareOfGrief(picture, other), blow));
+        const int blow = tieBetween(picture, person.id, other.id) == Tie::Trusts ? FRIEND_DIED : team && other.team == team ? TEAMMATE_DIED : COMRADE_DIED;
+        cheer(other, -percentOf(shareOfGrief(campaign, other), blow));
     }
     send(picture, person, Whereabouts::Dead, place);
     picture.grief++;
+    if (isBroughtOut) takeMemento(picture, person.id);
 }
 
-void enlist(Campaign& campaign) {
+bool hasTrait(const Campaign& campaign, const Person& person, TraitName trait) {
+    return has(person, trait) || std::ranges::any_of(campaign.truth.secrets, [&](const Secret& secret) { return secret.person == person.id && secret.trait == trait; });
+}
+
+Person& introduce(Campaign& campaign, Person person, Whereabouts whereabouts) {
     Picture& picture = campaign.picture;
-    picture.people.push_back(newcomer(campaign.truth.rng, picture.people));
-    picture.people.back().joinedOn = picture.people.back().since = picture.day;
-    picture.news.push_back({.kind = NewsKind::Joined, .person = picture.people.back().id});
+    person.id = static_cast<int>(picture.people.size()) + 1;
+    person.whereabouts = whereabouts;
+    person.joinedOn = person.since = picture.day;
+    return picture.people.emplace_back(std::move(person));
+}
+
+void sendReplacement(Campaign& campaign) {
+    Picture& picture = campaign.picture;
+    std::uint32_t& rng = campaign.truth.rng;
+    Person person = stranger(rng, picture.people);
+    if (happens(rng, IS_YOUNG)) person.age = between(rng, 18, 23);
+    person.xp = between(rng, 0, picture.standing / 25);
+    const std::vector<TraitName> traits = std::exchange(person.traits, {}); // nobody here knows him
+    const std::vector<int> ready = readyPeople(picture);
+    const int id = introduce(campaign, std::move(person), Whereabouts::Ready).id;
+    for (const TraitName trait : traits) campaign.truth.secrets.push_back({id, trait});
+    for (const int other : ready) change(picture, id, other, picture.grief ? IN_A_DEAD_MANS_PLACE : 0);
+    picture.news.push_back({.kind = NewsKind::Joined, .person = id});
+}
+
+void meetSomebody(Campaign& campaign, PlaceId place) {
+    Person person = newcomer(campaign.truth.rng, campaign.picture.people);
+    std::vector<TraitName> hidden;
+    while (person.traits.size() > 1) { // one thing they have seen of him, no more
+        hidden.push_back(person.traits.back());
+        person.traits.pop_back();
+    }
+    person.xp = between(campaign.truth.rng, 0, 4);
+    person.lastSeen = place;
+    const int id = introduce(campaign, std::move(person), Whereabouts::Met).id;
+    for (const TraitName trait : hidden) campaign.truth.secrets.push_back({id, trait});
 }
 
 void passNight(Campaign& campaign) {
@@ -140,7 +177,7 @@ void passNight(Campaign& campaign) {
     const bool hasHospital = hasUseOf(picture.holders, Holder::Us, PlaceUse::Hospital);
     for (Person& person : picture.people) {
         if (person.whereabouts == Whereabouts::Ready) {
-            sleep(picture, person);
+            sleep(campaign, person);
         } else if (person.whereabouts == Whereabouts::InHospital || person.whereabouts == Whereabouts::OnLeave) {
             if (person.whereabouts == Whereabouts::InHospital && !hasHospital && picture.day % 2) person.backOn++; // moved from one cellar to the next
             if (person.backOn > picture.day) continue;

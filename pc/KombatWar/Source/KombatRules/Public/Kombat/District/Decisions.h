@@ -29,6 +29,14 @@ struct Assign {
 struct Promote {
     int person = 0;
 };
+/** Take in somebody we have met. */
+struct Welcome {
+    int person = 0;
+};
+/** Tell him no. */
+struct TurnAway {
+    int person = 0;
+};
 /** Name another commander, when the old one is gone or badly hurt. */
 struct Appoint {
     int person = 0;
@@ -68,7 +76,7 @@ struct Launch {
 
 } // namespace decision
 
-using Decision = std::variant<decision::March, decision::SetDuty, decision::Assign, decision::Promote, decision::Appoint, decision::SendOnLeave, decision::LetGo, decision::MoveHeadquarters, decision::HoldMemorial, decision::Ask, decision::HandOver, decision::Launch>;
+using Decision = std::variant<decision::March, decision::SetDuty, decision::Assign, decision::Promote, decision::Welcome, decision::TurnAway, decision::Appoint, decision::SendOnLeave, decision::LetGo, decision::MoveHeadquarters, decision::HoldMemorial, decision::Ask, decision::HandOver, decision::Launch>;
 
 /** Why something cannot be decided. */
 enum class Objection : std::uint8_t {

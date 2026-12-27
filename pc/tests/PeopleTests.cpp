@@ -34,11 +34,11 @@ TEST("the first morning is played by four people, led by a sergeant who has no t
     CHECK(people[1].id == BRIEFER && has(people[1], Talker));
 }
 
-TEST("people who join are never the same twice, and those written by hand come first") {
+TEST("people who join are never the same twice, those written by hand come first, and everybody is at least 18") {
     std::uint32_t rng = 7;
     std::vector<Person> people(firstMorningPeople().begin(), firstMorningPeople().end());
     while (people.size() < 200) people.push_back(newcomer(rng, people));
     std::set<std::string> names;
-    for (std::size_t i = 0; i < people.size(); i++) CHECK(names.insert(people[i].name).second && people[i].id == static_cast<int>(i) + 1);
-    CHECK(std::ranges::find(people, "ryan", &Person::key) < people.begin() + 20);
+    for (const Person& person : people) CHECK(names.insert(person.name).second && (person.age >= 18 || person.id == SERGEANT));
+    CHECK(std::ranges::find(people, "ryan", &Person::key) < people.begin() + 20 && people[20].key.empty());
 }

@@ -20,7 +20,7 @@ struct Chance {
     OperationKind kind{};
     int weight = 0;
 };
-constexpr Chance CHANCES[] = {{Assault, 5}, {Raid, 3}, {Snatch, 2}, {Rescue, 1}};
+constexpr Chance CHANCES[] = {{Assault, 6}, {Raid, 4}, {Snatch, 3}, {Rescue, 1}};
 
 /** The enemy's places next to ground of ours that has a way back. */
 std::vector<PlaceId> inReach(const Holders& holders) {
@@ -182,9 +182,16 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
     order.weather = picture.weather;
     order.isMuddy = picture.isMuddy;
     order.isNight = sortie.isNight;
-    for (const int id : sortie.people) order.people.push_back(personOf(picture, id));
-    const auto goes = [&](int id) { return std::ranges::find(sortie.people, id) != sortie.people.end(); };
-    std::ranges::copy_if(picture.bonds, std::back_inserter(order.bonds), [&](const Bond& bond) { return goes(bond.a) && goes(bond.b); });
+    for (const int id : sortie.people) {
+        order.people.push_back(personOf(picture, id));
+        for (const Secret& secret : campaign.truth.secrets) {
+            if (secret.person == id) order.people.back().traits.push_back(secret.trait);
+        }
+        for (const int other : sortie.people) {
+            const Tie tie = tieBetween(picture, id, other);
+            if (id < other && tie != Tie::None) order.bonds.push_back({id, other, tie});
+        }
+    }
     if (isSupplied(picture.holders, sortie.from)) order.stores = picture.stores;
     order.fireSupport = picture.fireSupport;
     if (sortie.vehicle) order.vehicle = *std::ranges::find(picture.vehicles, *sortie.vehicle, &Vehicle::id);

@@ -69,6 +69,15 @@ struct Checker {
         const int needed = person.grade == Grade::Soldier ? SEASONED : VETERAN;
         return skillFor(person.xp) < needed ? Objection::NeedsExperience : Objection::None;
     }
+    Objection operator()(const decision::Welcome& welcome) const {
+        if (!isPerson(picture, welcome.person)) return Objection::NoSuchThing;
+        if (personOf(picture, welcome.person).whereabouts != Whereabouts::Met) return Objection::NotReady;
+        return strengthOf(picture) >= ROSTER ? Objection::CompanyIsFull : Objection::None;
+    }
+    Objection operator()(const decision::TurnAway& turnAway) const {
+        if (!isPerson(picture, turnAway.person)) return Objection::NoSuchThing;
+        return personOf(picture, turnAway.person).whereabouts == Whereabouts::Met ? Objection::None : Objection::NotReady;
+    }
     Objection operator()(const decision::Appoint& appoint) const {
         if (!isPerson(picture, appoint.person)) return Objection::NoSuchThing;
         if (hasCommander(picture)) return Objection::HasCommander;
@@ -150,6 +159,12 @@ struct Doer {
         person.grade = person.grade == Grade::Soldier ? Grade::Sergeant : Grade::Lieutenant;
         cheer(person, 10);
     }
+    void operator()(const decision::Welcome& welcome) const {
+        Person& person = personIn(picture, welcome.person);
+        send(picture, person, Whereabouts::Ready);
+        person.joinedOn = picture.day;
+    }
+    void operator()(const decision::TurnAway& turnAway) const { send(picture, personIn(picture, turnAway.person), Whereabouts::WentAway); }
     void operator()(const decision::Appoint& appoint) const {
         picture.commander = appoint.person;
         picture.school = appoint.school;

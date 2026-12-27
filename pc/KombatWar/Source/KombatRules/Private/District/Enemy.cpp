@@ -7,8 +7,8 @@ namespace {
 constexpr int MOST_SOLDIERS = 24;                 // at one place, and in one attack
 constexpr int LEFT_TO_GUARD = 3;                  // soldiers who stay when the others attack
 constexpr int TOO_FEW = 6;                        // to attack with
-constexpr int FOR_THE_LAST_ATTACK = 20;           // soldiers he brings together, if he has them
-constexpr int MOST_VEHICLES = 3, MOST_DRONES = 5; // in one attack
+constexpr int FOR_THE_LAST_ATTACK = 36;           // soldiers he brings together, if he has them
+constexpr int MOST_VEHICLES = 4, MOST_DRONES = 6; // in that attack
 constexpr int QUIET_FOR = 2;                      // days without a fight before he digs again
 constexpr int WELL_DUG = 120;                     // more work changes nothing
 constexpr int WORKS_FACE_WRONG = 2;               // so whoever takes a place can use only half of them
@@ -24,9 +24,9 @@ struct Style {
     std::array<int, 4> skills{};                  // how many of conscripts, reservists, regulars and seasoned soldiers
 };
 constexpr EnumArray<Phase, Style> STYLES = {{{
-    {8, 12, 3, 0, 40, 15, 4, 1, 3, {40, 30, 25, 5}},
-    {7, 11, 1, 2, 50, 110, 3, 2, 4, {40, 30, 20, 10}},
-    {5, 9, 1, 3, 35, 110, 3, 1, 3, {45, 25, 15, 15}},
+    {8, 12, 3, 0, 40, 15, 6, 1, 3, {40, 30, 25, 5}},
+    {7, 11, 1, 2, 50, 110, 5, 1, 3, {40, 30, 20, 10}},
+    {5, 9, 1, 3, 35, 110, 5, 1, 3, {45, 25, 15, 15}},
 }}};
 
 const Style& styleOf(const Campaign& campaign) { return STYLES[campaign.picture.phase]; }
@@ -34,7 +34,7 @@ const Style& styleOf(const Campaign& campaign) { return STYLES[campaign.picture.
 bool isHis(const Campaign& campaign, PlaceId place) { return campaign.picture.holders[place] == Holder::Them; }
 bool isHisAndSupplied(const Campaign& campaign, PlaceId place) { return isHis(campaign, place) && isSupplied(campaign.picture.holders, place); }
 
-void addSoldiers(Force& force, int number) { force.soldiers = within(0, force.soldiers + number, MOST_SOLDIERS); }
+void addSoldiers(Force& force, int number) { force.soldiers = within(0, force.soldiers + number, std::max(MOST_SOLDIERS, force.soldiers)); }
 
 /** Two forces become one. The better soldiers set the tone if there are more of them. */
 void join(Force& force, const Force& other) {
@@ -190,11 +190,12 @@ PlaceId planLastAttack(Campaign& campaign, int day) {
         if (place == from || !isHisAndSupplied(campaign, place)) continue;
         Force& other = campaign.truth.forces[place];
         const int number = within(0, other.soldiers - LEFT_TO_GUARD, FOR_THE_LAST_ATTACK - force.soldiers);
-        addSoldiers(other, -number);
-        addSoldiers(force, number);
+        other.soldiers -= number;
+        force.soldiers += number;
         force.vehicles += std::exchange(other.vehicles, 0);
         force.drones += std::exchange(other.drones, 0);
         force.hasGuns |= other.hasGuns;
+        if (number) force.skill = std::max(force.skill, other.skill);
     }
     force.vehicles = std::min(force.vehicles, MOST_VEHICLES);
     force.drones = std::min(force.drones, MOST_DRONES);

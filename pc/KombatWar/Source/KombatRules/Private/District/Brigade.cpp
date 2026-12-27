@@ -9,6 +9,7 @@ constexpr int DISOBEYED = 8, DEAF_FOR = 6;         // standing, and days
 constexpr int COMPETES = 12;                       // percent less for every other request that is open
 constexpr int GETS_ARTILLERY = 50;                 // standing needed for it
 constexpr int SOLID_UNIT = 12, FEW_RIFLES = 5;     // soldiers sent to hold a place
+constexpr int MOST_ALLIES = 14;                    // that a place has room for
 constexpr int VOLUNTEERS_COME = 15;                // percent a night
 constexpr int LEARNS_MORE = 12;                    // percent a night, about somebody who was left behind
 constexpr int EXCHANGE_ANYWAY = 1, PER_VALUE = 3, AT_BEST = 30; // percent chance of an exchange
@@ -80,16 +81,18 @@ void deliver(Campaign& campaign, const Request& request) {
             picture.news.push_back({.kind = NewsKind::GunsPromised, .count = picture.fireSupport->calls});
             break;
         case Capability::People:
-            enlist(campaign);
+            sendReplacement(campaign);
             break;
         case Capability::HoldGround: {
             const int soldiers = happens(rng, 20 + picture.standing / 2) ? SOLID_UNIT : FEW_RIFLES;
-            picture.garrisons[*request.where].allies += soldiers;
+            int& allies = picture.garrisons[*request.where].allies;
+            allies = std::min(MOST_ALLIES, allies + soldiers);
             picture.news.push_back({.kind = NewsKind::AlliesArrived, .place = request.where, .count = soldiers});
             break;
         }
         default: deliverItems(campaign, request.what);
     }
+    impress(picture, -1); // a favour is a favour
     for (Person& person : picture.people) cheer(person, 2); // brigade keeps its word
 }
 
@@ -162,7 +165,7 @@ void seekTheMissing(Campaign& campaign) {
                 person.whereabouts = Whereabouts::Captured;
             } else {
                 const int fell = person.since;
-                bury(picture, person, person.lastSeen);
+                bury(campaign, person, person.lastSeen, false);
                 person.since = fell;
                 found.push_back(id);
             }
