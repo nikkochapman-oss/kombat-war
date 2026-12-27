@@ -1,37 +1,27 @@
-"""Every single vehicle that has been made, in every look, and the writer of their files.
-
-Run:  python3 tools/models/motor_pool.py FOLDER [NAME ...]      saves the parts as .glb with their list of joints, in three levels of detail
-"""
-import sys
-from pathlib import Path
-
+"""Every single vehicle that has been made, in every look. bake.py brings them into the game."""
 import bmp2
 import t72
 import turtle_tank
+from paint import Finish
 
-VEHICLES = {                                                        # name: how to build it, and its look
-    't72b3_regular': (t72.t72b3, t72.REGULAR), 't72b3_worn': (t72.t72b3, t72.WORN), 't72b3_burnt': (t72.t72b3, t72.BURNT),
-    'bmp2_regular': (bmp2.bmp2, bmp2.REGULAR), 'bmp2_worn': (bmp2.bmp2, bmp2.WORN), 'bmp2_burnt': (bmp2.bmp2, bmp2.BURNT),
-    'turtle_shed': (turtle_tank.turtle, turtle_tank.SHED), 'turtle_brushes': (turtle_tank.turtle, turtle_tank.BRUSHES),
-    'turtle_burnt': (turtle_tank.turtle, turtle_tank.BURNT),
+VEHICLES = {                                                        # name: how to build it, its look, and how that has aged
+    't72b3_regular': (t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .34, .06, .62)),
+    't72b3_worn': (t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .90, .58, .72, 1.75)),
+    't72b3_burnt': (t72.t72b3, t72.BURNT, Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True)),
+    'bmp2_regular': (bmp2.bmp2, bmp2.REGULAR, Finish(('#83856e', '#4a5338', '#262829'), '#4a5338', .40, .36, .06, .62)),
+    'bmp2_worn': (bmp2.bmp2, bmp2.WORN, Finish(('#767862', '#454c36', '#2a2c2b'), '#6f6a4c', .90, .58, .72, 1.75)),
+    'bmp2_burnt': (bmp2.bmp2, bmp2.BURNT, Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True)),
+    'turtle_shed': (turtle_tank.turtle, turtle_tank.SHED, Finish(('#454d3b',), '#6f6a4c', .90, .58, .62, 1.60)),
+    'turtle_brushes': (turtle_tank.turtle, turtle_tank.BRUSHES, Finish(('#454d3b',), '#6f6a4c', .95, .62, .75, 1.90)),
+    'turtle_burnt': (turtle_tank.turtle, turtle_tank.BURNT, Finish(('#454d3b',), '#454d3b', 0, .10, .10, .30, True)),
 }
 
 FULL = 180_000                                                      # triangles that a whole vehicle may have close up
-LEVELS = {'LOD1': (50_000, .07), 'LOD2': (12_000, .20)}             # further away: triangles, and the smallest thing in metres that stays
 
 
 def build(name):
-    make, look = VEHICLES[name]
+    make, look, _ = VEHICLES[name]
     return make(look)
 
 
-def save(name, folder):
-    vehicle = build(name)
-    vehicle.save(folder / name, name)
-    for level, (budget, smallest) in LEVELS.items(): vehicle.lighter(budget, smallest).save(folder / name, f'{name}_{level}')
-
-
-if __name__ == '__main__':
-    for wanted in sys.argv[2:] or VEHICLES:
-        save(wanted, Path(sys.argv[1]))
-        print(wanted, flush=True)
+def finish_of(name): return VEHICLES[name][2]

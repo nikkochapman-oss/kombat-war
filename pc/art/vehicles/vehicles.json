@@ -1,0 +1,6914 @@
+{
+ "about": {
+  "axes": "glTF: metres, x to the left of the vehicle, y up, z forward. Each part is built round its own joint. `at` and `turn` (quaternion x, y, z, w) place a joint in its parent.",
+  "netting": {
+   "file": "T_Netting.png",
+   "tile": 0.8
+  },
+  "fine": {
+   "VehiclePaint": {
+    "set": "MetalPainted",
+    "tile": 3.0
+   },
+   "VehicleSteel": {
+    "set": "RustySheet",
+    "tile": 6.0
+   },
+   "VehicleCloth": {
+    "set": "Burlap",
+    "tile": 1.0
+   }
+  },
+  "mudColour": [
+   0.1413,
+   0.0908,
+   0.0545,
+   1
+  ],
+  "primer": [
+   0.147,
+   0.0685,
+   0.0395,
+   1
+  ],
+  "bareSteel": [
+   0.0723,
+   0.063,
+   0.0545,
+   1
+  ],
+  "surfaces": "VehiclePaint, VehicleSteel, VehicleCloth: see docs/PC_VEHICLES.md. WoodDark is the slot of that name in materials.json."
+ },
+ "looks": {
+  "t72b3_regular": {
+   "parts": {
+    "beak": {
+     "file": "SM_t72b3_regular_beak.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_t72b3_regular_box.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_t72b3_regular_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_t72b3_regular_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_t72b3_regular_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_t72b3_regular_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_t72b3_regular_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_t72b3_regular_hull.glb",
+     "masks": "body"
+    },
+    "panel_0": {
+     "file": "SM_t72b3_regular_panel_0.glb",
+     "masks": "body"
+    },
+    "panel_1": {
+     "file": "SM_t72b3_regular_panel_1.glb",
+     "masks": "body"
+    },
+    "panel_2": {
+     "file": "SM_t72b3_regular_panel_2.glb",
+     "masks": "body"
+    },
+    "roof_gun": {
+     "file": "SM_t72b3_regular_roof_gun.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_t72b3_regular_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_t72b3_regular_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_t72b3_regular_Mask.jpg",
+     "edges": "T_t72b3_regular_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "panel_left_1": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      2.08667
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_left_2": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_left_3": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      0.99333
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_left_4": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      0.44667
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_left_5": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      -0.1
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_left_6": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      -0.64667
+     ],
+     "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_1": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      2.08667
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_2": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_3": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.99333
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_4": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.44667
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_5": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      -0.1
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "panel_right_6": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      -0.64667
+     ],
+     "turn": [
+      0.0,
+      -0.707107,
+      0.0,
+      0.707107
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.43,
+      0.1
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.069756,
+      0.0,
+      0.997564
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.130526,
+      0.0,
+      0.991445
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.267238,
+      0.0,
+      0.96363
+     ]
+    },
+    "beak_left_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      0.34202,
+      0.0,
+      0.939693
+     ]
+    },
+    "beak_left_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      0.422618,
+      0.0,
+      0.906308
+     ]
+    },
+    "box_left_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50275,
+      0.0,
+      0.495
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.505,
+      0.0,
+      0.165
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50388,
+      0.0,
+      -0.165
+     ],
+     "turn": [
+      0.0,
+      0.69721,
+      0.0,
+      0.716867
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.130526,
+      0.0,
+      0.991445
+     ]
+    },
+    "beak_right_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      -0.267238,
+      0.0,
+      0.96363
+     ]
+    },
+    "beak_right_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      -0.34202,
+      0.0,
+      0.939693
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.422618,
+      0.0,
+      0.906308
+     ]
+    },
+    "box_right_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4878,
+      0.0,
+      0.794
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5044,
+      0.0,
+      0.462
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.505,
+      0.0,
+      0.13
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5011,
+      0.0,
+      -0.202
+     ],
+     "turn": [
+      0.0,
+      -0.695617,
+      0.0,
+      0.718413
+     ]
+    },
+    "box_right_5": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4762,
+      0.0,
+      -0.534
+     ],
+     "turn": [
+      0.0,
+      -0.681169,
+      0.0,
+      0.732126
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_gun": {
+     "part": "roof_gun",
+     "parent": "cupola",
+     "at": [
+      -0.27,
+      0.37,
+      0.27
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.031731,
+      0.001969,
+      -0.06191,
+      0.997575
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.06,
+    "mudWet": 0.15,
+    "dust": 0.34
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 115129
+  },
+  "t72b3_worn": {
+   "parts": {
+    "beak": {
+     "file": "SM_t72b3_worn_beak.glb",
+     "masks": "body"
+    },
+    "beak_other": {
+     "file": "SM_t72b3_worn_beak_other.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_t72b3_worn_box.glb",
+     "masks": "body"
+    },
+    "cage": {
+     "file": "SM_t72b3_worn_cage.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_t72b3_worn_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_t72b3_worn_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_t72b3_worn_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_t72b3_worn_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_t72b3_worn_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_t72b3_worn_hull.glb",
+     "masks": "body"
+    },
+    "panel_0": {
+     "file": "SM_t72b3_worn_panel_0.glb",
+     "masks": "body"
+    },
+    "panel_1": {
+     "file": "SM_t72b3_worn_panel_1.glb",
+     "masks": "body"
+    },
+    "panel_2": {
+     "file": "SM_t72b3_worn_panel_2.glb",
+     "masks": "body"
+    },
+    "roof_gun": {
+     "file": "SM_t72b3_worn_roof_gun.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_t72b3_worn_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_t72b3_worn_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_t72b3_worn_Mask.jpg",
+     "edges": "T_t72b3_worn_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "panel_left_1": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      2.08667
+     ],
+     "turn": [
+      -0.00461,
+      0.707092,
+      -0.00461,
+      0.707092
+     ]
+    },
+    "panel_left_2": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      0.003576,
+      0.707098,
+      0.003576,
+      0.707098
+     ]
+    },
+    "panel_left_3": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      0.99333
+     ],
+     "turn": [
+      0.00398,
+      0.707096,
+      0.00398,
+      0.707096
+     ]
+    },
+    "panel_left_4": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      0.44667
+     ],
+     "turn": [
+      -0.001816,
+      0.707104,
+      -0.001816,
+      0.707104
+     ]
+    },
+    "panel_left_5": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      -0.1
+     ],
+     "turn": [
+      -0.006319,
+      0.707079,
+      -0.006319,
+      0.707079
+     ]
+    },
+    "panel_left_6": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      -0.64667
+     ],
+     "turn": [
+      0.001968,
+      0.707104,
+      0.001968,
+      0.707104
+     ]
+    },
+    "panel_right_2": {
+     "part": "panel_1",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      -0.000557,
+      -0.707107,
+      0.000557,
+      0.707107
+     ]
+    },
+    "panel_right_3": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.99333
+     ],
+     "turn": [
+      0.001323,
+      -0.707106,
+      -0.001323,
+      0.707106
+     ]
+    },
+    "panel_right_4": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.44667
+     ],
+     "turn": [
+      -0.002412,
+      -0.707103,
+      0.002412,
+      0.707103
+     ]
+    },
+    "panel_right_5": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      -0.1
+     ],
+     "turn": [
+      0.006958,
+      -0.707073,
+      -0.006958,
+      0.707073
+     ]
+    },
+    "panel_right_6": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      -0.64667
+     ],
+     "turn": [
+      0.000267,
+      -0.707107,
+      -0.000267,
+      0.707107
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.43,
+      0.1
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.075403,
+      0.0,
+      0.997153
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.123394,
+      0.0,
+      0.992358
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.26767,
+      0.0,
+      0.963511
+     ]
+    },
+    "beak_left_4": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      0.339693,
+      0.0,
+      0.940536
+     ]
+    },
+    "beak_left_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      0.435027,
+      0.0,
+      0.900418
+     ]
+    },
+    "box_left_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50275,
+      0.0,
+      0.495
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.505,
+      0.0,
+      0.165
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50388,
+      0.0,
+      -0.165
+     ],
+     "turn": [
+      0.0,
+      0.69721,
+      0.0,
+      0.716867
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.141999,
+      0.0,
+      0.989867
+     ]
+    },
+    "beak_right_3": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      -1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      -0.261819,
+      0.0,
+      0.965117
+     ]
+    },
+    "beak_right_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      -0.346381,
+      0.0,
+      0.938094
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.423173,
+      0.0,
+      0.906049
+     ]
+    },
+    "box_right_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4878,
+      0.0,
+      0.794
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5044,
+      0.0,
+      0.462
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.505,
+      0.0,
+      0.13
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5011,
+      0.0,
+      -0.202
+     ],
+     "turn": [
+      0.0,
+      -0.695617,
+      0.0,
+      0.718413
+     ]
+    },
+    "box_right_5": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4762,
+      0.0,
+      -0.534
+     ],
+     "turn": [
+      0.0,
+      -0.681169,
+      0.0,
+      0.732126
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_gun": {
+     "part": "roof_gun",
+     "parent": "cupola",
+     "at": [
+      -0.27,
+      0.37,
+      0.27
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.031731,
+      0.001969,
+      -0.06191,
+      0.997575
+     ]
+    },
+    "cage": {
+     "part": "cage",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.72,
+    "mudWet": 0.15,
+    "dust": 0.58
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 126279
+  },
+  "t72b3_burnt": {
+   "parts": {
+    "beak": {
+     "file": "SM_t72b3_burnt_beak.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_t72b3_burnt_box.glb",
+     "masks": "body"
+    },
+    "cage": {
+     "file": "SM_t72b3_burnt_cage.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_t72b3_burnt_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_t72b3_burnt_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_t72b3_burnt_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_t72b3_burnt_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_t72b3_burnt_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_t72b3_burnt_hull.glb",
+     "masks": "body"
+    },
+    "panel_0": {
+     "file": "SM_t72b3_burnt_panel_0.glb",
+     "masks": "body"
+    },
+    "panel_1": {
+     "file": "SM_t72b3_burnt_panel_1.glb",
+     "masks": "body"
+    },
+    "panel_2": {
+     "file": "SM_t72b3_burnt_panel_2.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_t72b3_burnt_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_t72b3_burnt_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler_burnt.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket_burnt.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track_burnt.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel_burnt.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_t72b3_burnt_Mask.jpg",
+     "edges": "T_t72b3_burnt_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      -0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "panel_left_2": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      0.001529,
+      0.707105,
+      0.001529,
+      0.707105
+     ]
+    },
+    "panel_left_5": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      1.752,
+      0.0,
+      -0.1
+     ],
+     "turn": [
+      -0.009036,
+      0.707049,
+      -0.009036,
+      0.707049
+     ]
+    },
+    "panel_right_1": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      2.08667
+     ],
+     "turn": [
+      -0.000657,
+      -0.707106,
+      0.000657,
+      0.707106
+     ]
+    },
+    "panel_right_2": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      1.54
+     ],
+     "turn": [
+      0.00784,
+      -0.707063,
+      -0.00784,
+      0.707063
+     ]
+    },
+    "panel_right_3": {
+     "part": "panel_0",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.99333
+     ],
+     "turn": [
+      0.003791,
+      -0.707097,
+      -0.003791,
+      0.707097
+     ]
+    },
+    "panel_right_4": {
+     "part": "panel_2",
+     "parent": "hull",
+     "at": [
+      -1.752,
+      0.0,
+      0.44667
+     ],
+     "turn": [
+      0.008363,
+      -0.707057,
+      -0.008363,
+      0.707057
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.16,
+      1.468,
+      0.0
+     ],
+     "turn": [
+      0.012356,
+      0.303856,
+      -0.043313,
+      0.951653
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.067449,
+      0.0,
+      0.0,
+      0.997723
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.082176,
+      0.0,
+      0.996618
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.114827,
+      0.0,
+      0.993385
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.268188,
+      0.0,
+      0.963367
+     ]
+    },
+    "box_left_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.505,
+      0.0,
+      0.165
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50388,
+      0.0,
+      -0.165
+     ],
+     "turn": [
+      0.0,
+      0.69721,
+      0.0,
+      0.716867
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.126631,
+      0.0,
+      0.99195
+     ]
+    },
+    "beak_right_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      -0.238586,
+      0.0,
+      0.971121
+     ]
+    },
+    "beak_right_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      -0.35313,
+      0.0,
+      0.935574
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.434316,
+      0.0,
+      0.90076
+     ]
+    },
+    "box_right_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5044,
+      0.0,
+      0.462
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.505,
+      0.0,
+      0.13
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5011,
+      0.0,
+      -0.202
+     ],
+     "turn": [
+      0.0,
+      -0.695617,
+      0.0,
+      0.718413
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      -0.827702,
+      -0.0,
+      -0.0,
+      0.561168
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.869113,
+      0.053938,
+      -0.030454,
+      0.490719
+     ]
+    },
+    "cage": {
+     "part": "cage",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "thrown_0": {
+     "part": "beak",
+     "parent": null,
+     "at": [
+      2.75479,
+      0.36798,
+      1.79226
+     ],
+     "turn": [
+      0.96931,
+      0.029354,
+      -0.196489,
+      0.144808
+     ]
+    },
+    "thrown_1": {
+     "part": "box",
+     "parent": null,
+     "at": [
+      -2.33087,
+      0.27,
+      -1.36893
+     ],
+     "turn": [
+      -0.382051,
+      0.59501,
+      0.59501,
+      0.382051
+     ]
+    },
+    "thrown_2": {
+     "part": "panel_1",
+     "parent": null,
+     "at": [
+      2.97661,
+      -0.03,
+      -0.82874
+     ],
+     "turn": [
+      -0.699167,
+      0.105669,
+      0.105669,
+      0.699167
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.1,
+    "mudWet": 0.15,
+    "dust": 0.2
+   },
+   "dustColour": [
+    0.2747,
+    0.2542,
+    0.2307,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 95189
+  },
+  "bmp2_regular": {
+   "parts": {
+    "commander_hatch": {
+     "file": "SM_bmp2_regular_commander_hatch.glb",
+     "masks": "body"
+    },
+    "door_left": {
+     "file": "SM_bmp2_regular_door_left.glb",
+     "masks": "body"
+    },
+    "door_right": {
+     "file": "SM_bmp2_regular_door_right.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_bmp2_regular_driver_hatch.glb",
+     "masks": "body"
+    },
+    "front_hatch": {
+     "file": "SM_bmp2_regular_front_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_bmp2_regular_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_bmp2_regular_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_bmp2_regular_hull.glb",
+     "masks": "body"
+    },
+    "launcher": {
+     "file": "SM_bmp2_regular_launcher.glb",
+     "masks": "body"
+    },
+    "roof_hatch_left": {
+     "file": "SM_bmp2_regular_roof_hatch_left.glb",
+     "masks": "body"
+    },
+    "roof_hatch_right": {
+     "file": "SM_bmp2_regular_roof_hatch_right.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_bmp2_regular_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_bmp2_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_bmp2_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_bmp2_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_bmp2_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_bmp2_regular_Mask.jpg",
+     "edges": "T_bmp2_regular_Edges.jpg",
+     "camouflage": "T_bmp2_regular_Camouflage.png"
+    },
+    "gear": {
+     "mask": "T_bmp2_Gear_Mask.jpg",
+     "edges": "T_bmp2_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      0.6,
+      1.77,
+      0.6884
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "front_hatch": {
+     "part": "front_hatch",
+     "parent": "hull",
+     "at": [
+      0.62,
+      1.77,
+      -0.01
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_hatch_left": {
+     "part": "roof_hatch_left",
+     "parent": "hull",
+     "at": [
+      0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_hatch_right": {
+     "part": "roof_hatch_right",
+     "parent": "hull",
+     "at": [
+      -0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "door_left": {
+     "part": "door_left",
+     "parent": "hull",
+     "at": [
+      0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "door_right": {
+     "part": "door_right",
+     "parent": "hull",
+     "at": [
+      -0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.73,
+      -0.6
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.27,
+      0.62
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "turret",
+     "at": [
+      -0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "launcher": {
+     "part": "launcher",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.59,
+      -0.02
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.06,
+    "mudWet": 0.15,
+    "dust": 0.36
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 116830,
+   "camouflageSteps": {
+    "pale": [
+     3.314,
+     2.712,
+     3.947
+    ],
+    "black": [
+     0.283,
+     0.245,
+     0.562
+    ]
+   }
+  },
+  "bmp2_worn": {
+   "parts": {
+    "cage": {
+     "file": "SM_bmp2_worn_cage.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_bmp2_worn_commander_hatch.glb",
+     "masks": "body"
+    },
+    "door_left": {
+     "file": "SM_bmp2_worn_door_left.glb",
+     "masks": "body"
+    },
+    "door_right": {
+     "file": "SM_bmp2_worn_door_right.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_bmp2_worn_driver_hatch.glb",
+     "masks": "body"
+    },
+    "front_hatch": {
+     "file": "SM_bmp2_worn_front_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_bmp2_worn_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_bmp2_worn_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_bmp2_worn_hull.glb",
+     "masks": "body"
+    },
+    "launcher": {
+     "file": "SM_bmp2_worn_launcher.glb",
+     "masks": "body"
+    },
+    "roof_hatch_left": {
+     "file": "SM_bmp2_worn_roof_hatch_left.glb",
+     "masks": "body"
+    },
+    "roof_hatch_right": {
+     "file": "SM_bmp2_worn_roof_hatch_right.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_bmp2_worn_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_bmp2_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_bmp2_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_bmp2_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_bmp2_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_bmp2_worn_Mask.jpg",
+     "edges": "T_bmp2_worn_Edges.jpg",
+     "camouflage": "T_bmp2_worn_Camouflage.png"
+    },
+    "gear": {
+     "mask": "T_bmp2_Gear_Mask.jpg",
+     "edges": "T_bmp2_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      0.6,
+      1.77,
+      0.6884
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "front_hatch": {
+     "part": "front_hatch",
+     "parent": "hull",
+     "at": [
+      0.62,
+      1.77,
+      -0.01
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_hatch_left": {
+     "part": "roof_hatch_left",
+     "parent": "hull",
+     "at": [
+      0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_hatch_right": {
+     "part": "roof_hatch_right",
+     "parent": "hull",
+     "at": [
+      -0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "door_left": {
+     "part": "door_left",
+     "parent": "hull",
+     "at": [
+      0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "door_right": {
+     "part": "door_right",
+     "parent": "hull",
+     "at": [
+      -0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.73,
+      -0.6
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.27,
+      0.62
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "turret",
+     "at": [
+      -0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "launcher": {
+     "part": "launcher",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.59,
+      -0.02
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "cage": {
+     "part": "cage",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.72,
+    "mudWet": 0.15,
+    "dust": 0.58
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 128682,
+   "camouflageSteps": {
+    "pale": [
+     3.045,
+     2.598,
+     3.309
+    ],
+    "black": [
+     0.39,
+     0.349,
+     0.656
+    ]
+   }
+  },
+  "bmp2_burnt": {
+   "parts": {
+    "cage": {
+     "file": "SM_bmp2_burnt_cage.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_bmp2_burnt_commander_hatch.glb",
+     "masks": "body"
+    },
+    "door_left": {
+     "file": "SM_bmp2_burnt_door_left.glb",
+     "masks": "body"
+    },
+    "door_right": {
+     "file": "SM_bmp2_burnt_door_right.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_bmp2_burnt_driver_hatch.glb",
+     "masks": "body"
+    },
+    "front_hatch": {
+     "file": "SM_bmp2_burnt_front_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_bmp2_burnt_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_bmp2_burnt_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_bmp2_burnt_hull.glb",
+     "masks": "body"
+    },
+    "launcher": {
+     "file": "SM_bmp2_burnt_launcher.glb",
+     "masks": "body"
+    },
+    "roof_hatch_left": {
+     "file": "SM_bmp2_burnt_roof_hatch_left.glb",
+     "masks": "body"
+    },
+    "roof_hatch_right": {
+     "file": "SM_bmp2_burnt_roof_hatch_right.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_bmp2_burnt_turret.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_bmp2_idler_burnt.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_bmp2_sprocket_burnt.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_bmp2_track_burnt.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_bmp2_wheel_burnt.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_bmp2_burnt_Mask.jpg",
+     "edges": "T_bmp2_burnt_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_bmp2_Gear_Mask.jpg",
+     "edges": "T_bmp2_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      -0.045,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      0.6,
+      1.77,
+      0.6884
+     ],
+     "turn": [
+      -0.841471,
+      -0.0,
+      -0.0,
+      0.540302
+     ]
+    },
+    "front_hatch": {
+     "part": "front_hatch",
+     "parent": "hull",
+     "at": [
+      0.62,
+      1.77,
+      -0.01
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof_hatch_left": {
+     "part": "roof_hatch_left",
+     "parent": "hull",
+     "at": [
+      0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      -0.0,
+      -0.0,
+      -0.841471,
+      0.540302
+     ]
+    },
+    "roof_hatch_right": {
+     "part": "roof_hatch_right",
+     "parent": "hull",
+     "at": [
+      -0.84,
+      1.752,
+      -2.2
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.75128,
+      0.659983
+     ]
+    },
+    "door_left": {
+     "part": "door_left",
+     "parent": "hull",
+     "at": [
+      0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      -0.0,
+      -0.767543,
+      -0.0,
+      0.640997
+     ]
+    },
+    "door_right": {
+     "part": "door_right",
+     "parent": "hull",
+     "at": [
+      -0.99,
+      1.14,
+      -3.07
+     ],
+     "turn": [
+      0.0,
+      0.522687,
+      0.0,
+      0.852525
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.275,
+      0.045,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      1.66
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.985
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      0.31
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -0.38
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.17
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.387,
+      -1.94
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.77,
+      -2.8
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.78,
+      2.37
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.275,
+      0.045,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.73,
+      -0.6
+     ],
+     "turn": [
+      0.005494,
+      -0.366231,
+      -0.013957,
+      0.930403
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.27,
+      0.62
+     ],
+     "turn": [
+      0.064954,
+      0.0,
+      0.0,
+      0.997888
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "turret",
+     "at": [
+      -0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      -0.0,
+      0.561168,
+      0.827702,
+      0.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.4,
+      0.512,
+      -0.005
+     ],
+     "turn": [
+      -0.0,
+      0.62161,
+      0.783327,
+      0.0
+     ]
+    },
+    "launcher": {
+     "part": "launcher",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.59,
+      -0.02
+     ],
+     "turn": [
+      0.089895,
+      0.432793,
+      -0.043424,
+      0.895949
+     ]
+    },
+    "cage": {
+     "part": "cage",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.1,
+    "mudWet": 0.15,
+    "dust": 0.2
+   },
+   "dustColour": [
+    0.2747,
+    0.2542,
+    0.2307,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 114550
+  },
+  "turtle_shed": {
+   "parts": {
+    "beak": {
+     "file": "SM_turtle_shed_beak.glb",
+     "masks": "body"
+    },
+    "beak_other": {
+     "file": "SM_turtle_shed_beak_other.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_turtle_shed_box.glb",
+     "masks": "body"
+    },
+    "chains": {
+     "file": "SM_turtle_shed_chains.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_turtle_shed_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_turtle_shed_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_turtle_shed_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_turtle_shed_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_turtle_shed_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_turtle_shed_hull.glb",
+     "masks": "body"
+    },
+    "net": {
+     "file": "SM_turtle_shed_net.glb",
+     "masks": "body"
+    },
+    "plough": {
+     "file": "SM_turtle_shed_plough.glb",
+     "masks": "body"
+    },
+    "roof": {
+     "file": "SM_turtle_shed_roof.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_turtle_shed_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_turtle_shed_turret.glb",
+     "masks": "body"
+    },
+    "walls": {
+     "file": "SM_turtle_shed_walls.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_turtle_shed_Mask.jpg",
+     "edges": "T_turtle_shed_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.43,
+      0.1
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.114383,
+      0.0,
+      0.993437
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.147412,
+      0.0,
+      0.989075
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.285851,
+      0.0,
+      0.958274
+     ]
+    },
+    "beak_left_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      0.308364,
+      0.0,
+      0.951268
+     ]
+    },
+    "beak_left_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      0.377572,
+      0.0,
+      0.92598
+     ]
+    },
+    "box_left_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50275,
+      0.0,
+      0.495
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.505,
+      0.0,
+      0.165
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50388,
+      0.0,
+      -0.165
+     ],
+     "turn": [
+      0.0,
+      0.69721,
+      0.0,
+      0.716867
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.107427,
+      0.0,
+      0.994213
+     ]
+    },
+    "beak_right_3": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      -1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      -0.279118,
+      0.0,
+      0.960257
+     ]
+    },
+    "beak_right_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      -0.39286,
+      0.0,
+      0.919599
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.41954,
+      0.0,
+      0.907737
+     ]
+    },
+    "box_right_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4878,
+      0.0,
+      0.794
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5044,
+      0.0,
+      0.462
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.505,
+      0.0,
+      0.13
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5011,
+      0.0,
+      -0.202
+     ],
+     "turn": [
+      0.0,
+      -0.695617,
+      0.0,
+      0.718413
+     ]
+    },
+    "box_right_5": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4762,
+      0.0,
+      -0.534
+     ],
+     "turn": [
+      0.0,
+      -0.681169,
+      0.0,
+      0.732126
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.031731,
+      0.001969,
+      -0.06191,
+      0.997575
+     ]
+    },
+    "walls": {
+     "part": "walls",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof": {
+     "part": "roof",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "chains": {
+     "part": "chains",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "plough": {
+     "part": "plough",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "net": {
+     "part": "net",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.62,
+    "mudWet": 0.15,
+    "dust": 0.58
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 156642
+  },
+  "turtle_brushes": {
+   "parts": {
+    "beak": {
+     "file": "SM_turtle_brushes_beak.glb",
+     "masks": "body"
+    },
+    "beak_other": {
+     "file": "SM_turtle_brushes_beak_other.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_turtle_brushes_box.glb",
+     "masks": "body"
+    },
+    "brushes": {
+     "file": "SM_turtle_brushes_brushes.glb",
+     "masks": "body"
+    },
+    "chains": {
+     "file": "SM_turtle_brushes_chains.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_turtle_brushes_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_turtle_brushes_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_turtle_brushes_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_turtle_brushes_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_turtle_brushes_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_turtle_brushes_hull.glb",
+     "masks": "body"
+    },
+    "roof": {
+     "file": "SM_turtle_brushes_roof.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_turtle_brushes_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_turtle_brushes_turret.glb",
+     "masks": "body"
+    },
+    "walls": {
+     "file": "SM_turtle_brushes_walls.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_turtle_brushes_Mask.jpg",
+     "edges": "T_turtle_brushes_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      0.0,
+      1.43,
+      0.1
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.129212,
+      0.0,
+      0.991617
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.153031,
+      0.0,
+      0.988221
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.292032,
+      0.0,
+      0.956408
+     ]
+    },
+    "beak_left_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      0.297056,
+      0.0,
+      0.95486
+     ]
+    },
+    "beak_left_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      0.362349,
+      0.0,
+      0.932043
+     ]
+    },
+    "box_left_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50275,
+      0.0,
+      0.495
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50388,
+      0.0,
+      -0.165
+     ],
+     "turn": [
+      0.0,
+      0.69721,
+      0.0,
+      0.716867
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.133295,
+      0.0,
+      0.991076
+     ]
+    },
+    "beak_right_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      -0.226956,
+      0.0,
+      0.973905
+     ]
+    },
+    "beak_right_4": {
+     "part": "beak_other",
+     "parent": "turret",
+     "at": [
+      -1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      -0.387929,
+      0.0,
+      0.921689
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.429751,
+      0.0,
+      0.902947
+     ]
+    },
+    "box_right_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4878,
+      0.0,
+      0.794
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5044,
+      0.0,
+      0.462
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_3": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.505,
+      0.0,
+      0.13
+     ],
+     "turn": [
+      0.0,
+      -0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_right_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.5011,
+      0.0,
+      -0.202
+     ],
+     "turn": [
+      0.0,
+      -0.695617,
+      0.0,
+      0.718413
+     ]
+    },
+    "box_right_5": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      -1.4762,
+      0.0,
+      -0.534
+     ],
+     "turn": [
+      0.0,
+      -0.681169,
+      0.0,
+      0.732126
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.031731,
+      0.001969,
+      -0.06191,
+      0.997575
+     ]
+    },
+    "walls": {
+     "part": "walls",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof": {
+     "part": "roof",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "chains": {
+     "part": "chains",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "brushes": {
+     "part": "brushes",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.75,
+    "mudWet": 0.15,
+    "dust": 0.62
+   },
+   "dustColour": [
+    0.2961,
+    0.2232,
+    0.1441,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.15,
+     0.063,
+     0.0331,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 176018
+  },
+  "turtle_burnt": {
+   "parts": {
+    "beak": {
+     "file": "SM_turtle_burnt_beak.glb",
+     "masks": "body"
+    },
+    "box": {
+     "file": "SM_turtle_burnt_box.glb",
+     "masks": "body"
+    },
+    "chains": {
+     "file": "SM_turtle_burnt_chains.glb",
+     "masks": "body"
+    },
+    "commander_hatch": {
+     "file": "SM_turtle_burnt_commander_hatch.glb",
+     "masks": "body"
+    },
+    "cupola": {
+     "file": "SM_turtle_burnt_cupola.glb",
+     "masks": "body"
+    },
+    "driver_hatch": {
+     "file": "SM_turtle_burnt_driver_hatch.glb",
+     "masks": "body"
+    },
+    "gun": {
+     "file": "SM_turtle_burnt_gun.glb",
+     "masks": "body"
+    },
+    "gunner_hatch": {
+     "file": "SM_turtle_burnt_gunner_hatch.glb",
+     "masks": "body"
+    },
+    "hull": {
+     "file": "SM_turtle_burnt_hull.glb",
+     "masks": "body"
+    },
+    "plough": {
+     "file": "SM_turtle_burnt_plough.glb",
+     "masks": "body"
+    },
+    "roof": {
+     "file": "SM_turtle_burnt_roof.glb",
+     "masks": "body"
+    },
+    "short_beak": {
+     "file": "SM_turtle_burnt_short_beak.glb",
+     "masks": "body"
+    },
+    "turret": {
+     "file": "SM_turtle_burnt_turret.glb",
+     "masks": "body"
+    },
+    "walls": {
+     "file": "SM_turtle_burnt_walls.glb",
+     "masks": "body"
+    },
+    "idler": {
+     "file": "SM_t72_idler_burnt.glb",
+     "masks": "gear"
+    },
+    "sprocket": {
+     "file": "SM_t72_sprocket_burnt.glb",
+     "masks": "gear"
+    },
+    "track": {
+     "file": "SM_t72_track_burnt.glb",
+     "masks": "gear"
+    },
+    "wheel": {
+     "file": "SM_t72_wheel_burnt.glb",
+     "masks": "gear"
+    }
+   },
+   "masks": {
+    "body": {
+     "mask": "T_turtle_burnt_Mask.jpg",
+     "edges": "T_turtle_burnt_Edges.jpg"
+    },
+    "gear": {
+     "mask": "T_t72_Gear_Mask.jpg",
+     "edges": "T_t72_Gear_Edges.jpg"
+    }
+   },
+   "joints": {
+    "hull": {
+     "part": "hull",
+     "parent": null,
+     "at": [
+      0.0,
+      -0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "driver_hatch": {
+     "part": "driver_hatch",
+     "parent": "hull",
+     "at": [
+      -0.44,
+      1.4,
+      1.52
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_left_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "wheel_left_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "idler_left": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_left": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      -0.707107,
+      0.707107
+     ]
+    },
+    "track_left": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      1.395,
+      0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "wheel_right_1": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      2.19
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_2": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      1.336
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_3": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      0.482
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_4": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -0.372
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_5": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -1.226
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "wheel_right_6": {
+     "part": "wheel",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.465,
+      -2.08
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "idler_right": {
+     "part": "idler",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.78,
+      2.93
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "sprocket_right": {
+     "part": "sprocket",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.76,
+      -2.88
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.707107,
+      0.707107
+     ]
+    },
+    "track_right": {
+     "part": "track",
+     "parent": "hull",
+     "at": [
+      -1.395,
+      0.062,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "turret": {
+     "part": "turret",
+     "parent": "hull",
+     "at": [
+      -0.1,
+      1.448,
+      0.04
+     ],
+     "turn": [
+      -0.001499,
+      -0.049957,
+      0.029958,
+      0.998301
+     ]
+    },
+    "gun": {
+     "part": "gun",
+     "parent": "turret",
+     "at": [
+      0.0,
+      0.33,
+      0.98
+     ],
+     "turn": [
+      0.049979,
+      0.0,
+      0.0,
+      0.99875
+     ]
+    },
+    "beak_left_1": {
+     "part": "short_beak",
+     "parent": "turret",
+     "at": [
+      0.42,
+      0.0,
+      1.6
+     ],
+     "turn": [
+      0.0,
+      0.144012,
+      0.0,
+      0.989576
+     ]
+    },
+    "beak_left_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      0.158646,
+      0.0,
+      0.987336
+     ]
+    },
+    "beak_left_3": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.045,
+      0.0,
+      1.585
+     ],
+     "turn": [
+      0.0,
+      0.298201,
+      0.0,
+      0.954503
+     ]
+    },
+    "beak_left_4": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      1.32,
+      0.0,
+      1.375
+     ],
+     "turn": [
+      0.0,
+      0.285707,
+      0.0,
+      0.958317
+     ]
+    },
+    "box_left_1": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.50275,
+      0.0,
+      0.495
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_2": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.505,
+      0.0,
+      0.165
+     ],
+     "turn": [
+      0.0,
+      0.700001,
+      0.0,
+      0.714142
+     ]
+    },
+    "box_left_4": {
+     "part": "box",
+     "parent": "turret",
+     "at": [
+      1.47913,
+      0.0,
+      -0.495
+     ],
+     "turn": [
+      0.0,
+      0.68288,
+      0.0,
+      0.73053
+     ]
+    },
+    "beak_right_2": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -0.715,
+      0.0,
+      1.665
+     ],
+     "turn": [
+      0.0,
+      -0.109297,
+      0.0,
+      0.994009
+     ]
+    },
+    "beak_right_5": {
+     "part": "beak",
+     "parent": "turret",
+     "at": [
+      -1.54,
+      0.0,
+      1.1
+     ],
+     "turn": [
+      0.0,
+      -0.37497,
+      0.0,
+      0.927037
+     ]
+    },
+    "cupola": {
+     "part": "cupola",
+     "parent": "turret",
+     "at": [
+      -0.46,
+      0.735,
+      -0.06
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "commander_hatch": {
+     "part": "commander_hatch",
+     "parent": "cupola",
+     "at": [
+      0.0,
+      0.15,
+      -0.29
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "gunner_hatch": {
+     "part": "gunner_hatch",
+     "parent": "turret",
+     "at": [
+      0.46419,
+      0.77106,
+      -0.5778
+     ],
+     "turn": [
+      -0.031731,
+      0.001969,
+      -0.06191,
+      0.997575
+     ]
+    },
+    "walls": {
+     "part": "walls",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "roof": {
+     "part": "roof",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "chains": {
+     "part": "chains",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "plough": {
+     "part": "plough",
+     "parent": "hull",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "numbers": {
+    "mudHeight": 0.1,
+    "mudWet": 0.15,
+    "dust": 0.2
+   },
+   "dustColour": [
+    0.2747,
+    0.2542,
+    0.2307,
+    1
+   ],
+   "stainColour": {
+    "VehiclePaint": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleSteel": [
+     0.0144,
+     0.013,
+     0.0123,
+     1
+    ],
+    "VehicleCloth": [
+     0.0168,
+     0.0152,
+     0.0123,
+     1
+    ]
+   },
+   "triangles": 131518
+  }
+ }
+}
