@@ -1,0 +1,312 @@
+{
+  "odin-t72b3": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"T-72B3 Russian Main Battle Tank (MBT)\", last changed 2024-07-30",
+    "url": "https://odin.t2com.army.mil/WEG/Asset/af241b5009a8af91d548bc7882ed8d6d"
+  },
+  "odin-t90m": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"T-90M Russian Main Battle Tank (MBT)\", last changed 2024-09-03",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=T-90M"
+  },
+  "odin-t64bv": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"T-64BV Ukrainian Main Battle Tank (MBT)\", last changed 2024-08-05",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=T-64"
+  },
+  "odin-bmp2": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"BMP-2 Russian Amphibious Infantry Fighting Vehicle (IFV)\", last changed 2025-03-03",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=BMP-2"
+  },
+  "odin-btr82": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"BTR-82 Russian 8x8 Amphibious Armored Personnel Carrier (APC)\", last changed 2024-08-28",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=BTR-82A"
+  },
+  "odin-mtlb": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"MT-LB Russian Amphibious Armored Personnel Carrier (APC)\", last changed 2025-03-05",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=MT-LB"
+  },
+  "odin-bmd4": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"BMD-4 Russian Airborne Amphibious Infantry Fighting Vehicle (IFV)\", last changed 2024-08-28",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=BMD-4"
+  },
+  "odin-2s22": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"2S22 Bogdana Ukrainian 155mm Self-Propelled Howitzer\", last changed 2024-12-04",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Bohdana"
+  },
+  "odin-2s19m2": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"2S19M2 (Msta-SM2) Russian 152mm Self-Propelled Howitzer (SPH)\", last changed 2025-04-07",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=2S19M2"
+  },
+  "odin-gepard": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"Flakpanzer Gepard German Self-Propelled Anti-Aircraft Gun\", last changed 2025-06-10",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Gepard"
+  },
+  "odin-m2": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"M2 Bradley American Infantry Fighting Vehicle\", last changed 2025-12-15",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=M2A2"
+  },
+  "odin-kornet": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"9M133 Kornet (AT-14 Spriggan) Russian Anti-Tank Guided Missile (ATGM)\", last changed 2024-08-07",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Kornet"
+  },
+  "odin-verba": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"9K333 Verba (SA-29) Russian Man-Portable Infrared Homing Surface-to-Air Missile (MANPAD)\", last changed 2025-06-10",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=9K333"
+  },
+  "odin-stugna": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"Stugna-P (Skif) Ukrainian Anti-Tank Guided Missile (ATGM)\", last changed 2025-02-20",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Stugna"
+  },
+  "odin-lancet": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"LANCET-3 Russian Loitering Munition Unmanned Aerial Vehicle (UAV)\", last changed 2025-03-19",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Lancet"
+  },
+  "odin-leleka": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"Leleka-100M2R Ukrainian Unmanned Aerial Vehicle (UAV)\", last changed 2026-01-29",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Leleka"
+  },
+  "odin-421": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"421-16E2 Russian Unmanned Aerial Vehicle (UAV)\", last changed 2024-06-12",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=421-16"
+  },
+  "odin-rpg7v2": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"RPG-7V2 Russia Rocket-Propelled Grenade Launcher\", last changed 2024-08-07",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=RPG-7V2"
+  },
+  "odin-pkp": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"PKP Pecheneg Russian 7.62mm General-Purpose Machine Gun\", last changed 2024-08-07",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=Pecheneg"
+  },
+  "odin-ak12": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"AK-12 Russian 5.45mm Assault Rifle\", last changed 2026-08-12",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=AK-12"
+  },
+  "odin-ak74": {
+    "label": "ODIN",
+    "title": "ODIN Worldwide Equipment Guide, \"AK-74 Russian 5.45mm Automatic Assault Rifle\", last changed 2026-08-12",
+    "url": "https://odin.t2com.army.mil/WEG/List?term=AK-74M"
+  },
+  "rusi-afv": {
+    "label": "RUSI",
+    "title": "RUSI, Technical Reflections on Russia's Armoured Fighting Vehicles",
+    "url": "https://rusi.org/explore-our-research/publications/commentary/technical-reflections-russias-armoured-fighting-vehicles"
+  },
+  "rusi-2022": {
+    "label": "RUSI",
+    "title": "RUSI, Preliminary Lessons in Conventional Warfighting from Russia's Invasion of Ukraine: February to July 2022",
+    "url": "https://static.rusi.org/359-SR-Ukraine-Preliminary-Lessons-Feb-July-2022-web-final.pdf"
+  },
+  "rusi-2023": {
+    "label": "RUSI",
+    "title": "RUSI, Meatgrinder: Russian Tactics in the Second Year of Its Invasion of Ukraine, May 2023",
+    "url": "https://static.rusi.org/403-SR-Russian-Tactics-web-final.pdf"
+  },
+  "rusi-2025feb": {
+    "label": "RUSI",
+    "title": "RUSI, Tactical Developments During the Third Year of the Russo-Ukrainian War, February 2025",
+    "url": "https://static.rusi.org/tactical-developments-third-year-russo-ukrainian-war-february-2205.pdf"
+  },
+  "rusi-2025oct": {
+    "label": "RUSI",
+    "title": "RUSI, Emergent Approaches to Combined Arms Manoeuvre in Ukraine, October 2025",
+    "url": "https://static.rusi.org/emergent-approaches-combined-arms-manoeuvre-ukraine-oct-25.pdf"
+  },
+  "carnegie-2023": {
+    "label": "Carnegie",
+    "title": "Carnegie Endowment, Assessing Russian Military Adaptation in 2023, October 2024",
+    "url": "https://carnegieendowment.org/research/2024/10/assessing-russian-military-adaptation-in-2023"
+  },
+  "jamestown-2026": {
+    "label": "Jamestown",
+    "title": "Jamestown Foundation, Russian Military Adaptation and Defense Implications for Baltic States, October 2026",
+    "url": "https://jamestown.org/lessons-learned-from-russias-war-against-ukraine-russian-military-adaptation-and-defense-implications-for-baltic-states/"
+  },
+  "ryan-turtle": {
+    "label": "Mick Ryan",
+    "title": "Mick Ryan (retired major general), Ode to the Turtle Tank, 2024",
+    "url": "https://mickryan.substack.com/p/ode-to-the-turtle-tank"
+  },
+  "twz-turtle": {
+    "label": "The War Zone",
+    "title": "The War Zone, New Russian Turtle Tank Emerges on the Battlefield, 16 April 2024",
+    "url": "https://www.twz.com/land/new-russian-turtle-tank-emerges-on-the-battlefield-features-electronic-warfare-system"
+  },
+  "twz-bradley": {
+    "label": "The War Zone",
+    "title": "The War Zone, armour experts on the M2 Bradley against a T-90M, 18 January 2024",
+    "url": "https://www.twz.com/armor-experts-breakdown-video-of-ukrainian-m2-bradley-mauling-russian-t-90m-tank"
+  },
+  "ar-turtle": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, Everything We Know About Russian Turtle Tanks in Ukraine",
+    "url": "https://armyrecognition.com/analysis_focus_army_defence_military_industry_army/analysis_everything_we_know_about_russian_turtle_tanks_in_ukraine.html"
+  },
+  "ar-t64bv": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, T-64BV, technical data sheet",
+    "url": "https://armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-64bv-russia-uk"
+  },
+  "ar-t72b3": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, T-72B3, technical data sheet",
+    "url": "https://armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72b3-russia-uk"
+  },
+  "ar-t72b3m": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, T-72B3M, the T-72B3 model of 2016, technical data sheet",
+    "url": "https://armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72b3m-t-72b4-main-battle-tank-technical-data-sheet-specifications-pictures-video-12003163"
+  },
+  "commons-t72b3": {
+    "label": "Photos",
+    "title": "Wikimedia Commons, T-72B3 model of 2016, photos T-72B3mod2016-01, -10, -14 and -58, Alabino05042017-43 and -45",
+    "url": "https://commons.wikimedia.org/wiki/Category:T-72B3_mod._2016"
+  },
+  "natint-tanks": {
+    "label": "The National Interest",
+    "title": "The National Interest, Here Is the Ultimate Way to Tell One Russian Tank from Another",
+    "url": "https://nationalinterest.org/node/66807"
+  },
+  "ar-t90m": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, T-90M Model 2017, technical data sheet",
+    "url": "https://armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-90m-model-2017-mbt-main-battle-tank-technical-data-sheet"
+  },
+  "ar-ghoul": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, 3D-printed Ghoul drone used by Russian special forces, October 2023",
+    "url": "https://armyrecognition.com/focus-analysis-conflicts/army/conflicts-in-the-world/russia-ukraine-war-2022/meet-3d-printed-ghoul-drone-used-by-russian-special-forces-in-eastern-ukraine"
+  },
+  "ar-2s22": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, new Bohdana howitzers able to fire guided munitions, 2023",
+    "url": "https://armyrecognition.com/news/army-news/2023/ukraine-s-new-bohdana-155mm-howitzers-able-to-fire-guided-munition-to-target-russian-troops"
+  },
+  "militarnyi-mtlb": {
+    "label": "Militarnyi",
+    "title": "Militarnyi, MT-LB: combat chariot of the Russo-Ukrainian war, June 2023",
+    "url": "https://militarnyi.com/en/articles/mt-lb-combat-chariot-of-the-russo-ukrainian-war"
+  },
+  "militarnyi-gepard": {
+    "label": "Militarnyi",
+    "title": "Militarnyi, Gepard: predator of the Ukrainian air defence",
+    "url": "https://militarnyi.com/en/articles/gepard-predator-of-the-ukrainian-air-defense/"
+  },
+  "rferl-fibre": {
+    "label": "RFE/RL",
+    "title": "RFE/RL, fibre-optic drones on the battlefield, 2025",
+    "url": "https://www.rferl.org/a/fiber-optic-drones-ukraine-russia-battlefield/33344310.html"
+  },
+  "intercept-du": {
+    "label": "The Intercept",
+    "title": "The Intercept, on uranium ammunition for the M2 in Ukraine, 26 January 2023",
+    "url": "https://theintercept.com/2023/01/26/ukraine-uranium-bradley-fighting-vehicle/"
+  },
+  "defensemirror-3of82": {
+    "label": "Defense Mirror",
+    "title": "Defense Mirror, airburst round introduced in Russian T-90M tanks, 4 October 2023",
+    "url": "https://defensemirror.com/news/35137/Telnik_High_explosive_Fragmentation_Round_Introduced_in_Russian_T90M_Tanks"
+  },
+  "roe-btr82a": {
+    "label": "Export catalogue",
+    "title": "Rosoboronexport catalogue, BTR-82A",
+    "url": "https://roe.ru/en/production/land-forces/armored-combat-vehicles/bronetransporter-btr-82a/"
+  },
+  "roe-pkm": {
+    "label": "Export catalogue",
+    "title": "Rosoboronexport catalogue, PKMB",
+    "url": "https://roe.ru/eng/catalog/land-forces/strelkovoe-oruzhie/machine-guns/pkmb"
+  },
+  "roe-pg7vl": {
+    "label": "Export data sheet",
+    "title": "Russian Defense Export data sheet, PG-7VL",
+    "url": "https://bulletpicker.com/pdf/Russian-Defense-Export-PG7VL.pdf"
+  },
+  "maker-pg7vr": {
+    "label": "Maker's data sheet",
+    "title": "Data sheet, PG-7VR",
+    "url": "https://gunrf.ru/rg_granatomet_ps-7_PG-7VR_eng.html"
+  },
+  "maker-invar": {
+    "label": "Maker's data sheet",
+    "title": "Bharat Dynamics, INVAR (3UBK20), the 9M119M1 built under licence",
+    "url": "https://bdl-india.in/invar1"
+  },
+  "maker-nlaw": {
+    "label": "Maker's data sheet",
+    "title": "Saab, NLAW data sheet",
+    "url": "https://www.saab.com/globalassets/event/laad/nlaw.pdf"
+  },
+  "maker-m67": {
+    "label": "Maker's data sheet",
+    "title": "Nammo, M67 grenade",
+    "url": "https://www.nammo.com/products/grenades-warheads-energetics/m67-grenade/"
+  },
+  "maker-m240c": {
+    "label": "Maker's data sheet",
+    "title": "FN America, M240C",
+    "url": "https://fnamerica.com/products/machine-guns/fn-m240c/"
+  },
+  "caf-m72": {
+    "label": "Canadian Army",
+    "title": "Canadian Army, M72 light anti-tank weapon",
+    "url": "https://www.canada.ca/en/army/services/equipment/weapons/m72-law.html"
+  },
+  "inetres-m72": {
+    "label": "US Army data",
+    "title": "Gary's U.S. Infantry Weapons Reference Guide, M72, technical data",
+    "url": "https://www.inetres.com/gp/military/infantry/antiarmor/M72.html"
+  },
+  "sas-pk": {
+    "label": "Small Arms Survey",
+    "title": "Small Arms Survey, identification sheet, PK machine gun",
+    "url": "https://www.smallarmssurvey.org/sites/default/files/SAS-weapons-machine-guns-PK.pdf"
+  },
+  "fas-155": {
+    "label": "FAS",
+    "title": "Federation of American Scientists, 155 mm smoke projectile M116A1",
+    "url": "https://man.fas.org/dod-101/sys/land/m116.htm"
+  },
+  "wiki-rgn": {
+    "label": "Wikipedia after Jane's",
+    "title": "Wikipedia, RGN hand grenade, citing Jane's Infantry Weapons 2010-2011",
+    "url": "https://en.wikipedia.org/wiki/RGN_hand_grenade"
+  },
+  "wiki-rdg2": {
+    "label": "Wikipedia after Polish manuals",
+    "title": "Wikipedia, RDG-2, citing the Polish mechanised infantry handbook of 1979",
+    "url": "https://en.wikipedia.org/wiki/RDG-2"
+  },
+  "wiki-m18": {
+    "label": "Wikipedia after US Army manuals",
+    "title": "Wikipedia, M18 smoke grenade, citing TC 3-23.30",
+    "url": "https://en.wikipedia.org/wiki/M18_smoke_grenade"
+  },
+  "wiki-m982": {
+    "label": "Wikipedia after US Army papers",
+    "title": "Wikipedia, M982 Excalibur, citing US Army and DTIC papers",
+    "url": "https://en.wikipedia.org/wiki/M982_Excalibur"
+  },
+  "wiki-krasnopol": {
+    "label": "Wikipedia after FAS and UK MoD",
+    "title": "Wikipedia, Krasnopol, citing FAS and the UK Ministry of Defence",
+    "url": "https://en.wikipedia.org/wiki/Krasnopol_(weapon_system)"
+  }
+}

@@ -226,7 +226,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'assault',
             name: 'Take the square',
-            text: 'The enemy is dug in round the village square, and everybody he has is there from the start. You will not see most of them until they fire or you are close, so look with the drone first. Kill enough of them and the rest fall back. A T-64 and a squad attack on your right, led by the computer.',
+            text: 'The enemy is dug in round the village square, and everybody he has is there from the start. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
         },
         {
             id: 'hold',
