@@ -60,7 +60,7 @@ struct Ask {
     Capability what{};
     std::optional<PlaceId> where{};    // HoldGround
 };
-/** Somebody of ours sits down with a prisoner. Words only. What comes of it depends on both of them. If the first gets nowhere, a second one can try. */
+/** Somebody of ours sits down with a prisoner. Words only. What comes of it depends on both of them. The commander is the first, and if he gets nowhere, a second one can try. */
 struct Question {
     int captive = 0;
     int by = 0;                        // his id
@@ -87,13 +87,15 @@ using Decision = std::variant<decision::March, decision::SetDuty, decision::Assi
 /** Why something cannot be decided. */
 enum class Objection : std::uint8_t {
     None, NotNow, NoSuchThing, NotReady, TeamHasActed, TeamIsFull, CutOff, NoWay, TooFar, NotAtFront, NobodyGoes, HasCommander, NeedsCommander, NeedsExperience, HighestGrade, IsCommander,
-    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken, SaysNoMore, AskedTwice, NoReporter
+    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken, SaysNoMore, AskedTwice, CommanderFirst, NoReporter
 };
 /** In words, for the player. */
 KOMBATRULES_API std::string_view describe(Objection objection);
 
 /** Works from what the player knows, and so gives nothing away. */
 KOMBATRULES_API Objection whyNot(const Picture& picture, const Decision& decision);
+/** Who would go on this operation, the leader first. There is not always room for everybody. */
+KOMBATRULES_API std::vector<int> whoGoes(const Picture& picture, const decision::Launch& launch);
 /** False, with nothing changed, if it is not possible. */
 KOMBATRULES_API bool decide(Campaign& campaign, const Decision& decision);
 

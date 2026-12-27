@@ -18,20 +18,6 @@ bool contains(const std::vector<int>& list, int value) { return std::ranges::fin
 
 bool canGetAway(const Picture& picture, const Person& person) { return !person.team || isSupplied(picture.holders, picture.teams[*person.team].at); }
 
-/** Who would go on an operation, the leader first. */
-std::vector<int> groupFor(const Picture& picture, const decision::Launch& launch) {
-    const OperationKind kind = picture.operations[launch.operation].kind;
-    std::vector<int> group;
-    for (const std::optional<std::size_t> team : {std::optional(launch.team), launch.support}) {
-        if (!team) continue;
-        for (const int id : membersOf(picture, *team)) {
-            if (group.size() < EARLY_GROUP && !contains(launch.staying, id) && !refuses(personOf(picture, id), kind)) group.push_back(id);
-        }
-    }
-    if (!group.empty()) std::iter_swap(group.begin(), std::ranges::find(group, leaderAmong(picture, group)));
-    return group;
-}
-
 struct Checker {
     const Picture& picture;
 
@@ -107,7 +93,8 @@ struct Checker {
         if (captive == picture.captives.end() || !isPerson(picture, question.by)) return Objection::NoSuchThing;
         if (captive->isDone) return Objection::SaysNoMore;
         if (captive->askedBy.size() >= MOST_QUESTIONERS || contains(captive->askedBy, question.by)) return Objection::AskedTwice;
-        return isReady(picture, question.by) ? Objection::None : Objection::NotReady;
+        if (!isReady(picture, question.by)) return Objection::NotReady;
+        return captive->askedBy.empty() && question.by != picture.commander ? Objection::CommanderFirst : Objection::None;
     }
     Objection operator()(const decision::HandOver& handOver) const {
         return std::ranges::find(picture.captives, handOver.captive, &Captive::id) == picture.captives.end() ? Objection::NoSuchThing : Objection::None;
@@ -124,7 +111,7 @@ struct Checker {
             if (membersOf(picture, *team).empty()) return Objection::NobodyGoes;
             if (!startFor(picture, *team, operation)) return Objection::TooFar;
         }
-        if (groupFor(picture, launch).empty()) return Objection::NobodyGoes;
+        if (whoGoes(picture, launch).empty()) return Objection::NobodyGoes;
         if (launch.reporter && !picture.reporterLeaves) return Objection::NoReporter;
         if (!launch.vehicle) return Objection::None;
         const auto vehicle = std::ranges::find(picture.vehicles, *launch.vehicle, &Vehicle::id);
@@ -201,6 +188,7 @@ struct Doer {
         const PrisonerNature nature = campaign.truth.natures[static_cast<std::size_t>(at - picture.captives.begin())];
         at->askedBy.push_back(asked.by);
         at->isDone = talkTo(*at, nature, mannerOf(campaign, personOf(picture, asked.by)), asked.by) != Answer::Nothing;
+        if (!at->isDone) at->seems = nature == PrisonerNature::Liar ? PrisonerNature::Tired : nature;
     }
     void operator()(const decision::HandOver& handOver) const {
         const auto at = std::ranges::find(picture.captives, handOver.captive, &Captive::id);
@@ -215,7 +203,7 @@ struct Doer {
     void operator()(const decision::Launch& launch) const {
         Sortie sortie;
         sortie.operation = picture.operations[launch.operation];
-        sortie.people = groupFor(picture, launch);
+        sortie.people = whoGoes(picture, launch);
         sortie.from = *startFor(picture, launch.team, sortie.operation);
         sortie.isNight = launch.isNight;
         sortie.vehicle = launch.vehicle;
@@ -234,16 +222,39 @@ struct Doer {
     }
 
 private:
+    static NewsKind newsOf(Answer answer) {
+        switch (answer) {
+            case Answer::Nothing: return NewsKind::SaidNothing;
+            case Answer::Talked: return NewsKind::Talked;
+            case Answer::KnowsNothing: return NewsKind::KnewNothing;
+            case Answer::ShutUp: break;
+        }
+        return NewsKind::ShutUp;
+    }
+
     /** One of ours talks to him, or somebody at brigade. */
     Answer talkTo(const Captive& captive, PrisonerNature nature, Manner manner, std::optional<int> by) const {
         const Answer answer = question(campaign, captive, nature, manner);
-        const NewsKind kind = answer == Answer::Talked ? NewsKind::Talked : answer == Answer::ShutUp ? NewsKind::ShutUp : NewsKind::SaidNothing;
-        picture.news.push_back({.kind = kind, .person = by, .count = captive.id});
+        picture.news.push_back({.kind = newsOf(answer), .person = by, .count = captive.id});
         return answer;
     }
 };
 
 } // namespace
+
+std::vector<int> whoGoes(const Picture& picture, const decision::Launch& launch) {
+    std::vector<int> group;
+    if (launch.operation >= picture.operations.size()) return group;
+    const OperationKind kind = picture.operations[launch.operation].kind;
+    for (const std::optional<std::size_t> team : {std::optional(launch.team), launch.support}) {
+        if (!team) continue;
+        for (const int id : membersOf(picture, *team)) {
+            if (group.size() < EARLY_GROUP && !contains(launch.staying, id) && !refuses(personOf(picture, id), kind)) group.push_back(id);
+        }
+    }
+    if (!group.empty()) std::iter_swap(group.begin(), std::ranges::find(group, leaderAmong(picture, group)));
+    return group;
+}
 
 std::string_view describe(Objection objection) {
     switch (objection) {
@@ -270,6 +281,7 @@ std::string_view describe(Objection objection) {
         case Objection::NoSupport: return "Only the big battles of the first phase have room for two teams.";
         case Objection::VehicleBroken: return "It has to be repaired first.";
         case Objection::SaysNoMore: return "He has nothing more to say.";
+        case Objection::CommanderFirst: return "The commander talks to him first.";
         case Objection::NoReporter: return "There is no reporter here.";
         case Objection::AskedTwice: return "Asking him again will not help.";
     }

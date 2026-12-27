@@ -130,8 +130,8 @@ void listenAtDawn(Campaign& campaign);
 /** How somebody asks. It suits one prisoner and not the other. */
 enum class Manner : std::uint8_t { Usual, Calm, Talker, Hothead };
 Manner mannerOf(const Campaign& campaign, const Person& person);
-/** What came of a talk with a prisoner. Whoever has talked has told all he knows, true or not, and whoever has shut up stays silent. */
-enum class Answer : std::uint8_t { Nothing, Talked, ShutUp };
+/** What came of a talk with a prisoner. Only after Nothing is it worth trying again. Whoever has talked has told all he knows, true or not. */
+enum class Answer : std::uint8_t { Nothing, Talked, KnowsNothing, ShutUp };
 Answer question(Campaign& campaign, const Captive& captive, PrisonerNature nature, Manner manner);
 
 // ── Operations.cpp ──

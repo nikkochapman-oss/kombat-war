@@ -17,6 +17,8 @@ enum class Company : std::uint8_t { Alone, FewRifles, Platoon };
 /** How far a report can still be trusted. */
 enum class Age : std::uint8_t { Fresh, Ageing, Old };
 
+/** How old somebody is by now, or 0 if nobody knows. */
+KOMBATRULES_API int yearsOf(const Person& person, int today);
 KOMBATRULES_API Mood moodOf(const Person& person);
 KOMBATRULES_API Rest restOf(const Person& person);
 KOMBATRULES_API Experience experienceOf(const Person& person);

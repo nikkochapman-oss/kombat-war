@@ -196,9 +196,9 @@ TEST("who asks a prisoner matters: calm suits the frightened one, a hothead shut
         int count = 0;
         for (std::uint32_t seed = 1; seed <= 100; seed++) {
             Campaign campaign = withPrisoner(rank, PrisonerRole::Rifle, nature, seed);
-            Person& person = anyone(campaign);
-            person.traits = {trait};
-            CHECK(decide(campaign, decision::Question{campaign.picture.captives[0].id, person.id}));
+            const int commander = campaign.picture.commander;
+            personIn(campaign.picture, commander).traits = {trait};
+            CHECK(decide(campaign, decision::Question{campaign.picture.captives[0].id, commander}));
             count += isInNews(campaign, kind);
         }
         return count;
@@ -212,6 +212,35 @@ TEST("who asks a prisoner matters: calm suits the frightened one, a hothead shut
     CHECK(askedBy(TraitName::Hothead, Tired, SERGEANT_OF_HIS, NewsKind::Talked) < askedBy(TraitName::Ox, Tired, SERGEANT_OF_HIS, NewsKind::Talked));
 }
 
+TEST("the commander talks to a prisoner first, and whoever comes after a failure knows what sort of man he is, but not that he lies") {
+    Campaign campaign = withPrisoner(PrisonerRank::Officer, PrisonerRole::Staff, PrisonerNature::Silent);
+    const int captive = campaign.picture.captives[0].id, other = membersOf(campaign.picture, 0)[1];
+    personIn(campaign.picture, campaign.picture.commander).traits = {TraitName::Ox};
+    CHECK(whyNot(campaign.picture, decision::Question{captive, other}) == Objection::CommanderFirst && !campaign.picture.captives[0].seems);
+    CHECK(decide(campaign, decision::Question{captive, campaign.picture.commander}) && whyNot(campaign.picture, decision::Question{captive, other}) == Objection::None);
+    CHECK(campaign.picture.captives[0].seems == PrisonerNature::Silent);
+    int asTired = 0;
+    for (std::uint32_t seed = 1; seed <= 40; seed++) {
+        Campaign lied = withPrisoner(PrisonerRank::Sergeant, PrisonerRole::Rifle, PrisonerNature::Liar, seed);
+        decide(lied, decision::Question{lied.picture.captives[0].id, lied.picture.commander});
+        asTired += lied.picture.captives[0].seems == PrisonerNature::Tired;
+        CHECK(lied.picture.captives[0].seems != PrisonerNature::Liar);
+    }
+    CHECK(asTired > 0);
+}
+
+TEST("a conscript who is willing to talk knows nothing we can use, and nobody has to try a second time") {
+    int toldAll = 0;
+    for (std::uint32_t seed = 1; seed <= 40; seed++) {
+        Campaign campaign = withPrisoner(PrisonerRank::Conscript, PrisonerRole::Rifle, PrisonerNature::Frightened, seed);
+        personIn(campaign.picture, campaign.picture.commander).traits = {TraitName::Ox};
+        CHECK(decide(campaign, decision::Question{campaign.picture.captives[0].id, campaign.picture.commander}) && !isInNews(campaign, NewsKind::Talked));
+        CHECK(campaign.picture.captives[0].isDone == isInNews(campaign, NewsKind::KnewNothing));
+        toldAll += campaign.picture.captives[0].isDone;
+    }
+    CHECK(toldAll > 20);
+}
+
 TEST("a second one of ours can try with a prisoner, but nobody twice, and whoever has shut up says nothing at brigade either") {
     Campaign campaign = withPrisoner(PrisonerRank::Sergeant, PrisonerRole::Rifle, PrisonerNature::Silent);
     const int captive = campaign.picture.captives[0].id;
@@ -221,10 +250,10 @@ TEST("a second one of ours can try with a prisoner, but nobody twice, and whoeve
     CHECK(decide(campaign, decision::Question{captive, team[1]}) && whyNot(campaign.picture, decision::Question{captive, team[2]}) == Objection::AskedTwice);
     for (std::uint32_t seed = 1; seed <= 30; seed++) {
         Campaign shouted = withPrisoner(PrisonerRank::Officer, PrisonerRole::Staff, PrisonerNature::Tired, seed);
-        Person& hothead = anyone(shouted);
-        hothead.traits = {TraitName::Hothead};
+        const int hothead = shouted.picture.commander;
+        personIn(shouted.picture, hothead).traits = {TraitName::Hothead};
         const int officer = shouted.picture.captives[0].id;
-        CHECK(decide(shouted, decision::Question{officer, hothead.id}) && whyNot(shouted.picture, decision::Question{officer, team[1]}) == Objection::SaysNoMore);
+        CHECK(decide(shouted, decision::Question{officer, hothead}) && whyNot(shouted.picture, decision::Question{officer, team[1]}) == Objection::SaysNoMore);
         CHECK(decide(shouted, decision::HandOver{officer}) && !shouted.picture.tip && shouted.picture.exchangeValue > 0);
     }
 }

@@ -15,7 +15,7 @@ struct Person {
     int id = 0;
     std::string key;                   // under which his words are found. Empty for somebody who was not written by hand
     std::string name, trade;           // what he did before the war
-    int age = 0;                       // 18 at least. 0 for the player's own man, who can be anybody
+    int age = 0;                       // on the day he joined, 18 at least. 0 for the player's own man, who can be anybody
     bool isWoman = false;
     std::optional<PlaceId> home;       // if he grew up in the district
     Speciality speciality{};

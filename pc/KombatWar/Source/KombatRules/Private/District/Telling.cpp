@@ -12,6 +12,7 @@ template <class Word> Word wordFor(int number, std::initializer_list<int> limits
 
 } // namespace
 
+int yearsOf(const Person& person, int today) { return person.age ? person.age + dateOf(today).year - dateOf(person.joinedOn).year : 0; }
 Mood moodOf(const Person& person) { return wordFor<Mood>(person.morale, {REFUSES_BELOW, 40, 65}); }
 Rest restOf(const Person& person) { return wordFor<Rest>(person.tiredness, {35, 70}); }
 Experience experienceOf(const Person& person) { return static_cast<Experience>(skillFor(person.xp)); }

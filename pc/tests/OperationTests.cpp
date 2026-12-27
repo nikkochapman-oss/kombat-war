@@ -288,9 +288,10 @@ TEST("the big battles of the first phase have room for two teams and eight peopl
     CHECK(whyNot(campaign.picture, decision::Launch{.support = 1}) == Objection::NoSupport);
     campaign.picture.phase = Phase::Armour;
     CHECK(whyNot(campaign.picture, decision::Launch{.support = 2}) == Objection::NobodyGoes && whyNot(campaign.picture, decision::Launch{.team = 2, .support = 1}) == Objection::NobodyGoes);
+    const std::vector<int> named = whoGoes(campaign.picture, {.support = 1});
     CHECK(decide(campaign, decision::Launch{.support = 1}));
     const BattleOrder order = *battleOrderOf(campaign);
-    CHECK(order.people.size() == EARLY_GROUP && order.people[0].id == campaign.picture.commander);
+    CHECK(order.people.size() == EARLY_GROUP && order.people[0].id == campaign.picture.commander && named == campaign.picture.sortie->people);
 }
 
 TEST("the leader goes first, and whoever is told to stay does not go") {

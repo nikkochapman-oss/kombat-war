@@ -109,6 +109,7 @@ struct Captive {
     PlaceId takenAt{};
     int takenOn = 0;
     std::vector<int> askedBy{};        // ids of those of ours who have questioned him
+    std::optional<PrisonerNature> seems{}; // what he is like, once somebody has got nowhere with him. A liar seems tired: the player is never told that he lies
     bool isDone = false;               // he has told what he knows, or will not say another word to anybody
 };
 
@@ -230,6 +231,7 @@ struct Epilogue {
     int day = 0;
     FrontEnd front{};
     Operation last;
+    bool wereThere = false;            // one of our teams fought in it, and not only brigade's soldiers
     std::vector<PlaceId> held, won, lost; // now, and compared with the beginning
     std::optional<PlaceId> heart{};    // the place that was fought over most
     Opinion opinion{};
@@ -237,8 +239,8 @@ struct Epilogue {
     int commander = 0, commanders = 0; // the last one's id, and how many there were
     std::vector<int> firstPeople;      // their ids. Everything about them is in the picture
     std::vector<int> dead;             // in the order they fell
-    std::vector<Bond> friends;         // those who trust each other most and both live
-    std::vector<Memento> mementoes;    // who carries what of whom
+    std::vector<Bond> friends;         // those who trust each other most, without the dead and those left behind. Nobody is named twice
+    std::vector<Memento> mementoes;    // who carries what of whom, if he can still be seen with it
     bool isWrittenUp = false;          // a reporter has told people about them
 };
 

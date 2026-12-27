@@ -33,3 +33,11 @@ TEST("words for brigade's opinion, for who holds a place, and for how old a repo
     CHECK(companyAt({}) == Company::Alone && companyAt({.allies = 5}) == Company::FewRifles && companyAt({.allies = 12}) == Company::Platoon);
     CHECK(ageOf({.day = 9}, 10) == Age::Fresh && ageOf({.day = 8}, 10) == Age::Ageing && ageOf({.day = 5}, 10) == Age::Old);
 }
+
+TEST("people get older while the war goes on, and nobody knows how old the player's own man is") {
+    Person person;
+    CHECK(yearsOf(person, dayOf({2026, 2, 1})) == 0);
+    person.age = 21;
+    person.joinedOn = dayOf({2022, 5, 1});
+    CHECK(yearsOf(person, person.joinedOn) == 21 && yearsOf(person, dayOf({2026, 2, 1})) == 25);
+}

@@ -10,7 +10,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr std::string_view VERSION = "kombat-district-2";
+constexpr std::string_view VERSION = "kombat-district-3";
 constexpr std::size_t MOST_ENTRIES = 100000;       // in one list. More than that is not a saved game
 
 class Writer {
@@ -137,7 +137,7 @@ template <class Archive> bool pass(Archive& archive, Sortie& it) { return all(ar
 template <class Archive> bool pass(Archive& archive, Request& it) { return all(archive, it.id, it.what, it.where, it.state, it.askedOn); }
 template <class Archive> bool pass(Archive& archive, FireSupport& it) { return all(archive, it.guns, it.calls); }
 template <class Archive> bool pass(Archive& archive, Vehicle& it) { return all(archive, it.id, it.kind, it.condition); }
-template <class Archive> bool pass(Archive& archive, Captive& it) { return all(archive, it.id, it.rank, it.role, it.takenAt, it.takenOn, it.askedBy, it.isDone); }
+template <class Archive> bool pass(Archive& archive, Captive& it) { return all(archive, it.id, it.rank, it.role, it.takenAt, it.takenOn, it.askedBy, it.seems, it.isDone); }
 template <class Archive> bool pass(Archive& archive, Rival& it) { return all(archive, it.meetings, it.expects); }
 template <class Archive> bool pass(Archive& archive, Fought& it) { return all(archive, it.day, it.kind, it.place, it.isWon, it.isNight, it.isWithdrawn, it.sent, it.dead, it.wounded, it.leftBehind, it.helped); }
 template <class Archive> bool pass(Archive& archive, News& it) { return all(archive, it.kind, it.place, it.person, it.item, it.trait, it.request, it.count, it.together); }
@@ -154,7 +154,7 @@ template <class Archive> bool pass(Archive& archive, Truth& it) {
     return all(archive, it.rng, it.tomorrow, it.forces, it.disturbed, it.wary, it.attack, it.deafUntil, it.nextPlan, it.decisive, it.lastDay, it.officer, it.secrets, it.leftBehind, it.natures, it.deliveries, it.nid);
 }
 template <class Archive> bool pass(Archive& archive, Epilogue& it) {
-    return all(archive, it.day, it.front, it.last, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes, it.isWrittenUp);
+    return all(archive, it.day, it.front, it.last, it.wereThere, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes, it.isWrittenUp);
 }
 template <class Archive> bool pass(Archive& archive, Campaign& it) { return all(archive, it.picture, it.truth, it.epilogue); }
 

@@ -185,7 +185,8 @@ Answer question(Campaign& campaign, const Captive& captive, PrisonerNature natur
     std::uint32_t& rng = campaign.truth.rng;
     const Holders& holders = campaign.picture.holders;
     if (shutsUp(captive, nature, manner)) return Answer::ShutUp;
-    if (captive.rank == Conscript || !happens(rng, willingness(captive, nature, manner))) return Answer::Nothing; // a conscript knows the men he came with, and that fight is over
+    if (!happens(rng, willingness(captive, nature, manner))) return Answer::Nothing;
+    if (captive.rank == Conscript) return Answer::KnowsNothing; // only the men he came with, and that fight is over
     const int age = campaign.picture.day - captive.takenOn, right = nature == PrisonerNature::Liar ? 10 : within(30, 90 - age * 10, 90);
     if (captive.rank == Officer && campaign.truth.attack && !campaign.truth.attack->underway && nature != PrisonerNature::Liar) {
         warn(campaign, Source::Prisoner, 2);
@@ -201,7 +202,7 @@ Answer question(Campaign& campaign, const Captive& captive, PrisonerNature natur
         const bool isNear = place == captive.takenAt || areNeighbours(place, captive.takenAt);
         if (captive.role == PrisonerRole::DronePilot ? force.drones > 0 : captive.role == PrisonerRole::Gunner ? force.hasGuns : isNear) known.push_back(place);
     }
-    if (known.empty()) return Answer::Nothing;
+    if (known.empty()) return Answer::KnowsNothing;
     reportOn(campaign, pick(rng, known), Source::Prisoner, right, captive.takenOn);
     return Answer::Talked;
 }
