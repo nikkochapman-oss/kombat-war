@@ -86,7 +86,8 @@ def blend(nodes, layers, sources):
 def patches(nodes, place):
     """Lighter and darker areas 20 to 60 m wide, so that the eye does not find the tiles."""
     flat = nodes.add(unreal.MaterialExpressionAppendVector, [('A', *place), ('B', nodes.number(0))])
-    return nodes.add(unreal.MaterialExpressionNoise, [('Position', flat)], scale=.0004, levels=3, output_min=.72, output_max=1.22,
+    # The first input is the position. Its name says which kind of position it takes, so ask for it by place, not by name.
+    return nodes.add(unreal.MaterialExpressionNoise, [('', flat)], scale=.0004, levels=3, output_min=.72, output_max=1.22,
                      noise_function=unreal.NoiseFunction.NOISEFUNCTION_VALUE_ALU)
 
 

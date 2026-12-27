@@ -1,5 +1,7 @@
 #include "Rules.h"
 
+#include <iterator>
+
 namespace kombat {
 namespace {
 
