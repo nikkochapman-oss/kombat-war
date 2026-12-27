@@ -53,10 +53,9 @@ function Save-Report($Title) {
         $report += '', "== $log, last lines"
         $report += $lines | Select-Object -Last 60
     }
-    $file = Join-Path $PSScriptRoot 'What-went-wrong.txt'
-    $report | Set-Content $file -Encoding UTF8
+    $report | Set-Content $ReportFile -Encoding UTF8
     $report -join "`r`n" | Set-Clipboard
-    Write-Host "`nIt is all on the clipboard: press Ctrl+V in the chat with Claude. It is also in $file" -ForegroundColor Yellow
+    Write-Host "`nIt is all on the clipboard: press Ctrl+V in the chat with Claude. It is also in $ReportFile" -ForegroundColor Yellow
 }
 
 function Invoke-Step($Title, $Program, $Arguments) {
@@ -66,6 +65,8 @@ function Invoke-Step($Title, $Program, $Arguments) {
 }
 
 $Started = Get-Date
+$ReportFile = Join-Path $PSScriptRoot 'What-went-wrong.txt'
+if (Test-Path $ReportFile) { $Rebuild = $true; Remove-Item $ReportFile }   # the last run failed, so do all of it again
 $Engine = Find-Unreal
 $Editor = Join-Path $Engine 'Binaries\Win64\UnrealEditor.exe'
 Invoke-Step 'Compiling' (Join-Path $Engine 'Build\BatchFiles\Build.bat') "KombatWarEditor Win64 Development -Project=`"$Project`" -WaitMutex"
@@ -73,8 +74,14 @@ Invoke-Step 'Compiling' (Join-Path $Engine 'Build\BatchFiles\Build.bat') "Kombat
 $Level = Join-Path $PSScriptRoot "KombatWar\Content\Maps\$Map.umap"
 if ($Rebuild -or -not (Test-Path $Level)) {
     $script = (Join-Path $PSScriptRoot 'KombatWar\Content\Python\build_map.py') -replace '\\', '/'
-    Invoke-Step "Building the $Map (the first time takes a while: Unreal prepares every picture and material)" $Editor `
-        "`"$Project`" -ExecutePythonScript=`"$script $Map`""
+    try {
+        Invoke-Step "Building the $Map (the first time takes a while: Unreal prepares every picture and material)" $Editor `
+            "`"$Project`" -ExecutePythonScript=`"$script $Map`""
+    } catch {
+        if (-not (Test-Path $Level)) { throw }
+        Write-Warning "The $Map is not complete, but there is something to look at. Please send Claude what is on the clipboard."
+        Read-Host 'Press Enter to open it'
+    }
 }
 Write-Host "`nOpening Unreal. Press Play (Alt+P) to walk around: WASD moves, Q and E turn, the mouse wheel zooms." -ForegroundColor Green
 Start-Process $Editor "`"$Project`""
