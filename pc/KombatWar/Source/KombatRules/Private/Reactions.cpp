@@ -15,7 +15,7 @@ constexpr double WORTH_A_ROUND = .5;                  // hull damage below which
 
 bool isMachineGun(const Weapon& weapon) { return smallArmOf(weapon).has_value(); }
 /** One big round at a time, which somebody has to load. */
-bool isBigGun(const Weapon& weapon) { return weapon.slot == WeaponSlot::Main && weapon.shots == 1 && !weapon.suicide; }
+bool isBigGun(const Weapon& weapon) { return weapon.slot == WeaponSlot::Main && weapon.shots == 1 && !weapon.suicide && !isMachineGun(weapon); }
 /** Fired straight at what the gunner sees. */
 bool isDirect(const Weapon& weapon) { return weapon.need == Need::Los && !weapon.arc && !weapon.suicide && !weapon.clouds && !weapon.airOnly; }
 
@@ -190,7 +190,11 @@ Alert alertOf(const Battle& battle, const Unit& unit) {
 }
 
 Sector sectorFor(const Unit& unit, const Weapon& weapon, Point at, bool isFinal) {
-    const int shots = isFinal ? 4 : isBigGun(weapon) && unit.skill < ELITE ? 1 : 2;
+    int shots = isFinal ? 4 : isBigGun(weapon) && unit.skill < ELITE ? 1 : 2;
+    if (usesPoints(unit) && !isBigGun(weapon)) { // the longer he has been watching, the more often he fires
+        const double spare = std::max(0.0, unit.points - weapon.points);
+        shots = isFinal ? 2 + static_cast<int>(spare / 2) : 1 + static_cast<int>(spare / 3);
+    }
     return {weapon.id, math::atan2(at.x - unit.x, unit.z - at.z), isFinal ? FINAL_HALF : SECTOR_HALF, isFinal ? std::min(FINAL_REACH, weapon.range) : weapon.range, shots, isFinal};
 }
 
@@ -218,9 +222,9 @@ Refusal whyNoSector(const Unit& unit, const Weapon& weapon, bool isFinal) {
 std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon, Point at, bool isFinal) {
     if (battle.over || battle.setup || battle.rules != RuleSet::Pc || !isActive(battle, unit)) return std::nullopt;
     if (!isPoint(at) || gap(unit, at) < 1 || whyNoSector(unit, weapon, isFinal) != Refusal::Allowed) return std::nullopt;
-    (weapon.slot == WeaponSlot::Main ? unit.main : unit.bonus) = false;
-    unit.left -= weapon.setup;
     unit.sector = sectorFor(unit, weapon, at, isFinal);
+    if (usesPoints(unit)) pay(unit, unit.points); // watching takes the rest of his turn
+    else spendTime(unit, weapon);
     unit.aim = unit.sector->face;
     battle.orders.push_back(order::Sector{unit.id, weapon.id, at, isFinal});
     return Outcome{{event::Covering{unit.id}}};

@@ -1,16 +1,17 @@
 // Single soldiers, which only the PC version has. The same form as KINDS in bf/data.js, and read by tools/export-rules.js.
 // The PC battles are fought on small maps, so weapons reach less far than on the phone and lose more of their aim on the way:
 // falloff is the share of its aim that a weapon has lost at its full range, instead of the usual .45.
+// points is what one use costs, see ActionPoints.h.
 // Names are military designations, never those of a company.
 const FOOT = { inf: 1, men: 1, hp: 100, armour: [0, 0, 0, 0], move: 48, drive: 'foot', sight: 240, sense: 2, senseNote: 'Eyes, ears and binoculars', eye: 1.6, size: 1.5 };
 
-const AK = (n, tip = 'A burst of three. The closer, the better.') => ({ id: 'ak', n, short: n, icon: 'mg', slot: 'main', range: 230, acc: .46, shots: 3, dmg: 1, pen: 2, need: 'los', falloff: .8, tip });
-const PK = n => ({ id: 'pk', n, short: n, icon: 'mg', slot: 'main', range: 280, acc: .27, shots: 7, dmg: 6, pen: 3, need: 'los', falloff: .65, tip: 'Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.' });
-const FRAG = (n, blast) => ({ id: 'frag', n, short: 'Grenade', icon: 'he', slot: 'bonus', range: 32, acc: .8, scatter: 3, shots: 1, dmg: 4, pen: 3, blast, area: 1, arc: 1, need: 'los', ammo: 2, tip: 'Thrown over walls. Check who stands near.' });
-const SMOKE = n => ({ id: 'smokeg', n, short: 'Smoke', icon: 'smoke', slot: 'bonus', range: 32, clouds: 1, cloudR: 11, area: 1, arc: 1, need: 'any', ammo: 2, tip: 'Nothing sees or aims through it for 2 rounds.' });
-const NLAW = { id: 'nlaw', n: 'NLAW anti-tank missile', short: 'NLAW', icon: 'missile', slot: 'main', range: 260, min: 20, acc: .85, shots: 1, dmg: 66, pen: 68, blast: [3, 6, 9], need: 'los', ammo: 2, top: 1, tip: 'Flies over the tank and strikes its thin roof.' };
-const LAW = { id: 'law', n: 'M72 light anti-tank weapon', short: 'M72', icon: 'heat', slot: 'main', range: 130, min: 10, acc: .72, shots: 1, dmg: 50, pen: 54, blast: [3, 5, 8], need: 'los', ammo: 1, area: 1, tip: 'Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.' };
-const RPG = { id: 'rpg', n: 'RPG-7V2 with PG-7VL rocket', short: 'RPG-7V2', icon: 'heat', slot: 'main', range: 160, min: 12, acc: .66, shots: 1, dmg: 56, pen: 64, blast: [3, 6, 9], need: 'los', ammo: 2, area: 1, tip: 'Hits hard from the side. Weak against the front of a tank.' };
+const AK = (n, tip = 'The closer, the better.') => ({ id: 'ak', points: 5, n, short: n, icon: 'mg', slot: 'main', range: 230, acc: .46, shots: 3, dmg: 1, pen: 2, need: 'los', falloff: .8, tip });
+const PK = n => ({ id: 'pk', points: 6, n, short: n, icon: 'mg', slot: 'main', range: 280, acc: .27, shots: 7, dmg: 6, pen: 3, need: 'los', falloff: .65, tip: 'Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.' });
+const FRAG = (n, blast) => ({ id: 'frag', points: 4, n, short: 'Grenade', icon: 'he', slot: 'bonus', range: 32, acc: .8, scatter: 3, shots: 1, dmg: 4, pen: 3, blast, area: 1, arc: 1, need: 'los', ammo: 2, tip: 'Thrown over walls. Check who stands near.' });
+const SMOKE = n => ({ id: 'smokeg', points: 3, n, short: 'Smoke', icon: 'smoke', slot: 'bonus', range: 32, clouds: 1, cloudR: 11, area: 1, arc: 1, need: 'any', ammo: 2, tip: 'Nothing sees or aims through it for 2 rounds.' });
+const NLAW = { id: 'nlaw', points: 7, n: 'NLAW anti-tank missile', short: 'NLAW', icon: 'missile', slot: 'main', range: 260, min: 20, acc: .85, shots: 1, dmg: 66, pen: 68, blast: [3, 6, 9], need: 'los', ammo: 2, top: 1, tip: 'Flies over the tank and strikes its thin roof.' };
+const LAW = { id: 'law', points: 6, n: 'M72 light anti-tank weapon', short: 'M72', icon: 'heat', slot: 'main', range: 130, min: 10, acc: .72, shots: 1, dmg: 50, pen: 54, blast: [3, 5, 8], need: 'los', ammo: 1, area: 1, tip: 'Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.' };
+const RPG = { id: 'rpg', points: 7, n: 'RPG-7V2 with PG-7VL rocket', short: 'RPG-7V2', icon: 'heat', slot: 'main', range: 160, min: 12, acc: .66, shots: 1, dmg: 56, pen: 64, blast: [3, 6, 9], need: 'los', ammo: 2, area: 1, tip: 'Hits hard from the side. Weak against the front of a tank.' };
 
 const card = (name, type, description) => ({ name, type, description });
 const UA = { side: 'UA', ...FOOT }, RU = { side: 'RU', ...FOOT };

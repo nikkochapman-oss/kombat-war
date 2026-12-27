@@ -18,6 +18,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         dead: 'killed',
         missing: 'left behind on the field',
     };
+    const LEADER = 1; // uid
+    const MEDIC = 4;
     const firstName = name => name.split(' ')[0];
     const jobOf = kind => book.kinds[kind].name;
 
@@ -25,10 +27,12 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     function showRound(state) {
         const { goal } = book;
-        byId('round').textContent = `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}`;
+        byId('round').textContent = state.assault ? `Round ${state.turn}` : `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}`;
         const square = byId('square');
-        square.classList.toggle('bad', state.held > 0);
-        square.textContent = state.held > 0 ? `Enemy on the square, ${state.held} of ${goal.hold} rounds` : 'The square is clear of the enemy';
+        square.classList.toggle('bad', !state.assault && state.held > 0);
+        square.classList.toggle('news', Boolean(state.beaten));
+        if (state.assault) square.textContent = state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village';
+        else square.textContent = state.held > 0 ? `Enemy on the square, ${state.held} of ${goal.hold} rounds` : 'The square is clear of the enemy';
     }
 
     function banner(text, isEnemy = false) {
@@ -41,19 +45,20 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     // ── The six ──
 
     function lineFor(unit, casualty) {
-        if (casualty) return casualty.dead ? 'Dead' : casualty.safe ? 'Off the field' : casualty.carrier ? 'Being carried' : casualty.stable ? 'Down, bleeding stopped' : 'Down, bleeding';
+        if (casualty) return casualty.dead ? 'Dead' : casualty.safe ? 'Safe in the rear' : casualty.collected ? 'At the collection point' : casualty.carrier ? 'Being carried' : casualty.stable ? 'Down, bleeding stopped' : 'Down, bleeding';
         if (!unit) return 'Dead';
         if (unit.flying) return 'Flying';
         if (unit.pinned) return 'Pinned down';
+        const points = Math.floor(unit.points + 0.05);
         if (unit.sector) return unit.sector.final ? 'Final line' : 'Covers a sector';
-        return `${unit.main ? 'Can act' : 'Has acted'} · ${Math.floor(unit.left)} m`;
+        return `${points} of ${unit.pool} AP`;
     }
 
     function showGroup(state, selectedId) {
         const buttons = book.people.map((person, i) => {
             const unit = state.units.find(({ uid }) => uid === i + 1);
             const casualty = state.casualties.find(({ uid }) => uid === i + 1);
-            const isDone = unit && !unit.main && unit.left < 2;
+            const isDone = unit && unit.points < 1;
             const look = casualty && !casualty.safe ? 'down' : !unit ? 'gone' : isDone ? 'done' : '';
             const button = element(
                 'button',
@@ -85,6 +90,12 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         return pressure >= 35 ? 'under pressure' : pressure >= 10 ? 'uneasy' : 'steady';
     }
 
+    /** One mark for each action point, filled while he still has it. */
+    function pips({ points, pool }) {
+        const left = Math.floor(points + 0.05);
+        return element('span', { class: 'pips', title: `${left} of ${pool} action points` }, Array.from({ length: pool }, (_, i) => element('i', { class: i < left ? 'on' : '' })), element('b', {}, `${left} AP`));
+    }
+
     function showWho(unit) {
         const who = byId('who');
         if (!unit) return who.replaceChildren(element('b', {}, 'Nobody chosen'), element('span', {}, 'Choose somebody'));
@@ -93,16 +104,19 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         const lines = [
             element('b', {}, isPerson ? unit.name : jobOf(unit.kind)),
             element('span', {}, isPerson ? `${jobOf(unit.kind)}, ${unit.rank.toLowerCase()}` : 'One way: gone when it hits'),
-            element('span', {}, `${Math.floor(unit.left)} m left${isPerson ? `, ${pressureWord(unit)}` : ''}`),
+            isPerson ? pips(unit) : element('span', {}, `${Math.floor(unit.left)} m left`),
+            ...(isPerson ? [element('span', {}, `walks ${Math.floor(unit.left)} m, ${pressureWord(unit)}`)] : []),
         ];
         if (trouble.length) lines.push(element('span', { class: 'warn' }, trouble.join(', ')));
         return who.replaceChildren(...lines);
     }
 
-    function actionButton({ text, note, why, isOn, action }) {
+    const price = points => `${points} AP`;
+
+    function actionButton({ text, note, tip, why, isOn, action }) {
         return element(
             'button',
-            { type: 'button', class: isOn ? 'on' : '', 'aria-disabled': why ? 'true' : null, title: why || null, onclick: () => (why ? hint(why, true) : onAction(action)) },
+            { type: 'button', class: isOn ? 'on' : '', 'aria-disabled': why ? 'true' : null, title: why || tip || null, onclick: () => (why ? hint(why, true) : onAction(action)) },
             text,
             note ? element('small', {}, note) : null
         );
@@ -116,31 +130,37 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         if (unit) {
             const { weapons } = book.kinds[unit.kind];
             weapons.forEach((weapon, i) => {
-                const { ammo, why } = options.weapons[i];
+                const { ammo, why, modes } = options.weapons[i];
                 const isOn = mode.kind === 'fire' && mode.weapon === weapon.id;
-                const note = weapon.suicide ? 'dives into it' : ammo < 0 ? `${weapon.range} m` : `${ammo} left, ${weapon.range} m`;
-                add({ text: weapon.short, note, why, isOn, action: { kind: 'fire', weapon: weapon.id } });
+                if (weapon.modes.length > 1) {
+                    weapon.modes.forEach((way, k) => add({ text: way.name, note: price(way.points), tip: way.tip, why: modes[k], isOn: isOn && mode.way === way.id, action: { kind: 'fire', weapon: weapon.id, way: way.id } }));
+                    return;
+                }
+                const note = weapon.suicide ? 'dives into it' : `${price(weapon.points)}, ${ammo} left`;
+                add({ text: weapon.short, note, why, isOn, action: { kind: 'fire', weapon: weapon.id, way: 'burst' } });
             });
             const [main] = weapons;
             const [first] = options.weapons;
             if (book.kinds[unit.kind].soldier) {
+                const { costs } = options;
                 gap();
-                add({ text: 'Sector of fire', note: 'covers an arc', why: first.sector, isOn: mode.kind === 'sector', action: { kind: 'sector', weapon: main.id } });
-                if (main.id === 'pk') add({ text: 'Final line', note: 'stops all who cross', why: first.final, isOn: mode.kind === 'final', action: { kind: 'final', weapon: main.id } });
-                if (first.suppresses) add({ text: 'Suppress', note: 'keeps heads down', why: first.why, isOn: mode.kind === 'suppress', action: { kind: 'suppress', weapon: main.id } });
+                add({ text: 'Sector of fire', note: `${price(main.points)} or more`, why: first.sector, isOn: mode.kind === 'sector', action: { kind: 'sector', weapon: main.id } });
+                if (main.id === 'pk') add({ text: 'Final line', note: `${price(main.points)} or more`, why: first.final, isOn: mode.kind === 'final', action: { kind: 'final', weapon: main.id } });
+                if (first.suppresses) add({ text: 'Suppress', note: price(main.points), why: first.why, isOn: mode.kind === 'suppress', action: { kind: 'suppress', weapon: main.id } });
                 gap();
                 for (const casualty of options.aid) {
                     const name = firstName(casualty.name);
                     if (casualty.id !== unit.carrying) {
-                        add({ text: `Treat ${name}`, note: 'stop the bleeding', why: casualty.treat, action: { order: `treat ${unit.id} ${casualty.id}` } });
-                        add({ text: `Carry ${name}`, note: 'needs both hands', why: casualty.lift, action: { order: `lift ${unit.id} ${casualty.id}` } });
+                        add({ text: `Treat ${name}`, note: price(costs.treat), why: casualty.treat, action: { order: `treat ${unit.id} ${casualty.id}` } });
+                        add({ text: `Carry ${name}`, note: price(costs.lift), why: casualty.lift, action: { order: `lift ${unit.id} ${casualty.id}` } });
                     }
                 }
                 if (unit.carrying) add({ text: 'Put down', action: { order: `setdown ${unit.id}` } });
-                if (unit.drones > 0) add({ text: 'Launch FPV', note: `${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
+                if (unit.uid === MEDIC || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) add({ text: 'Collection point', note: price(costs.establish), why: options.establish, action: { order: `establish ${unit.id}` } });
+                if (unit.drones > 0) add({ text: 'Launch FPV', note: `${price(costs.launch)}, ${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
                 book.postures.forEach(({ id, name, tip }, i) => {
                     const isNow = unit.posture === id;
-                    add({ text: name, note: isNow ? 'now' : null, why: isNow ? tip : options.postures[i], isOn: isNow, action: { order: `pose ${unit.id} ${id}` } });
+                    add({ text: name, note: isNow ? 'now' : price(costs.pose), why: isNow ? tip : options.postures[i], isOn: isNow, action: { order: `pose ${unit.id} ${id}` } });
                 });
                 add({ text: unit.holdsFire ? 'Fire at will' : 'Hold fire', why: '', action: { order: `hold ${unit.id} ${unit.holdsFire ? 0 : 1}` } });
             } else if (options.recall !== undefined) {
@@ -202,6 +222,19 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     }
     const closeSheet = () => (byId('sheet').hidden = true);
 
+    const MISSIONS = [
+        {
+            id: 'assault',
+            name: 'Take the square',
+            text: 'The enemy is dug in round the village square, and everybody he has is there from the start. You will not see most of them until they fire or you are close, so look with the drone first. Kill enough of them and the rest fall back. A T-64 and a squad attack on your right, led by the computer.',
+        },
+        {
+            id: 'hold',
+            name: 'Hold the square',
+            text: 'He comes at you for ten rounds, untrained men first, sent over the open ground to find out where you are. The ones who follow know what they are doing. He takes the village if he stands on the square alone for three rounds. A T-64 and a squad on your left are led by the computer.',
+        },
+    ];
+
     const goButton = (text, onclick) => element('button', { type: 'button', onclick }, text);
 
     const howTo = () => [
@@ -210,10 +243,11 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             'ul',
             {},
             element('li', {}, 'Choose somebody, then choose a spot: the line shows the way, the metres and who could fire at you on it. On a phone, tap the same spot again to go.'),
-            element('li', {}, 'Everybody has metres to walk and one main action. Shooting, covering a sector, suppressing and treating are main actions. Grenades and smoke are extra.'),
+            element('li', {}, 'Everybody has action points (AP), and everything he does costs some: walking, shooting, throwing, lying down. Experience gives more of them. Nothing is kept for the next turn, except a sector of fire: it takes all he has left, and the more that is, the more often he fires.'),
+            element('li', {}, 'A snap shot is cheap. A burst is best against somebody in the open. An aimed shot costs most, and is best far away or against somebody behind cover.'),
             element('li', {}, 'A loaded gun fires at whoever moves in front of it, on both sides. Tags say who is reloading or has fired: that is the moment to cross.'),
             element('li', {}, 'Fire that passes close puts pressure on people. Under pressure they aim and move worse, and in the end they are pinned.'),
-            element('li', {}, 'Somebody who is down bleeds. Get the medic to him, or carry him off at the bottom edge of the map.'),
+            element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
             element('li', {}, 'The tank and the squad next to you think for themselves. You can only call to them.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
@@ -221,10 +255,9 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     function showBriefing(isRunning = false) {
         sheet(
-            element('h1', {}, 'Hold the village'),
-            element('p', {}, `Your six hold the square until the end of round ${book.goal.limit}. A T-64 and a squad on your left are led by the computer. The enemy takes the village if he stands on the square alone for ${book.goal.hold} rounds.`),
-            element('p', {}, 'Expect untrained men first, sent over the open ground to find out where you are. The ones who follow know what they are doing.'),
-            element('div', { class: 'go' }, goButton(isRunning ? 'Back to the battle' : 'Begin', isRunning ? closeSheet : onStart)),
+            element('h1', {}, 'Fight for the village'),
+            element('div', { class: 'missions' }, MISSIONS.map(({ id, name, text }) => element('div', {}, element('h2', {}, name), element('p', {}, text), goButton(isRunning ? 'Start again' : 'Begin', () => onStart(id))))),
+            ...(isRunning ? [element('div', { class: 'go' }, goButton('Back to the battle', closeSheet))] : []),
             element('h2', {}, 'Your people'),
             element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${jobOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, person.story)))),
             ...howTo()
@@ -234,13 +267,14 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     function showEnd(state) {
         const { won, why, fates } = state.over;
         const reasons = {
+            broken: 'He has lost too many, and the rest of them are falling back.',
             time: 'The square is still yours, and he has nobody left to send tonight.',
-            wiped: won ? 'Nobody is left to attack the village.' : 'None of your six is left standing.',
+            wiped: won ? 'None of them is left in the village.' : 'None of your six is left standing.',
             goal: 'He stands on the square, and you are gone from it.',
         };
         const kills = state.units.concat().filter(({ uid }) => uid);
         const report = [
-            `Test battle: ${won ? 'held' : 'lost'} in round ${state.turn}`,
+            `Test battle, ${state.assault ? 'assault' : 'defence'}: ${won ? 'won' : 'lost'} in round ${state.turn}`,
             ...book.people.map((person, i) => `${person.name}: ${FATES[fates[i]]}`),
         ].join('\n');
         const copy = goButton('Copy the result', async () => {
@@ -252,7 +286,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             }
         });
         sheet(
-            element('h1', {}, won ? 'The village held' : 'The village is lost'),
+            element('h1', {}, state.assault ? (won ? 'The village is yours' : 'The attack has failed') : won ? 'The village held' : 'The village is lost'),
             element('p', {}, reasons[why]),
             element(
                 'dl',
@@ -264,7 +298,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             ),
             element('h2', {}, 'What I would like to know'),
             element('ul', {}, element('li', {}, 'Did you care who got hit?'), element('li', {}, 'Was there a moment when you had to think about what to do next?'), element('li', {}, 'What felt slow, unfair or confusing?')),
-            element('div', { class: 'go' }, goButton('Play again', onStart), copy, goButton('Look at the field', closeSheet))
+            element('div', { class: 'go' }, goButton('Play again', () => onStart(state.assault ? 'assault' : 'hold')), goButton('The other battle', () => onStart(state.assault ? 'hold' : 'assault')), copy, goButton('Look at the field', closeSheet))
         );
     }
 

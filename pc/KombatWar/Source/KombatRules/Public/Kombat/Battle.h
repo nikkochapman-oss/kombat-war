@@ -14,6 +14,8 @@
 // several maps can go on at once, on different threads if each battle stays on one.
 #pragma once
 
+#include "Kombat/ActionPoints.h"
+#include "Kombat/CollectionPoints.h"
 #include "Kombat/Combat.h"
 #include "Kombat/Commander.h"
 #include "Kombat/Crews.h"

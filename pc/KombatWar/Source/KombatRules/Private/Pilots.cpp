@@ -20,6 +20,7 @@ Refusal whyNoLaunch(const Battle& battle, const Unit& team) {
     if (battle.setup) return Refusal::BattleNotBegun;
     if (isFlying(battle, team)) return Refusal::AlreadyFlying;
     if (team.drones == 0) return Refusal::NoneLeft;
+    if (usesPoints(team)) return canPay(team, costOf(team, Deed::Launch)) ? Refusal::Allowed : Refusal::NotEnoughTime;
     return team.main ? Refusal::Allowed : Refusal::ActionUsed;
 }
 
@@ -28,7 +29,8 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     if (battle.over || !isActive(battle, team) || whyNoLaunch(battle, team) != Refusal::Allowed) return std::nullopt;
     const Known known = knownEnemies(battle, team.side);
     const Point ahead = facing(0, LAUNCH_AHEAD, team.face);
-    team.main = false;
+    if (usesPoints(team)) pay(team, costOf(team, Deed::Launch));
+    else team.main = false;
     team.drones--;
     Unit& drone = addUnit(battle, team.side, kindOf(team).drones->kind, {std::clamp(team.x + ahead.x, 1.0, MW - 1), std::clamp(team.z + ahead.z, 1.0, MH - 1)});
     drone.face = team.face;

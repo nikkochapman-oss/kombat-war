@@ -147,7 +147,7 @@ const weaponRecord = weapon => record({
     blast: weapon.blast && `Rings${list(weapon.blast)}`, scatter: weapon.scatter, ammo: weapon.ammo, setup: weapon.setup,
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
     falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
-    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly),
+    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points,
 });
 
 const jobsOf = id => JOBS[id] || (SOLDIERS[id] && [SOLDIERS[id].job]);

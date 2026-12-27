@@ -168,6 +168,29 @@ std::optional<Outcome> doLift(Battle& battle, Unit& unit, int casualty);
 std::optional<Outcome> doSetDown(Battle& battle, Unit& unit);
 std::optional<Outcome> doCall(Battle& battle, Call call);
 
+bool isMedic(const Unit& unit);
+void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by = 0);
+
+// ── ActionPoints.cpp ──
+
+bool canPay(const Unit& unit, double points);
+void pay(Unit& unit, double points);
+/** Works out how far a soldier's points still take him. Call it when his pace has changed. */
+void settle(Unit& unit);
+/** Walking, or something else that takes as long as so many metres. */
+void spendMetres(Unit& unit, double metres);
+/** Has it the time for this weapon? In points, or with its action. */
+Refusal whyNoTime(const Unit& unit, const Weapon& weapon);
+void spendTime(Unit& unit, const Weapon& weapon);
+
+// ── CollectionPoints.cpp ──
+
+std::optional<Outcome> doEstablish(Battle& battle, Unit& unit);
+/** Has this casualty reached a collection point? Then he is looked after there. */
+bool takeIn(const Battle& battle, Casualty& casualty, Action& action, int by);
+/** At the end of a round: points that the enemy has taken are lost. */
+void holdPoints(Battle& battle, Outcome& outcome);
+
 // ── Reactions.cpp ──
 
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */

@@ -14,7 +14,6 @@ constexpr EnumArray<Posture, PostureNumbers> POSTURES = {{{
     {1.1, 1, .78, .7, 170},
     {.45, .4, .55, .3, 90},
 }}};
-constexpr double POSE_COST = 3;          // metres of movement
 
 // Pressure runs from 0 to 100.
 constexpr double PINNED = 80, FORGOTTEN = 25, KEPT = .65;
@@ -24,7 +23,6 @@ constexpr double HURT_AIM = .2, HURT_MOVE = .3;    // and a light wound
 
 constexpr double REACH = 5;              // metres to a casualty
 constexpr double LAY_HANDS = .5;         // chance that somebody who is not a medic stops the bleeding
-constexpr double HOME = 30;              // metres from the edge of the battlefield where a casualty is safe
 constexpr double SIDE_ROOM = 2.5;
 
 /** Chances that a hit wounds lightly, seriously, or for good. What is left kills. */
@@ -57,9 +55,8 @@ Casualty* casualtyOf(Battle& battle, int id) { return const_cast<Casualty*>(find
 void letGo(Battle& battle, Unit& unit) {
     if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
     unit.carrying = 0;
+    settle(unit); // he walks at his own pace again
 }
-
-void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by = 0) { action.events.push_back(event::Aid{what, casualty.id, by, casualty, casualty.name}); }
 
 void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     const std::string name = unit.crew.empty() ? "" : unit.crew[0];
@@ -69,7 +66,7 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
         if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN);
     }
     if (severity != Severity::Deadly && isSaveable(unit)) {
-        battle.casualties.push_back({unit, unit.id, *unit.uid, unit.kind, name, severity, roundsLeft(severity), false, false, 0});
+        battle.casualties.push_back({unit, unit.id, *unit.uid, unit.kind, name, severity, roundsLeft(severity), false, false, false, 0});
         tell(action, event::Aid::Down, battle.casualties.back());
         unit.men[0].hp = 0;
     } else {
@@ -88,14 +85,6 @@ void hurt(Battle& battle, Unit& unit, const Odds& odds, Action& action) {
     action.events.push_back(event::Grazed{unit.id});
 }
 
-bool isMedic(const Unit& unit) { return !kindOf(unit).jobs.empty() && kindOf(unit).jobs[0] == "Medic"; }
-
-/** Metres from this side's end of the battlefield. */
-double fromHome(const Battle& battle, int side, Point at) {
-    const Area area = areaOf(battle);
-    return side == 0 ? area.bottom - at.z : at.z - area.top;
-}
-
 void die(Battle& battle, Casualty& casualty) {
     casualty.severity = Severity::Deadly;
     casualty.carrier = 0;
@@ -112,6 +101,9 @@ bool isSolidAt(const Map& map, Point at) {
 } // namespace
 
 bool isSoldier(const Unit& unit) { return kindOf(unit).men == 1; }
+bool isMedic(const Unit& unit) { return !kindOf(unit).jobs.empty() && kindOf(unit).jobs[0] == "Medic"; }
+
+void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by) { action.events.push_back(event::Aid{what, casualty.id, by, casualty, casualty.name}); }
 
 const PostureText& detailsOf(Posture posture) {
     static constexpr EnumArray<Posture, PostureText> TEXTS = {{{
@@ -144,15 +136,14 @@ double exposureOf(const Unit& unit) { return isSoldier(unit) ? POSTURES[unit.pos
 Refusal whyNoPosture(const Unit& unit, Posture posture) {
     if (!isSoldier(unit) || unit.posture == posture) return Refusal::NotNow;
     if (unit.carrying && posture == Posture::Prone) return Refusal::HandsFull;
-    return unit.left < POSE_COST ? Refusal::NotEnoughMovement : Refusal::Allowed;
+    return canPay(unit, costOf(unit, Deed::Pose)) ? Refusal::Allowed : Refusal::NotEnoughTime;
 }
 
 std::optional<Outcome> doPose(Battle& battle, Unit& unit, Posture posture) {
     if (battle.over || !canOrder(battle, unit) || whyNoPosture(unit, posture) != Refusal::Allowed) return std::nullopt;
     const Known known = knownEnemies(battle, unit.side);
-    const double before = paceOf(unit);
     unit.posture = posture;
-    unit.left = std::max(0.0, unit.left - POSE_COST) * paceOf(unit) / before; // what is left of his time, at the new pace
+    pay(unit, costOf(unit, Deed::Pose)); // and what is left of his time takes him less far, or further
     battle.orders.push_back(order::Pose{unit.id, posture});
     return Outcome{{event::Posed{unit.id}}, findsNewEnemy(battle, unit.side, known)};
 }
@@ -202,7 +193,7 @@ Refusal whyNoSuppression(const Battle& battle, const Unit& unit, const Weapon& w
 std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weapon, Point at) {
     if (battle.over || !isActive(battle, unit) || whyNoSuppression(battle, unit, weapon, at) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Suppress{unit.id, weapon.id, at});
-    unit.main = false;
+    spendTime(unit, weapon);
     unit.aim = math::atan2(at.x - unit.x, unit.z - at.z);
     spendRound(battle, unit, weapon);
     Action action;
@@ -242,7 +233,7 @@ const Casualty* findCasualty(const Battle& battle, int id) {
 
 Refusal whyNoTreatment(const Battle& battle, const Unit& unit, const Casualty& casualty) {
     if (!isSoldier(unit) || casualty.severity == Severity::Deadly || casualty.isStable || casualty.isSafe) return Refusal::NotNow;
-    if (!unit.main) return Refusal::ActionUsed;
+    if (!canPay(unit, costOf(unit, Deed::Treat))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
     return gap(unit, casualty) > REACH ? Refusal::TooFarAway : Refusal::Allowed;
 }
@@ -251,7 +242,7 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
     Casualty* casualty = casualtyOf(battle, id);
     if (battle.over || !casualty || !isActive(battle, unit) || whyNoTreatment(battle, unit, *casualty) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Treat{unit.id, id});
-    unit.main = false;
+    pay(unit, costOf(unit, Deed::Treat));
     casualty->isStable = isMedic(unit) || random(battle.rng) < LAY_HANDS;
     if (!casualty->isStable) casualty->rounds++; // it helps a little
     Action action;
@@ -261,7 +252,7 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
 
 Refusal whyNoLift(const Battle& battle, const Unit& unit, const Casualty& casualty) {
     if (!isSoldier(unit) || unit.carrying || casualty.carrier || casualty.severity == Severity::Deadly || casualty.isSafe) return Refusal::NotNow;
-    if (!unit.bonus) return Refusal::BonusActionUsed;
+    if (!canPay(unit, costOf(unit, Deed::Lift))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
     return gap(unit, casualty) > REACH ? Refusal::TooFarAway : Refusal::Allowed;
 }
@@ -271,10 +262,10 @@ std::optional<Outcome> doLift(Battle& battle, Unit& unit, int id) {
     if (battle.over || !casualty || !isActive(battle, unit) || whyNoLift(battle, unit, *casualty) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Lift{unit.id, id});
     if (unit.posture == Posture::Prone) unit.posture = Posture::Crouch;
-    unit.bonus = false;
-    unit.left /= 2;
     unit.carrying = id;
     casualty->carrier = unit.id;
+    casualty->isCollected = false;
+    pay(unit, costOf(unit, Deed::Lift)); // and he walks at half his pace from now on
     Action action;
     tell(action, event::Aid::Lifted, *casualty, unit.id);
     bringAlong(battle, unit, action);
@@ -296,10 +287,7 @@ void bringAlong(Battle& battle, Unit& unit, Action& action) {
     if (!casualty) return;
     casualty->x = unit.x;
     casualty->z = unit.z;
-    if (fromHome(battle, unit.side, unit) > HOME) return;
-    casualty->isSafe = true;
-    letGo(battle, unit);
-    tell(action, event::Aid::Safe, *casualty, unit.id);
+    if (takeIn(battle, *casualty, action, unit.id)) letGo(battle, unit);
 }
 
 void bleed(Battle& battle, Outcome& outcome) {

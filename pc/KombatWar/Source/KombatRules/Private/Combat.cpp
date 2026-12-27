@@ -258,8 +258,7 @@ void surrender(Battle& battle, Action& action) {
 
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
-    if (weapon.slot == WeaponSlot::Main && !unit.main) return Refusal::ActionUsed;
-    if (weapon.slot == WeaponSlot::Bonus && !unit.bonus) return Refusal::BonusActionUsed;
+    if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
     if (unit.faults[Fault::Gun] && needsGun(weapon)) return Refusal::GunBroken;
     if (!unit.seats.empty() && !isManned(unit, stationOf(unit, weapon))) return Refusal::NobodyAtWeapon;
@@ -325,11 +324,11 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);
     const double cover = isSoldier(target) ? coverFrom(*battle.map, target, unit) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
-    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * (1 - falloff) * (1 - cover * (weapon.flat ? .4 : 1));
+    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
     if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
-    if (kind.inf && weapon.shots == 1 && !weapon.blast) chance *= .5; // one dart against spread-out soldiers
+    if (kind.inf && weapon.shots == 1 && !weapon.blast && !smallArmOf(weapon)) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
         chance *= signalAt(battle, unit, target);
         for (const Unit& other : battle.units) {
@@ -462,11 +461,10 @@ void explode(Battle& battle, const Weapon& weapon, Point at, Action& action) {
 std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target) {
     if (battle.over || !isActive(battle, unit)) return std::nullopt;
     if (whyNoWeapon(unit, weapon) != Refusal::Allowed || whyNoShot(battle, unit, weapon, target) != Refusal::Allowed) return std::nullopt;
-    order::Fire given{unit.id, weapon.id, Point(target)};
+    order::Fire given{unit.id, weapon.id, Point(target), weapon.mode};
     if (target.unit) given.target = target.unit->id;
     battle.orders.push_back(given);
-    (weapon.slot == WeaponSlot::Main ? unit.main : unit.bonus) = false;
-    unit.left -= weapon.setup;
+    spendTime(unit, weapon);
     unit.aim = math::atan2(target.x - unit.x, unit.z - target.z);
     spendRound(battle, unit, weapon);
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);

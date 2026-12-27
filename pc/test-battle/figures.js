@@ -14,6 +14,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
     const byUnit = new Map(); // unit id -> figure
     const bodies = new Map(); // id that the unit had -> { model, tag }
     const wrecks = new Map(); // place -> model
+    const collectionPoints = new Map(); // place -> { mesh, tag }
     const slope = new THREE.Vector3();
     const heading = new THREE.Quaternion();
     const tilt = new THREE.Quaternion();
@@ -205,7 +206,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
             if (body.tag) labels.remove(body.tag);
             body.tag = null;
             if (!isLyingThere || (!casualty.uid && casualty.dead)) continue;
-            const state = casualty.dead ? 'Dead' : casualty.stable ? 'Bleeding stopped' : 'Down, bleeding';
+            const state = casualty.dead ? 'Dead' : casualty.collected ? 'At the collection point' : casualty.stable ? 'Bleeding stopped' : 'Down, bleeding';
             const name = casualty.uid ? firstName(casualty.name) : book.kinds[casualty.kind].name;
             const element = Client.element('div', { class: `tag body ${casualty.dead ? 'dead' : ''}` }, name, Client.element('small', {}, state));
             body.tag = labels.add(element, { x: casualty.x, y: surface(casualty.x, casualty.z) + 3, z: casualty.z, anchor: 'translate(-50%, -100%)' });
@@ -223,6 +224,34 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
             scene.add(model);
             wrecks.set(key, model);
             if (isFresh) effects.burn(x, surface(x, z) + 2, z);
+        }
+    }
+
+    /** A white disc with a red cross on the ground, and a tag that says whose point it is. */
+    function syncPoints(points) {
+        const present = new Set(points.map(({ x, z }) => `${x} ${z}`));
+        for (const [key, { mesh, tag }] of collectionPoints) {
+            if (present.has(key)) continue;
+            scene.remove(mesh);
+            labels.remove(tag);
+            collectionPoints.delete(key);
+        }
+        for (const { x, z, rear } of points) {
+            const key = `${x} ${z}`;
+            if (collectionPoints.has(key)) continue;
+            const mesh = new THREE.Group();
+            const flat = (width, depth, color, lift) => {
+                const part = new THREE.Mesh(new THREE.BoxGeometry(width, 0.15, depth), new THREE.MeshLambertMaterial({ color }));
+                part.position.y = lift;
+                mesh.add(part);
+            };
+            flat(9, 9, 0xf4f1e6, 0.2);
+            flat(6, 1.8, 0xb3261e, 0.35);
+            flat(1.8, 6, 0xb3261e, 0.35);
+            mesh.position.set(x, surface(x, z), z);
+            scene.add(mesh);
+            const element = Client.element('div', { class: 'tag point' }, rear ? 'Rear collection point' : 'Collection point');
+            collectionPoints.set(key, { mesh, tag: labels.add(element, { x, y: surface(x, z) + 1, z, anchor: 'translate(-50%, 60%)' }) });
         }
     }
 
@@ -244,6 +273,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         for (const unit of state.units) syncUnit(unit);
         syncBodies(state.casualties);
         syncWrecks(state.wrecks, false);
+        syncPoints(state.points);
         effects.syncSmokes(state.smokes.map(({ x, z, r, ttl }) => ({ x, z, r, t: ttl + 2 })));
     }
 
@@ -255,6 +285,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
             dispose(model);
         }
         for (const model of wrecks.values()) scene.remove(model);
+        syncPoints([]);
         bodies.clear();
         wrecks.clear();
     }
@@ -306,6 +337,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         syncUnit,
         sync,
         syncWrecks,
+        syncPoints,
         place,
         rest,
         pose,

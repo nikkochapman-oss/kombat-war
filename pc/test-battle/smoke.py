@@ -56,9 +56,10 @@ def main():
     parser.add_argument('--phone', action='store_true')
     parser.add_argument('--rounds', type=int, default=10)
     parser.add_argument('--seed', type=int, default=5)
+    parser.add_argument('--mission', choices=['assault', 'hold'], default='assault')
     options = parser.parse_args()
     options.pictures.mkdir(parents=True, exist_ok=True)
-    look = 'phone' if options.phone else 'pc'
+    look = f"{'phone' if options.phone else 'pc'}-{options.mission}"
     size = {'width': 390, 'height': 780} if options.phone else {'width': 1280, 'height': 760}
     problems = []
 
@@ -70,9 +71,9 @@ def main():
         page.on('response', lambda answer: answer.status >= 400 and 'favicon' not in answer.url and problems.append(f'{answer.status} {answer.url}'))
         picture = lambda name: page.screenshot(path=options.pictures / f'{look}-{name}.png')
         page.goto(f'{serve()}/index.html?seed={options.seed}')
-        page.wait_for_selector('text=Begin')
+        page.wait_for_selector('text=Begin >> nth=0')
         picture('briefing')
-        page.click('text=Begin')
+        page.click(f"text=Begin >> nth={['assault', 'hold'].index(options.mission)}")
         page.wait_for_timeout(1500)
         picture('start')
         tap = page.touchscreen.tap if options.phone else page.mouse.click
@@ -87,7 +88,7 @@ def main():
             picture('preview')
             tap(middle, size['height'] * .42)
         page.wait_for_function(IDLE)
-        assert page.evaluate('TestBattle.state.units.find(unit => unit.uid === 1).left < 47'), 'the leader has not moved'
+        assert page.evaluate('!(TestBattle.state.units.find(unit => unit.uid === 1)?.points >= 12)'), 'the leader has not moved'
 
         start = time.time()
         for _ in range(options.rounds):

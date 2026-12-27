@@ -3,6 +3,7 @@
 /* global Client, Effects, Terrain, useMap, GX, GZ */
 (async () => {
     const { byId } = Client;
+    const PILOT = 5; // uid
     const SAME_SPOT = 5; // metres within which a second tap means yes
     const settings = { mute: false };
     let isFast = false;
@@ -63,7 +64,7 @@
         return;
     }
 
-    let state = rules.ask(`start ${newSeed()}`);
+    let state = rules.ask(`start assault ${newSeed()}`);
     const book = rules.ask('book');
     terrain.setGoal(book.goal);
     effects = Effects.create(scene);
@@ -110,7 +111,7 @@
             const weapon = weaponOf(unit, mode.weapon);
             return weapon.arc ? 'Choose where it should land.' : 'Choose a target. The numbers are your chances to hit.';
         }
-        if (mode.kind === 'move' && !unit.main && unit.left < 2) return `${unit.uid ? unit.name.split(' ')[0] : 'It'} is done for this turn.`;
+        if (mode.kind === 'move' && unit.uid && unit.points < 1) return `${unit.name.split(' ')[0]} is done for this turn.`;
         return HINTS[mode.kind];
     }
 
@@ -131,7 +132,7 @@
         const canPlan = isRunning && !isBusy && !state.over;
         terrain.setReach(canPlan && unit && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
         const weapon = canPlan && unit && mode.kind === 'fire' ? weaponOf(unit, mode.weapon) : null;
-        figures.showOdds(weapon ? aiming.oddsFor(unit, weapon, state) : undefined);
+        figures.showOdds(weapon ? aiming.oddsFor(unit, weapon, mode.way, state) : undefined);
         aiming.showSectors(state);
         ui.hint(canPlan ? hintFor() : '');
         fitDock();
@@ -162,7 +163,7 @@
 
     function chooseNext() {
         const mine = state.units.filter(isMine);
-        const waiting = mine.filter(unit => unit.main || unit.left > 2);
+        const waiting = mine.filter(unit => (unit.uid ? unit.points >= 1 && !unit.flying : unit.main));
         const list = waiting.length ? waiting : mine;
         const at = list.findIndex(unit => unit.id === selected);
         choose(list[(at + 1) % list.length]);
@@ -175,7 +176,7 @@
             give(action.order);
             return;
         }
-        const isSame = mode.kind === action.kind && mode.weapon === action.weapon;
+        const isSame = mode.kind === action.kind && mode.weapon === action.weapon && mode.way === action.way;
         mode = isSame ? { kind: 'move' } : action;
         refresh();
     }
@@ -187,6 +188,14 @@
     }
 
     // ── Previews and taps ──
+
+    /** How to fire the main weapon if the player has not said: a burst if there is time for it, else a snap shot. */
+    function firstWay(unit, weapon) {
+        const [{ why, modes }] = rules.ask(`options ${unit.id}`).weapons;
+        if (!why) return 'burst';
+        const snap = weapon.modes.findIndex(({ id }) => id === 'snap');
+        return snap >= 0 && !modes[snap] ? 'snap' : null;
+    }
 
     function planAt(screenX, screenY) {
         const unit = current();
@@ -202,7 +211,7 @@
         if (mode.kind === 'suppress') return { ...aiming.suppress(unit, weapon, place), at: place };
         if (mode.kind === 'fire') {
             if (weapon.arc || weapon.smoke) return { ...aiming.fireAtGround(unit, weapon, place), at: place };
-            if (foe) return { ...aiming.fireAtUnit(unit, weapon, foe), at: place, target: foe.id };
+            if (foe) return { ...aiming.fireAtUnit(unit, weapon, mode.way, foe), at: place, target: foe.id };
             if (weapon.area) return { ...aiming.fireAtGround(unit, weapon, place), at: place };
             aiming.clear();
             return null;
@@ -228,8 +237,9 @@
         if (isPlainTap && figure?.unit.side === 1) {
             const unit = current();
             const [weapon] = unit ? book.kinds[unit.kind].weapons : [];
-            if (!weapon || rules.ask(`options ${unit.id}`).weapons[0].why) return void ui.showCard(figure.unit);
-            mode = { kind: 'fire', weapon: weapon.id };
+            const way = weapon && firstWay(unit, weapon);
+            if (!way) return void ui.showCard(figure.unit);
+            mode = { kind: 'fire', weapon: weapon.id, way };
             refresh();
             return void showPlan(planAt(x, y));
         }
@@ -290,7 +300,7 @@
         const drone = order.startsWith('launch') && state.units.find(unit => unit.side === 0 && !before.has(unit.id));
         if (drone) selected = drone.id;
         mode = { kind: 'move' };
-        const flyer = order.startsWith('fire') && !unitOf(selected) && state.units.find(unit => unit.uid === 6);
+        const flyer = order.startsWith('fire') && !unitOf(selected) && state.units.find(unit => unit.uid === PILOT);
         if (flyer) selected = flyer.id;
         refresh();
         if (state.over) return void finish();
@@ -353,11 +363,12 @@
         ui.showEnd(state);
     }
 
-    function start() {
+    function start(mission) {
         timeline.reset();
         audio.unlock();
         audio.startAmbience();
-        state = rules.ask(`start ${newSeed()}`);
+        state = rules.ask(`start ${mission} ${newSeed()}`);
+        Object.assign(book, rules.ask('book')); // the goal is another one
         effects.clearAll();
         terrain.clearScars();
         figures.clear();
@@ -372,7 +383,8 @@
         selected = state.units.find(unit => unit.uid === 1).id;
         refresh();
         camera.pose.yaw = 0;
-        camera.lookAt(500, 775, { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
+        const { x, z } = current();
+        camera.lookAt(x, z - 15, { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
     }
 
     // ── Input ──

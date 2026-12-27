@@ -132,50 +132,50 @@ constexpr Weapon zalaTeamWeapons[] = {
 };
 constexpr std::string_view zalaTeamJobs[] = {"Drone pilot", "Assistant pilot"};
 constexpr Weapon uaLeaderWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AK-74", .shortName = "AK-74", .tip = "A burst of three. The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true},
-    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true},
+    {.id = WeaponId::Ak, .name = "AK-74", .shortName = "AK-74", .tip = "The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4},
+    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true, .points = 3},
 };
 constexpr std::string_view uaLeaderJobs[] = {"Squad leader"};
 constexpr Weapon uaRifleWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AK-74", .shortName = "AK-74", .tip = "A burst of three. The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Law, .name = "M72 light anti-tank weapon", .shortName = "M72", .tip = "Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Los, .range = 130, .min = 10, .acc = 0.72, .shots = 1, .dmg = 50, .pen = 54, .blast = Rings{3, 5, 8}, .ammo = 1, .area = true},
-    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true},
-    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true},
+    {.id = WeaponId::Ak, .name = "AK-74", .shortName = "AK-74", .tip = "The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Law, .name = "M72 light anti-tank weapon", .shortName = "M72", .tip = "Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Los, .range = 130, .min = 10, .acc = 0.72, .shots = 1, .dmg = 50, .pen = 54, .blast = Rings{3, 5, 8}, .ammo = 1, .area = true, .points = 6},
+    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4},
+    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true, .points = 3},
 };
 constexpr std::string_view uaRifleJobs[] = {"Rifleman"};
 constexpr Weapon uaGunnerWeapons[] = {
-    {.id = WeaponId::Pk, .name = "PKM", .shortName = "PKM", .tip = "Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 280, .acc = 0.27, .shots = 7, .dmg = 6, .pen = 3, .falloff = 0.65},
-    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true},
+    {.id = WeaponId::Pk, .name = "PKM", .shortName = "PKM", .tip = "Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 280, .acc = 0.27, .shots = 7, .dmg = 6, .pen = 3, .falloff = 0.65, .points = 6},
+    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4},
 };
 constexpr std::string_view uaGunnerJobs[] = {"Machine gunner"};
 constexpr Weapon uaRocketWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "Short and light, for a man who carries something heavier.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Nlaw, .name = "NLAW anti-tank missile", .shortName = "NLAW", .tip = "Flies over the tank and strikes its thin roof.", .icon = WeaponIcon::Missile, .slot = WeaponSlot::Main, .need = Need::Los, .range = 260, .min = 20, .acc = 0.85, .shots = 1, .dmg = 66, .pen = 68, .blast = Rings{3, 6, 9}, .ammo = 2, .top = true},
-    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true},
+    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "Short and light, for a man who carries something heavier.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Nlaw, .name = "NLAW anti-tank missile", .shortName = "NLAW", .tip = "Flies over the tank and strikes its thin roof.", .icon = WeaponIcon::Missile, .slot = WeaponSlot::Main, .need = Need::Los, .range = 260, .min = 20, .acc = 0.85, .shots = 1, .dmg = 66, .pen = 68, .blast = Rings{3, 6, 9}, .ammo = 2, .top = true, .points = 7},
+    {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4},
 };
 constexpr std::string_view uaRocketJobs[] = {"NLAW gunner"};
 constexpr Weapon uaMedicWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "Short and light, for somebody with other work to do.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true},
+    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "Short and light, for somebody with other work to do.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Smokeg, .name = "M18 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true, .points = 3},
 };
 constexpr std::string_view uaMedicJobs[] = {"Medic"};
 constexpr Weapon uaPilotWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "For self-defence.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
+    {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "For self-defence.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
 };
 constexpr std::string_view uaPilotJobs[] = {"Drone pilot"};
 constexpr Weapon ruRifleWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AK-12", .shortName = "AK-12", .tip = "A burst of three. The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Frag, .name = "RGN fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{4, 9, 14}, .scatter = 3, .ammo = 2, .area = true, .arc = true},
+    {.id = WeaponId::Ak, .name = "AK-12", .shortName = "AK-12", .tip = "The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Frag, .name = "RGN fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{4, 9, 14}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4},
 };
 constexpr std::string_view ruRifleJobs[] = {"Rifleman"};
 constexpr Weapon ruGunnerWeapons[] = {
-    {.id = WeaponId::Pk, .name = "PKP Pecheneg", .shortName = "PKP Pecheneg", .tip = "Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 280, .acc = 0.27, .shots = 7, .dmg = 6, .pen = 3, .falloff = 0.65},
+    {.id = WeaponId::Pk, .name = "PKP Pecheneg", .shortName = "PKP Pecheneg", .tip = "Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 280, .acc = 0.27, .shots = 7, .dmg = 6, .pen = 3, .falloff = 0.65, .points = 6},
 };
 constexpr std::string_view ruGunnerJobs[] = {"Machine gunner"};
 constexpr Weapon ruRocketWeapons[] = {
-    {.id = WeaponId::Ak, .name = "AK-12", .shortName = "AK-12", .tip = "A burst of three. The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8},
-    {.id = WeaponId::Rpg, .name = "RPG-7V2 with PG-7VL rocket", .shortName = "RPG-7V2", .tip = "Hits hard from the side. Weak against the front of a tank.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Los, .range = 160, .min = 12, .acc = 0.66, .shots = 1, .dmg = 56, .pen = 64, .blast = Rings{3, 6, 9}, .ammo = 2, .area = true},
+    {.id = WeaponId::Ak, .name = "AK-12", .shortName = "AK-12", .tip = "The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5},
+    {.id = WeaponId::Rpg, .name = "RPG-7V2 with PG-7VL rocket", .shortName = "RPG-7V2", .tip = "Hits hard from the side. Weak against the front of a tank.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Los, .range = 160, .min = 12, .acc = 0.66, .shots = 1, .dmg = 56, .pen = 64, .blast = Rings{3, 6, 9}, .ammo = 2, .area = true, .points = 7},
 };
 constexpr std::string_view ruRocketJobs[] = {"RPG gunner"};
 

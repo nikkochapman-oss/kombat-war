@@ -44,6 +44,7 @@ struct Unit : Point {
     double face = 0, aim = 0;          // where the hull and the turret point: radians, clockwise from up the map
     double hp = 0;                     // of a vehicle or a drone; soldiers have their own
     double left = 0;                   // metres it can still move
+    double points = 0;                 // action points of a single soldier, who pays for his metres with them too
     bool main = true, bonus = true;    // has its action and its bonus action
     bool moved = false, loud = false;  // loud: has given itself away by firing
     EnumArray<WeaponId, int> ammo;     // for weapons that have a limit
@@ -80,6 +81,7 @@ struct Unit : Point {
 
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
+    std::optional<Point> guards;       // the computer keeps it near this place
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
@@ -125,8 +127,14 @@ struct Casualty : Point {
     std::string name;
     Severity severity{};               // a view must not show it before the battle is over, except that somebody has died
     int rounds = 0;                    // until he bleeds to death
-    bool isStable = false, isSafe = false; // the bleeding has stopped; he has been carried off the field
+    bool isStable = false, isSafe = false; // the bleeding has stopped; he is at the point in the rear, and nothing can happen to him
+    bool isCollected = false;          // lies at a forward collection point
     int carrier = 0;                   // id of the unit that carries him
+};
+
+/** Where casualties are brought. */
+struct CollectionPoint : Point {
+    bool isRear = false;               // the commander's, by the friendly lines: whoever gets there is safe for good
 };
 
 /** One reason for a unit's place in the turn order. */
@@ -155,18 +163,19 @@ struct PlannedUnit : Point {
         std::optional<Trait> trait;
         int drones = 0;
     };
-    std::optional<Veteran> veteran;
+    std::optional<Veteran> veteran{};
+    bool isGuard = false;              // stays near the place where it starts
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
     int round = 0;
     std::vector<PlannedUnit> units;
 };
-/** What a campaign lays down for a battle. */
 /** A part of a map, in metres. */
 struct Area {
     double left = 0, top = 0, right = 0, bottom = 0;
 };
+/** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
     std::size_t stage = 0;
@@ -176,12 +185,14 @@ struct Plan {
     std::vector<Wave> waves;           // of side 1
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
+    std::optional<Point> rearPoint;    // the commander's collection point
+    double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
 /** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
 enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
-enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat };
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken };
 struct Verdict {
     int winner = 0;
     Ending why{};
@@ -209,6 +220,7 @@ struct Battle {
     std::vector<Fallen> fallen;
     std::vector<Escaped> escaped;
     std::vector<Casualty> casualties;
+    std::vector<CollectionPoint> collectionPoints;
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 

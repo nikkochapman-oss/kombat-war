@@ -10,6 +10,7 @@ namespace {
 
 constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
 constexpr double SOLDIER_PRIZE = .6;           // a soldier alone does not hold a village
+constexpr double KEPT_BACK = 6;                // points that a careful soldier has left after walking
 constexpr double HOPELESS = .75; // trouble at the gun or the wheel that is worth a turn to end
 constexpr double CREWMAN = .2; // share of a vehicle's worth that one of its crew stands for
 
@@ -23,7 +24,7 @@ struct Situation {
 /** A weapon, what to aim it at, and what that is worth. */
 struct Shot {
     double value = 0;
-    const Weapon* weapon = nullptr;
+    Weapon weapon; // as it is fired, see inMode()
     Target target;
 };
 
@@ -63,6 +64,13 @@ std::optional<double> valueOf(const Situation& now, const Unit& unit, const Weap
     return value;
 }
 
+/** What a soldier's points are worth who can fire this often: the first burst counts most. */
+double worthOfVolleys(const Unit& unit, const Weapon& weapon) {
+    if (!usesPoints(unit) || weapon.ammo || !weapon.points) return 1;
+    constexpr double SUM[] = {1, 1, 1.7, 2.2, 2.5};
+    return SUM[std::min<std::size_t>(static_cast<std::size_t>(unit.points / weapon.points), std::size(SUM) - 1)];
+}
+
 /** Best weapon and target from where the unit stands, if anything is worth it. */
 std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot) {
     std::vector<bool> inView;
@@ -70,14 +78,22 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
     std::optional<Shot> best;
     const auto consider = [&](const Weapon& weapon, const Target& target, double share) {
         const std::optional<double> value = valueOf(now, unit, weapon, target);
-        if (value && *value * share > (best ? best->value : WORTH_FIRING)) best = Shot{*value * share, &weapon, target};
+        if (value && *value * share > (best ? best->value : WORTH_FIRING)) best = Shot{*value * share, weapon, target};
     };
     for (const Weapon& weapon : kindOf(unit).weapons) {
-        if (weapon.slot != slot || weapon.clouds || whyNoWeapon(unit, weapon) != Refusal::Allowed) continue;
+        const bool canSnap = hasMode(weapon, FireMode::Snap) && whyNoWeapon(unit, inMode(weapon, FireMode::Snap)) == Refusal::Allowed;
+        if (weapon.slot != slot || weapon.clouds || (whyNoWeapon(unit, weapon) != Refusal::Allowed && !canSnap)) continue;
         for (std::size_t i = 0; i < now.foes.size(); i++) {
             const Unit& foe = *now.foes[i];
             if ((weapon.need == Need::Los && !inView[i]) || gap(unit, foe) > weapon.range + .5) continue;
-            consider(weapon, foe, 1);
+            if (!usesPoints(unit)) consider(weapon, foe, 1);
+            else {
+                for (const FireMode mode : {FireMode::Burst, FireMode::Snap, FireMode::Aimed}) {
+                    if (!hasMode(weapon, mode)) continue;
+                    const Weapon way = inMode(weapon, mode);
+                    if (canPay(unit, way.points)) consider(way, foe, worthOfVolleys(unit, way));
+                }
+            }
             if (weapon.area && !kindOf(foe).air) consider(weapon, Point(foe), .98); // aiming at the ground beside a squad never misses outright
         }
     }
@@ -87,8 +103,10 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
 /** What the unit's main weapon could do from here once it has its action back. */
 double nextShotValue(const Situation& now, Unit& unit) {
     const bool hasAction = std::exchange(unit.main, true);
+    const double points = std::exchange(unit.points, pointsAt(unit.skill));
     const std::optional<Shot> shot = bestShot(now, unit, WeaponSlot::Main);
     unit.main = hasAction;
+    unit.points = points;
     return shot ? shot->value : 0;
 }
 
@@ -175,7 +193,7 @@ std::optional<Shot> smokePlan(const Situation& now, Unit& unit) {
         const Point aim = screenPoint(*weapon, *victim, *foe);
         if (weapon->throwTo == 0 && whyNoShot(now.battle, unit, *weapon, aim) != Refusal::Allowed) continue;
         const double value = savedBy(now.battle, cloudSpots(*victim, *weapon, aim), *weapon, threats) - .6 * nextShotValue(onGround, *victim);
-        if (value > (best ? best->value : 1)) best = Shot{value, &*weapon, aim};
+        if (value > (best ? best->value : 1)) best = Shot{value, *weapon, aim};
     }
     return best;
 }
@@ -195,6 +213,7 @@ Point destination(const Battle& battle, const Unit& unit) {
     const Goal& goal = battle.goal;
     const double forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
     if (unit.isAllied && battle.call && !kind.air) return battle.call->at;
+    if (unit.guards) return *unit.guards;
     if (unit.kind == KindId::Lancet) { // hunts howitzers, as the real one does
         const auto gun = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side != unit.side && isGun(kindOf(other)) && other.loud; });
         if (gun != battle.units.end()) return {gun->x, gun->z - forward * 150};
@@ -280,7 +299,7 @@ Wish wishFor(const Situation& now, const Unit& unit) {
     double fear = isUrgent ? .35 : .6;
     if (isSoldier(unit)) fear = unit.skill <= CONSCRIPT ? RECKLESS : unit.skill >= SEASONED ? CAREFUL : fear; // conscripts are sent straight on
     const double pull = isSoldier(unit) ? SOLDIER_PRIZE : 1;
-    return {destination(battle, unit), (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * pull, fear, isWary};
+    return {destination(battle, unit), (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * (unit.guards ? 0 : pull), fear, isWary && !unit.guards};
 }
 
 double dangerTo(const Situation& now, const Unit& unit) {
@@ -308,13 +327,14 @@ double shelterAt(const Situation& now, const Unit& unit) {
 double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool mayFire) {
     const Battle& battle = now.battle;
     const UnitKind& kind = kindOf(unit);
-    const double stride = isSoldier(unit) ? 60 : kind.inf ? 130 : 170; // metres that are worth as much as one point
+    const double stride = unit.guards ? 40 : isSoldier(unit) ? 60 : kind.inf ? 130 : 170; // metres that are worth as much as one point
     double value = -std::max(wish.wary ? 240.0 : 0.0, gap(unit, wish.goal)) / stride;
     const bool canTakeGoal = !kind.air && kind.post == 0 && !isGun(kind) && !wish.wary;
     if (canTakeGoal && gap(unit, battle.goal) < battle.goal.r) value += wish.prize;
     if (isSoldier(unit)) value += shelterAt(now, unit) * 1.5;
     else if (kind.inf) value += coverOf(*battle.map, unit) * 2;
     else if (hides(*battle.map, unit) > 0) value += .3;
+    if (usesPoints(unit) && unit.skill >= REGULAR && unit.points >= KEPT_BACK) value += .3; // time to look around, which conscripts are not given
     if (mayFire) {
         const std::optional<Shot> main = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt, bonus = unit.bonus ? bestShot(now, unit, WeaponSlot::Bonus) : std::nullopt;
         value += (main ? main->value * 1.3 : 0) + (bonus ? bonus->value : 0);
@@ -326,12 +346,12 @@ double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool m
 class Tryout {
 public:
     Tryout(const Situation& now, Unit& tried, Point at, double cost)
-        : unit(tried), start(tried), face(tried.face), left(tried.left), moved(tried.moved), men(tried.men) {
+        : unit(tried), start(tried), face(tried.face), left(tried.left), points(tried.points), moved(tried.moved), men(tried.men) {
         const bool isSquad = !unit.men.empty();
         unit.x = at.x;
         unit.z = at.z;
         unit.moved = true; // some weapons need the time or a halt
-        if (!kindOf(unit).air) unit.left = left - cost;
+        if (!kindOf(unit).air) spendMetres(unit, cost);
         unit.face = math::atan2(at.x - start.x, start.z - at.z);
         if (isSquad) placeSquad(*now.battle.map, unit, at, guardFace(now.battle, unit, at, &now.known), unit.shape);
     }
@@ -340,6 +360,7 @@ public:
         unit.z = start.z;
         unit.face = face;
         unit.left = left;
+        unit.points = points;
         unit.moved = moved;
         unit.men = men;
     }
@@ -349,7 +370,7 @@ public:
 private:
     Unit& unit;
     Point start;
-    double face, left;
+    double face, left, points;
     bool moved;
     std::vector<Soldier> men;
 };
@@ -394,7 +415,7 @@ std::optional<Outcome> moveToBetterSpot(const Situation& now, Unit& unit) {
     return spot ? doMove(now.battle, unit, *spot) : std::nullopt;
 }
 
-std::optional<Outcome> fire(const Situation& now, Unit& unit, const Shot& shot) { return doFire(now.battle, unit, *shot.weapon, shot.target); }
+std::optional<Outcome> fire(const Situation& now, Unit& unit, const Shot& shot) { return doFire(now.battle, unit, shot.weapon, shot.target); }
 
 /** Board an empty vehicle close by that has yet to move this round. */
 std::optional<Outcome> catchLift(Battle& battle, Unit& unit) {
@@ -520,8 +541,8 @@ std::optional<Outcome> finish(const Situation& now, Unit& unit) {
     const std::optional<Shot> screen = smokePlan(now, unit);
     if (screen) return fire(now, unit, *screen);
     if (auto outcome = keepHeadsDown(now, unit)) return outcome;
-    if (auto outcome = coverSector(now, unit)) return outcome;
-    return getLow(now, unit);
+    if (auto outcome = getLow(now, unit)) return outcome; // first, since watching a sector takes all the time a soldier has left
+    return coverSector(now, unit);
 }
 
 /** Last of all, a howitzer that was found gets away. */

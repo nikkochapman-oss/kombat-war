@@ -5,6 +5,7 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
     const LIFT = 0.8;
     const STEPS_ACROSS = 24;
     const STEPS_OUT = 14;
+    const roundUp = points => Math.max(1, Math.ceil(points - 0.05));
     const percent = share => `${Math.round(share * 100)}%`;
 
     const sectorPaint = (color, opacity) => ({
@@ -80,7 +81,7 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
 
     function move(unit, at) {
         clear();
-        const { path, cost, danger, cover } = rules.ask(`route ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
+        const { path, cost, danger, cover, points } = rules.ask(`route ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
         if (!path.length) return { why: cost > unit.left ? 'Too far for this turn' : 'No way there this turn' };
         const [x, z] = path[path.length - 1];
         const isRisky = danger.length > 0;
@@ -90,6 +91,7 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
             if (foe) marks.dashes(foe, { x, z }, 0.18, PAINT.range);
         }
         const words = [`${Math.round(cost)} m`];
+        if (points) words.push(`${roundUp(points)} AP`);
         if (cover >= 0.1) words.push(cover >= 0.5 ? 'good cover' : 'some cover');
         else if (cover !== undefined) words.push('no cover');
         if (isRisky) words.push(`${danger.length} can fire at you`);
@@ -111,13 +113,13 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
         return `${parts.join(', ')}.`;
     };
 
-    function fireAtUnit(unit, weapon, target) {
+    function fireAtUnit(unit, weapon, mode, target) {
         clear();
-        const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id}`);
+        const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id} ${mode}`);
         marks.dashes(unit, target, 0.25, forecast.why ? PAINT.blocked : PAINT.aim);
         if (forecast.why) return { why: forecast.why };
         const warning = warnOf(forecast);
-        return { order: `fire ${unit.id} ${weapon.id} ${target.id}`, words: [describeOdds(forecast, target), warning].filter(Boolean).join(' '), isRisky: Boolean(warning) };
+        return { order: `fire ${unit.id} ${weapon.id} ${target.id} ${mode}`, words: [describeOdds(forecast, target), warning].filter(Boolean).join(' '), isRisky: Boolean(warning) };
     }
 
     function warnOf({ own }) {
@@ -154,11 +156,13 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
     function sector(unit, weapon, at, isFinal) {
         clear();
         const line = `${isFinal ? 'final' : 'sector'} ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`;
-        drawSector(unit, rules.ask(line), PLANNED, planned);
+        const sectorAhead = rules.ask(line);
+        drawSector(unit, sectorAhead, PLANNED, planned);
         requestFrame();
+        const times = sectorAhead.shots === 1 ? 'once' : sectorAhead.shots === 2 ? 'twice' : `up to ${sectorAhead.shots} times`;
         return {
             order: line,
-            words: isFinal ? 'Fires on everybody who crosses this line, for as long as the belt lasts.' : 'Fires on the first who moves in here on the enemy’s turn, and aims better than a snap shot.',
+            words: `${isFinal ? 'Fires on whoever crosses this line' : 'Fires on whoever moves in here on the enemy’s turn'}, ${times}. Takes all the points he has left: the more there are, the more often he fires.`,
         };
     }
 
@@ -170,12 +174,12 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
     }
 
     /** The chance to hit every enemy in sight with this weapon, by unit id. */
-    function oddsFor(unit, weapon, state) {
+    function oddsFor(unit, weapon, mode, state) {
         const odds = new Map();
         if (weapon.smoke || weapon.id === 'frag') return odds;
         for (const target of state.units) {
             if (target.side === 0) continue;
-            const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id}`);
+            const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id} ${mode}`);
             odds.set(target.id, forecast.why || forecast.p < 0 ? '–' : percent(chanceOf(forecast)));
         }
         return odds;

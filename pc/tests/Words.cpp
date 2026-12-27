@@ -20,6 +20,7 @@ std::string_view keyOfEnding(Ending ending) {
         case Ending::Goal: return "goal";
         case Ending::Time: return "time";
         case Ending::Retreat: return "retreat";
+        case Ending::Broken: return "broken";
     }
     return "";
 }
@@ -95,6 +96,7 @@ struct OrderWriter {
         words.add("fire").add(fire.unit).add(fire.weapon);
         if (const Point* at = std::get_if<Point>(&fire.target)) words.add("at").add(*at);
         else words.add(std::get<int>(fire.target));
+        if (fire.mode != FireMode::Burst) words.add(fire.mode);
     }
     void operator()(const order::Sector& sector) { words.add("sector").add(sector.unit).add(sector.weapon).add(sector.at).add(sector.isFinal); }
     void operator()(const order::HoldFire& hold) { words.add("hold").add(hold.unit).add(hold.on); }
@@ -104,6 +106,7 @@ struct OrderWriter {
     void operator()(const order::Treat& treat) { words.add("treat").add(treat.unit).add(treat.casualty); }
     void operator()(const order::Lift& lift) { words.add("lift").add(lift.unit).add(lift.casualty); }
     void operator()(const order::SetDown& down) { words.add("setdown").add(down.unit); }
+    void operator()(const order::Establish& establish) { words.add("establish").add(establish.unit); }
     void operator()(const order::Call& call) { words.add("call").add(static_cast<int>(call.call.kind)).add(call.call.at); }
     void operator()(const order::End&) { words.add("end"); }
     void operator()(const order::Retreat&) { words.add("retreat"); }
@@ -135,6 +138,8 @@ struct EventWriter {
     void operator()(const event::Grazed& grazed) { words.add("graze").add(grazed.unit); }
     void operator()(const event::Suppressed& fire) { words.add("suppress").add(fire.unit).add(fire.weapon).add(fire.at); }
     void operator()(const event::Aid& aid) { words.add("aid").add(static_cast<int>(aid.kind)).add(aid.casualty).add(aid.by).add(aid.at).add(aid.name); }
+    void operator()(const event::Established& point) { words.add("established").add(point.unit).add(point.at); }
+    void operator()(const event::Overrun& point) { words.add("overrun").add(point.at); }
     void operator()(const event::Dead& dead) { words.add("dead").add(dead.unit).add(dead.kind).add(dead.side).add(dead.at).add(dead.adrift); }
     void operator()(const event::Crew& crew) { words.add("crew").add(crew.at).add(crew.side).add(crew.out.size()).addAll(crew.out).addAll(crew.lost); }
     void operator()(const event::Launched& launched) { words.add("launch").add(launched.drone).add(launched.team); }
@@ -297,7 +302,7 @@ Order orderFrom(std::string_view line) {
     if (what == "recall") return order::Recall{unit};
     if (what == "retreat") return order::Retreat{};
     if (what == "end") return order::End{};
-    order::Fire fire{unit, *fromKey<WeaponId>(words[2]), {}};
+    order::Fire fire{unit, *fromKey<WeaponId>(words[2]), {}, {}};
     if (words[3] == "at") fire.target = point(4);
     else fire.target = intFrom(words[3]);
     return fire;

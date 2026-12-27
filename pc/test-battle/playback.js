@@ -11,7 +11,8 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
         failed: ['Still bleeding', 'bad'],
         lifted: ['Picked up', 'plain'],
         setdown: ['Put down', 'plain'],
-        safe: ['Off the field', 'good'],
+        collected: ['At the collection point', 'good'],
+        safe: ['Safe', 'good'],
         died: ['Died of his wounds', 'bad'],
     };
 
@@ -62,6 +63,7 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
         audio.loop(loop, false);
         figure.speed = 0;
         figures.rest(figure);
+        if (figure.unit.side === 0 && !figure.unit.allied) await camera.bringIntoView(figure.x, figure.z);
     }
 
     // ── Shooting ──
@@ -269,6 +271,17 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
         dead: playLoss,
         aid: playAid,
         launch: playLaunch,
+        async established(scene, { id, x, z }) {
+            figures.syncPoints(scene.state.points);
+            if (!say(id, 'Collection point is up', true)) labels.note('Collection point is up', x, z, 'good');
+            await wait(400);
+        },
+        async overrun(scene, { x, z }) {
+            await camera.bringIntoView(x, z);
+            labels.note('Collection point overrun!', x, z, 'bad');
+            figures.syncPoints(scene.state.points);
+            await wait(900);
+        },
         async hurt(scene, { id, amount }) {
             await land(scene);
             if (amount >= 1) say(id, figures.get(id)?.soldier ? 'Hit' : `Hull −${Math.round(amount)}`, false);

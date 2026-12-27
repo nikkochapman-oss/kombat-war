@@ -1,4 +1,4 @@
-// The grey battle: one small fight with single soldiers, to find out whether it is fun before anything else is built.
+// Two small fights with single soldiers, to find out whether they are fun before anything else is built.
 #pragma once
 
 #include <span>
@@ -17,7 +17,10 @@ struct Person {
 };
 KOMBATRULES_API std::span<const Person> testGroup();
 
-/** Six people hold the village square together with a tank and a squad that the computer leads. `village` is that map. */
-KOMBATRULES_API Battle newTestBattle(MapPtr village, std::uint32_t seed);
+/** The group holds the village square against one wave after another, or takes it from an enemy who is all there from the start. */
+enum class TestMission : std::uint8_t { Hold, Assault };
+
+/** Six people fight together with a tank and a squad that the computer leads. `village` is that map. */
+KOMBATRULES_API Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed);
 
 } // namespace kombat

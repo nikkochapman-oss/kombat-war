@@ -17,6 +17,7 @@ constexpr Person GROUP[] = {
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
+constexpr int NO_LIMIT = 1000;      // rounds
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
 
 struct Spot {
@@ -39,28 +40,24 @@ void addEnemies(std::vector<PlannedUnit>& units, int skill, std::initializer_lis
     for (const auto& [at, kind] : spots) units.push_back(planned({flip(at), kind}, skill));
 }
 
-void addGroup(std::vector<PlannedUnit>& units) {
-    constexpr Point PLACES[] = {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}};
+void addGroup(std::vector<PlannedUnit>& units, const std::array<Point, std::size(GROUP)>& places) {
     for (std::size_t i = 0; i < std::size(GROUP); i++) {
-        PlannedUnit unit = planned({PLACES[i], GROUP[i].kind}, GROUP[i].skill);
+        PlannedUnit unit = planned({places[i], GROUP[i].kind}, GROUP[i].skill);
         const std::optional<DroneLoad>& load = kindOf(GROUP[i].kind).drones;
         unit.veteran = PlannedUnit::Veteran{static_cast<int>(i) + 1, kindOf(GROUP[i].kind).hp, {std::string(GROUP[i].name)}, std::nullopt, load ? load->count : 0};
         units.push_back(std::move(unit));
     }
 }
 
-void addAllies(std::vector<PlannedUnit>& units) {
-    for (const Spot& spot : {Spot{{386, 790}, T64}, Spot{{372, 776}, UaLeader}, Spot{{360, 770}, UaRifle}, Spot{{400, 778}, UaGunner}, Spot{{352, 790}, UaRifle}, Spot{{372, 806}, UaRifle}}) {
+void addAllies(std::vector<PlannedUnit>& units, std::initializer_list<Spot> spots) {
+    for (const Spot& spot : spots) {
         units.push_back(planned(spot, REGULAR));
         units.back().isAllied = true;
     }
 }
 
-} // namespace
-
-std::span<const Person> testGroup() { return GROUP; }
-
-Battle newTestBattle(MapPtr village, std::uint32_t seed) {
+/** What both battles have in common: the same small field round the same square. */
+Plan planFor(Point rearPoint) {
     Plan plan;
     plan.map = MapId::Village;
     plan.area = FIELD;
@@ -69,11 +66,18 @@ Battle newTestBattle(MapPtr village, std::uint32_t seed) {
     plan.goal.x = 500;
     plan.goal.z = 712;
     plan.goal.r = 45;
+    plan.rearPoint = rearPoint;
+    return plan;
+}
+
+/** The enemy comes in waves, the worst soldiers first. */
+Plan holdTheSquare() {
+    Plan plan = planFor({500, 874});
     plan.goal.win = {0, 3};
     plan.goal.limit = 10;
     plan.goal.holder = 0;
-    addGroup(plan.forces[0]);
-    addAllies(plan.forces[0]);
+    addGroup(plan.forces[0], {{{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}}});
+    addAllies(plan.forces[0], {{{386, 790}, T64}, {{372, 776}, UaLeader}, {{360, 770}, UaRifle}, {{400, 778}, UaGunner}, {{352, 790}, UaRifle}, {{372, 806}, UaRifle}});
 
     Wave first{1, {}}, second{3, {}}, third{5, {}}, fourth{7, {}};
     // People with a week of training come first, out of the yards and straight at the square.
@@ -85,7 +89,33 @@ Battle newTestBattle(MapPtr village, std::uint32_t seed) {
     addEnemies(fourth.units, REGULAR, {{{505, 526}, T90}});
     addEnemies(fourth.units, RESERVIST, {{{420, 530}, RuRifle}, {{430, 528}, RuRifle}, {{564, 541}, RuRifle}, {{574, 543}, RuRocket}});
     plan.waves = {first, second, third, fourth};
-    return newBattle(std::move(village), Faction::UA, seed, std::move(plan));
+    return plan;
+}
+
+/** The group starts behind a farmhouse, out of most of the enemy's sight. He is there from the start, dug in round the square, and falls back once enough of his people are lost. */
+Plan takeTheSquare() {
+    Plan plan = planFor({440, 879});
+    plan.goal.limit = NO_LIMIT;
+    plan.goal.holder = 1;
+    plan.breaksAt = .7;
+    addGroup(plan.forces[0], {{{436, 849}, {432, 849}, {428, 849}, {436, 853}, {432, 853}, {428, 853}}});
+    addAllies(plan.forces[0], {{{582, 873}, T64}, {{583, 862}, UaLeader}, {{579, 862}, UaRifle}, {{575, 862}, UaGunner}, {{651, 868}, UaRifle}, {{647, 871}, UaRifle}});
+
+    std::vector<PlannedUnit>& enemies = plan.forces[1];
+    addEnemies(enemies, CONSCRIPT, {{{436, 740}, RuRifle}, {{468, 748}, RuRifle}, {{526, 746}, RuRifle}, {{612, 756}, RuRifle}, {{400, 734}, RuRifle}, {{504, 742}, RuRifle}, {{642, 760}, RuRifle}});
+    addEnemies(enemies, RESERVIST, {{{446, 718}, RuRifle}, {{560, 740}, RuRifle}, {{520, 690}, RuRocket}, {{606, 742}, RuRocket}});
+    addEnemies(enemies, SEASONED, {{{530, 712}, RuGunner}, {{468, 722}, RuGunner}, {{578, 728}, RuGunner}, {{480, 684}, RuRifle}, {{556, 684}, RuRocket}, {{428, 668}, RuRifle}});
+    addEnemies(enemies, REGULAR, {{{498, 664}, Btr}});
+    for (PlannedUnit& enemy : enemies) enemy.isGuard = true;
+    return plan;
+}
+
+} // namespace
+
+std::span<const Person> testGroup() { return GROUP; }
+
+Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed) {
+    return newBattle(std::move(village), Faction::UA, seed, mission == TestMission::Hold ? holdTheSquare() : takeTheSquare());
 }
 
 } // namespace kombat

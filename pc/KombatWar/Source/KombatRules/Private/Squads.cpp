@@ -324,7 +324,7 @@ std::optional<Outcome> doBoard(Battle& battle, Unit& unit, Unit& carrier) {
         if (outcome && !findUnit(battle, id)) return outcome;
         if (!outcome || gap(unit, carrier) > BOARD_RANGE || unit.left < BOARD_COST) return outcome; // held up on the way
     }
-    if (!battle.setup) unit.left -= BOARD_COST;
+    if (!battle.setup) spendMetres(unit, BOARD_COST);
     transfer(battle.units, unit, carrier.riders);
     battle.orders.push_back(order::Board{unit.id, carrier.id});
     outcome->events.push_back(event::Boarded{unit.id, carrier.id});
@@ -349,7 +349,7 @@ std::optional<Outcome> doUnload(Battle& battle, Unit& carrier, Point at) {
     placeSquad(*battle.map, squad, at, guardFace(battle, squad, at), squad.shape);
     transfer(carrier.riders, squad, battle.units);
     if (battle.setup) refresh(squad);
-    else if (squad.acted == battle.turn) squad.left = 0;
+    else if (squad.acted == battle.turn) spendMetres(squad, squad.left);
     else joinGroup(battle, squad, carrier, Reason::Dismounted);
     battle.orders.push_back(order::Unload{carrier.id, at});
     return Outcome{{event::Unloaded{squad.id, carrier.id, squad}}, findsNewEnemy(battle, squad.side, known)};

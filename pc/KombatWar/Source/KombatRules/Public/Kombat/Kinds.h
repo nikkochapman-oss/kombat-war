@@ -19,6 +19,10 @@ struct Rings {
     double lethal = 0, severe = 0, light = 0;
 };
 
+/** How a soldier fires his rifle or machine gun. Every other weapon has only the first way. */
+enum class FireMode : std::uint8_t { Burst, Snap, Aimed };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<FireMode> = {"burst", "snap", "aimed"};
+
 /** What a weapon can do. A number that is 0 does not apply to it. */
 struct Weapon {
     WeaponId id{};
@@ -49,6 +53,9 @@ struct Weapon {
     bool suicide = false;        // a one-way drone
     bool antiAir = false;        // made to hit drones
     bool airOnly = false;        // and hits nothing else
+    int points = 0;              // action points that a soldier pays for one use
+    FireMode mode{};
+    double coverLeft = 1;        // share of the target's cover that still helps him
 };
 
 struct Armour {
