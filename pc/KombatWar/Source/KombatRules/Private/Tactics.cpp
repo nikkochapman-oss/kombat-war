@@ -121,7 +121,7 @@ void defend(const Council& council) {
         const bool isUncalled = unit.isAllied && !now.battle.call; // the battle is the player's, so even a tank waits for the enemy or for a call
         if ((isSoldier(unit) || isUncalled) && unit.pressure == 0) wish.opensWithin = isExpecting ? OPENS_WITHIN : UNPREPARED;
         wish.suppresses = isGunner(unit) && (isFallingBack || target);
-        wish.stays = isGunner(unit) && (isFallingBack || isUncalled); // the machine guns leave last
+        wish.stays = isGunner(unit) && isFallingBack; // the machine guns leave last
         wish.order = wish.suppresses ? 0 : 1;
         if (log.stage > 0) wish.goal = beside(band.places[log.stage - 1], i, people.size());
         else if (!unit.guards) wish.goal = *std::ranges::find(log.people, unit.id, &BandLog::Member::id);

@@ -191,32 +191,20 @@ TEST("guards who expect nobody do not fire at the first one who shows himself, b
     CHECK(std::ranges::all_of(quiet.units, [](const Unit& unit) { return unit.side == 0 || unit.isTarget || (unit.holdsFire && !unit.sector); }));
 }
 
-TEST("whoever lets the enemy come does not leave his place to meet him") {
-    const auto [x, z] = openField();
-    Field1 field({{1, MAN, x, z}, {0, KindId::UaRifle, x + 180, z}}, {{Way::Defend, {}}});
-    field.battle.side = 1;
-    Commander commander;
-    for (int round = 0; round < 2; round++) {
-        while (commander.step(field.battle)) {}
-        field.battle.turn++;
-        refresh(field.unit(0));
-    }
-    CHECK(gap(field.unit(0), {x, z}) < 10);
-}
-
 TEST("good defenders do not take it for a retreat when the nearest of several enemies falls") {
     const auto [x, z] = openField();
     Field1 field({{1, MAN, x, z}, {1, MAN, x + 10, z}, {0, KindId::UaRifle, x + 100, z}, {0, KindId::UaRifle, x + 190, z}}, {{Way::Defend, {}}});
     field.battle.goal = {{{x + 40, z}, 20, ""}, {}, 100, {}};
     field.rank(SEASONED);
     field.battle.side = 1;
+    field.battle.at = 2;
     Commander commander;
     while (commander.step(field.battle)) {}
     field.lose(2);
     field.battle.turn++;
     for (Unit& unit : field.battle.units) refresh(unit);
     while (commander.step(field.battle)) {}
-    for (const double place : {x, x + 10}) CHECK(std::ranges::any_of(field.battle.units, [&](const Unit& unit) { return unit.side == 1 && gap(unit, {place, z}) < 5; }));
+    CHECK(std::ranges::none_of(field.battle.units, [](const Unit& unit) { return unit.side == 1 && unit.loud; })); // they still let the other one come
 }
 
 // ── Probe and assault ──

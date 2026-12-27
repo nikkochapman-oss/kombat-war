@@ -189,7 +189,7 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 - A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.
 - Guards who expect nobody (`PlannedUnit::holdsFire`) cover no sector and fire no snap shots until somebody is seen. After that everybody knows.
 - Whoever defends and still holds his fire throws no smoke either.
-- Allies stay where they are until the player calls them, and let the enemy come within 150 m. Their tank and their machine gun do not move at all. If he never does anything, they still win `Hold` for him in about one battle of four.
+- Allies stay where they are until the player calls them, and let the enemy come within 150 m. If he never does anything, they still win `Hold` for him in about one battle of five.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
 - Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
