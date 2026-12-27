@@ -148,7 +148,7 @@ class Layers(House):
             if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
             else:
                 for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):            # the top of the wall, seen when the roof is off
-                    self.mesh.raw(look.core, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
+                    self.mesh.raw('WoodBrown' if look.wooden else look.core, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
                                   [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
         with self.on(lods=FARTHEST):
             m = self.mesh
