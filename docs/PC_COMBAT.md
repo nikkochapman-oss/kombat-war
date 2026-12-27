@@ -111,7 +111,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Mission | What happens |
 | --- | --- |
 | `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last few give up. |
-| `Assault` | Every defender is on the map from the start, and they fall back once seven in ten are lost. |
+| `Assault` | Every defender is on the map from the start, and they fall back once six in ten are lost. |
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, against a reconnaissance vehicle and three men on foot. |
 
@@ -129,7 +129,7 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 | `Probe` | Badly trained men go straight on, three at a time. Their task is to find out who shoots. | [1], [3] |
 | `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | [1], [3] |
 | `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | [3], [4] |
-| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. Contact makes an assault of it. | [5] |
+| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | [5] |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
 
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.

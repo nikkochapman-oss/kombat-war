@@ -23,6 +23,7 @@ constexpr double RUSH = .7;             // factor on the fear of those who move 
 constexpr double ONWARD = 35;           // metres that are worth one point to an attacker, who must leave cover to get anywhere
 constexpr double MARCHING = 20;         // the same for those who expect nobody
 constexpr double IN_COLUMN = 15, WALKING_PACE = 45; // metres that men on foot keep behind a vehicle, and that it drives in a round so as not to lose them
+constexpr double TAKEN_BY_SURPRISE = 60; // metres within which the people of a column fire back in the round in which they are ambushed
 
 // Infiltrate
 constexpr double UNSEEN = 1.4;          // weight of being noticed
@@ -238,6 +239,7 @@ void march(const Council& council) {
         wish.goal = unit == &first ? next : Point(first);
         wish.standOff = unit == &first ? 0 : IN_COLUMN;
         wish.stride = MARCHING;
+        wish.opensWithin = TAKEN_BY_SURPRISE;
         wish.prize = 0;
         wish.order = unit == &first ? 0 : 1;
         wishes[unit->id] = wish;

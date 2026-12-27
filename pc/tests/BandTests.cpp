@@ -191,9 +191,10 @@ TEST("a column rolls at walking pace until it meets somebody, and then fights") 
     Field1 field({{1, MAN, x, z}, {1, KindId::Btr, x + 20, z}}, {{Way::Column, {{x + 190, z}}}});
     field.plan();
     CHECK(gap(field.wish(1).goal, field.unit(1)) < 50 && isAt(field.wish(0).goal, field.unit(1)) && field.logs[1].stage == 0);
+    CHECK(field.wish(1).opensWithin > 0); // surprise costs them a round
     field.lastContact = 1;
     field.planNextRound();
-    CHECK(field.logs[1].stage == 1 && isAt(field.wish(1).goal, {x + 190, z}));
+    CHECK(field.logs[1].stage == 1 && isAt(field.wish(1).goal, {x + 190, z}) && field.wish(1).opensWithin == 0);
 }
 
 TEST("good soldiers go after an enemy who leaves, the others take the ground and stay") {
@@ -367,7 +368,7 @@ TEST("whoever has held long enough may go or stay, and is not beaten for leaving
     checkVictory(battle);
     CHECK(battle.over && battle.over->winner == 1);
     later.turn = later.plan->leaveFrom;
-    for (int i = 0; i < 6; i++) addUnit(later, 1, KindId::RuRifle, {500.0 + i * 5, 712});
+    for (int i = 0; i < 9; i++) addUnit(later, 1, KindId::RuRifle, {500.0 + i * 5, 712});
     checkVictory(later);
     CHECK(!later.over && mayLeave(later));
     moveOwn(later, {600, 880});

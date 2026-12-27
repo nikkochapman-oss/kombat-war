@@ -90,7 +90,7 @@ Plan holdTheSquare() {
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 0;
     plan.leaveFrom = 9;
-    plan.breaksAt = .85;
+    plan.breaksAt = .8;
     addGroup(plan.forces[0], GROUP, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
     addAllies(plan.forces[0], {{{386, 790}, T64}, {{372, 776}, UaLeader}, {{360, 770}, UaRifle}, {{400, 778}, UaGunner}, {{352, 790}, UaRifle}, {{372, 806}, UaRifle}});
 
@@ -113,7 +113,7 @@ Plan takeTheSquare() {
     Plan plan = planFor({440, 879});
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 1;
-    plan.breaksAt = .7;
+    plan.breaksAt = .6;
     addGroup(plan.forces[0], GROUP, {{436, 849}, {432, 849}, {428, 849}, {436, 853}, {432, 853}, {428, 853}});
     addAllies(plan.forces[0], {{{582, 873}, T64}, {{583, 862}, UaLeader}, {{579, 862}, UaRifle}, {{575, 862}, UaGunner}, {{651, 868}, UaRifle}, {{647, 871}, UaRifle}});
 
