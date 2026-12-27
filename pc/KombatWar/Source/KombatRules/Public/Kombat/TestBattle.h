@@ -14,7 +14,7 @@ struct Person {
     std::string_view name;
     int skill = 0;
     std::string_view story;
-    Traits traits;
+    Traits traits{};
     bool leads = false;
 };
 KOMBATRULES_API std::span<const Person> testGroup();
