@@ -116,7 +116,9 @@
         {"name": "Main gun", "value": "2A46, 125 mm, loads itself, 6 to 8 rounds a minute", "sources": ["odin-t64bv"]},
         {"name": "Ammunition", "value": "36 rounds, 28 of them in the ring", "sources": ["odin-t64bv"]},
         {"name": "Missile", "value": "9M112 Kobra, 100 to 4,000 m, 600 mm of steel", "sources": ["odin-t64bv"]},
-        {"name": "Front armour", "value": "worth 370 to 440 mm against darts, 500 to 575 mm against shaped charges", "sources": ["odin-t64bv"]}
+        {"name": "Front armour", "value": "worth 370 to 440 mm against darts, 500 to 575 mm against shaped charges", "sources": ["odin-t64bv"]},
+        {"name": "Roof gun", "value": "12.7 mm NSVT, fired from inside", "sources": ["ar-t64bv"]},
+        {"name": "Wheels", "value": "very small, those of a T-72 are large", "sources": ["natint-tanks"]}
       ],
       "history": [
         {"text": "The BV is the T-64B with reactive armour, in service since 1985.", "sources": ["odin-t64bv"]},
@@ -134,7 +136,7 @@
       ]
     },
     "manual": {
-      "first": ["Small reactive bricks that form an arrow on the turret.", "On a T-72 they lie flat, or they are large and leave gaps."],
+      "first": ["Low and light, covered in small reactive bricks.", "Look at the wheels. Very small ones are ours, large ones are a T-72."],
       "some": ["Eight rounds a minute from the ring, two at most by hand.", "The missile is no use under 100 m."],
       "known": ["Show only the front. The bricks help there.", "Keep infantry close. The crew hardly sees what stands beside the hull."]
     }
