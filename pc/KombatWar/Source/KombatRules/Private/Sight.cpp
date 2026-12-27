@@ -5,16 +5,18 @@
 namespace kombat {
 namespace {
 
+constexpr double KEEN = 1.5; // how much further off a drone finds what is hidden when a second pair of eyes watches the picture
+
 bool smokeBlocks(std::span<const Smoke> smokes, Point a, Point b, double lowerEnd) {
     if (smokes.empty() || lowerEnd >= SMOKE_HEIGHT || (a.x == b.x && a.z == b.z)) return false;
     return std::ranges::any_of(smokes, [&](const Smoke& cloud) { return segD(cloud, a, b) < cloud.r * SMOKE_DENSE; });
 }
 
 /** Distance within which a man at this place is found. */
-double manHides(const Map& map, const Unit& unit, Point at, bool fromAir) {
+double manHides(const Map& map, const Unit& unit, Point at, bool fromAir, double keenness) {
     const Ground under = map.kindAt(at);
     if (unit.loud || (under != Ground::Woods && under != Ground::Trench)) return std::numeric_limits<double>::infinity();
-    return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir);
+    return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir) * keenness;
 }
 
 } // namespace
@@ -63,15 +65,16 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
     const auto isFound = [&](Point spot, double limit, double height) {
         return std::ranges::any_of(eyes, [&](Point eye) { return gap(eye, spot) <= limit && clear(field, eye, eyeOf(observer), spot, height); });
     };
+    const double keenness = field.units && observer.pilot && isGuided(*field.units, observer) ? KEEN : 1;
     if (target.men.empty()) {
-        const double hidden = hides(field.map, target, kind.air);
+        const double hidden = hides(field.map, target, kind.air) * keenness;
         return isFound(target, hidden > 0 ? std::min(range, hidden) : range, bodyHeight(targetKind));
     }
     const double low = foundWithin(target) > 0 && !kind.air ? foundWithin(target) : std::numeric_limits<double>::infinity();
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);
-        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field.map, target, spot, kind.air), low)), bodyOf(target));
+        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field.map, target, spot, kind.air, keenness), low)), bodyOf(target));
     });
 }
 

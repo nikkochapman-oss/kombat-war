@@ -3,6 +3,9 @@
 namespace kombat {
 namespace {
 
+constexpr double HALF_FROZEN = .5;   // share of his turn that is left to somebody who froze
+constexpr double UNDER_FIRE = 20;    // pressure from more than a stray round
+
 std::size_t indexOf(int side) { return static_cast<std::size_t>(side); }
 
 // ── Setting up ──
@@ -17,6 +20,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.fitted = planned.fitted;
     unit.boost = planned.boost;
     unit.isAllied = planned.isAllied;
+    unit.traits = planned.traits;
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -56,6 +60,7 @@ Battle emptyBattle(MapPtr map, Faction faction, std::uint32_t seed) {
 /** What is left to do once all units are on the field. */
 void startBattle(Battle& battle) {
     nameCrews(battle);
+    enlist(battle);
     if (battle.plan && battle.plan->rearPoint) battle.collectionPoints.push_back({*battle.plan->rearPoint, true});
     for (Unit& unit : battle.units) refresh(unit); // now that it is known who moves faster
     if (!battle.plan || !battle.plan->area) sendFlankers(battle, 1);
@@ -291,9 +296,11 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
 }
 
 void refresh(Unit& unit) {
+    const double ready = isFrozen(unit) ? HALF_FROZEN : 1;
+    unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
     unit.left = moveOf(unit);
-    if (usesPoints(unit)) unit.points = pointsAt(unit.skill), settle(unit);
+    if (usesPoints(unit)) unit.points = pointsAt(unit.skill) * ready, settle(unit);
     unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
     unit.bonus = unit.snap = true;
     unit.moved = unit.loud = unit.reloading = false;
@@ -385,6 +392,8 @@ std::size_t startGroup(Battle& battle) {
     if (battle.at < battle.order.size()) battle.side = battle.order[battle.at].side;
     const std::vector<Unit*> group = active(battle);
     for (Unit* unit : group) {
+        if (unit->pressure > UNDER_FIRE) note(battle, *unit, &ServiceRecord::roundsUnderFire);
+        if (isPinned(*unit)) note(battle, *unit, &ServiceRecord::roundsPinned);
         refresh(*unit);
         unit->acted = battle.turn;
     }

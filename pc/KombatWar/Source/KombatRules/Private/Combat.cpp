@@ -5,6 +5,8 @@ namespace {
 
 constexpr double SHREDDED = 1.5;       // how much more a burst does inside a light vehicle
 constexpr double SPLINTER_RISK = .35; // chance that splinters which come through armour strike somebody
+constexpr double DEFT = 1.15, EVASIVE = .6, SLIPS_BY = .5; // a legend on the sticks: his aim, how easily his drone is hit, and how much less the guns round its target matter
+constexpr double GUIDED = 1.1;         // aim of a drone when a second pair of eyes watches the picture
 
 // ── May it fire? ──
 
@@ -324,16 +326,18 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);
     const double cover = isSoldier(target) ? coverFrom(*battle.map, target, unit) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
-    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
+    double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * knackOf(unit, gap(unit, target)) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
-    if (kind.air) chance *= weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM;
+    if (kind.air) chance *= (weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots == 1 && !weapon.blast && !smallArmOf(weapon)) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
-        chance *= signalAt(battle, unit, target);
+        const bool isLegend = has(unit, SoldierTrait::SticksLegend);
+        const auto past = [&](double guard) { return isLegend ? std::lerp(guard, 1, SLIPS_BY) : guard; };
+        chance *= signalAt(battle, unit, target) * (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1);
         for (const Unit& other : battle.units) {
-            if (guardsAir(other, unit.side, target)) chance *= AIR_GUARD;
-            else if (screens(other, unit.side, target)) chance *= MG_SCREEN;
+            if (guardsAir(other, unit.side, target)) chance *= past(AIR_GUARD);
+            else if (screens(other, unit.side, target)) chance *= past(MG_SCREEN);
         }
     }
     return std::clamp(chance, kind.air ? .02 : .05, .95);
@@ -469,12 +473,15 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     spendRound(battle, unit, weapon);
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);
     Action action;
+    const Point at = target;
     shoot(battle, unit, weapon, target, 1, false, action);
+    answerFire(battle, given.unit, at, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }
 
 void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action) {
+    note(battle, unit, &ServiceRecord::shots);
     std::vector<const Unit*> foes;
     for (const Unit& other : battle.units) {
         if (other.side != unit.side) foes.push_back(&other);
@@ -485,9 +492,9 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     fireRounds(attack, action);
     surrender(battle, action);
 
-    const auto kills = static_cast<int>(std::ranges::count_if(foes, [&](const Unit* foe) { return !isOnField(battle, *foe); }));
-    Unit* pilot = findUnit(battle, unit.pilot);
-    (pilot ? *pilot : unit).kills += kills; // a drone's success is its pilot's
+    for (const Unit* foe : foes) {
+        if (!isOnField(battle, *foe)) noteKill(battle, unit, *foe);
+    }
 }
 
 } // namespace kombat

@@ -66,7 +66,7 @@ void addLines(const Unit& unit, Lines& lines) {
         for (const bool isBare : unit.bare) inside.add(isBare);
     }
     if (!unit.snap || unit.reloading || unit.holdsFire) lines["alert" + id].add(unit.snap).add(unit.reloading).add(unit.holdsFire);
-    if (isSoldier(unit)) lines["soldier" + id].add(unit.posture).real(unit.pressure).add(unit.isHurt).add(unit.carrying).add(unit.isAllied);
+    if (isSoldier(unit)) lines["soldier" + id].add(unit.posture).real(unit.pressure).add(unit.isHurt).add(unit.carrying).add(unit.isAllied).add(unit.hasWaited).addAll(unit.traits);
     if (unit.sector) lines["sector" + id].add(unit.sector->weapon).real(unit.sector->face).real(unit.sector->reach).add(unit.sector->shots).add(unit.sector->isFinal);
     if (!unit.men.empty()) {
         Words& men = lines["men" + id].add(unit.shape);
@@ -231,6 +231,10 @@ void addLines(const Battle& battle, Lines& lines) {
     for (const Escaped& crew : battle.escaped) escaped.add(crew.side).add(crew.uid).addAll(crew.crew).add(crew.trait);
     for (const Casualty& casualty : battle.casualties) {
         lines["casualty" + std::to_string(casualty.id)].add(casualty.name).add(Point(casualty)).add(static_cast<int>(casualty.severity)).add(casualty.rounds).add(casualty.isStable).add(casualty.isSafe).add(casualty.carrier);
+    }
+    for (const ServiceRecord& record : battle.service) {
+        Words& words = lines["service" + std::to_string(record.uid)].add(record.shots).add(record.kills).add(record.killsNear).add(record.killsFar).add(record.droneKills);
+        words.add(record.roundsUnderFire).add(record.roundsPinned).add(record.answers).add(record.wounds).add(record.treated).add(record.broughtIn).real(record.metres);
     }
     Words& units = lines["units"];
     for (const Unit& unit : battle.units) units.add(unit.id);

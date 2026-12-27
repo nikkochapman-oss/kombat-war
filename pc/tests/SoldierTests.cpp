@@ -33,6 +33,7 @@ struct Bedside {
     Battle battle = fight();
     Unit& medic() { return *std::ranges::find(battle.units, KindId::UaMedic, &Unit::kind); }
     Bedside() {
+        for (Unit& unit : battle.units) unit.traits = {};
         Unit& gunner = *std::ranges::find(battle.units, KindId::UaGunner, &Unit::kind);
         gunner.x = medic().x + 3;
         gunner.z = medic().z;
@@ -142,7 +143,7 @@ TEST("a casualty can be carried home, at half the pace and with no hand free") {
     const double before = medic.left;
     CHECK(applyOrder(bed.battle, order::Lift{medic.id, bed.casualty().id}) && isNear(medic.points, 7) && medic.left < before * .7 / 2 + .01 && whyNoWeapon(medic, weapon(KindId::UaMedic, WeaponId::Ak)) == Refusal::HandsFull);
     refresh(medic);
-    CHECK(isNear(medic.left, 60 * (medic.trait == Trait::Legs ? 1.15 : 1) / 2, .6));
+    CHECK(isNear(medic.left, 60 / 2., .6));
     medic.left = 200;
     const CollectionPoint rear = bed.battle.collectionPoints.front();
     CHECK(rear.isRear && applyOrder(bed.battle, order::Move{medic.id, rear}));

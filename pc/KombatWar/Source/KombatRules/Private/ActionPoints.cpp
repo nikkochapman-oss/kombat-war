@@ -56,8 +56,8 @@ Weapon inMode(const Weapon& weapon, FireMode mode) {
 int costOf(const Unit& unit, Deed deed) {
     switch (deed) {
         case Deed::Pose: return 1;
-        case Deed::Treat: return isMedic(unit) ? 4 : 6;
-        case Deed::Lift: return 3;
+        case Deed::Treat: return isMedic(unit) || has(unit, SoldierTrait::Tourniquet) ? 4 : 6;
+        case Deed::Lift: return has(unit, SoldierTrait::DragHim) ? 1 : 3;
         case Deed::Launch: return 6;
         case Deed::Establish: return isMedic(unit) ? 6 : 8;
     }

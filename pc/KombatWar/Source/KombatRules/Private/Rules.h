@@ -152,6 +152,8 @@ void pressByRound(Unit& unit);
 void pressAround(Battle& battle, Point at, double reach);
 /** Some of it wears off before his turn. */
 void calmDown(Unit& unit);
+/** Is he too frightened to do anything about it? */
+bool isFrozen(const Unit& unit);
 /** A bullet, or a blast that would do so much damage, has hit a soldier. */
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
@@ -169,7 +171,26 @@ std::optional<Outcome> doSetDown(Battle& battle, Unit& unit);
 std::optional<Outcome> doCall(Battle& battle, Call call);
 
 bool isMedic(const Unit& unit);
+/** One of the player's own people, not of his allies. */
+bool isOurs(const Unit& unit);
 void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by = 0);
+
+// ── Traits.cpp ──
+
+bool has(const Unit& unit, SoldierTrait trait);
+/** One of the factors of TraitKind, from everything that the soldier has. */
+double traitFactor(const Unit& unit, double TraitKind::* which);
+/** Factor on a soldier's aim at this distance, from his traits. */
+double knackOf(const Unit& unit, double distance);
+/** Does somebody with a good eye watch the picture of this drone beside its pilot? */
+bool isGuided(const std::list<Unit>& units, const Unit& drone);
+/** Opens the service records of everybody in the player's group. */
+void enlist(Battle& battle);
+/** Counts something in the service record of whoever has one. */
+void note(Battle& battle, const Unit& unit, int ServiceRecord::* what);
+void noteWalk(Battle& battle, const Unit& unit, double metres);
+/** The unit has put this enemy out of the fight. */
+void noteKill(Battle& battle, Unit& unit, const Unit& foe);
 
 // ── ActionPoints.cpp ──
 
@@ -198,6 +219,8 @@ void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon);
 /** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped. */
 std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Point>& path, Action& action);
 std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon, Point at, bool isFinal);
+/** Somebody fires, from inside or outside his own turn. Whoever keeps calm near the place he fires at fires back at once. */
+void answerFire(Battle& battle, int shooter, Point at, Action& action);
 std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Upgrades.cpp ──

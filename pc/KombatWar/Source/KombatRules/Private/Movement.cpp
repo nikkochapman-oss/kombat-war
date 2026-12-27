@@ -299,6 +299,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     unit.face = math::atan2(end.x - before.x, before.z - end.z);
     if (!unit.men.empty()) placeSquad(*battle.map, unit, end, guardFace(battle, unit, end), shape.value_or(unit.shape)); // everyone finds his place
     spendMetres(unit, spent);
+    noteWalk(battle, unit, spent);
     unit.moved = true;
     bringAlong(battle, unit, action);
 

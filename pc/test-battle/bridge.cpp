@@ -183,7 +183,14 @@ void writeBook(Json& json) {
         json.close(']').close('}');
     }
     json.close('}').key("people").open('[');
-    for (const Person& person : testGroup()) json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).close('}');
+    for (const Person& person : testGroup()) {
+        json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).key("traits").open('[');
+        for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
+            const auto trait = static_cast<SoldierTrait>(i);
+            if (person.traits[trait]) json.open('{').pair("name", detailsOf(trait).name).pair("tip", detailsOf(trait).tip).pair("flaw", detailsOf(trait).isFlaw).close('}');
+        }
+        json.close(']').close('}');
+    }
     json.close(']').key("postures").open('[');
     for (const Posture posture : {Posture::Stand, Posture::Crouch, Posture::Prone}) json.open('{').pair("id", keyOf(posture)).pair("name", detailsOf(posture).name).pair("tip", detailsOf(posture).tip).close('}');
     json.close(']').key("goal").open('{').pair("name", battle.goal.name).at(battle.goal).pair("r", battle.goal.r).pair("limit", battle.goal.limit).pair("hold", battle.goal.win[1]).close('}');

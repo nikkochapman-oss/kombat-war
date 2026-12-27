@@ -36,6 +36,7 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     drone.face = team.face;
     drone.pilot = team.id;
     drone.trait = team.trait;
+    drone.traits = team.traits;
     drone.skill = team.skill;
     drone.boost = team.boost;
     drone.relief = team.relief;

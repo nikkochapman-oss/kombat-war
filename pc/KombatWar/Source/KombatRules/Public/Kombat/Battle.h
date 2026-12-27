@@ -28,4 +28,5 @@
 #include "Kombat/Soldiers.h"
 #include "Kombat/Squads.h"
 #include "Kombat/State.h"
+#include "Kombat/Traits.h"
 #include "Kombat/Turns.h"

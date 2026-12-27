@@ -9,8 +9,6 @@ constexpr double APART = 30;        // metres between two points
 constexpr int BLEEDING_AGAIN = 3;   // rounds that somebody lasts once his point is lost
 
 bool isLeader(const Unit& unit) { return unit.kind == KindId::UaLeader; }
-/** One of the player's own people. */
-bool isOurs(const Unit& unit) { return unit.uid && !unit.isAllied; }
 
 bool hasNear(const Battle& battle, Point at, int side, double within) {
     return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && gap(unit, at) < within; });

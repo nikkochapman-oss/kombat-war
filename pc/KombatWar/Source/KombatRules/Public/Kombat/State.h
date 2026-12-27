@@ -16,6 +16,7 @@
 #include "Kombat/Orders.h"
 #include "Kombat/Profiles.h"
 #include "Kombat/Ranks.h"
+#include "Kombat/Traits.h"
 #include "Kombat/Upgrades.h"
 
 namespace kombat {
@@ -77,6 +78,8 @@ struct Unit : Point {
     double pressure = 0;               // from fire that passes close, 0 to 100
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
+    Traits traits;                     // his own, and in a drone those of its pilot
+    bool hasWaited = false;            // neither moved nor fired in his last turn
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
     int drones = 0;                    // that a team has left
@@ -165,6 +168,7 @@ struct PlannedUnit : Point {
     };
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
+    Traits traits{};                   // of a single soldier
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -221,6 +225,7 @@ struct Battle {
     std::vector<Escaped> escaped;
     std::vector<Casualty> casualties;
     std::vector<CollectionPoint> collectionPoints;
+    std::vector<ServiceRecord> service; // what each of the player's own soldiers has done
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 
@@ -229,11 +234,12 @@ struct Battle {
     std::optional<Verdict> over;
 };
 
-/** What a sight line passes: the land and the smoke on it. A battle can be used wherever this is asked for. */
+/** What a sight line passes: the land and the smoke on it. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
 struct Field {
     const Map& map;
     std::span<const Smoke> smokes;
-    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes) {}
+    const std::list<Unit>* units = nullptr;
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), units(&battle.units) {}
     Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
 };
 
