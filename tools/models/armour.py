@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 from foliage import TWIGS
 from materials import tile_of
 from mesh import HERE, Mesh, along, basis, move, spin
-from props import _bag as soft_bag
+from props import bag as soft_bag
 
 SIDES = -1, 1
 QUARTER = math.pi / 2
