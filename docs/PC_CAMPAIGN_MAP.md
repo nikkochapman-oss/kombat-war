@@ -53,3 +53,16 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 `BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it.
 
+## Last simulation
+
+`kombat-district 400`, 26 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
+
+| Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Careful | 50% | 24 | 23 | 11.2 | 2.3 | 254 | 3% |
+| Greedy | 49% | 20 | 20 | 13.6 | 3.8 | 181 | 7% |
+| Raider | 27% | 28 | 27 | 6.1 | 2.4 | 147 | 9% |
+| Passive | 42% | 28 | 4 | 7.8 | 0.7 | 101 | 12% |
+| Random | 2% | 28 | 7 | 5.9 | 0.6 | 136 | 11% |
+
+Nobody got stuck, and no morning had fewer than three operations.
