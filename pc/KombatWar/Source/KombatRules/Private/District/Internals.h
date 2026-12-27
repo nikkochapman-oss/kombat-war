@@ -126,6 +126,8 @@ void disobey(Campaign& campaign, PlaceId lost);
 int exchangeValueOf(PrisonerRank rank);
 void answerRequests(Campaign& campaign);
 void supplyAtNight(Campaign& campaign);
+/** Drones try to reach the teams that are cut off. */
+void flySuppliesIn(Campaign& campaign);
 void seekTheMissing(Campaign& campaign);
 
 // ── Epilogue.cpp ──

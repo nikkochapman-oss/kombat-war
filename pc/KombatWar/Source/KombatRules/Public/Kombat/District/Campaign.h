@@ -30,6 +30,7 @@ struct Team {
     Duty duty{};
     std::optional<PlaceId> scouts{};   // the enemy's place it looks at
     bool hasActed = false;             // it marched or fought today
+    int flownIn = 0;                   // crates of ammunition that drones have brought, while the team is cut off
 };
 
 /** What stands on a place of ours, apart from our teams. */

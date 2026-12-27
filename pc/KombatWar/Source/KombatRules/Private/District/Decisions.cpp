@@ -154,7 +154,7 @@ struct Doer {
     void operator()(const decision::March& march) const {
         Team& team = picture.teams[march.team];
         walk(march.team, routeBetween(picture.holders, team.at, march.to)->size());
-        team = {.at = march.to, .hasActed = true};
+        team = {.at = march.to, .hasActed = true, .flownIn = team.flownIn};
     }
     void operator()(const decision::SetDuty& set) const {
         Team& team = picture.teams[set.team];
@@ -223,7 +223,7 @@ struct Doer {
         for (const std::size_t team : sortie.teams) {
             const PlaceId from = *startFor(picture, team, sortie.operation);
             walk(team, routeBetween(picture.holders, picture.teams[team].at, from)->size());
-            picture.teams[team] = {.at = from, .hasActed = true};
+            picture.teams[team] = {.at = from, .hasActed = true, .flownIn = picture.teams[team].flownIn};
         }
         random(campaign.truth.rng);
         sortie.seed = campaign.truth.rng;

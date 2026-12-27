@@ -177,9 +177,14 @@ bool giveAccount(Campaign& campaign, const Sortie& sortie, const Fought& entry, 
 
 void unload(Campaign& campaign, const Sortie& sortie, const BattleResult& result) {
     Picture& picture = campaign.picture;
-    for (std::size_t i = 0; i < COUNT_OF<Supply>; i++) {
-        int& left = picture.stores.values[i];
-        left = std::max(0, left - result.used.values[i]);
+    if (isSupplied(picture.holders, sortie.from)) {
+        for (std::size_t i = 0; i < COUNT_OF<Supply>; i++) {
+            int& left = picture.stores.values[i];
+            left = std::max(0, left - result.used.values[i]);
+        }
+    } else {
+        int& left = picture.teams[sortie.teams.front()].flownIn;
+        left = std::max(0, left - result.used[Supply::Ammunition]);
     }
     picture.fireSupport.reset();
     if (sortie.vehicle) {

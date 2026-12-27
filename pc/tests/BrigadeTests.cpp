@@ -48,6 +48,62 @@ TEST("requests take longer when we have a bad name, and when the crossroads are 
     CHECK(daysFor(Capability::Rockets, [](Campaign& campaign) { campaign.picture.holders[TryDorohy] = Holder::Them; }) > usual + 1);
 }
 
+TEST("a good radio operator gets things a day sooner, and without one everything takes longer") {
+    const auto withRadio = [](int xp, bool isThere) {
+        Campaign campaign = quietCampaign();
+        for (Person& person : campaign.picture.people) {
+            person.speciality = Speciality::Rifle;
+            person.traits.clear();
+        }
+        Person& operatorOfOurs = anyone(campaign);
+        operatorOfOurs.speciality = Speciality::Radio;
+        operatorOfOurs.xp = xp;
+        if (!isThere) send(campaign.picture, operatorOfOurs, Whereabouts::InHospital);
+        campaign.picture.holders[TryDorohy] = Holder::Them; // so that nothing comes on the same day
+        decide(campaign, decision::Ask{Capability::Rockets});
+        while (campaign.truth.deliveries.empty()) answerRequests(campaign); // the same dice for all of them
+        return campaign.truth.deliveries[0].day - campaign.picture.day;
+    };
+    CHECK(withRadio(5, true) == 2 && withRadio(0, true) == 3 && withRadio(0, false) == 4);
+}
+
+TEST("drones bring a team in a pocket a little ammunition at night, more surely in good weather, and what gets there helps") {
+    int arrived[2] = {};
+    for (const bool isClear : {false, true}) {
+        for (std::uint32_t seed = 1; seed <= 60; seed++) {
+            Campaign campaign = quietCampaign(seed);
+            campaign.picture.teams[0].at = SovynyiHai;
+            campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
+            campaign.picture.weather = isClear ? Weather::Clear : Weather::RainAndWind;
+            const int stored = campaign.picture.stores[Supply::Ammunition];
+            flySuppliesIn(campaign);
+            const int crates = campaign.picture.teams[0].flownIn;
+            CHECK(campaign.picture.stores[Supply::Ammunition] < stored && isInNews(campaign, crates ? NewsKind::FlownIn : NewsKind::ShotDown));
+            CHECK(!campaign.picture.teams[1].flownIn);
+            arrived[isClear] += crates > 0;
+            const int morale = anyone(campaign).morale;
+            passNight(campaign);
+            CHECK(morale - anyone(campaign).morale == (crates ? 4 : 8));
+        }
+    }
+    CHECK(arrived[true] > arrived[false] + 10 && arrived[false] > 0 && arrived[true] < 60);
+}
+
+TEST("a team in a pocket fights with what was flown in, uses that up, and gives the rest back once there is a way") {
+    Campaign campaign = quietCampaign();
+    campaign.picture.teams[0].at = SovynyiHai;
+    campaign.picture.teams[0].flownIn = 4;
+    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
+    const Stores before = campaign.picture.stores;
+    CHECK(begin(campaign, {.kind = Raid, .target = SokolynaMohyla}) && battleOrderOf(campaign)->stores[Supply::Ammunition] == 4 && battleOrderOf(campaign)->stores[Supply::Rpg7] == 0);
+    BattleResult result;
+    result.used[Supply::Ammunition] = 3;
+    CHECK(settle(campaign, result) && campaign.picture.teams[0].flownIn == 1 && campaign.picture.stores.values == before.values);
+    campaign.picture.holders = startHolders();
+    flySuppliesIn(campaign);
+    CHECK(!campaign.picture.teams[0].flownIn && campaign.picture.stores[Supply::Ammunition] == before[Supply::Ammunition] + 1);
+}
+
 TEST("brigade sends what is on the shelf: fibre drones only late in the war, a Javelin only to those it trusts") {
     int fibre = 0, javelins = 0;
     for (std::uint32_t seed = 1; seed <= 80; seed++) {
@@ -80,6 +136,7 @@ TEST("somebody comes to hold a place, but not where there is no way, and brigade
     Campaign campaign = quietCampaign();
     campaign.picture.standing = 100;
     campaign.picture.garrisons[SovynyiHai].allies = 0;
+    for (Person& person : campaign.picture.people) person.speciality = Speciality::Rifle; // without a radio operator it takes long enough to be cut off
     CHECK(decide(campaign, decision::Ask{Capability::HoldGround, SovynyiHai}));
     while (campaign.picture.requests[0].state == RequestState::Waiting) answerRequests(campaign);
     Campaign cutOff = campaign;

@@ -303,6 +303,7 @@ bool endDay(Campaign& campaign) {
     }
     digIn(picture);
     picture.day++;
+    flySuppliesIn(campaign);
     passNight(campaign);
     seekTheMissing(campaign);
     answerRequests(campaign);

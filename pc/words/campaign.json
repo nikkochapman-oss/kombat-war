@@ -355,6 +355,8 @@
     "teamFellBack": "Team {team} had to fall back to {place}.",
     "alliesArrived": "{Count} soldiers of brigade have reached {place}.",
     "delivered": "Brigade has sent us {what}.",
+    "flownIn": "Supply drones have reached team {team} in {place}..",
+    "shotDown": "The supply drones for team {team} in {place} did not get through.",
     "gunsPromised": "The guns are ours for one operation. {Count} calls, no more.",
     "vehicleArrived": "Brigade has sent a vehicle. It started at the third try.",
     "requestRefused": "Brigade says no: {what}.",

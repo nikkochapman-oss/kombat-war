@@ -193,6 +193,7 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
     }
     if (sortie.people.front() == picture.commander) order.school = picture.school;
     if (isSupplied(picture.holders, sortie.from)) order.stores = picture.stores;
+    else order.stores[Supply::Ammunition] = picture.teams[sortie.teams.front()].flownIn;
     order.fireSupport = picture.fireSupport;
     if (sortie.vehicle) order.vehicle = *std::ranges::find(picture.vehicles, *sortie.vehicle, &Vehicle::id);
     if (operation.kind == Hold) {

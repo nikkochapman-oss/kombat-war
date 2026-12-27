@@ -126,7 +126,7 @@ template <class Archive> bool pass(Archive& archive, Person& it) {
 template <class Archive> bool pass(Archive& archive, Trust& it) { return all(archive, it.a, it.b, it.value); }
 template <class Archive> bool pass(Archive& archive, Memento& it) { return all(archive, it.of, it.carriedBy); }
 template <class Archive> bool pass(Archive& archive, Bond& it) { return all(archive, it.a, it.b, it.tie); }
-template <class Archive> bool pass(Archive& archive, Team& it) { return all(archive, it.at, it.duty, it.scouts, it.hasActed); }
+template <class Archive> bool pass(Archive& archive, Team& it) { return all(archive, it.at, it.duty, it.scouts, it.hasActed, it.flownIn); }
 template <class Archive> bool pass(Archive& archive, Garrison& it) { return all(archive, it.allies, it.dug, it.stood); }
 template <class Archive> bool pass(Archive& archive, Report& it) { return all(archive, it.place, it.day, it.source, it.strength, it.works, it.hasVehicles, it.hasDrones, it.hasGuns); }
 template <class Archive> bool pass(Archive& archive, Warning& it) { return all(archive, it.day, it.source, it.region, it.target, it.when, it.strength); }

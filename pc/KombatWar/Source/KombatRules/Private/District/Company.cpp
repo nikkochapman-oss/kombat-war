@@ -18,7 +18,7 @@ constexpr int EXHAUSTED = 80;                                                // 
 struct Night {
     int morale = 0, tiredness = 0;
 };
-constexpr Night AT_HEADQUARTERS{3, -20}, RESTING{6, -25}, ON_DUTY{0, -8}, IN_A_POCKET{-8, 5};
+constexpr Night AT_HEADQUARTERS{3, -20}, RESTING{6, -25}, ON_DUTY{0, -8}, IN_A_POCKET{-8, 5}, HEARS_FROM_US{-4, 0}; // HEARS_FROM_US: in a pocket, but the drones get through
 constexpr int USUAL_MORALE = 50;
 
 /** Those who have seen a lot, and those who are well led, get over it sooner. */
@@ -35,7 +35,7 @@ int shareOfGrief(const Campaign& campaign, const Person& person) {
 Night nightFor(const Picture& picture, const Person& person) {
     if (!person.team) return AT_HEADQUARTERS;
     const Team& team = picture.teams[*person.team];
-    if (!isSupplied(picture.holders, team.at)) return IN_A_POCKET;
+    if (!isSupplied(picture.holders, team.at)) return team.flownIn ? HEARS_FROM_US : IN_A_POCKET;
     return team.duty == Duty::Rest && !team.hasActed ? RESTING : ON_DUTY;
 }
 
