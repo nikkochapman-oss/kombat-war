@@ -706,7 +706,7 @@ def columns(h, w, along, wide, deep):
         crown = [(-wide / 2 - .2, tall + .35), (wide / 2 + .2, tall + .35), (0, tall + 1.75)]
         h.mesh.plate('Plaster_White', crown, .25, (), at @ move(0, -deep - .05))
         for k in (-1, 1):
-            h.mesh.boxes('RustySheet', [((k * wide / 4, -deep / 2 + .6, tall + 1.08), ((wide / 2 + .3) * 1.075, deep + 1.4, .04), spin(k * .376, 'y'))],
+            h.mesh.boxes(h.cover, [((k * wide / 4, -deep / 2 + .6, tall + 1.08), ((wide / 2 + .3) * 1.075, deep + 1.4, .04), spin(k * .376, 'y'))],
                          at)
 
 

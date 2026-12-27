@@ -96,8 +96,10 @@ def load(entry):
             hangs = slot == 'Sunflower'                                                         # its heads look down, as they should
             assert hangs or normals[:, 1].mean() > -.05, f'{name} {slot}: leaves and nets lit from below look black'
         else:
-            agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-7
-            assert agree.mean() > .97, f'{name} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
+            out = np.cross(b - a, c - a)
+            area = np.linalg.norm(out, axis=1)
+            wrong = area[(out * normals[triangles].sum(1)).sum(1) < -1e-7].sum() / area.sum()
+            assert wrong < .03, f'{name} {slot}: {wrong:.0%} of the surface faces away from its normals'
             if listed['slots'][slot]['set'] not in ATLASES: check_scale(name, slot, points, uvs, triangles)
         corners.append(np.stack([a, b, c], 1))
     corners = np.concatenate(corners)
@@ -127,6 +129,18 @@ def plan(corners, size, from_height, to_height=1e9, margin=0.0):
     places = ((flat + np.array(size) / 2 + margin) / CELL * 16).round().astype(np.int32)
     for k in np.argsort(tops): cv2.fillConvexPoly(picture, places[k], float(tops[k]), cv2.LINE_8, 4)
     return picture
+
+
+def cut_small(corners, longest=1.0):
+    """The same surfaces in triangles no longer than `longest`, because `plan` gives a whole triangle the height of its top."""
+    small = []
+    while len(corners):
+        long = np.linalg.norm(corners - np.roll(corners, 1, 1), axis=2).max(1) > longest
+        small.append(corners[~long])
+        a, b, c = np.moveaxis(corners[long], 1, 0)
+        ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+        corners = np.concatenate([np.stack(t, 1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
+    return np.concatenate(small)
 
 
 def solid_outside(corners, size):
@@ -202,10 +216,10 @@ def check_finished():
         whole = np.concatenate([corners[layer] for layer in near])
         cover = (plan(whole, entry['footprint'], FLOOR) > 0).mean()
         assert cover >= LEAST_COVER, f'{name} covers only {cover:.0%} of its footprint'
-        far = plan(corners['far2'], entry['footprint'], .8), plan(whole, entry['footprint'], .8)
-        assert np.abs(far[0] - far[1]).mean() < .45, f'{name}: from far away it is another building'
+        far = [plan(cut_small(c), entry['footprint'], .8) for c in (corners['far2'], whole)]
+        assert np.abs(far[0] - far[1]).mean() < .35, f'{name}: from far away it is another building'
         laid = json.loads((ART / entry['plan']).read_text())
-        check_floor_plan(name, entry, laid)
+        check_floor_plan(name, entry, laid, corners)
         check_lifting(name, entry['storeys'], laid['rooms'], corners)
         costs[name] = (*found, size)
     used = index['village'] + [e for entry in index['finished'] for e in entry['layers'].values()]
@@ -229,7 +243,7 @@ def inside(room, x, z, margin=.0):
     return min(xs) - margin < x < max(xs) + margin and min(zs) - margin < z < max(zs) + margin
 
 
-def check_floor_plan(name, entry, laid):
+def check_floor_plan(name, entry, laid, corners):
     rooms, walls = laid['rooms'], laid['walls']
     wide, deep = (v / 2 for v in entry['footprint'])
     joined = {i: set() for i in range(-1, len(rooms))}                              # -1 is the open air
@@ -247,10 +261,15 @@ def check_floor_plan(name, entry, laid):
                           and inside(r, x + nx * d, z + nz * d)), -1) for d in (-.55, .55)}
             for a in sides: joined[a] |= sides
     for way in laid['stairs']:
-        ends = [next((i for i, r in enumerate(rooms) if r['level'] == level and inside(r, *way[end])), None)
-                for level, end in ((way['level'], 'foot'), (way['level'] + 1, 'head'))]
+        ends = [next((i for i, r in enumerate(rooms) if r['level'] == level and inside(r, *way['way'][end])), None)
+                for level, end in ((way['level'], 0), (way['level'] + 1, -1))]
         assert None not in ends, f'{name}: stairs that begin or end in no room: {way}'
         joined[ends[0]].add(ends[1]); joined[ends[1]].add(ends[0])
+        x, z = np.mean(way['way'][-2:], 0)                              # half way up nobody may bump his head
+        floor = rooms[ends[1]]['floor']
+        lid = plan(corners[f"storey{way['level'] + 1}"], entry['footprint'], floor - .3, floor + .1)
+        across, down = (int((v + size / 2) / CELL) for v, size in zip((x, z), entry['footprint']))
+        assert lid[down, across] == 0, f'{name}: the stairs run into the floor above'
     reached, open_ = {-1}, [-1]
     while open_:
         for next_ in joined[open_.pop()] - reached: reached.add(next_); open_.append(next_)

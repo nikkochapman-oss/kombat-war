@@ -49,7 +49,7 @@ def brick(h):
     wear.second_pass(h, Past(.7, .7, .5, .4, .7), vines=((back, 'left', .6, 3, 2.4), (main, 'right', 3.6, 7.2, 2.7)))
 
 
-@finished('ochre', (18, 16), '+z', 'house', 1, place=17, seed=4317, cover='Shifer_Dark',
+@finished('ochre', (18, 16), '+z', 'house', 1, place=17, seed=4317, cover='ClayTile_Dark',
           look=Look('Plaster_Ochre', surround='flat', trim='Wood_White', shutters=True, plinth='BrickRed_Dark', bare=.6, **PANES))
 def ochre(h):
     """Ochre farmhouse, whole, shut up and left: a wing comes forward to the street, a veranda in the corner."""
@@ -72,7 +72,7 @@ def ochre(h):
     wear.second_pass(h, Past(.55, .35, .55, .5, .6), vines=((main, 'right', .4, 3.4, 3), (fore, 'left', .4, 2, 2.6)))
 
 
-@finished('timber', (24, 18), '+z', 'house', 1, place=11, seed=4311, cover='Metal_Brown',
+@finished('timber', (24, 18), '+z', 'house', 1, place=11, seed=4311, cover='Shifer_Dark',
           look=Look('Wood_Faded', True, surround='carved', trim='Wood_White', corners='boards', plinth='BrickRed_Dark', floor=.5, inside='WoodGrey', **PANES))
 def timber(h):
     """Blue boarded house with a wing to the street on each side of its porch, looted, the garden growing over it."""
@@ -181,7 +181,7 @@ def homestead(h):
     wear.second_pass(h, Past(.8, .6, .65, .4, .6), vines=((main, 'left', .6, 4, 3.4), (summer, 'right', .4, 4, 2.4)))
 
 
-@finished('culture', (24, 18), '+z', 'house', 2, place=36, seed=4336, cover='RustySheet',
+@finished('culture', (24, 18), '+z', 'house', 2, place=36, seed=4336, cover='Metal_Grey',
           look=Look('PlasterFlaked_Blue', surround='flat', trim='Plaster_White', frame='Wood_Brown', door='Wood_Brown', corners='Plaster_White',
                     cornice='Plaster_White', plinth='Concrete', floor=.6, bare=.9, **PANES))
 def culture(h):

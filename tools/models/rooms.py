@@ -30,6 +30,7 @@ class Floor:
             for x, foot, wide, _ in h.openings_behind(r, at, long):
                 if foot > .05: self.windows[side].append((x - wide / 2, x + wide / 2, foot))
                 else: self.taken.append(self._shape(at, x, wide + .1, DOOR_ROOM))
+            for hole in h.breaches_behind(r, at, long): self.taken.append(self._shape(at, np.mean(hole, 0)[0], 2.4, 1.6))      # rubble lies there
 
     @staticmethod
     def _shape(at, along, wide, deep):
@@ -266,7 +267,8 @@ def _clear(h, w, level, axis, wanted):
     spans = []
     for side in (('front', 'back'), ('left', 'right'))[axis]:
         for o in w.openings.get(side, ()):
-            if h.layer_at(w, o.z + .1) == level: spans.append(((w.place(side, o.x))[axis, 3], o.w / 2 + .16))
+            if h.layer_at(w, o.z + .1) == level: spans.append((w.place(side, o.x)[axis, 3], o.w / 2 + .16))
+        spans += [(w.place(side, x)[axis, 3], 1.3) for x, z in w.breaches.get(side, ()) if h.layer_at(w, z) == level]
     for k in range(80):
         place = wanted + (k + 1) // 2 * .05 * (1 if k % 2 else -1)
         if all(abs(place - middle) > half for middle, half in spans): return place

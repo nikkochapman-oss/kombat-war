@@ -14,7 +14,7 @@ import roofs
 from house import ROOF, SIDES, House
 from materials import BLENDED, SLOTS
 from mesh import HERE, Mesh, move, spin
-from walls import DOORS, THICK, Opening, bare_bricks, build_wall, corner, crumbling, plinth
+from walls import DOORS, THICK, Opening, bare_bricks, build_wall, corner, crumbling, plinth, shrunk
 
 CLOSE, NEAR, ALWAYS, DISTANT, FARTHEST = (0,), (0, 1), (0, 1, 2), (1, 2), (2,)       # levels of detail a part is drawn in, 0 the finest
 SLAB = .24                                                                          # thickness of a floor with its beams
@@ -70,6 +70,7 @@ class Layers(House):
     def __init__(self, *facts, lean=.018, **manner):
         super().__init__(*facts, **manner)
         self.walls, self.rooms, self.cover_boxes, self.sags, self.stairways = [], [], [], [], []
+        self.floor_holes = []                                                       # (level, outline) where stairs come up
         self.uses, self.reserved = [], []                                           # what rooms.py furnishes, and (level, rectangle) it keeps free
         self.lean, self._broken, self._fallen, self._sag, self._over = lean, {}, None, 0, ROOF
 
@@ -162,7 +163,7 @@ class Layers(House):
             if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
             else:
                 for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):            # the top of the wall, seen when the roof is off
-                    slot = 'WoodBrown' if look.wooden else look.core
+                    slot = 'WoodBrown' if look.wooden else 'Burnt' if look.burnt else look.core
                     self.mesh.raw(slot, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
                                   [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
         with self.on(lods=FARTHEST):
@@ -225,6 +226,7 @@ class Layers(House):
 
     def upper_floor(self, w, level, holes=()):
         """The slab between two storeys, open where the stairs come up."""
+        self.floor_holes += [(level, hole) for hole in holes]
         x0, y0, x1, y1 = w.x0 + .1, w.y0 + .1, w.x1 - .1, w.y1 - .1
         z = w.look.floor + level * self._storey(w) - .02
         with self.on(level): self._slab([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, SLAB, 'Concrete_Dark', 'Plaster_White', holes)
@@ -279,24 +281,25 @@ class Layers(House):
             with self.on(r.level, CLOSE):
                 m = self.mesh
                 x0, y0, x1, y1 = r.x0 - .08, r.y0 - .08, r.x1 + .08, r.y1 + .08                 # a little under the walls
-                m.polygon(r.look['floor'], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], (), move(z=r.z + .012) @ LEVEL_UP)
+                holes = [hole for level, hole in self.floor_holes if level == r.level and all(x0 < x < x1 and y0 < y < y1 for x, y in hole)]
+                m.polygon(r.look['floor'], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], holes, move(z=r.z + .012) @ LEVEL_UP)
                 if r.look['wrecked']: continue
                 for side in SIDES:
                     at, long = r.at(side, 0), r.long(side)
                     gaps = sorted(self.openings_behind(r, at, long))
                     holes = [g for g in gaps if g[1] > .05]
                     doors = [g for g in gaps if g[1] <= .05]
-                    self._skin(m, at, long, r, holes, doors)
+                    self._skin(m, at, long, r, holes, doors, list(self.breaches_behind(r, at, long)))
 
     @staticmethod
-    def _skin(m, at, long, r, windows, doors):
-        """One wall of a room. Doors are notches in its lower edge, windows are holes."""
+    def _skin(m, at, long, r, windows, doors, breaches):
+        """One wall of a room. Doors are notches in its lower edge, windows and shell holes are holes."""
         def outline(low, high):
             line = [(0, low)]
             for x, _, w, h in doors: line += [(x - w / 2, low), (x - w / 2, h), (x + w / 2, h), (x + w / 2, low)] if low < h < high else []
             return line + [(long, low), (long, high), (0, high)]
         holes = [[(x - w / 2, z), (x + w / 2, z), (x + w / 2, z + h), (x - w / 2, z + h)] for x, z, w, h in windows]
-        m.polygon(r.look['paint'], outline(0, r.high - .01), holes, at @ move(y=-.006))
+        m.polygon(r.look['paint'], outline(0, r.high - .01), holes + breaches, at @ move(y=-.006))
         edges = [0] + [e for x, _, w, _ in doors for e in (x - w / 2 - .06, x + w / 2 + .06)] + [long]
         spans = [(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a > .05]
         m.boxes(r.look['skirting'], [(((a + b) / 2, -.02, .06), (b - a, .025, .10)) for a, b in spans], at, ('y+', 'z-'), grain=True)
@@ -304,6 +307,16 @@ class Layers(House):
             foot = min([1.35] + [z - .03 for _, z, _, _ in windows])                                # oil paint up to the sills
             for a, b in spans: m.polygon(r.look['dado'], [(a, .1), (b, .1), (b, foot), (a, foot)], (), at @ move(y=-.010))
             m.boxes(r.look['skirting'], [(((a + b) / 2, -.012, foot), (b - a, .012, .02)) for a, b in spans], at, ('y+',))
+
+    def breaches_behind(self, r, at, long):
+        """The shell holes through the walls behind one side of a room, as outlines of (along, height above the floor)."""
+        back = np.linalg.inv(at)
+        for wall in self.walls:
+            if wall.level != r.level or abs(abs((back @ wall.at)[0, 0]) - 1) > .01: continue
+            for hole in wall.breaches:
+                points = [(back @ wall.at @ (x, wall.thick / 2, z, 1))[:3] for x, z in shrunk(hole, .82)]
+                x, y, _ = np.mean(points, 0)
+                if -.1 < y < .4 and 0 < x < long: yield [(min(max(a, .03), long - .03), min(max(c, .03), r.high - .05)) for a, _, c in points]
 
     def openings_behind(self, r, at, long):
         """What pierces the walls behind one side of a room, as (along, height above the floor, width, height)."""
@@ -316,9 +329,9 @@ class Layers(House):
                 left, right, foot = max(.03, x - o.w / 2), min(long - .03, x + o.w / 2), max(0, o.z - r.z)
                 yield (left + right) / 2, foot, right - left, min(o.h, r.high - .05 - foot)
 
-    def stairs(self, at, wide, rise, steps, tread=.28, slot='Concrete', level=0, start=None, arrives=True):
+    def stairs(self, at, wide, rise, steps, tread=.28, slot='Concrete', level=0, before=(), arrives=True):
         """A straight flight that climbs along +y from its place, with an iron handrail on its left. If it `arrives` on the next floor, its
-        handrail belongs there, because it stands up above the walls below. `start` is where on the floor one steps on, if not at its foot."""
+        handrail belongs there, because it stands up above the walls below. `before` are the points one has passed on the flights below it."""
         with self.on(level, NEAR):
             high = rise / steps
             self.mesh.boxes(slot, [((0, (i + .5) * tread, (i + .5) * high - .06), (wide, tread + .02, high + .12)) for i in range(steps)], at)
@@ -329,8 +342,8 @@ class Layers(House):
         corners = np.array([(at @ (x, y, 0, 1))[:2] for x in (-wide / 2, wide / 2) for y in (-.7, steps * tread + .7)])
         self.reserved += [(k, (*corners.min(0), *corners.max(0))) for k in (level, level + 1)]
         if not arrives: return
-        foot, head = start or tuple((at @ (0, -.3, 0, 1))[:2]), tuple((at @ (0, steps * tread + .3, 0, 1))[:2])
-        self.stairways.append(dict(level=level, foot=foot, head=head, wide=wide))
+        way = [*before, *((at @ (0, y, 0, 1))[:2] for y in (-.3, steps * tread + .3))]
+        self.stairways.append(dict(level=level, way=way, wide=wide))
 
     # ── Things that give cover ──
 
@@ -407,7 +420,7 @@ class Layers(House):
                           'sections': _sections(wall)})
             if not wall.outside: continue
             for o in wall.openings:
-                if o.kind in DOORS or o.state in ('boarded', 'shut') or o.z - wall.foot > 1.5: continue
+                if o.kind in DOORS or o.state == 'boarded' or o.z - wall.foot > 1.5: continue
                 out = (plot @ wall.at)[:2, :2] @ (0, -1)
                 (x, z) = to_file(wall.at, o.x, wall.thick + .45)
                 posts.append({'x': x, 'z': z, 'outX': round(float(out[0]), 3), 'outZ': round(float(-out[1]), 3), 'level': wall.level, 'wall': number,
@@ -422,7 +435,7 @@ class Layers(House):
                           'foot': round(float(c['foot']), 2),
                           'halfWidth': round(float(c['half'][0]), 2), 'halfLength': round(float(c['half'][1]), 2), 'height': round(c['tall'], 2),
                           'turn': round(-math.atan2(facing[1, 0], facing[0, 0]), 3), 'material': c['stops']})
-        stairs = [{'level': s['level'], 'foot': to_file(HERE, *s['foot']), 'head': to_file(HERE, *s['head']), 'wide': s['wide']} for s in self.stairways]
+        stairs = [{'level': s['level'], 'way': [to_file(HERE, *p) for p in s['way']], 'wide': s['wide']} for s in self.stairways]
         return {'rooms': rooms, 'walls': walls, 'posts': posts, 'cover': cover, 'stairs': stairs}
 
 

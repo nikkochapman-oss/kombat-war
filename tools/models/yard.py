@@ -265,45 +265,48 @@ PICTURES = {
 
 # ── The eight houses at the crossroads, in two rows that all face the viewer ──
 
-ROW, BACK_ROW = 15.5, 59.5                                                    # how far north the middles of the two rows stand
-LANE_Y = 43.0                                                                 # the lane in front of the second row
+ROW, BACK_ROW, LANE_Y = 14.5, 47.5, 32.5                                      # how far north the middles of the two rows stand, and the lane between
+
+CROSSROADS_TREES = (('tree_old', -60, 22, 1), ('tree_birch_b', 28, 23, .75), ('tree_apple', -1, 24.5, .8), ('tree_walnut', 60, 28, .9),
+                    ('tree_old', -28, 58, .9), ('tree_birch_a', 28, 57, .8), ('tree_birch_b', -1.5, 39.5, .55), ('bush_a', -29.6, 6.6, .8),
+                    ('bush_b', 27.6, 8, 1.1), ('bush_a', 58, 8, 1.1), ('bush_a', -.6, 6, .9), ('bush_b', 27.8, 39, 1.2), ('bush_a', 58, 44, 1))
+CROSSROADS_FENCES = (('fence_wattle', (-56, 4.0), (-31, 4.2), ((6, 8),), .1, .03), ('fence_concrete', (-26, 3.9), (-3, 4), ((5, 7),), .05, .02),
+                     ('fence_boards', (.5, 4.0), (26, 4.2), ((5, 7), (10, 11)), .2, .1), ('fence_boards', (-56, 36), (-56, 58), (), .1, .03),
+                     ('fence_pickets_green', (-55, 35.6), (-30, 35.8), ((6, 8),), .04, .01), ('fence_pickets_faded', (0, 36), (11, 36), (), .35, .12),
+                     ('fence_wattle', (28.2, 25), (28.2, 5), (), .25, .05))
+CROSSROADS_THINGS = (('car_shot', -20, 1.2, 1.4), ('car_burnt', 21, -1.2, 1.9), ('crater_a', -7.5, 1.4, 0), ('crater_b', 4, 33.2, 0),
+                     ('sandbags_nest', 33, 1.6, -1.5), ('tank_trap', 30, -2, .4), ('tank_trap_wired', 31.5, 3.2, 1.3), ('barrels', 57, 19, .4),
+                     ('well', -34, 6.2, .1), ('log_pile', -59, 13, 1.5), ('bales_round', -53, 52, .3), ('crates', 40, 3.8, .1),
+                     ('rubble', 9, 35.4, .3), ('concrete_blocks', 52, 31.6, .1), ('gate', -44, 35.7, 0))
 
 
 class Crossroads(Yard):
-    places = {'homestead': (-46, ROW, .04), 'brick': (-16, ROW - 1, math.pi - .05), 'timber': (13, ROW, .03), 'shop': (43, ROW, math.pi + .03),
-              'ochre': (-44, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (14, BACK_ROW, math.pi - .04), 'flats': (44, BACK_ROW, math.pi)}
-    puddles_at = ((-32, .6, 2.4, -.03), (-4, -1, 2.2, -.03), (28, 42.6, 2.2, -.05), (30, .8, 2.0, -.03), (-30, 43.4, 2.0, -.05))
-    ground_over, grass_over = (-120, 130, -40, 170), (-76, 78, -22, 92)
-    lived_in = -56, -32, 47, 70
+    places = {'homestead': (-43, ROW, .04), 'brick': (-15, ROW - 1, math.pi - .05), 'timber': (13, ROW, .03), 'shop': (42, ROW, math.pi + .03),
+              'ochre': (-42, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (13, BACK_ROW, math.pi - .04), 'flats': (42, BACK_ROW, math.pi)}
+    puddles_at = ((-32, .6, 2.4, -.03), (-4, -1, 2.2, -.03), (28, 32.2, 2.2, -.05), (30, .8, 2.0, -.03), (-26, 32.8, 2.0, -.05))
+    ground_over, grass_over = (-150, 150, -60, 190), (-84, 84, -26, 84)
+    lived_in = -52, -31, 36, 56
 
     def off_road(self, x, y):
         street = abs(y - .4 * math.sin(x * .05)) - ROAD_HALF - .35 * noise.noise((x * .3, 0, 1))
-        return min(street, abs(y - LANE_Y) - 1.9 - .5 * noise.noise((x * .2, 0, 6)), abs(x + 30.5) - 1.6 if 0 < y < LANE_Y else 99)
+        return min(street, abs(y - LANE_Y) - 1.9 - .5 * noise.noise((x * .2, 0, 6)), abs(x + 28.6) - 1.1 if 0 < y < LANE_Y else 99)
 
     def trodden(self, x, y):
-        gates = max(math.exp(-((x - cx - 1) ** 2 + (y - cy + 12) ** 2) / 9) for cx, cy, _ in self.places.values())
+        gates = max(math.exp(-((x - cx - 1) ** 2 + (y - cy + 11) ** 2) / 9) for cx, cy, _ in self.places.values())
         return min(1, gates + .75 * math.exp(-(max(0, self.off_road(x, y)) / 1.1) ** 2))
 
     def trees(self):
-        for name, x, y, size in (('tree_old', -61, 24, 1), ('tree_birch_b', 28.5, 24, .8), ('tree_apple', -2, 28, .9), ('tree_walnut', 58, 32, .9), ('tree_old', -29, 66, .9),
-                                 ('tree_birch_a', 29, 70, .8), ('tree_birch_b', -1.5, 50, .6), ('bush_a', -31.5, 9, 1), ('bush_b', 28, 8, 1.1), ('bush_a', 58, 8, 1.1), ('bush_a', 0, 6, .9),
-                                 ('bush_b', 29.5, 50, 1.2), ('bush_a', 60, 52, 1)):
+        for name, x, y, size in CROSSROADS_TREES:
             self.prop(name, x, y, self.rng.uniform(0, 6), size)
-        for _ in range(230):
-            x, y = self.rng.uniform(-115, 125), self.rng.uniform(78, 165)
+        for _ in range(420):
+            x, y = self.rng.uniform(-145, 145), self.rng.uniform(64, 185)
             kind = self.rng.choice(('tree_birch_a', 'tree_birch_b', 'bush_a', 'bush_a', 'tree_old', 'tree_poplar_b', 'tree_walnut'))
-            if self.rng.random() < (y - 70) / 50: self.prop(kind, x, y, self.rng.uniform(0, 6), self.rng.uniform(.7, 1.15))
+            if self.rng.random() < (y - 56) / 60: self.prop(kind, x, y, self.rng.uniform(0, 6), self.rng.uniform(.7, 1.15))
 
     def street_things(self):
-        for style, start, end, gaps, missing, tilt in (
-                ('fence_wattle', (-59, 4.6), (-33, 4.8), ((6, 8),), .1, .03), ('fence_concrete', (-28, 4.4), (-3, 4.5), ((5, 7),), .05, .02),
-                ('fence_boards', (.5, 4.6), (26, 4.8), ((5, 7), (10, 11)), .2, .1), ('fence_boards', (-59, 48), (-59, 70), (), .1, .03),
-                ('fence_pickets_green', (-57, 47.4), (-32, 47.2), ((6, 8),), .04, .01), ('fence_pickets_faded', (1, 47.6), (12, 47.6), (), .35, .12),
-                ('fence_boards', (-31.8, 5), (-31.6, 26), (), .15, .06), ('fence_wattle', (28.4, 27), (28.4, 5), (), .25, .05)):
+        for style, start, end, gaps, missing, tilt in CROSSROADS_FENCES:
             self.fence(style, start, end, gaps, missing, tilt)
-        for name, x, y, turn in (('car_shot', -22, 1.4, 1.4), ('car_burnt', 21, -1.2, 1.9), ('crater_a', -7.5, 1.6, 0), ('crater_b', 4, 44.8, 0), ('sandbags_nest', 33, 1.8, -1.5),
-                                 ('tank_trap', 30, -2, .4), ('tank_trap_wired', 31.5, 3.4, 1.3), ('barrels', 57, 21, .4), ('well', -40, 7.4, .1), ('log_pile', -61, 14, 1.5),
-                                 ('bales_round', -57, 62, .3), ('crates', 40, 5.6, .1), ('rubble', 17, 46.6, .3), ('concrete_blocks', 52, 41.4, .1), ('gate', -46.5, 47.3, 0)):
+        for name, x, y, turn in CROSSROADS_THINGS:
             self.prop(name, x, y, turn, z=.02)
         poles = [(x, -4.4) for x in (-70, -40, -8, 24, 56)]
         for x, y in poles: self.prop('utility_pole', x, y, math.pi / 2 + .05)
@@ -312,7 +315,7 @@ class Crossroads(Yard):
 
 
 NO_ROOFS = {name: ('storey0', 'storey1') for name in Crossroads.places}
-OVERVIEWS = {'crossroads': ((-34, -48, 50), (1, 31, 0), 34, {}), 'crossroads_rooms': ((-24, -30, 72), (0, 34, 0), 38, NO_ROOFS)}
+OVERVIEWS = {'crossroads': ((-24, -62, 58), (-1, 24, 0), 29, {}), 'crossroads_rooms': ((-14, -46, 78), (-1, 26, 0), 29, NO_ROOFS)}
 
 
 def main(folder, *names):

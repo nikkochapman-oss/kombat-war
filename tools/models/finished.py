@@ -254,7 +254,7 @@ def school(h):
 def _stairwell(h):
     """Up along the back wall, round on a landing, and back over the first flight."""
     h.stairs(move(5.6, 12.2, .75) @ spin(math.pi / 2), 1.6, 1.65, 11, arrives=False)
-    h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11, start=(5.9, 12.2))
+    h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11, before=((5.9, 12.2), (1.84, 12.2)))
     h.mesh.box('Concrete', (1.84, 11.3, 2.32), (1.36, 3.46, .16))
     with h.on(1, NEAR):
         h.mesh.boxes('Metal_Black', [((5.62, 11.32 + s * .28, 4.50), (.02, .02, .90)) for s in range(6)])

@@ -135,8 +135,8 @@ def build_wall(m, at, outline, rows, look, sizes={}, thick=THICK, covered=lambda
     flaked = _flaked(m, outline, openings, torn, look)
     m.polygon(look.wall, outline, holes + torn + flaked, at, quarter=look.level)
     for patch in flaked:
-        m.polygon(look.core, _shrunk(patch, 1.08), (), at @ move(y=.018)); m.rim('Concrete', patch, .018, at, inward=True)
-    inner = [_shrunk(hole, .80) for hole in torn]
+        m.polygon(look.core, shrunk(patch, 1.08), (), at @ move(y=.018)); m.rim('Concrete', patch, .018, at, inward=True)
+    inner = [shrunk(hole, .80) for hole in torn]
     m.polygon('Burnt' if look.burnt else look.inside, outline, holes + inner, at @ move(y=thick), back=True)
     for hole in holes: m.rim(look.wall, hole, thick, at, inward=True)
     for hole, (x, z) in zip(torn, breaches):
@@ -183,7 +183,7 @@ def _crumbled(rng, x, z, rx, rz, points=34):
     return [(x + rx * r * math.cos(b), z + rz * r * math.sin(b)) for b, r in zip(a, np.minimum(reach, 1.28))]
 
 
-def _shrunk(hole, share):
+def shrunk(hole, share):
     middle = np.mean(hole, 0)
     return [tuple(middle + (np.array(p) - middle) * share) for p in hole]
 
@@ -203,7 +203,7 @@ def _bricks_bare(m, at, torn, _x, _z, look, thick):
         l, r = (max(.05, math.floor((v * .92 - m.rng.uniform(0, .12)) / (BRICK / 2)) * BRICK / 2) for v in (l, r))
         left += [(x - l, z), (x - l, z + step)]; right += [(x + r, z), (x + r, z + step)]
     steps = right + left[::-1]
-    cover = [(px, max(pz, .01)) for px, pz in _shrunk(torn, 1.12)]
+    cover = [(px, max(pz, .01)) for px, pz in shrunk(torn, 1.12)]
     m.polygon(look.core, cover, [steps], at @ move(y=.022))
     m.rim(look.wall, torn, .022, at, inward=True)
     m.rim(look.core, steps, thick - .022, at, inward=True, y=.022)
