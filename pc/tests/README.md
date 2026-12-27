@@ -37,6 +37,15 @@ build/pc-tests/kombat-campaigns 60              60 campaigns with each commander
 
 The computer plays both sides. It prints how often each commander wins, and how each battle goes. The goals are in `docs/PC_CAMPAIGN.md`.
 
+## How hard are the test missions?
+
+```
+build/pc-tests/kombat-missions 200              200 battles of each mission, a few seconds
+build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid or contact
+```
+
+The computer plays both sides. It is a clumsier player than a person, so its share of victories is a lower bound. The line also counts battles that never end.
+
 ## Windows, Visual Studio 2022 or 2026
 
 Install the workload "Desktop development with C++", which brings CMake. Open the folder `pc/tests` with File > Open > Folder, choose `kombat-tests.exe` as the startup item and run it. Or in the Developer PowerShell:

@@ -9,6 +9,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | What a hit does to a vehicle | `Damage.cpp`, `Faults.h` |
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
+| What the computer does | `Tactics.cpp`, `Commanding.h` |
 
 ## Fire in the enemy's turn
 
@@ -105,4 +106,39 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
 
-`TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.
+`TestBattle.cpp` puts all of this into four small missions, and `pc/test-battle` makes them playable in a browser.
+
+| Mission | What happens |
+| --- | --- |
+| `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are. |
+| `Assault` | Every defender is on the map from the start, and they fall back once seven in ten are lost. |
+| `Raid` | An unmanned howitzer stands behind a house. Destroy it and get out before help comes, by whichever way (`Leaving.h`). |
+| `FirstContact` | Four people, on the first morning, against a reconnaissance vehicle and three men on foot. |
+
+## The enemy
+
+The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a drone that hunts howitzers knows roughly where one has fired.
+
+A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Once a round `Tactics.cpp` tells everybody in it what to do. The numbers are at the top of that file and are ours. The other files choose the single moves and shots; `Commanding.h` lists them.
+
+| Way | What they do | Seen in the war |
+| --- | --- | --- |
+| `Defend` | Each watches ground that nobody else does. They open fire at 150 m, unless they are under fire already. Conscripts fall back after losing 30%, veterans after 70%, and a machine gun leaves last. Seasoned soldiers throw the enemy out of a position that he has just taken. | [1], [2] |
+| `Probe` | Badly trained men go straight on, three at a time. Their task is to find out who shoots. | [1], [3] |
+| `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | [1], [3] |
+| `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | [3], [4] |
+| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. Contact makes an assault of it. | [5] |
+
+- Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
+- If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
+- Rounds of a Russian smoke grenade: the RDG-2 smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
+
+Sources, looked up on 26 December 2026:
+
+1. RUSI, Meatgrinder, May 2023 ([report](https://rusi.org/explore-our-research/publications/special-resources/meatgrinder-russian-tactics-second-year-its-invasion-ukraine), read in [a copy of its text](https://0x21-c2.pen0.pages.dev/hkers/2023-05-19-meatgrinder.html)): teams of two to five go first and show where the defenders are; better troops follow and throw grenades before they enter a position; lost positions are sometimes retaken by quick counterattacks. It does not mention smoke; source 3 does, as a means to deceive.
+2. The share of losses at which each rank gives way, and the 150 m, are ours. No source gives numbers.
+3. [Jamestown](https://jamestown.org/lessons-learned-from-russias-war-against-ukraine-russian-military-adaptation-and-defense-implications-for-baltic-states/): four to eight men, moving in pairs, in waves of which the first is there to draw fire; heavier weapons come later; ditches and thermal capes hide them on the way.
+4. [Euromaidan Press, January 2026](https://euromaidanpress.com/2026/01/28/russian-forces-intensify-infiltration-attempts-on-pokrovsk-front-ukrainian-officer-says-maps/): small groups avoid contact, collect behind the line, and then go for drone crews and supporting weapons.
+5. [Canadian Army Journal](https://www.canada.ca/en/army/services/canadian-army-journal/articles/2025/21-2-geroux-russian-urban-operations-doctrine.html): in February 2022 light vehicles drove into Kharkiv with soldiers walking beside or behind them, and a column in Bucha was ambushed on its way through.
+
+`kombat-missions` plays each mission computer against computer many times, see `pc/tests/README.md`.

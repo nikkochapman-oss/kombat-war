@@ -368,7 +368,8 @@
         audio.unlock();
         audio.startAmbience();
         state = rules.ask(`start ${mission} ${newSeed()}`);
-        Object.assign(book, rules.ask('book')); // the goal is another one
+        Object.assign(book, rules.ask('book')); // the goal and the people are others
+        terrain.setGoal(book.goal);
         effects.clearAll();
         terrain.clearScars();
         figures.clear();

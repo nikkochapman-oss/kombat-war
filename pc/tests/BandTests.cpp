@@ -110,6 +110,21 @@ TEST("defenders let the enemy come close before they fire, unless they are under
     }
 }
 
+TEST("allies who are called somewhere all go at once, machine gun and tank too") {
+    const auto [x, z] = openField();
+    for (const auto kind : {Call::Hold, Call::Push}) {
+        Battle battle = scene({{0, KindId::UaGunner, x, z}, {0, KindId::T64, x + 20, z}});
+        for (Unit& unit : battle.units) unit.isAllied = true;
+        battle.call = Call{kind, {x + 190, z}};
+        const Memory memory;
+        std::map<int, BandLog> logs;
+        std::map<int, Wish> wishes;
+        planBands({battle, {}, {}, memory, wishes}, 0, logs, wishes);
+        CHECK(wishes.size() == 2);
+        for (const auto& [id, wish] : wishes) CHECK(!wish.stays && gap(wish.goal, {x + 190, z}) < 10);
+    }
+}
+
 // ── Probe and assault ──
 
 TEST("conscripts are sent forward three at a time") {
@@ -232,23 +247,41 @@ TEST("somebody is easier to notice in front of an enemy than behind a wall") {
     CHECK(exposureFrom(1) > exposureFrom(-1));
 }
 
+TEST("whoever stands behind a house finds the way round it") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+    Unit& man = battle.units.front();
+    static_cast<Point&>(man) = {633, 865}; // in the corner of a house, with the goal right behind it
+    man.posture = Posture::Crouch;
+    settle(man);
+    const Memory memory;
+    std::map<int, Wish> wishes;
+    const Situation now{battle, {}, {}, memory, wishes};
+    Wish& wish = wishes[man.id];
+    wish.goal = {650, 800};
+    wish.stride = 20;
+    CHECK(!pickSpot(now, man, flood(battle, man, man.left)));
+    const std::optional<Point> next = wayRound(now, man, wish);
+    CHECK(next && flood(battle, man, man.left).cost[cellAt(*next)] <= man.left);
+}
+
 // ── What the computer may know ──
 
-TEST("the computer's orders do not change with an enemy whom it has never seen") {
-    std::vector<Order> orders;
-    for (const double moved : {0.0, 40.0}) {
-        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 3);
-        for (Unit& unit : battle.units) {
-            if (unit.side == 0) unit.x -= moved; // out of sight behind the houses either way
-        }
-        CHECK(knownEnemies(battle, 1).empty());
+TEST("the computer does the same wherever an enemy is whom it has never seen") {
+    std::vector<Point> ends;
+    for (const double hiddenAt : {850.0, 885.0}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::FirstContact, 3);
+        for (Unit& unit : battle.units) unit.z = hiddenAt; // behind the rise in the ground
         applyOrder(battle, order::End{});
         Commander enemy;
-        while (enemy.step(battle)) {}
-        if (moved == 0) orders = battle.orders;
-        else CHECK(battle.orders.size() == orders.size() && std::ranges::equal(battle.orders, orders, {}, &Order::index, &Order::index));
+        while (enemy.step(battle)) CHECK(knownEnemies(battle, 1).empty());
+        std::size_t i = 0;
+        for (const Unit& unit : battle.units) {
+            if (unit.side == 0) continue;
+            if (hiddenAt < 860) ends.push_back(unit);
+            else CHECK(gap(ends[i++], unit) == 0);
+        }
     }
-    CHECK(orders.size() > 3);
+    CHECK(ends.size() == 4);
 }
 
 // ── Raids, and leaving ──
@@ -316,6 +349,7 @@ TEST("whoever has held long enough may go or stay, and is not beaten for leaving
     checkVictory(battle);
     CHECK(battle.over && battle.over->winner == 1);
     later.turn = later.plan->leaveFrom;
+    for (int i = 0; i < 6; i++) addUnit(later, 1, KindId::RuRifle, {500.0 + i * 5, 712});
     checkVictory(later);
     CHECK(!later.over && mayLeave(later));
     moveOwn(later, {600, 880});

@@ -292,11 +292,10 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
     const Battle& battle = now.battle;
     for (auto& [number, people] : musterBands(battle, side)) {
         const Band band = number == CALLED ? bandFor(*battle.call) : battle.plan->bands[static_cast<std::size_t>(number - 1)];
-        const bool isNew = !logs.contains(number);
         BandLog& log = logs[number];
-        if (isNew) log.since = battle.turn;
-        if (number == CALLED) log.stage = 1; // to the place at once
         if (log.plannedFor == battle.turn) continue;
+        if (number == CALLED) log.stage = 1; // to the place at once, with nobody left behind to cover
+        else if (log.plannedFor == 0) log.since = battle.turn;
         log.plannedFor = battle.turn;
         for (const Unit* unit : people) {
             if (std::ranges::find(log.people, unit->id, &BandLog::Member::id) == log.people.end()) log.people.push_back({*unit, unit->id});

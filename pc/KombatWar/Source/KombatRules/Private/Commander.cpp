@@ -24,7 +24,8 @@ double strikeBar(const Battle& battle, const Unit& unit, bool isLastCall) {
 
 std::optional<Outcome> moveToBetterSpot(const Situation& now, Unit& unit) {
     if (whyNoDriving(unit) != Refusal::Allowed) return std::nullopt;
-    const std::optional<Point> spot = pickSpot(now, unit, flood(now.battle, unit, unit.left));
+    std::optional<Point> spot = pickSpot(now, unit, flood(now.battle, unit, unit.left));
+    if (!spot) spot = wayRound(now, unit, wishFor(now, unit));
     return spot ? doMove(now.battle, unit, *spot) : std::nullopt;
 }
 
@@ -103,7 +104,7 @@ std::optional<Outcome> getLow(const Situation& now, Unit& unit, const Wish& wish
 std::optional<Outcome> getUp(const Situation& now, Unit& unit, const Wish& wish) {
     const Posture upright = wish.stealth > 0 ? Posture::Crouch : Posture::Stand;
     if (!isSoldier(unit) || unit.moved || wish.stays || unit.posture == upright || unit.pressure > 45) return std::nullopt;
-    const bool wantsToGo = gap(unit, wish.goal) > std::max(40.0, wish.standOff) && pickSpot(now, unit, flood(now.battle, unit, unit.left));
+    const bool wantsToGo = gap(unit, wish.goal) > std::max(FAR_OFF, wish.standOff) && (pickSpot(now, unit, flood(now.battle, unit, unit.left)) || wayRound(now, unit, wish));
     return wantsToGo ? doPose(now.battle, unit, upright) : std::nullopt;
 }
 

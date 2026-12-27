@@ -1,6 +1,8 @@
 // How hard are the test missions? The computer plays them for both sides, many times.
 //   kombat-missions [battles of each mission = 40] [only this mission: hold, assault, raid, contact]
 //
+// One more row shows what it costs to break off: the group holds the square and leaves in round LEAVES_EARLY, under attack.
+//
 // The player's people fight by the same ways as the enemy, and look after each other. They do not think ahead, use the
 // ground less cleverly than a person, and never let an attack run into their fire on purpose, so the share of victories
 // is a lower bound for a careful player. A battle is stuck when it is not over after MOST_ROUNDS.
@@ -19,6 +21,7 @@ using namespace kombat;
 namespace {
 
 constexpr int MOST_ROUNDS = 40;
+constexpr int LEAVES_EARLY = 5;
 
 struct Tally {
     int fought = 0, won = 0, stuck = 0, withLoss = 0; // withLoss: somebody is dead, crippled or missing
@@ -28,7 +31,7 @@ struct Tally {
 /** Plays the player's side as a careful person might. */
 class Stand {
 public:
-    explicit Stand(Battle& played, TestMission mission) : battle(played) {
+    Stand(Battle& played, TestMission mission) : battle(played) {
         battle.plan->bands.push_back(bandFor(mission));
         for (Unit& unit : battle.units) {
             if (isOwn(unit)) unit.band = static_cast<int>(battle.plan->bands.size());
@@ -37,12 +40,15 @@ public:
     }
 
     void beginTurn() {
-        if (isTargetHit(battle)) battle.plan->bands.back() = {Way::Assault, {{650, 800}}};
+        if (isGoing()) battle.plan->bands.back() = {Way::Assault, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
         for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
     }
 
 private:
+    /** Out of a raid as soon as it is done. From elsewhere only in the row that measures leaving. */
+    bool isGoing() const { return isTargetHit(battle) || (battle.plan->leaveFrom == LEAVES_EARLY && mayLeave(battle)); }
+
     static Band bandFor(TestMission mission) {
         switch (mission) {
             case TestMission::Assault: return {Way::Assault, {}};
@@ -62,10 +68,10 @@ private:
 
     static bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAllied; }
 
-    /** Whoever is nearest goes and stops the bleeding. On the way home from a raid, he carries him. */
+    /** Whoever is nearest goes and stops the bleeding. On the way out, he carries him. */
     void help(int id) {
         const Casualty& casualty = *findCasualty(battle, id);
-        const bool isCarriedHome = isTargetHit(battle) && !casualty.carrier && !isWayOut(battle, casualty);
+        const bool isCarriedHome = isGoing() && !casualty.carrier && !isWayOut(battle, casualty);
         if (casualty.severity == Severity::Deadly || casualty.isSafe || (casualty.isStable && !isCarriedHome)) return;
         const Unit* helper = nullptr;
         for (const Unit& unit : battle.units) {
@@ -106,10 +112,11 @@ void count(const Battle& battle, TestMission mission, Tally& row) {
     row.beaten += static_cast<double>(sent) - static_cast<double>(left);
 }
 
-Tally play(TestMission mission, int battles) {
+Tally play(TestMission mission, bool leavesEarly, int battles) {
     Tally row;
     for (int seed = 1; seed <= battles; seed++) {
         Battle battle = newTestBattle(mapOf(MapId::Village), mission, static_cast<std::uint32_t>(seed));
+        if (leavesEarly) battle.plan->leaveFrom = LEAVES_EARLY;
         Stand player(battle, mission);
         Commander commander;
         player.beginTurn();
@@ -123,10 +130,10 @@ Tally play(TestMission mission, int battles) {
     return row;
 }
 
-void print(TestMission mission, const Tally& row) {
+void print(std::string_view name, const Tally& row) {
     const double n = row.fought;
-    std::printf("%-8s won %3.0f%% of %d, %d stuck   %4.1f rounds, %4.0f orders   beat %4.1f of %4.1f   each battle: %.2f light, %.2f serious, %.2f crippled, %.2f dead, %.2f missing   somebody lost in %3.0f%%\n",
-        std::string(keyOf(mission)).c_str(), 100 * row.won / n, row.fought, row.stuck, row.rounds / n, row.orders / n, row.beaten / n, row.met / n, row.light / n, row.serious / n, row.crippled / n, row.dead / n, row.missing / n, 100 * row.withLoss / n);
+    std::printf("%-9.*s won %3.0f%% of %d, %d stuck   %4.1f rounds, %4.0f orders   beat %4.1f of %4.1f   each battle: %.2f light, %.2f serious, %.2f crippled, %.2f dead, %.2f missing   somebody lost in %3.0f%%\n",
+        static_cast<int>(name.size()), name.data(), 100 * row.won / n, row.fought, row.stuck, row.rounds / n, row.orders / n, row.beaten / n, row.met / n, row.light / n, row.serious / n, row.crippled / n, row.dead / n, row.missing / n, 100 * row.withLoss / n);
 }
 
 } // namespace
@@ -135,11 +142,13 @@ int main(int count, char** arguments) {
     const int battles = count > 1 ? std::atoi(arguments[1]) : 40;
     const std::optional<TestMission> only = count > 2 ? fromKey<TestMission>(arguments[2]) : std::nullopt;
     mapOf(MapId::Village); // loaded before the threads start
-    std::vector<std::pair<TestMission, std::future<Tally>>> rows;
+    std::vector<std::pair<std::string_view, std::future<Tally>>> rows;
+    const auto add = [&](std::string_view name, TestMission mission, bool leavesEarly) { rows.emplace_back(name, std::async(std::launch::async, play, mission, leavesEarly, battles)); };
     for (std::size_t i = 0; i < COUNT_OF<TestMission>; i++) {
         const auto mission = static_cast<TestMission>(i);
-        if (!only || only == mission) rows.emplace_back(mission, std::async(std::launch::async, play, mission, battles));
+        if (!only || only == mission) add(keyOf(mission), mission, false);
     }
-    for (auto& [mission, row] : rows) print(mission, row.get());
+    if (!only) add("break off", TestMission::Hold, true);
+    for (auto& [name, row] : rows) print(name, row.get());
     return 0;
 }

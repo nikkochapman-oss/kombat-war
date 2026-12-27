@@ -1,6 +1,6 @@
 // Lets a web page play the test battle by the C++ rules. Built with build.sh.
 //
-// Two lines start a battle: "start hold 5" and "start assault 5", with any number for the dice.
+// "start hold 5" starts a battle: a mission by its key in TestBattle.h, and any number for the dice.
 //
 // The page writes a line of text into buffer(), calls run() with its length and reads the answer, JSON, from the address
 // that run() returns; answer_length() tells how long it is. The commands are listed in run(). Grids go the other way as
@@ -12,6 +12,7 @@
 #include <set>
 #include <string>
 
+#include "Kombat/Leaving.h"
 #include "Kombat/TestBattle.h"
 #include "Rules.h"
 
@@ -24,6 +25,7 @@ char input[BUFFER];
 std::string answer;
 MapPtr village;
 Battle battle;
+TestMission mission{};
 decltype(Battle::units) before; // the units as they were before the order that is being told
 Commander allies(Commander::Whose::Allies), enemy;
 Grid<float> reachCost(static_cast<float>(NO_WAY));
@@ -127,9 +129,21 @@ std::string_view keyOfFate(Fate fate) {
     return "";
 }
 
+std::string_view keyOfEnding(Ending ending) {
+    switch (ending) {
+        case Ending::Wiped: return "wiped";
+        case Ending::Goal: return "goal";
+        case Ending::Broken: return "broken";
+        case Ending::Away: return "away";
+        case Ending::Time:
+        case Ending::Retreat: return "time";
+    }
+    return "";
+}
+
 void writeState(Json& json) {
-    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("assault", battle.plan->breaksAt > 0);
-    if (battle.plan->breaksAt > 0) {
+    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
+    if (mission == TestMission::Assault) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
         json.pair("beaten", battle.plan->forces[1].size() - static_cast<std::size_t>(left));
     }
@@ -151,9 +165,9 @@ void writeState(Json& json) {
     json.close(']');
     if (battle.call) json.key("call").open('{').pair("kind", static_cast<int>(battle.call->kind)).at(battle.call->at).close('}');
     if (battle.over) {
-        json.key("over").open('{').pair("won", battle.over->winner == 0).pair("why", battle.over->why == Ending::Wiped ? "wiped" : battle.over->why == Ending::Goal ? "goal" : battle.over->why == Ending::Broken ? "broken" : "time");
+        json.key("over").open('{').pair("won", battle.over->winner == 0).pair("why", keyOfEnding(battle.over->why));
         json.key("fates").open('[');
-        for (std::size_t i = 1; i <= testGroup().size(); i++) json.value(keyOfFate(fateOf(battle, static_cast<int>(i))));
+        for (std::size_t i = 1; i <= testGroup(mission).size(); i++) json.value(keyOfFate(fateOf(battle, static_cast<int>(i))));
         json.close(']').close('}');
     }
     json.close('}');
@@ -183,7 +197,7 @@ void writeBook(Json& json) {
         json.close(']').close('}');
     }
     json.close('}').key("people").open('[');
-    for (const Person& person : testGroup()) json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).close('}');
+    for (const Person& person : testGroup(mission)) json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).close('}');
     json.close(']').key("postures").open('[');
     for (const Posture posture : {Posture::Stand, Posture::Crouch, Posture::Prone}) json.open('{').pair("id", keyOf(posture)).pair("name", detailsOf(posture).name).pair("tip", detailsOf(posture).tip).close('}');
     json.close(']').key("goal").open('{').pair("name", battle.goal.name).at(battle.goal).pair("r", battle.goal.r).pair("limit", battle.goal.limit).pair("hold", battle.goal.win[1]).close('}');
@@ -424,7 +438,7 @@ void command(std::string_view line, Json& json) {
     Words words(line);
     const std::string_view what = words.word();
     if (what == "start") {
-        const TestMission mission = words.word() == "assault" ? TestMission::Assault : TestMission::Hold;
+        mission = fromKey<TestMission>(words.word()).value_or(TestMission::Hold);
         battle = newTestBattle(village, mission, static_cast<std::uint32_t>(words.number()));
         allies = Commander(Commander::Whose::Allies);
         enemy = Commander();

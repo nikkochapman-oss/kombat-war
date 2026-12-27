@@ -119,9 +119,9 @@ Plan takeTheSquare() {
 
     plan.bands = {{Way::Defend, {{500, 690}, {500, 640}}}, {Way::Defend, {{520, 650}}}};
     std::vector<PlannedUnit>& enemies = plan.forces[1];
-    addEnemies(enemies, CONSCRIPT, 1, {{{436, 740}, RuRifle}, {{468, 748}, RuRifle}, {{526, 746}, RuRifle}, {{612, 756}, RuRifle}, {{400, 734}, RuRifle}, {{504, 742}, RuRifle}, {{642, 760}, RuRifle}});
-    addEnemies(enemies, RESERVIST, 1, {{{446, 718}, RuRifle}, {{560, 740}, RuRifle}, {{520, 690}, RuRocket}, {{606, 742}, RuRocket}});
-    addEnemies(enemies, SEASONED, 2, {{{530, 712}, RuGunner}, {{468, 722}, RuGunner}, {{578, 728}, RuGunner}, {{480, 684}, RuRifle}, {{556, 684}, RuRocket}, {{428, 668}, RuRifle}});
+    addEnemies(enemies, CONSCRIPT, 1, {{{436, 740}, RuRifle}, {{468, 748}, RuRifle}, {{526, 746}, RuRifle}, {{612, 756}, RuRifle}, {{400, 734}, RuRifle}, {{642, 760}, RuRifle}});
+    addEnemies(enemies, RESERVIST, 1, {{{446, 718}, RuRifle}, {{560, 740}, RuRifle}, {{606, 742}, RuRocket}});
+    addEnemies(enemies, SEASONED, 2, {{{530, 712}, RuGunner}, {{578, 728}, RuGunner}, {{480, 684}, RuRifle}, {{556, 684}, RuRocket}, {{428, 668}, RuRifle}});
     addEnemies(enemies, REGULAR, 0, {{{498, 664}, Btr}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = true;
     return plan;

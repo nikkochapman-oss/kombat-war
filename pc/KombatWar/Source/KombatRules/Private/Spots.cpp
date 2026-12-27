@@ -152,4 +152,17 @@ std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& rea
     return best;
 }
 
+std::optional<Point> wayRound(const Situation& now, const Unit& unit, const Wish& wish) {
+    const bool isFree = isSoldier(unit) && now.wishes.contains(unit.id) && wish.stealth == 0 && dangerTo(now, unit) == 0;
+    if (!isFree || gap(unit, wish.goal) < std::max(FAR_OFF, wish.standOff)) return std::nullopt;
+    const Reach reach = flood(now.battle, unit, MW + MH);
+    int cell = cellAt(wish.goal);
+    if (reach.cost[cell] >= NO_WAY) return std::nullopt;
+    while (reach.cost[cell] > unit.left || crowded(now.battle, unit, cellCentre(cell)) || !isInArea(now.battle, cellCentre(cell))) {
+        cell = reach.from[cell];
+        if (cell < 0) return std::nullopt;
+    }
+    return cell == cellAt(unit) ? std::nullopt : std::optional(cellCentre(cell));
+}
+
 } // namespace kombat
