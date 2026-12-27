@@ -16,25 +16,25 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Ox", .tip = "Carries anybody anywhere, at his own speed.", .gift = {.laden = 1.8, .carries = 1.4}, .cost = {.pace = .88}},
     {.name = "Runner", .tip = "Light and quick. Not made for carrying.", .gift = {.pace = 1.18}, .cost = {.laden = .7, .carries = .85}},
     {.name = "Eagle eyes", .tip = "Picks people and vehicles out of a grainy drone picture. Always looks into the distance."},
-    {.name = "Legend on the sticks", .tip = "Flies as if the drone were part of him."},
+    {.name = "Legend on the sticks", .tip = "Flies as if the drone were part of him. Everything else is far away.", .cost = {.view = .7}},
     {.name = "Old hand", .tip = "Here since 2022, when it was guns that you listened for, and the sky was still empty.", .gift = {.shock = .65}, .cost = {.fromAbove = 1.15}},
-    {.name = "Tourniquet", .tip = "Has stopped more bleeding than some medics."},
-    {.name = "Drag him", .tip = "Has never left anybody lying.", .gift = {.laden = 1.4}},
+    {.name = "Tourniquet", .tip = "Has stopped more bleeding than some medics. Looks to his friends first and to the enemy second.", .cost = {.watching = .8}},
+    {.name = "Drag him", .tip = "Has never left anybody lying, and cannot bear to see it.", .gift = {.laden = 1.4}, .cost = {.grief = 1.5}},
     {.name = "Hunter", .tip = "Waits, and waits, and then fires once.", .cost = {.moving = .9}},
-    {.name = "Field engineer", .tip = "Has a spade in his hand before anybody has said a word.", .gift = {.digs = 1.6}},
-    {.name = "Mule", .tip = "There is always something for somebody else in his bag.", .gift = {.carries = 1.25}},
-    {.name = "Quick hands", .tip = "Can change a magazine in the dark, asleep.", .gift = {.fumbles = .5}},
+    {.name = "Field engineer", .tip = "Has a spade in his hand before anybody has said a word. Drags his tools everywhere.", .gift = {.digs = 1.6}, .cost = {.carries = .9}},
+    {.name = "Mule", .tip = "There is always something for somebody else in his bag, and the bag sticks up out of every ditch.", .gift = {.carries = 1.25}, .cost = {.exposed = 1.1}},
+    {.name = "Quick hands", .tip = "Can change a magazine in the dark, asleep. Pulls the trigger just as quickly.", .gift = {.fumbles = .5}, .cost = {.far = .85}},
     {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4}, .instinct = Instinct::FireWildly},
     {.name = "Hothead", .tip = "Quick to anger, and bad at waiting.", .gift = {.near = 1.1}, .cost = {.watching = .7}, .instinct = Instinct::StayUp},
     {.name = "Reckless", .tip = "Thinks about danger afterwards.", .gift = {.grief = -2, .rushed = .4}, .cost = {.exposed = 1.2}, .instinct = Instinct::StayUp},
-    {.name = "Freezes", .tip = "When it gets loud, he goes quiet and does not move.", .instinct = Instinct::Freeze},
+    {.name = "Freezes", .tip = "When it gets loud, he goes quiet and does not move. When it is quiet, nobody keeps a better watch.", .gift = {.watching = 1.2}, .instinct = Instinct::Freeze},
     {.name = "Glass jaw", .tip = "Goes down from wounds that others walk off, and gets up again in hospital.", .gift = {.deadly = .5}, .cost = {.light = .5}},
     {.name = "Tunnel vision", .tip = "Sees what is in front of him, and nothing else.", .gift = {.near = 1.1, .far = 1.1}, .cost = {.view = .4}},
     {.name = "Lone wolf", .tip = "Never needed anybody to tell him what to do, and does not like it either.", .cost = {.listens = .3}},
     {.name = "Leads from the front", .tip = "Is always the first round the corner, and the others follow.", .cost = {.exposed = 1.15}, .leading = {.isLeading = true, .near = {.recovery = 1.6}}},
-    {.name = "Steady voice", .tip = "Sounds the same on the radio whatever is happening.", .leading = {.isLeading = true, .near = {.shock = .8}, .byRadio = {.shock = .8}}},
-    {.name = "Knows his people", .tip = "Knows who needs a word and who needs a shove.", .leading = {.isLeading = true, .grip = .3}},
-    {.name = "Hard but fair", .tip = "Nobody likes him in the first week. Nobody wants another one later.", .leading = {.isLeading = true, .near = {.grief = .4}, .byRadio = {.grief = .7}}},
+    {.name = "Steady voice", .tip = "Sounds the same on the radio whatever is happening. Has the handset in his hand more often than the rifle.", .cost = {.near = .85, .far = .85}, .leading = {.isLeading = true, .near = {.shock = .8}, .byRadio = {.shock = .8}}},
+    {.name = "Knows his people", .tip = "Knows who needs a word and who needs a shove, and what each of them leaves behind.", .cost = {.grief = 1.5}, .leading = {.isLeading = true, .grip = .3}},
+    {.name = "Hard but fair", .tip = "Nobody likes him in the first week. Nobody wants another one later.", .leading = {.isLeading = true, .near = {.grief = .4}, .byRadio = {.grief = .7}, .grip = -.1}},
 }}};
 
 constexpr Effects ON_HIS_OWN = {.shock = .6};                                                          // a lone wolf without a leader beside him
@@ -47,6 +47,7 @@ ServiceRecord* recordOf(Battle& battle, const Unit& unit) { return isOurs(unit) 
 const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
 Effects Effects::operator*(const Effects& other) const {
+    static_assert(sizeof(Effects) == 20 * sizeof(double), "a new effect has to be multiplied here as well");
     return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
         shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
 }

@@ -1,6 +1,6 @@
 // What only this person does. A trait is a row in Traits.cpp: what it gives, what it costs, and what he does by himself when
-// he comes under fire. Hardly any is only good or only bad. The rules ask for a trait by name in the few places where a
-// number is not enough. On his own turn the player can always order everything, whatever the traits.
+// he comes under fire. Every one has two sides. The rules ask for a trait by name in the few places where a number is not
+// enough. On his own turn the player can always order everything, whatever the traits.
 // A soldier carries any number of them. The crews of vehicles have a Trait of their own, see Crews.h.
 #pragma once
 
@@ -61,12 +61,13 @@ struct Effects {
     double fumbles = 1;                // how long he takes to reload
     double listens = 1;                // how much a leader does for him
     Effects operator*(const Effects& other) const;
+    bool operator==(const Effects& other) const = default;
 };
 /** What a trait of somebody who leads does for the others. */
 struct Leading {
     bool isLeading = false;            // counts for how good a leader he is
     Effects near{}, byRadio{};         // for those beside him, and for the rest
-    double grip = 0;                   // how much more he softens what their own traits cost them
+    double grip = 0;                   // how much more he softens what their own traits cost them. Below 0: less
 };
 struct TraitKind {
     std::string_view name, tip;

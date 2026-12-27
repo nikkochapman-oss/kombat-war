@@ -43,6 +43,45 @@ double paceWith(std::initializer_list<SoldierTrait> list, bool carries = false) 
 
 } // namespace
 
+TEST("every trait gives something and costs something") {
+    constexpr Traits GIVES_BY_NAME = traitsOf({CalmUnderFire, EagleEyes, SticksLegend, Tourniquet, Hunter, LoneWolf}), COSTS_BY_NAME = traitsOf({EagleEyes}); // these have tests of their own
+    for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
+        const auto trait = static_cast<SoldierTrait>(i);
+        const TraitKind& kind = detailsOf(trait);
+        CHECK(kind.gift != Effects{} || kind.leading.isLeading || GIVES_BY_NAME[trait]);
+        CHECK(kind.cost != Effects{} || kind.instinct || kind.leading.grip < 0 || COSTS_BY_NAME[trait]);
+    }
+}
+
+TEST("on his own turn everybody does what he is told, whatever his traits and however frightened he is") {
+    for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
+        Duel duel(60, traitsOf({static_cast<SoldierTrait>(i)}));
+        duel.ours().pressure = 100;
+        refresh(duel.ours());
+        const int ours = duel.ours().id;
+        const Point ahead = {openField().x + 5, openField().z};
+        for (const Order& order : {Order(order::Move{ours, ahead}), Order(order::Pose{ours, Posture::Prone}), Order(order::Fire{ours, WeaponId::Ak, duel.theirs().id}), Order(order::Sector{ours, WeaponId::Ak, duel.theirs(), false}),
+                 Order(order::Suppress{ours, WeaponId::Ak, duel.theirs()}), Order(order::HoldFire{ours, true}), Order(order::Dig{ours})}) {
+            Battle battle = duel.battle;
+            CHECK(applyOrder(battle, order).has_value());
+        }
+    }
+}
+
+TEST("what somebody is good at has its price") {
+    CHECK(aimOf(QuickHands, 150) < .9 && isNear(aimOf(QuickHands, 20), 1) && aimOf(SteadyVoice, 20) < .9);
+    const auto changed = [](SoldierTrait trait, auto&& numberOf) { return numberOf(Duel(150, traitsOf({trait})).ours()) / numberOf(Duel(150).ours()); };
+    CHECK(changed(Mule, exposureOf) > 1.05 && changed(FieldEngineer, comfortableLoad) < .95);
+    for (const auto& [trait, metres] : {std::pair{Tourniquet, 100}, std::pair{Freezes, 100}}) {
+        Duel duel(metres, traitsOf({trait}));
+        CHECK((traitFactor(duel.ours(), &Effects::watching) > 1) == (trait == Freezes));
+    }
+    for (const SoldierTrait trait : {DragHim, KnowsHisPeople}) {
+        Duel duel(150, traitsOf({trait}));
+        CHECK(traitFactor(duel.ours(), &Effects::grief) > 1);
+    }
+}
+
 TEST("range star and range washout are each other's opposite") {
     CHECK(aimOf(RangeWashout, 20) > 1.1 && aimOf(RangeWashout, 150) < .7);
     CHECK(aimOf(RangeStar, 20) < .85 && aimOf(RangeStar, 150) > 1.2);
