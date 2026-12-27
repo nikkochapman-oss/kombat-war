@@ -35,11 +35,12 @@ constexpr std::size_t MOST_HELP = 6;              // soldiers who come running
 constexpr int DRONES_EACH = 3;                    // for one of his pilots
 constexpr int LEARNED_IT = 2;                     // ranks that a rifleman flies below his own, see Pilots.cpp
 
-/** The most that he has in one battle. When there is more, the rest is busy beside us. */
+/** What he has in one battle. When there is more, the rest is busy beside us, and only one soldier in MORE_COMES of it finds his way to us. */
 struct Crowd {
     int soldiers = 0, vehicles = 0, drones = 0;
 };
-constexpr EnumArray<Phase, Crowd> CROWDS = {{{{22, 3, 0}, {16, 2, 3}, {12, 1, 4}}}};
+constexpr EnumArray<Phase, Crowd> CROWDS = {{{{18, 3, 0}, {11, 2, 3}, {8, 1, 3}}}};
+constexpr int MORE_COMES = 4;
 
 // ── Our people ──
 
@@ -181,7 +182,7 @@ private:
         return static_cast<int>(plan.bands.size());
     }
 
-    PlannedUnit enemy(KindId kind, Point at, int skill, int band) const {
+    PlannedUnit theirs(KindId kind, Point at, int skill, int band) const {
         PlannedUnit unit;
         static_cast<Point&>(unit) = flip(at);
         unit.kind = kind;
@@ -202,7 +203,7 @@ private:
 
     std::vector<PlannedUnit> squad(const std::vector<Point>& places, int skill, int band) {
         std::vector<PlannedUnit> units;
-        for (const Point at : places) units.push_back(enemy(nextKind(), at, skill, band));
+        for (const Point at : places) units.push_back(theirs(nextKind(), at, skill, band));
         return units;
     }
 
@@ -211,15 +212,14 @@ private:
 
     void sendVehicle(int number, int round) {
         const int band = addBand({Way::Assault, {}});
-        plan.waves.push_back({round, {enemy(vehicleKind(number), field.nearest({field.middle.x + (number % 2 ? 90 : -20), field.area.top}, true), order.enemy.skill, band)}});
+        plan.waves.push_back({round, {theirs(vehicleKind(number), field.nearest({field.middle.x + (number % 2 ? 90 : -20), field.area.top}, true), order.enemy.skill, band)}});
     }
 
     /** His pilots stand far back, and come after the others, so that nobody is hit before he can do anything about it. */
     void sendPilots(int round) {
         if (order.kind == Raid && !order.enemy.hasGuns) return; // it is they who are raided
-        const int here = std::min(order.enemy.drones, crowd.drones);
-        for (int drones = isFlyingWeather(order.weather) ? here : here / 2; drones > 0; drones -= DRONES_EACH, round += BETWEEN_WAVES) {
-            PlannedUnit pilot = enemy(KindId::RuRifle, field.arrive(random(rng), 1).front(), order.enemy.skill + LEARNED_IT, 0);
+        for (int drones = enemy.drones; drones > 0; drones -= DRONES_EACH, round += BETWEEN_WAVES) {
+            PlannedUnit pilot = theirs(KindId::RuRifle, field.arrive(random(rng), 1).front(), order.enemy.skill + LEARNED_IT, 0);
             pilot.kit = kitOf(KindId::RuRifle);
             pilot.kit->drones = DroneLoad{KindId::Ghoul, std::min(drones, DRONES_EACH)};
             pilot.isGuard = true;
@@ -356,14 +356,14 @@ private:
         plan.goal.win = {0, ROUNDS_ON_IT};
         plan.breaksAt = std::min(.9, breakingPoint() + PUSHED_ON);
         if (order.order == HoldOrder::ThenLeave) plan.leaveFrom = HOLDS_FOR + 1;
-        const int soldiers = std::min(order.enemy.soldiers, crowd.soldiers), waves = std::max(1, (soldiers + IN_ONE_WAVE / 2) / IN_ONE_WAVE);
+        const int soldiers = enemy.soldiers, waves = std::max(1, (soldiers + IN_ONE_WAVE / 2) / IN_ONE_WAVE);
         for (int wave = 0, left = soldiers; wave < waves; wave++) {
             const int number = left / (waves - wave);
             left -= number;
             sendWave(wave, number, 1 + wave * (BETWEEN_WAVES - (order.isExpected && wave > 1 ? 1 : 0)));
         }
         const bool isColumn = order.phase == Phase::Armour && order.enemy.vehicles;
-        for (int vehicle = isColumn ? 1 : 0; vehicle < std::min(order.enemy.vehicles, crowd.vehicles); vehicle++) sendVehicle(vehicle, 3 + BETWEEN_WAVES * vehicle);
+        for (int vehicle = isColumn ? 1 : 0; vehicle < enemy.vehicles; vehicle++) sendVehicle(vehicle, 3 + BETWEEN_WAVES * vehicle);
         sendPilots(2);
     }
 
@@ -379,7 +379,7 @@ private:
         const int number1 = addBand(std::move(band));
         if (isFirst) firstWave = number1 - 1;
         std::vector<PlannedUnit> units = squad(places, order.enemy.skill - (isFirst ? 1 : 0) + (wave == 2 ? 1 : 0), number1);
-        if (isColumn) units.insert(units.begin(), enemy(vehicleKind(0), field.nearest({places.front().x, field.area.top}, true), order.enemy.skill, number1));
+        if (isColumn) units.insert(units.begin(), theirs(vehicleKind(0), field.nearest({places.front().x, field.area.top}, true), order.enemy.skill, number1));
         plan.waves.push_back({round, std::move(units)});
     }
 
@@ -399,7 +399,7 @@ private:
             const int reserve = addBand({Way::Assault, {}});
             plan.waves.push_back({RESERVE_AFTER - sooner + BETWEEN_WAVES * static_cast<int>(wave), squad(field.arrive(random(rng), number), order.enemy.skill, reserve)});
         }
-        for (int vehicle = 0; vehicle < std::min(order.enemy.vehicles, crowd.vehicles); vehicle++) sendVehicle(vehicle, VEHICLES_AFTER - sooner + BETWEEN_WAVES * vehicle);
+        for (int vehicle = 0; vehicle < enemy.vehicles; vehicle++) sendVehicle(vehicle, VEHICLES_AFTER - sooner + BETWEEN_WAVES * vehicle);
         sendPilots(VEHICLES_AFTER - sooner);
         sneakIn();
     }
@@ -414,7 +414,7 @@ private:
         const KindId kind = order.enemy.hasGuns ? KindId::Msta : isForPilots ? KindId::RuRifle : order.enemy.vehicles ? KindId::Btr : KindId::Mtlb;
         plan.goal.name = order.enemy.hasGuns ? "the howitzer" : isForPilots ? "the drone pilots" : "the carrier";
         for (int i = 0; i < (isForPilots ? 2 : 1); i++) {
-            PlannedUnit target = enemy(kind, i ? field.nearest(at) : at, order.enemy.skill, 0);
+            PlannedUnit target = theirs(kind, i ? field.nearest(at) : at, order.enemy.skill, 0);
             target.isTarget = target.isGuard = true;
             target.holdsFire = isForPilots;
             if (!isForPilots) {
@@ -435,7 +435,7 @@ private:
         const Point bed = field.watch(Holder::Them, {field.middle.x, field.middle.z - 20}, 40, 1).front();
         static_cast<Point&>(plan.goal) = bed;
         if (order.isTargetThere) {
-            PlannedUnit officer = enemy(KindId::RuRifle, bed, SEASONED, 0);
+            PlannedUnit officer = theirs(KindId::RuRifle, bed, SEASONED, 0);
             officer.isTarget = officer.isGuard = true;
             officer.holdsFire = true;
             plan.forces[1].push_back(std::move(officer));
@@ -477,11 +477,20 @@ private:
     std::uint32_t rng = order.seed ^ 0xB471E;
     Battlefield field;
     Plan plan;
-    Crowd crowd = CROWDS[order.phase];
+    Force enemy = whoComes(order);     // the part of his people there that fights
     int armed = 0, dug = 0, firstWave = 0;
 };
 
 } // namespace
+
+Force whoComes(const BattleOrder& order) {
+    const Crowd& crowd = CROWDS[order.phase];
+    Force enemy = order.enemy;
+    if (order.kind == Hold) enemy.soldiers = std::min(enemy.soldiers, crowd.soldiers + std::max(0, enemy.soldiers - crowd.soldiers) / MORE_COMES);
+    enemy.vehicles = std::min(enemy.vehicles, crowd.vehicles);
+    enemy.drones = std::min(enemy.drones, crowd.drones) / (isFlyingWeather(order.weather) ? 1 : 2);
+    return enemy;
+}
 
 bool canBeFought(OperationKind kind) { return kind != Snatch && kind != BreakOut; }
 

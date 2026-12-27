@@ -142,6 +142,11 @@ Answer question(Campaign& campaign, const Captive& captive, PrisonerNature natur
 std::vector<PlaceId> inReach(const Holders& holders);
 void offerOperations(Campaign& campaign);
 
+// ── BattlePlan.cpp ──
+
+/** What takes part in the battle of all that he has there. The rest is busy beside us, and bad weather keeps drones on the ground. */
+Force whoComes(const BattleOrder& order);
+
 // ── Brigade.cpp ──
 
 void impress(Picture& picture, int by);
