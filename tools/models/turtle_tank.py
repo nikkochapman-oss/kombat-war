@@ -139,8 +139,8 @@ def _front(m):
     lamp = move(1.32, FRONT - .07, 2.22)
     lathe(m, 'ShedGrey', [(.001, -.06), (.06, -.05), (.082, .02), (.074, .03)], lamp @ spin(QUARTER, 'x'), 16)
     m.turned('Lens', [(.074, .02), (.001, .03)], lamp @ spin(QUARTER, 'x'), 14)
-    forged(m, 'ShedRust', [(x, y, z) for x in (.02, .22) for y,
-                           z in ((FRONT - .02, 2.40), (FRONT - .18, 2.34), (FRONT - .18, 2.36), (FRONT - .02, 2.44))], edge=.003)
+    forged(m, 'ShedRust', [(x, y, z) for x in (.02, .22)
+                           for y, z in ((FRONT - .02, 2.40), (FRONT - .18, 2.34), (FRONT - .18, 2.36), (FRONT - .02, 2.44))], edge=.003)
     block(m, 'ArmourInside', (.12, FRONT - .05, 2.30), (.10, .08, .08), edge=.008)
 
 
@@ -279,4 +279,4 @@ def _sink(m):
 
 SHED = Look('shed', .0, .10, 2.4, dress=shed)
 BRUSHES = Look('brushes', .03, .10, 3.2, dress=with_brushes)
-BURNT = Look('burnt', .30, .0, 4.0, True, burnt)
+BURNT = Look('burnt', .30, .0, 4.0, burnt, True)

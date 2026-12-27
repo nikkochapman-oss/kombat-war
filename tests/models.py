@@ -4,6 +4,7 @@ Run:  python3 tests/models.py        after python3 tools/models/build.py; needs 
 """
 import json
 import sys
+from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
 
@@ -14,7 +15,9 @@ import numpy as np
 
 import t72
 import turtle_tank
+from armour import t64bv
 from build import VILLAGE, front_of, village_map
+from concept_armour import LOOKS as T64_LOOKS
 from materials import ART, SETS, SHEETS, SLOTS
 from mesh import read_glb
 from motor_pool import FULL, LEVELS, VEHICLES
@@ -236,6 +239,9 @@ def check_vehicles():
         assert spread(tank, 2, 'turret', 'cupola')[1] < turtle_tank.HIGH and max(map(abs, spread(tank, 0, 'turret'))) < turtle_tank.OUT, name
     for name in ('t72b3_burnt', 'bmp2_burnt', 'turtle_burnt'):
         assert not any('TrackRubber' in m.slots for m in build_vehicle(name).parts.values()), f'{name} still has rubber'
+    for look, *_ in T64_LOOKS.values():
+        bare = t64bv(replace(look, dress=lambda tank: None))
+        assert t64bv(look).triangle_count() > bare.triangle_count(), f'the crew of the T-64 {look.name} has added nothing'
     return counts
 
 

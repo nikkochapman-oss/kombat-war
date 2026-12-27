@@ -188,8 +188,7 @@ def steel_wheel(m, at, radius, wide, gap=.09, slot='Armour', tyre=0.0):
         lathe(m, rim, [(r - .035, low), (radius - .006, low), (radius, low + .008), (radius, low + disc - .008),
                        (radius - .006, low + disc), (r - .035, low + disc)], at, 24)
     face = wide / 2
-    lathe(m, slot, [(r - .035, face), (r - .050, face - .035), (r * .52, face - .055), (r * .44, face - .012), (r * .27, face),
-                    (r * .27, face + .030),
+    lathe(m, slot, [(r - .035, face), (r - .050, face - .035), (r * .52, face - .055), (r * .44, face - .012), (r * .27, face), (r * .27, face + .030),
                     (r * .20, face + .042), (.001, face + .042)], at, 20)
     m.turned(slot, [(r - .04, -face + .02), (.05, -face + .02)][::-1], at, 14)
     bolts(m, slot, ring_of(8, r * .355), .013, at @ move(z=face - .006))
@@ -278,8 +277,7 @@ def brick_field(m, at, across, deep, look, turned=False, tray=True):
     w, h = (STEP[1], STEP[0]) if turned else STEP
     if tray:
         m.box('ArmourInside', (0, 0, -.010), (across * w, deep * h, .014), at)
-        studs = [] if turned else [((i - across / 2 + .5) * w + k * .07, (j - deep / 2 + .5) * h) for i, j,
-                                   k in product(range(across), range(deep), SIDES)]
+        studs = [] if turned else [((i - across / 2 + .5) * w + k * .07, (j - deep / 2 + .5) * h) for i, j, k in product(range(across), range(deep), SIDES)]
         bolts(m, 'BareSteel', studs, .010, at)
     for i, j in product(range(across), range(deep)):
         if m.rng.random() < look.missing: continue
@@ -295,8 +293,7 @@ def tank_gun(m, long, radius, extractor=(.50, .66), bands=7, start=.0):
     at = spin(QUARTER, 'x')                                                                                 # z now runs along the barrel
     a, b = (long * share for share in extractor)
     thick = lambda z: radius * (1.10 - .16 * z / long)
-    lathe(m, 'Armour', [(thick(0), start), (thick(a), a), (radius * 1.52, a + .07), (radius * 1.52, b - .07), (thick(b), b),
-                        (thick(long), long - .20),
+    lathe(m, 'Armour', [(thick(0), start), (thick(a), a), (radius * 1.52, a + .07), (radius * 1.52, b - .07), (thick(b), b), (thick(long), long - .20),
                         (radius * 1.08, long - .19), (radius * 1.08, long), (radius * .68, long), ], at, 20)
     m.turned('ArmourInside', [(radius * .68, long), (radius * .66, long - .9)], at, 14)
     m.turned('ArmourInside', [(radius * .66, long - .9), (.001, long - .9)], at, 14)
@@ -403,8 +400,7 @@ def bin_box(m, at, size, clasps=2, slot='Armour'):
     block(m, slot, (0, 0, h * .46), (w, d, h * .92), at, .018)
     block(m, slot, (0, 0, h * .94), (w + .022, d + .022, h * .12), at, .014)
     ribs = max(1, round(w / .45))
-    blocks(m, slot, [(((i + .5) / ribs * w - w / 2, k * d / 2, h * .42), (w / ribs * .72, .012, h * .44)) for i in range(ribs) for k in SIDES], at,
-           .006)
+    blocks(m, slot, [(((i + .5) / ribs * w - w / 2, k * d / 2, h * .42), (w / ribs * .72, .012, h * .44)) for i in range(ribs) for k in SIDES], at, .006)
     blocks(m, 'BareSteel', [(((i + .5) / clasps * w - w / 2, -d / 2 - .014, h * .86), (.035, .016, .09)) for i in range(clasps)], at, .004)
 
 
@@ -434,8 +430,7 @@ def cable(m, path, radius=.016):
 def tow_hook(m, at):
     """A cast hook with its spring latch, sticking out along -y."""
     block(m, 'Armour', (0, .0, 0), (.15, .04, .20), at)
-    m.tube('BareSteel', [(0, 0, -.05), (0, -.09, -.06), (0, -.15, -.02), (0, -.14, .05), (0, -.09, .07)], [.034, .034, .030, .026, .018], 8, at,
-           caps=True)
+    m.tube('BareSteel', [(0, 0, -.05), (0, -.09, -.06), (0, -.15, -.02), (0, -.14, .05), (0, -.09, .07)], [.034, .034, .030, .026, .018], 8, at, caps=True)
 
 
 def spare_links(m, at, count, wide, pitch):
@@ -592,8 +587,8 @@ class Look:
     missing: float = 0.0                                            # share of bricks that are gone
     mismatched: float = 0.0                                         # share taken from other vehicles
     battered: float = 0.0                                           # 0 straight from the depot, 1 knocked about
-    burnt: bool = False                                             # rubber, cloth and wood are gone
     dress: Callable = lambda tank: None                             # adds what the crew has added
+    burnt: bool = False                                             # rubber, cloth and wood are gone
 
 
 @dataclass
@@ -622,8 +617,9 @@ class Vehicle:
         carrier = self.where(joint.parent, turned) if joint.parent else HERE
         return carrier @ joint.place @ turned.get(name, HERE)
 
-    def burn(self, slots=('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net')):
-        """Takes away everything a fire eats."""
+    def burn(self, *more):
+        """Takes away everything a fire eats, and `more` slots."""
+        slots = 'Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', *more
         for m in self.parts.values():
             for slot in slots: m._parts.pop(slot, None)
         self.joints = {name: joint for name, joint in self.joints.items() if self.parts[joint.part].slots}
@@ -650,10 +646,11 @@ class Vehicle:
         return light
 
     def save(self, folder, name):
-        """One file for each part, and a list of the joints. Places are rows of a matrix, in metres, as the parts were built: x left, -y forward, z up."""
+        """One file for each part, and a list of the joints. Places are the rows of a matrix in metres, in the axes
+        in which the parts were built: x left, -y forward, z up."""
         for part in {joint.part for joint in self.joints.values()}: self.parts[part].save(folder / f'SM_{name}_{part}.glb')
-        joints = {joint: {'file': f'SM_{name}_{j.part}.glb', 'parent': j.parent, 'place': j.place.round(5).tolist()} for joint,
-                  j in self.joints.items()}
+        joints = {own: {'file': f'SM_{name}_{joint.part}.glb', 'parent': joint.parent, 'place': joint.place.round(5).tolist()}
+                  for own, joint in self.joints.items()}
         (folder / f'{name}.json').write_text(json.dumps(joints, indent=1) + '\n')
 
 
@@ -813,8 +810,7 @@ def _fender_boxes(m, side, x):
         if (i + (side > 0)) % 2: bin_box(m, place, (long - .05, .50, .22))
         else:
             block(m, 'Armour', (0, 0, .105), (long - .05, .50, .20), place, .045)
-            for k in (-.3, .3): blocks(m, 'BareSteel', [((k * long, 0, .207), (.04, .51, .008)), ((k * long, -.252, .11), (.04, .008, .19))], place,
-                                       .003)
+            for k in (-.3, .3): blocks(m, 'BareSteel', [((k * long, 0, .207), (.04, .51, .008)), ((k * long, -.252, .11), (.04, .008, .19))], place, .003)
             lathe(m, 'Armour', [(.055, .19), (.055, .225), (.045, .235), (.001, .235)], place @ move(long * .38, .08), 12)
         y += long + .02
 
@@ -885,8 +881,7 @@ def casting(m, slot, plan, profile, at=HERE, sides=48):
     up, round_ = np.gradient(points, axis=0), np.roll(points[:, :-1], -1, 1) - np.roll(points[:, :-1], 1, 1)
     normals = np.cross(np.concatenate([round_, round_[:, :1]], 1), up)
     normals[-1] = 0, 0, 1
-    m.grid(slot, points, np.stack([np.broadcast_to(angle, reach.shape) * 1.2, -np.repeat(line[:, :1] + line[:, 1:], sides + 1, 1)],
-                                  -1) / tile_of(slot),
+    m.grid(slot, points, np.stack([np.broadcast_to(angle, reach.shape) * 1.2, -np.repeat(line[:, :1] + line[:, 1:], sides + 1, 1)], -1) / tile_of(slot),
            at, normals=normals)
 
 
@@ -969,8 +964,7 @@ def _bustle(m):
         blocks(m, 'Armour', [((side * .55, 1.34, .33), (.03, .22, .40)), ((side * .55, 1.20, .16), (.04, .30, .04))], edge=.005)
     for z, y, r, half in ((.56, 1.42, .125, 1.02), (.33, 1.50, .085, .92)):
         at, long = along((-half, y, z), (half, y, z))
-        lathe(m, 'Armour', [(.001, 0), (r * .8, 0), (r, .02), (r, .10), (r * 1.08, .105), (r * 1.08, .15), (r, .155), (r, long * .62),
-                            (r * .92, long * .625),
+        lathe(m, 'Armour', [(.001, 0), (r * .8, 0), (r, .02), (r, .10), (r * 1.08, .105), (r * 1.08, .15), (r, .155), (r, long * .62), (r * .92, long * .625),
                             (r * .92, long - .03), (r * .80, long), (.001, long)], at, 18)
         for side in SIDES: band(m, 'BareSteel', at, half + side * .55, r * 1.02, r * 1.09, .02, .002, 18)
 

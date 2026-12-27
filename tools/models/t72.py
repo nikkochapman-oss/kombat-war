@@ -292,8 +292,8 @@ def _front_mudguard(m, side):
     _mudguard(m, side, stations[::-1], 1.02)
     inner = [(y, high) for y, high, _ in stations]
     slab(m, 'Armour', inner + [(-2.95, .98), (-2.30, 1.02)], *sorted((side * 1.02, side * 1.030)))                     # closes it towards the nose
-    for x in (1.18, 1.38): forged(m, 'Armour', [(side * (x + k * .02), y, z) for k in SIDES for y,
-                                                z in ((-2.80, 1.335), (-2.40, 1.355), (-2.76, 1.350), (-2.44, 1.370))], edge=.004)
+    for x in (1.18, 1.38): forged(m, 'Armour', [(side * (x + k * .02), y, z) for k in SIDES
+                                                for y, z in ((-2.80, 1.335), (-2.40, 1.355), (-2.76, 1.350), (-2.44, 1.370))], edge=.004)
     block(m, 'Armour', (side * 1.40, -2.32, 1.372), (.70, .045, .014), edge=.004)
     bolts(m, 'BareSteel', [(side * x, 0) for x in (1.12, 1.28, 1.44, 1.60)], .010, move(0, -2.32, 1.378))
 
@@ -356,7 +356,7 @@ def _exhaust(m):
     y0, y1 = 1.12, 1.66
     forged(m, 'Armour', [(x, y, z) for y in (y0, y1) for x, z in ((1.10, 1.14), (1.10, 1.43), (1.34, 1.45), (1.80, 1.31), (1.84, 1.24),
                                                                   (1.80, 1.12))], edge=.022)
-    m.box('ArmourInside', (1.822, (y0 + y1) / 2, 1.18), (.012, y1 - y0 - .06, .10), spin(0))
+    m.box('ArmourInside', (1.822, (y0 + y1) / 2, 1.18), (.012, y1 - y0 - .06, .10))
     for y in np.linspace(y0 + .10, y1 - .10, 3):
         forged(m, 'Armour', [(x, y + k * .012, z) for k in SIDES for x, z in ((1.36, 1.445), (1.36, 1.462), (1.79, 1.312), (1.79, 1.330))], edge=.003)
         block(m, 'BareSteel', (1.828, y, 1.18), (.016, .012, .10), edge=.002)
@@ -377,10 +377,10 @@ def _engine_deck(m):
     for side in SIDES: _grating(m, top(side * .49, 2.18, .026), .90, .54)
     for x, y in ((-1.02, 1.05), (1.02, 1.05), (-1.02, 1.62), (1.02, 1.62)): block(m, 'BareSteel', (x, y, .025), (.06, .10, .05), top(0, 0), .010)
     bolts(m, 'BareSteel', [(k * 1.035, y) for k in SIDES for y in np.linspace(1.9, 2.5, 5)], .016, top(0, 0, .0))
-    for x in (-.60, .60): panel_with_bolts(m, top(x, .985 - .05, 0), .50, .12)
+    for x in (-.60, .60): _bolted_panel(m, top(x, .985 - .05, 0), .50, .12)
 
 
-def panel_with_bolts(m, at, wide, deep):
+def _bolted_panel(m, at, wide, deep):
     block(m, 'Armour', (0, 0, .006), (wide, deep, .020), at, .005)
     bolts(m, 'BareSteel', [(k * (wide / 2 - .03), 0) for k in SIDES], .012, at @ move(z=.015))
 
@@ -621,8 +621,8 @@ def _side_box(m, slot, wide):
 
 def _collar(m):
     """The gun port: plates bolted on both sides of the gap, and the opening for the machine gun on the right of the gun."""
-    for side in SIDES: forged(m, 'Armour', [(side * x, y, z) for x in (.29, .44) for y,
-                                            z in ((-1.44, .06), (-1.47, .20), (-1.30, .52), (-1.10, .60), (-1.05, .06))], edge=.02)
+    for side in SIDES: forged(m, 'Armour', [(side * x, y, z) for x in (.29, .44)
+                                            for y, z in ((-1.44, .06), (-1.47, .20), (-1.30, .52), (-1.10, .60), (-1.05, .06))], edge=.02)
     hole = move(-.395, -1.462, .30) @ spin(QUARTER, 'x')
     lathe(m, 'Armour', [(.062, -.02), (.062, .018), (.044, .018)], hole, 14)
     m.turned('ArmourInside', [(.044, .012), (.001, .010)], hole, 12)
@@ -712,8 +712,8 @@ def _gunner(tank):
     lathe(m, 'Armour', [(.310, -.05), (.310, .010), (.285, .016)], at, 28)
     m.turned('ArmourInside', [(.285, .012), (.001, .013)], at, 24)
     lathe(lid, 'Armour', [(.275, .0), (.275, .022), (.255, .032), (.12, .040), (.001, .042)], on_lid, 28)
-    for k in SIDES: forged(lid, 'Armour', [(k * .15 + dx, y, z) for dx in (-.026, .026) for y,
-                                           z in ((-.06, .035), (-.06, .052), (.30, .030), (.30, .078), (.24, .080))], on_lid, .008)
+    for k in SIDES: forged(lid, 'Armour', [(k * .15 + dx, y, z) for dx in (-.026, .026)
+                                           for y, z in ((-.06, .035), (-.06, .052), (.30, .030), (.30, .078), (.24, .080))], on_lid, .008)
     lathe(lid, 'Armour', [(.030, -.21), (.030, .21)], spin(QUARTER, 'y'), 10)
     armour.periscope(m, on_turret(.62, -.08, .01, -.25), .14)
 
@@ -913,7 +913,7 @@ def burnt(tank):
     _rear_bars(tank.part('hull'))
     tank.fit('cage', parent='turret')
     cage(tank.part('cage'))
-    tank.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', 'RustySheet'))
+    tank.burn('RustySheet')
     tank.fit('turret', tank.where('turret') @ move(.16, .10, .10) @ spin(.62) @ spin(.075, 'y') @ spin(.05, 'x'), 'hull')
     for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05),
                        ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
@@ -926,4 +926,4 @@ def burnt(tank):
 
 REGULAR = Look('regular', dress=regular)
 WORN = Look('worn', .09, .14, 1.0, dress=worn)
-BURNT = Look('burnt', .30, .0, 2.2, True, burnt)
+BURNT = Look('burnt', .30, .0, 2.2, burnt, True)

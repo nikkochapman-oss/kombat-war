@@ -363,14 +363,14 @@ def floats(m, look):
         front = [(1.29, -2.72, WAIST + .015), (1.525, -2.72, WAIST - .035), (FLOAT_OUT, -2.72, WAIST - .10), (FLOAT_OUT - .01, -2.72, .84),
                  (1.52, -2.88, .80), (1.17, NOSE[0] + .01, NOSE[1] - .02), (1.17, -2.95, .90), (1.29, -2.72, .90)]
         forged(m, 'Armour', [tip] + [(side * x, y, z) for x, y, z in front], edge=.010)
-        forged(m, 'Armour', [(side * x, y, z) for x in (FLOAT_OUT - .012, FLOAT_OUT) for y,
-                             z in ((-2.725, .84), (-2.725, 1.0), (-2.22, .975), (-2.22, .955))], edge=.004)
+        forged(m, 'Armour', [(side * x, y, z) for x in (FLOAT_OUT - .012, FLOAT_OUT)
+                             for y, z in ((-2.725, .84), (-2.725, 1.0), (-2.22, .975), (-2.22, .955))], edge=.004)
         low = [(3.02, WAIST - .005), (3.10, WAIST - .05), (3.36, 1.14), (3.28, 1.02), (3.02, .97)]
         slab(m, 'Armour', low, *sorted((side * (FLOAT_OUT - .012), side * FLOAT_OUT)))
         slab(m, 'Armour', low, *sorted((side * 1.18, side * 1.19)))
         for (y0, z0), (y1, z1) in zip(low[:3], low[1:3]): forged(m, 'Armour',
-                                                                 [(side * x, y, z + d) for x in (1.18, FLOAT_OUT) for y,
-                                                                  z in ((y0, z0), (y1, z1)) for d in (0, -.008)], edge=.002)
+                                                                 [(side * x, y, z + d) for x in (1.18, FLOAT_OUT)
+                                                                  for y, z in ((y0, z0), (y1, z1)) for d in (0, -.008)], edge=.002)
         for z, y in ((1.32, 3.12), (1.24, 3.18), (1.16, 3.24), (1.08, 3.26), (1.01, 3.22)):                          # slats that throw the water back
             block(m, 'Armour', (side * 1.38, y, z), (.38, .14, .008), edge=.002)
 
@@ -529,8 +529,8 @@ def gun(m):
                            (.030, MUZZLE - .05), (.030, MUZZLE - .035), (.043, MUZZLE - .03), (.043, MUZZLE), (.015, MUZZLE)], at, 16)
     m.turned('ArmourInside', [(.015, MUZZLE), (.014, MUZZLE - .4)], at, 12)
     m.turned('ArmourInside', [(.014, MUZZLE - .4), (.001, MUZZLE - .4)], at, 10)
-    forged(m, 'Armour', [(k * .060, y, z) for k in SIDES for y,
-                         z in ((-.20, -.13), (-.20, .055), (-.78, .055), (-.98, .035), (-.98, -.055), (-.70, -.12))], edge=.012)
+    forged(m, 'Armour', [(k * .060, y, z) for k in SIDES
+                         for y, z in ((-.20, -.13), (-.20, .055), (-.78, .055), (-.98, .035), (-.98, -.055), (-.70, -.12))], edge=.012)
     block(m, 'Armour', (0, -.60, .062), (.07, .44, .022), edge=.006)
     for z in np.linspace(1.02, 1.30, 5): lathe(m, 'BareSteel', [(.034, z), (.040, z + .004), (.040, z + .014), (.034, z + .018)], at, 14)
     rings, around = 11, 32
@@ -603,7 +603,7 @@ def burnt(vehicle):
     _log(vehicle.part('hull'))
     vehicle.fit('cage', parent='hull')
     cage(vehicle.part('cage'))
-    vehicle.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', 'RustySheet', 'Canister'))
+    vehicle.burn('RustySheet', 'Canister')
     turned = {'turret': spin(-.75) @ spin(.03, 'y'), 'gun': spin(.13, 'x'), 'commander_hatch': spin(-1.95, 'x'), 'gunner_hatch': spin(-1.80, 'x'),
               'driver_hatch': spin(-2.0, 'x'), 'door_left': spin(-1.75), 'door_right': spin(1.1),
               'roof_hatch_left': spin(2.0, 'y'), 'roof_hatch_right': spin(-1.7, 'y'), 'launcher': spin(.9) @ spin(.2, 'x')}
@@ -612,4 +612,4 @@ def burnt(vehicle):
 
 REGULAR = Look('regular', dress=regular)
 WORN = Look('worn', .16, .10, 1.4, dress=worn)
-BURNT = Look('burnt', .55, .0, 2.6, True, burnt)
+BURNT = Look('burnt', .55, .0, 2.6, burnt, True)
