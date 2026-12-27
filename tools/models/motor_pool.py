@@ -17,7 +17,7 @@ VEHICLES = {                                                        # name: how 
 }
 
 FULL = 180_000                                                      # triangles that a whole vehicle may have close up
-LEVELS = {'LOD1': (50_000, .07), 'LOD2': (15_000, .20)}             # further away: triangles, and the smallest thing in metres that stays
+LEVELS = {'LOD1': (50_000, .07), 'LOD2': (12_000, .20)}             # further away: triangles, and the smallest thing in metres that stays
 
 
 def build(name):

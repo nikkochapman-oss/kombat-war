@@ -649,9 +649,14 @@ class Vehicle:
 
 
 def _without_small(m, smallest):
+    """The model without its small pieces and without wires too thin to be seen, which show too little surface."""
+    def seen(part):
+        points, _, _, triangles = part
+        if not len(triangles) or np.ptp(points, axis=0).max() < smallest: return False
+        a, b, c = (points[triangles[:, k]] for k in range(3))
+        return np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2 > smallest ** 2 / 3
     kept = Mesh(m.name)
-    for slot, parts in m._parts.items():
-        kept._parts[slot] = [part for part in parts if len(part[0]) and np.ptp(part[0], axis=0).max() >= smallest]
+    for slot, parts in m._parts.items(): kept._parts[slot] = [part for part in parts if seen(part)]
     return kept
 
 
