@@ -294,8 +294,9 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
 }
 
 Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
-    const UnitKind& kind = kindOf(id);
+    const UnitKind& kind = kindOf(id, battle.rules);
     Unit& unit = battle.units.emplace_back();
+    unit.rules = battle.rules;
     unit.x = at.x;
     unit.z = at.z;
     unit.id = battle.nid++;

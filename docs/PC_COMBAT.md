@@ -82,6 +82,14 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - PG-7VL goes through more than 500 mm of steel, PG-7VR through about 600 mm behind reactive armour ([RPG-7](https://en.wikipedia.org/wiki/RPG-7)).
 - In January 2024 a Bradley's 25 mm gun probably smashed the sights of a T-90M. The crew left it and a drone finished it ([TWZ](https://www.twz.com/armor-experts-breakdown-video-of-ukrainian-m2-bradley-mauling-russian-t-90m-tank)).
 
+## Drones and guided shells
+
+- **Numbers of our own.** Where the phone game is wrong about a weapon, the PC version has its own number in `tools/pc/corrections.js`. `kindOf(kind, rules)` returns the one or the other.
+- **Two steps.** A diving drone first has to arrive (`arrivalOf()`, `Steering.cpp`) and then to hit. RUSI counts 60 to 80 of 100 that never reach their target. Ours: with nothing in the way 70% of radio drones arrive and 80% of those on a fibre, more with a good pilot. Each machine gun and each anti-air gun near the target takes some of that away. A jammer leaves radio drones 35%. Trees tear a fibre: up to 60% are lost in deep wood.
+- **Fibre or radio.** A drone on a fibre flies two thirds as far as one with a radio in a turn, and no jammer stops it.
+- **Guided shells.** Excalibur needs satellites. `Plan::satelliteTrust` says how far they can be trusted: about .06 from August 2023 on (Carnegie). Krasnopol needs somebody who holds a laser on the target: eyes on the ground or a drone with a good camera. Without its guide such a shell lands up to 28 m off.
+- **Backblast.** An M72 or an RPG-7 fired out of a dugout burns everybody in it. The NLAW is made for closed places.
+
 ## People inside
 
 - A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.

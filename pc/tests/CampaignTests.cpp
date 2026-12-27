@@ -62,7 +62,7 @@ TEST("a crew that gets out of its tank takes over the next vehicle, with half of
     CHECK(whyNoRecruit(campaign, KindId::T64) == Refusal::NotOnOffer);
     CHECK(recruit(campaign, KindId::Bohdana));
     const Member& gun = campaign.army.back();
-    CHECK(gun.crew.size() == 4 && std::equal(crew.begin(), crew.end(), gun.crew.begin()) && gun.xp == 3 && gun.trait == Trait::Out && campaign.crews.empty());
+    CHECK(gun.crew.size() == 5 && std::equal(crew.begin(), crew.end(), gun.crew.begin()) && gun.xp == 2 && gun.trait == Trait::Out && campaign.crews.empty());
     CHECK(!gun.fitted[Upgrade::Netting]);
 }
 

@@ -14,6 +14,9 @@ namespace kombat {
 enum class Faction : std::uint8_t { UA, RU };
 template <> inline constexpr std::array<std::string_view, 2> KEYS<Faction> = {"UA", "RU"};
 
+/** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
+enum class RuleSet : std::uint8_t { Phone, Pc };
+
 /** Radii of a blast in metres. */
 struct Rings {
     double lethal = 0, severe = 0, light = 0;
@@ -54,6 +57,8 @@ struct Weapon {
     bool antiAir = false;        // made to hit drones
     bool airOnly = false;        // and hits nothing else
     int points = 0;              // action points that a soldier pays for one use
+    Homing homing{};             // of a guided shell
+    bool backblast = false;      // burns whoever is in the same closed place
     FireMode mode{};
     double coverLeft = 1;        // share of the target's cover that still helps him
     int magazine = 0;            // rounds in one, or in one belt; 0 for a weapon without
@@ -93,6 +98,9 @@ struct UnitKind {
     double eye = 0, size = 0;
     double post = 0;             // metres short of the goal where the computer stations it
     std::optional<DroneLoad> drones{};
+    Link link{};                 // of a drone
+    double arrives = 1;          // share of such drones that get to their target if nothing is in the way
+    double camera = 0;           // how good a drone's picture is, from 0 to 1
     std::span<const Weapon> weapons{};
     std::span<const std::string_view> jobs{}; // of its crew, leader first
     std::span<const Item> gear{}; // that a single soldier wears and carries
@@ -100,7 +108,8 @@ struct UnitKind {
     double price = 0;            // in a campaign
 };
 
-KOMBATRULES_API const UnitKind& kindOf(KindId kind);
+/** The phone game has numbers of its own for some of them, see tools/pc/corrections.js. */
+KOMBATRULES_API const UnitKind& kindOf(KindId kind, RuleSet rules = RuleSet::Pc);
 
 /** The weapon with this id that a kind of unit carries, or null. */
 KOMBATRULES_API const Weapon* weaponOf(const UnitKind& kind, WeaponId id);

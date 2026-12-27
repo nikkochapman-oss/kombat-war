@@ -53,7 +53,7 @@ void addLines(const Unit& unit, Lines& lines) {
     Words& words = lines["unit" + id];
     words.add(unit.side).add(unit.kind).add(Point(unit)).real(unit.face).real(unit.aim).real(unit.hp).real(unit.left);
     words.add(unit.main).add(unit.bonus).add(unit.moved).add(unit.loud).add(unit.acted).add(unit.kills).add(unit.drones).add(unit.pilot).add(unit.uid).add(unit.skill).add(unit.relief).add(unit.trait);
-    for (const Weapon& weapon : kindOf(unit.kind).weapons) {
+    for (const Weapon& weapon : kindOf(unit).weapons) {
         if (weapon.ammo) words.add(std::string(keyOf(weapon.id)) + "=" + std::to_string(unit.ammo[weapon.id]));
         if (weapon.magazine) words.add(unit.loaded[weapon.id]).add(unit.ammo[weapon.id]);
     }

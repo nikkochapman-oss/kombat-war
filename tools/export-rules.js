@@ -2,7 +2,7 @@
 //   node tools/export-rules.js
 // Run it again after every change to bf/data.js or to the numbers, names, maps and missions in bf/core/.
 //
-// The single soldiers of the PC version come from tools/pc/soldiers.js.
+// The single soldiers of the PC version come from tools/pc/soldiers.js, and what it changes in the rest from tools/pc/corrections.js.
 //
 // Written to pc/KombatWar/Source/KombatRules/:
 //   Public/Kombat/Generated/Ids.h         an enum for everything that has an id: kinds of unit, weapons, ground, maps ...
@@ -30,9 +30,12 @@
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
 const { KINDS: SOLDIERS, ITEMS } = require('./pc/soldiers');
+const { CORRECTIONS, corrected } = require('./pc/corrections');
 const { KINDS: PHONE_KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
 /** Everything on the phone, then the single soldiers of the PC version. */
 const KINDS = { ...PHONE_KINDS, ...SOLDIERS };
+/** What the PC version says about the kinds that the phone game has wrong or squeezed, see tools/pc/corrections.js. */
+const PC_KINDS = corrected(PHONE_KINDS);
 
 const RULES = path.join(ROOT, 'pc', 'KombatWar', 'Source', 'KombatRules'), MAP_FOLDER = path.join(ROOT, 'pc', 'KombatWar', 'Content', 'MapData');
 const LAYOUT_VERSION = 1;
@@ -70,6 +73,8 @@ const ENUMS = {
     Ground: ['Kinds of ground, G in map.js.', Object.keys(G).sort((a, b) => G[a] - G[b])],
     PropId: ['Things that lie about on the maps.', Object.keys(PROP_KINDS)],
     Trait: ['What the leader of a crew is good at.', Object.keys(TRAITS)],
+    Link: ['What steers a drone. Without one it finds the last stretch by itself.', ['none', 'radio', 'fibre']],
+    Homing: ['What a guided shell needs on its way.', ['none', 'satellite', 'laser']],
     Shape: ['How the men of a squad arrange themselves.', Object.keys(SHAPES)],
     MapId: ['The battlefields.', Object.keys(MAPS)],
     Item: ['What a single soldier wears and carries besides his weapons.', Object.keys(ITEMS)],
@@ -148,27 +153,30 @@ const weaponRecord = weapon => record({
     blast: weapon.blast && `Rings${list(weapon.blast)}`, scatter: weapon.scatter, ammo: weapon.ammo, setup: weapon.setup,
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
     falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
-    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points,
+    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points, homing: weapon.homing && `Homing::${pascal(weapon.homing)}`, backblast: flag(weapon.backblast),
     magazine: weapon.magazine, spares: weapon.spares, spends: weapon.spends, reload: weapon.reload, kg: weapon.kg, kgEach: weapon.kgEach,
 });
 
-const jobsOf = id => JOBS[id] || (SOLDIERS[id] && [SOLDIERS[id].job]);
-const kindRecord = (id, kind) => record({
+const jobsOf = (id, kind) => kind.jobs || JOBS[id] || (kind.job && [kind.job]);
+/** `prefix`: of the arrays with its weapons, jobs and gear. */
+const kindRecord = (id, kind, prefix = id) => record({
     id: kindId(id), name: text(kind.info.name), type: text(kind.info.type), description: text(kind.info.description), senseNote: text(kind.senseNote),
     faction: `Faction::${kind.side}`, inf: flag(kind.inf), air: flag(kind.air), high: flag(kind.high), swims: flag(kind.swims), team: flag(kind.team),
     men: kind.men, hp: kind.hp, armour: list(kind.armour), move: kind.move, drive: `Drive::${pascal(kind.drive)}`, seats: kind.seats,
     sight: kind.sight, radar: kind.radar, sense: kind.sense, eye: kind.eye, size: kind.size, post: kind.post,
-    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, weapons: kind.weapons.length ? `${id}Weapons` : undefined, jobs: jobsOf(id) && `${id}Jobs`, gear: kind.gear && `${id}Gear`,
+    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, link: kind.link && `Link::${pascal(kind.link)}`, arrives: kind.arrives, camera: kind.camera,
+    weapons: kind.weapons.length ? `${prefix}Weapons` : undefined, jobs: jobsOf(id, kind) && `${prefix}Jobs`, gear: kind.gear && `${prefix}Gear`,
     worth: WORTH[id] ?? kind.worth, price: PRICE[id] ?? DRONE_PRICE[id] ?? kind.price,
 });
 
 function writeUnits() {
-    const { ROWS, FOUND } = rules, kinds = Object.entries(KINDS), forces = table => list(Object.keys(table).map(side => `${side}${table === FORCES ? 'Forces' : 'Reinforcements'}`));
-    const arrays = kinds.flatMap(([id, kind]) => [
-        ...(kind.weapons.length ? [`constexpr Weapon ${id}Weapons[] = {\n${kind.weapons.map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};`] : []),
-        ...(jobsOf(id) ? [`constexpr std::string_view ${id}Jobs[] = ${list(jobsOf(id).map(text))};`] : []),
-        ...(kind.gear ? [`constexpr Item ${id}Gear[] = ${list(kind.gear.map(item => `Item::${pascal(item)}`))};`] : []),
-    ]);
+    const { ROWS, FOUND } = rules, kinds = Object.entries(KINDS), changed = Object.keys(CORRECTIONS), onPc = id => `${id}OnPc`, forces = table => list(Object.keys(table).map(side => `${side}${table === FORCES ? 'Forces' : 'Reinforcements'}`));
+    const arraysOf = (id, kind, prefix = id) => [
+        ...(kind.weapons.length ? [`constexpr Weapon ${prefix}Weapons[] = {\n${kind.weapons.map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};`] : []),
+        ...(jobsOf(id, kind) ? [`constexpr std::string_view ${prefix}Jobs[] = ${list(jobsOf(id, kind).map(text))};`] : []),
+        ...(kind.gear ? [`constexpr Item ${prefix}Gear[] = ${list(kind.gear.map(item => `Item::${pascal(item)}`))};`] : []),
+    ];
+    const arrays = [...kinds.flatMap(([id, kind]) => arraysOf(id, kind)), ...changed.flatMap(id => arraysOf(id, PC_KINDS[id], onPc(id)))];
     const forceArrays = [[FORCES, 'Forces'], [REINFORCEMENTS, 'Reinforcements']].flatMap(([table, name]) => Object.entries(table).map(([side, ids]) => `constexpr KindId ${side}${name}[] = ${list(ids.map(kindId))};`));
     write('Private/Generated/UnitData.cpp', `
 #include "../Tables.h"
@@ -179,8 +187,10 @@ namespace {
 
 ${arrays.join('\n')}
 
-constexpr EnumArray<KindId, UnitKind> ALL_KINDS{{{
+constexpr EnumArray<KindId, UnitKind> PHONE_KINDS{{{
 ${kinds.map(([id, kind]) => `    ${kindRecord(id, kind)},\n`).join('')}}}};
+constexpr EnumArray<KindId, UnitKind> PC_KINDS{{{
+${kinds.map(([id]) => `    ${CORRECTIONS[id] ? kindRecord(id, PC_KINDS[id], onPc(id)) : `PHONE_KINDS[${kindId(id)}]`},\n`).join('')}}}};
 
 constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
 ${Object.values(PROP_KINDS).map(({ n, w, l, h, solid }) => `    ${record({ name: text(n), halfWidth: w, halfLength: l, height: h, solid: flag(solid) })},\n`).join('')}}}};
@@ -194,7 +204,7 @@ constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = ${forces(REINFORCEMENTS
 
 } // namespace
 
-const UnitKind& kindOf(KindId kind) { return ALL_KINDS[kind]; }
+const UnitKind& kindOf(KindId kind, RuleSet rules) { return (rules == RuleSet::Phone ? PHONE_KINDS : PC_KINDS)[kind]; }
 const PropKind& propKindOf(PropId prop) { return ALL_PROPS[prop]; }
 const ItemKind& detailsOf(Item item) { return ALL_ITEMS[item]; }
 std::span<const KindId> forcesOf(Faction faction) { return ALL_FORCES[static_cast<std::size_t>(faction)]; }

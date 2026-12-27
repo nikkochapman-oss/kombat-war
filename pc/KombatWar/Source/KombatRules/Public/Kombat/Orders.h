@@ -69,7 +69,7 @@ struct Shot {
     bool hit = false;
     std::optional<std::size_t> by{};                                   // number of the soldier who fires
     bool reaction = false;                                             // fired in the enemy's turn
-    bool atDrone = false, quick = false, arc = false, suicide = false, shotDown = false; // quick: one of a burst
+    bool atDrone = false, quick = false, arc = false, suicide = false, shotDown = false, astray = false; // quick: one of a burst; astray: a drone that lost its link or its way
 };
 struct Smoke { int unit = 0; Point from, at; double r = 0; bool arc = false; };
 struct Blast { Point at; Rings rings; bool air = false; };

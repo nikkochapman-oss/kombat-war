@@ -45,6 +45,14 @@ template <> inline constexpr std::array<std::string_view, 15> KEYS<PropId> = {"c
 enum class Trait : std::uint8_t { Eyes, Aim, Legs, Calm, Out };
 template <> inline constexpr std::array<std::string_view, 5> KEYS<Trait> = {"eyes", "aim", "legs", "calm", "out"};
 
+/** What steers a drone. Without one it finds the last stretch by itself. */
+enum class Link : std::uint8_t { None, Radio, Fibre };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<Link> = {"none", "radio", "fibre"};
+
+/** What a guided shell needs on its way. */
+enum class Homing : std::uint8_t { None, Satellite, Laser };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<Homing> = {"none", "satellite", "laser"};
+
 /** How the men of a squad arrange themselves. */
 enum class Shape : std::uint8_t { Cover, Line, Spread, Stack };
 template <> inline constexpr std::array<std::string_view, 4> KEYS<Shape> = {"cover", "line", "spread", "stack"};

@@ -14,12 +14,8 @@ constexpr EnumArray<Upgrade, UpgradeKind> DETAILS = {{{
 constexpr double NET_SIGHT = .6, CAGE_VIEW = .88, CAGE_HARM = .45, SCREEN_HARM = .65, BRICK_ARMOUR = 8;
 constexpr double BLIND = .3; // share of its sight that a vehicle loses without a commander
 constexpr double SMASHED = .6; // what is left of it without the proper sights
-constexpr double JAMMER_REACH = 70, JAMMED = .35;
 
 bool bringsShapedCharge(const Weapon& weapon) { return weapon.icon == WeaponIcon::Missile || weapon.icon == WeaponIcon::Heat; }
-
-/** Is this drone steered by radio? The others hang on a glass fiber or find the last stretch by themselves. */
-bool isRadioSteered(const Unit& drone) { return drone.kind == KindId::Ghoul; }
 
 } // namespace
 
@@ -37,12 +33,6 @@ double bricksOn(const Unit& unit, Plate plate) {
 double harmThrough(const Unit& target, const Weapon& weapon, Plate plate) {
     if (weapon.suicide) return target.fitted[Upgrade::Cage] ? CAGE_HARM : 1;
     return target.fitted[Upgrade::Screens] && plate == Plate::Side && bringsShapedCharge(weapon) ? SCREEN_HARM : 1;
-}
-
-double signalAt(const Battle& battle, const Unit& drone, Point target) {
-    if (!isRadioSteered(drone)) return 1;
-    const bool isJammed = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.fitted[Upgrade::Jammer] && gap(unit, target) < JAMMER_REACH; });
-    return isJammed ? JAMMED : 1;
 }
 
 } // namespace kombat

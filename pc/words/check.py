@@ -38,7 +38,7 @@ CONDITIONS = {'yellowHouseSearched', 'yellowHouseNotSearched', 'irynaHelps', 'ir
 SAID_BY_EVERYBODY = ('meet', 'flaw', 'strength', 'rest', 'loss')
 RULE_KINDS = """
 const { rules } = require('./tests/core/load');
-const kinds = { ...rules.KINDS, ...require('./tools/pc/soldiers').KINDS };
+const kinds = { ...require('./tools/pc/corrections').corrected(rules.KINDS), ...require('./tools/pc/soldiers').KINDS };
 console.log(JSON.stringify(Object.entries(kinds).map(([id, kind]) => ({ id, onFoot: !!kind.inf, weapons: kind.weapons.map(weapon => weapon.n) }))));
 """
 problems = []

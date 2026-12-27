@@ -56,6 +56,7 @@ struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
     KindId kind{};
+    RuleSet rules = RuleSet::Pc;       // those of the battle it is in
     double face = 0, aim = 0;          // where the hull and the turret point: radians, clockwise from up the map
     double hp = 0;                     // of a vehicle or a drone; soldiers have their own
     double left = 0;                   // metres it can still move
@@ -111,6 +112,8 @@ struct Unit : Point {
     std::optional<Point> guards;       // the computer keeps it near this place
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
+
+inline const UnitKind& kindOf(const Unit& unit) { return kindOf(unit.kind, unit.rules); }
 
 /** Places that people have dug, from the least shelter to the most. See Works.h. */
 enum class WorkKind : std::uint8_t { Scrape, Trench, Dugout };
@@ -227,11 +230,10 @@ struct Plan {
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
+    double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
-/** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
-enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
 enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken };
 struct Verdict {

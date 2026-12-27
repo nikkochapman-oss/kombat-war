@@ -1083,7 +1083,7 @@
   "gun25": {
     "name": "M242 25 mm gun",
     "side": "UA",
-    "explains": ["25 mm M919 armour-piercing dart", "25 mm M792 high-explosive"],
+    "explains": ["25 mm M791 armour-piercing", "25 mm M792 high-explosive"],
     "short": "M242, 25 mm automatic gun of the Bradley, tears light vehicles open",
     "card": {
       "specs": [
@@ -1184,7 +1184,7 @@
   "gun35": {
     "name": "KDA 35 mm twin guns",
     "side": "UA",
-    "explains": ["Twin 35 mm Oerlikon, high-explosive", "35 mm armour-piercing", "76 mm smoke launchers"],
+    "explains": ["Twin 35 mm KDA, high-explosive", "35 mm armour-piercing", "76 mm smoke launchers"],
     "short": "KDA, the twin 35 mm guns of the Gepard",
     "card": {
       "specs": [

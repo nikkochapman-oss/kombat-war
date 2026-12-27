@@ -8,6 +8,7 @@ namespace {
 constexpr double SCRAPE_WORK = 16;    // action points for a finished one: two turns of a regular
 constexpr double LEAST_DIG = 3;       // points that are worth taking out the spade for
 constexpr double DOORWAY = .9;        // how far to either side of its entrance a dugout is open: radians
+constexpr double BACKBLAST = 60;      // damage to everybody in a closed place out of which somebody fires a rocket
 constexpr double THROUGH_DOOR = .5;   // share of its shelter that is left against a blast in front of the entrance
 
 bool isRoofed(const Work& work) { return work.kind == WorkKind::Dugout; }
@@ -72,6 +73,18 @@ void crushRoofs(Battle& battle, const Rings& rings, Point at, Action& action) {
         if (isCrushed) action.events.push_back(event::Collapsed{work});
         return isCrushed;
     });
+}
+
+void burnInside(Battle& battle, const Weapon& weapon, Point at, Action& action) {
+    const std::optional<Work> work = workAt(battle, at);
+    if (!weapon.backblast || !work || !isRoofed(*work)) return;
+    std::vector<int> inside;
+    for (const Unit& unit : battle.units) {
+        if (isSoldier(unit) && isInside(*work, unit)) inside.push_back(unit.id);
+    }
+    for (const int id : inside) {
+        if (Unit* unit = findUnit(battle, id)) injureByBlast(battle, *unit, BACKBLAST, action);
+    }
 }
 
 // ── Digging ──
