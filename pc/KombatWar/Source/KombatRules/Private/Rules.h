@@ -195,7 +195,7 @@ void holdPoints(Battle& battle, Outcome& outcome);
 
 // ── Leaving.cpp ──
 
-/** At the end of a round: people who stand beside an empty target with no enemy near blow it up, even if their rockets are gone. */
+/** At the end of a round: people at the goal of a raid blow up an empty target if no enemy is near it. So it can be done when the rockets are gone. */
 void destroyByHand(Battle& battle, Outcome& outcome);
 /** At the end of a round: whoever stands at a way out leaves the battlefield if they may, with the casualty he carries. */
 void letOut(Battle& battle);

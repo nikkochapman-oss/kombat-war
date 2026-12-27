@@ -142,7 +142,7 @@ Plan raidTheGun() {
     plan.goal.name = "the howitzer";
     plan.goal.x = 630;
     plan.goal.z = 677;
-    plan.goal.r = 20;
+    plan.goal.r = 16;
     plan.goal.limit = 24;
     plan.goal.holder = 1;
     addGroup(plan.forces[0], GROUP, {{645, 870}, {640, 870}, {650, 870}, {640, 876}, {645, 876}, {650, 876}});

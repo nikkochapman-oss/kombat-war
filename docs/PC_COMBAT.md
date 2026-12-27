@@ -99,6 +99,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Posture.** Standing, crouching or lying down. Crouching makes him a fifth harder to hit and 30% slower. Lying down makes him almost half as easy to hit and hard to find, but he crawls at a third of his pace.
 - **Pressure**, 0 to 100. Every round that passes close adds to it, and so do hits, blasts and a friend going down. It takes away up to 55% of his aim and 70% of his pace. From 80 he is pinned. It fades every turn, and a high rank softens it.
 - **Wounds.** A hit is a hidden roll: light, serious, crippling or dead. The weapon sets the odds. A rifle bullet wounds lightly in about half of all cases and kills in about one of eight. The view must not show how bad it is before the battle is over.
+- **Splinters.** Crouching keeps off 15% of them and lying down 30%. A 30 mm high-explosive shell of the BTR-82A covers about 110 square metres of standing people, and 70 to 80 of people who lie down ([data collected here](https://thesovietarmourblog.blogspot.com/p/30x165mm-cartridges.html)). Ours come to about 90 and 73.
 - **Casualties.** Whoever is down bleeds for three or four rounds. A medic stops that at once, anybody else in half of all tries. He can also be carried off: 30 m from the edge of the battlefield he is safe.
 - **Action points.** Everything a soldier does is paid from one pool (`ActionPoints.cpp`), full again at the start of his turn. Rank sets its size: 8 for a conscript, 14 for the best. A whole walk costs 8 points, so the ground covered by one point depends on his pace.
 - **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way.
@@ -111,8 +112,8 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Mission | What happens |
 | --- | --- |
 | `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last few give up. |
-| `Assault` | Every defender is on the map from the start, and they fall back once six in ten are lost. |
-| `Raid` | An unmanned howitzer stands behind a house. Destroy it and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
+| `Assault` | House by house from the west end, with the tank beside the group. The defenders are dug in from the start and fall back once seven in ten are lost. A BTR-82A comes in round 4. |
+| `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, against a reconnaissance vehicle and three men on foot. |
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
@@ -132,6 +133,9 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 | `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | [5] |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
 
+- Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
+- A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.
+- Allies hold where they are until the player calls them.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
 - Rounds of a Russian smoke grenade: the RDG-2 smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).

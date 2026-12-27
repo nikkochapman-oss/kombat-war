@@ -8,7 +8,6 @@ namespace kombat {
 namespace {
 
 constexpr double EDGE = 15;           // metres from the edge
-constexpr double AT_HAND = 12;        // metres from its middle at which a charge can be laid on a big gun
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 
 bool isOwnPerson(const Unit& unit) { return unit.side == 0 && !unit.isAllied && !kindOf(unit).air; }
@@ -25,7 +24,7 @@ void destroyByHand(Battle& battle, Outcome& outcome) {
     };
     const auto target = std::ranges::find_if(battle.units, [&](const Unit& unit) {
         const bool isEmpty = unit.isTarget && !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun);
-        return isEmpty && hasNear(unit, 0, AT_HAND) && !hasNear(unit, 1, OVERRUN_WITHIN);
+        return isEmpty && hasNear(unit, 0, battle.goal.r) && !hasNear(unit, 1, OVERRUN_WITHIN);
     });
     if (target == battle.units.end()) return;
     Action action;

@@ -44,7 +44,7 @@ build/pc-tests/kombat-missions 200              200 battles of each mission, a f
 build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid or contact
 ```
 
-The computer plays both sides. It is a clumsier player than a person, so its share of victories is a lower bound. The line also counts battles that never end.
+The player's side is led by different people (`Players.h`): an able one, whose share of victories is a lower bound for a careful person, a passive one who only ends his turns, and a clumsy one who walks everybody towards the goal together. The last numbers in a line are how many of the group have fallen by the end of each of the first six rounds. In the first round it should be nobody for the passive player and less than one for the clumsy one, or the mission starts unfairly.
 
 ## Windows, Visual Studio 2022 or 2026
 
