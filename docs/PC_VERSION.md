@@ -25,7 +25,7 @@ The five maps in `bf/core/maps.js` are the plan for the PC battlefields. `node t
 | Map | Light and season | What the detailed version should show |
 | --- | --- | --- |
 | The river | High summer, clear | Reeds and mud at the banks, a stone road bridge, wooden side bridges, tiled roofs with shell damage |
-| The village | Late summer, golden evening | Sunflowers taller than a kneeling man, blue and green painted fences, carved window frames, fruit trees, a white church with golden domes, sandbag checkpoint |
+| The village | Late summer, a grey overcast day; a golden evening is its second light | Sunflowers taller than a kneeling man, blue and green painted fences, carved window frames, fruit trees, a white church with golden domes, sandbag checkpoint |
 | Tree lines | Late autumn, grey, low mist | Bare poplars, leaves on the ground, water in craters and wheel ruts, log-roofed dugouts, drone netting along the trench, rusted tank hulls |
 | Factory town | Overcast, cold | Panel-built flats with glazed balconies, some floors open to the air, laundry, playground in the yard, tram and power wires, brick factory with broken skylights, containers |
 | Slag heaps | Dry, warm low sun, dust | Bare black slopes with gullies, steel winding tower with turning wheels, conveyor bridges, coal wagons, miners' cottages |
@@ -59,6 +59,7 @@ Models that cannot be licensed are built in Blender by script, so every one can 
 
 - `python3 tools/models/build.py` makes everything in `pc/art`: textures, the 44 buildings of the village, and 37 smaller models.
 - `python3 tools/models/scene.py <folder>` takes pictures of the finished files.
+- `python3 tools/models/motor_pool.py <folder>` makes the single vehicles, as parts on joints with three levels of detail: T-72B3, BMP-2 and turtle tank, three looks each. `vehicle_pictures.py` takes pictures of them.
 - `python3 tests/models.py` checks them. All of them need `pip install bpy`.
 
 **Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. The 44 of the village are done, each with its own design; the other four maps follow.
