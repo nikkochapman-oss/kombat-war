@@ -306,6 +306,11 @@ double bricksOn(const Unit& unit, Plate plate);
 /** Share of a hit's damage that gets through a cage or screens. */
 double harmThrough(const Unit& target, const Weapon& weapon, Plate plate);
 
+// ── Cameras.cpp ──
+
+/** Factor on the distance at which a drone finds what is hidden: more if somebody beside the pilot watches as well. */
+double pictureKeenness(const Field& field, const Unit& drone);
+
 // ── Steering.cpp ──
 
 /** Chance that a diving drone gets to its target at all, past jammers, trees and guns. By the rules of the phone game that is part of hitting it. */
@@ -326,6 +331,8 @@ void fallShells(Battle& battle, Outcome& outcome);
 
 // ── AntiDrone.cpp ──
 
+/** Can he talk to anybody far away? */
+bool isOnRadio(const Battle& battle, const Unit& unit);
 /** A radio drone that comes to where a jammer runs, or hovers there when it is switched on, may fall. */
 bool losesControl(Battle& battle, Unit& drone, Action& action);
 std::optional<Outcome> doJam(Battle& battle, Unit& unit, bool on);
@@ -354,6 +361,8 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact);
 /** Fires without asking whether it is allowed. `aim`: factor on the chance to hit. */
 void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action);
+/** What every round of a shot has in common, for the view. */
+event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
 double ringDamage(const Rings& rings, double distance);
 /** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */

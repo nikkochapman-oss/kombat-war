@@ -56,9 +56,8 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
     const Point* place = places.begin();
     for (const Person& person : group) {
         PlannedUnit unit = planned({*place++, person.kind}, person.skill);
-        const std::optional<DroneLoad>& load = kindOf(person.kind).drones;
         const int uid = static_cast<int>(units.size()) + 1;
-        unit.veteran = PlannedUnit::Veteran{uid, kindOf(person.kind).hp, {std::string(person.name)}, std::nullopt, load ? load->count : 0};
+        unit.veteran = PlannedUnit::Veteran{uid, kindOf(person.kind).hp, {std::string(person.name)}, std::nullopt, 0}; // his drones are in his kit
         unit.traits = person.traits;
         unit.leads = person.leads;
         if (person.closeTo) unit.friends = {person.closeTo};

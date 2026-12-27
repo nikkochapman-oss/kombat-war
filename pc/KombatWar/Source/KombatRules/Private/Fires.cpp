@@ -50,9 +50,6 @@ double skillOf(const Battle& battle, const Unit& observer, Point at) {
     return canWatch ? rankAt(observer.skill).aim * traitFactor(observer, &Effects::observes) / *picture : 0;
 }
 
-/** Can he talk to anybody far away? */
-bool isOnRadio(const Battle& battle, const Unit& unit) { return unit.gear[Item::Radio] && !isJammed(battle, unit); }
-
 /** Somebody beside the gunner who has rounds for him. */
 const Unit* helperOf(const Battle& battle, const Unit& gunner, WeaponId shell) {
     const auto helper = std::ranges::find_if(battle.units, [&](const Unit& other) {
@@ -171,9 +168,10 @@ Outcome callSupport(Battle& battle, Unit& unit, BatteryId battery, bool isSmoke,
         return {{event::FireCalled{unit.id, caller.id, battery, at, running->due - battle.turn}}};
     }
     Support& support = *supportFor(battle, caller.side, battery);
-    support.busyUntil = due + salvos - 1 + NEXT_CALL; // for everybody else at once
     const int delay = std::max(1, detailsOf(battery).delay - (has(caller, SoldierTrait::ClearVoice) ? 1 : 0));
+    const int due = battle.turn + delay, salvos = detailsOf(battery).salvos;
     support.missions--;
+    support.busyUntil = due + salvos - 1 + NEXT_CALL; // for everybody else at once
     note(battle, caller, &ServiceRecord::firesCalled);
     battle.missions.push_back({battery, isSmoke, caller.side, support.skill, due, salvos, lay(battle, std::nullopt, caller, at)});
     return {{event::FireCalled{unit.id, caller.id, battery, at, delay}}};

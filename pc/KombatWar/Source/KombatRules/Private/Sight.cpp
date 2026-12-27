@@ -6,9 +6,6 @@
 namespace kombat {
 namespace {
 
-constexpr Discovery MAN_IN_DUGOUT = {40, 25};  // through the entrance: it is dark in there
-constexpr double KEEN = 1.5; // how much further off a drone finds a hidden vehicle when a second pair of eyes watches the picture
-
 bool smokeBlocks(std::span<const Smoke> smokes, Point a, Point b, double lowerEnd) {
     if (smokes.empty() || lowerEnd >= SMOKE_HEIGHT || (a.x == b.x && a.z == b.z)) return false;
     return std::ranges::any_of(smokes, [&](const Smoke& cloud) { return segD(cloud, a, b) < cloud.r * SMOKE_DENSE; });
@@ -27,7 +24,7 @@ double manHides(const Field& field, const Unit& unit, Point at, bool fromAir, do
 /** Factor on the distance at which somebody finds what is hidden. */
 double keennessOf(const Field& field, const Unit& observer) {
     if (isSoldier(observer)) return traitFactor(observer, &Effects::nose);
-    return field.units && isGuided(*field.units, observer) ? KEEN : 1;
+    return pictureKeenness(field, observer);
 }
 
 } // namespace
@@ -82,7 +79,7 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
         return isFound(target, hidden > 0 ? std::min(range, hidden) : range, bodyHeight(targetKind));
     }
     if (kind.air && isSoldier(target)) return isFound(target, std::min(range, shownWithin(field, observer, target, target)), bodyOf(target));
-    const double low = foundWithin(target) > 0 && !kind.air ? foundWithin(target) * keenness : std::numeric_limits<double>::infinity();
+    const double low = foundWithin(target) > 0 ? foundWithin(target) * keenness : std::numeric_limits<double>::infinity();
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);

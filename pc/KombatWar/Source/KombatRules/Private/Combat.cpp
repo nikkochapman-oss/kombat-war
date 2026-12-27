@@ -151,19 +151,6 @@ struct Attack {
     }
 };
 
-event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target) {
-    event::Shot shot;
-    shot.unit = unit.id;
-    shot.kind = unit.kind;
-    shot.weapon = weapon.id;
-    shot.icon = weapon.icon;
-    shot.from = unit;
-    shot.atDrone = target.unit && kindOf(*target.unit).air;
-    shot.arc = weapon.arc;
-    shot.suicide = weapon.suicide;
-    return shot;
-}
-
 Outcome laySmoke(Battle& battle, const Unit& unit, const Weapon& weapon, Point target) {
     Outcome outcome;
     for (const Point spot : cloudSpots(unit, weapon, target)) {
@@ -258,6 +245,19 @@ void surrender(Battle& battle, Action& action) {
 }
 
 } // namespace
+
+event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target) {
+    event::Shot shot;
+    shot.unit = unit.id;
+    shot.kind = unit.kind;
+    shot.weapon = weapon.id;
+    shot.icon = weapon.icon;
+    shot.from = unit;
+    shot.atDrone = target.unit && kindOf(*target.unit).air;
+    shot.arc = weapon.arc;
+    shot.suicide = weapon.suicide;
+    return shot;
+}
 
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (weapon.called) return Refusal::IsCalled;

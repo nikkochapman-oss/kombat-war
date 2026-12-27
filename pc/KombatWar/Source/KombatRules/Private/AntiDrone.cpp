@@ -23,6 +23,8 @@ bool isJammed(const Battle& battle, Point at) {
     return std::ranges::any_of(battle.units, [&](const Unit& unit) { return (unit.isJamming || unit.fitted[Upgrade::Jammer]) && gap(unit, at) < JAMMER_REACH; });
 }
 
+bool isOnRadio(const Battle& battle, const Unit& unit) { return unit.gear[Item::Radio] && !isJammed(battle, unit); }
+
 Refusal whyNoJamming(const Unit& unit, bool on) {
     if (!isSoldier(unit) || !unit.gear[Item::Jammer] || unit.isJamming == on) return Refusal::NotNow;
     return canPay(unit, costOf(unit, Deed::Jam)) ? Refusal::Allowed : Refusal::NotEnoughTime;
@@ -56,15 +58,10 @@ bool fendOff(Battle& battle, const Unit& drone, Point target, Action& action) {
         if (!gun) continue;
         spendRound(battle, unit, *gun);
         const bool isDown = random(battle.rng) < DOWNS * handsOf(unit) * nerveOf(unit);
-        event::Shot shot;
-        shot.unit = unit.id;
-        shot.kind = unit.kind;
-        shot.weapon = gun->id;
-        shot.icon = gun->icon;
-        shot.from = unit;
+        event::Shot shot = shotOf(unit, *gun, Target(drone));
         shot.at = drone;
         shot.hit = isDown;
-        shot.reaction = shot.atDrone = true;
+        shot.reaction = true;
         action.events.push_back(shot);
         if (!isDown) continue;
         noteKill(battle, unit, drone);

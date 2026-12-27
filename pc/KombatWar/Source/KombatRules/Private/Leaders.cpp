@@ -2,7 +2,6 @@
 
 #include <ranges>
 
-#include "Kombat/Drones.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -18,8 +17,7 @@ constexpr double IN_HAND = .5;                                // grip under whic
 
 /** Beside each other, or both with a radio that no jammer drowns. */
 bool canHear(const Battle& battle, const Unit& leader, const Unit& unit) {
-    const auto isOnRadio = [&](const Unit& one) { return one.gear[Item::Radio] && !isJammed(battle, one); };
-    return gap(leader, unit) <= NEAR_LEADER || (isOnRadio(leader) && isOnRadio(unit));
+    return gap(leader, unit) <= NEAR_LEADER || (isOnRadio(battle, leader) && isOnRadio(battle, unit));
 }
 
 bool isUnder(const Unit& leader, const Unit& unit) {
