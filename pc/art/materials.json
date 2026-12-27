@@ -1273,6 +1273,18 @@
    "twoSided": true,
    "cutOut": false
   },
+  "PaintedRubber": {
+   "set": "Concrete",
+   "tile": 4.0,
+   "tint": [
+    0.0685,
+    0.0887,
+    0.0409
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": true,
+   "cutOut": false
+  },
   "Canvas": {
    "set": "Burlap",
    "tile": 1.0,

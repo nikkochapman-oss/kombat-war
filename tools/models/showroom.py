@@ -35,7 +35,7 @@ PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b
          'ShedRust': '#594438', 'ShedPrimer': '#4e342b', 'ShedGrey': '#565957', 'ShedBlue': '#41545c', 'ShedGreen': '#40483b',
          'Net': '#4b5535', 'Lens': '#0b1114'}
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8,
-         'TrackRubber': .85}
+         'PaintedRubber': .8,         'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodDark', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
 DUST, MUD, MUD_WET, PRIMER, STEEL = '#94826a', '#7d684f', '#54422f', '#6b4a38', '#4c4742'
@@ -114,7 +114,7 @@ def weathered(slot, finish):
 def _clean(n, slot, finish, where, geometry):
     """The clean colour, a little different on every separate piece and faded in broad patches."""
     if slot == 'Armour' and len(finish.paint) > 1: colour = (_blots if len(finish.paint) == 3 else _pixels)(n, finish.paint, where, geometry)
-    else: colour = linear(finish.paint[0] if slot == 'Armour' else finish.other if slot == 'ArmourOther' else PLAIN[slot])
+    else: colour = linear(finish.paint[0] if slot in ('Armour', 'PaintedRubber') else finish.other if slot == 'ArmourOther' else PLAIN[slot])
     if slot == 'Net': colour = n.mix(n.step(n.noise(where, 5, 2), .45, .55), colour, linear('#6c6645'))
     own = n.math('MULTIPLY_ADD', geometry.outputs['Random Per Island'], .22, .89)
     fade = n.math('MULTIPLY_ADD', n.noise(where, 2.2, 4), .5, .75)

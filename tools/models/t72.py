@@ -42,6 +42,7 @@ ROLLERS = tuple((y, .915, .10) for y in (1.55, .0, -1.50))
 RING = (0, -.10, ROOF + .03)                                        # where the turret turns
 TRUNNIONS = (0, -.98, .33)                                          # where the gun tilts, within the turret
 GUN_LONG = 9.53 - BACK - .10 - .98                                  # from there to the muzzle
+EXTRACTOR = 2.66, 3.50, .124                                        # where the fume extractor starts and ends, and its radius under the sleeve
 
 
 def t72b3(look, seed=72):
@@ -271,7 +272,8 @@ def _fender(m, side):
     block(m, 'Armour', (middle, .18, FENDER), (wide, 5.10, .016), edge=.003)
     _front_mudguard(m, side)
     _rear_mudguard(m, side)
-    slab(m, 'Skirt', [(-2.42, .74), (-2.42, 1.18), (2.86, 1.18), (2.86, .98), (1.6, .70), (.6, .62)], *sorted((side * 1.735, side * 1.745)))
+    slab(m, 'PaintedRubber', [(-2.42, .74), (-2.42, 1.18), (2.86, 1.18), (2.86, .84), (1.95, .72), (.95, .59), (.6, .60)],
+         *sorted((side * 1.735, side * 1.745)))
 
 
 def _mudguard(m, side, stations, inner):
@@ -344,7 +346,8 @@ def _stowage(m):
         _filler(m, -1.32, y0 + .16, 1.385)
     for side in SIDES:
         guard = [(side * x, y, z) for x, y, z in ((1.10, 2.79, 1.41), (1.68, 2.79, 1.40), (1.68, 2.97, 1.16), (1.10, 2.97, 1.17))]
-        m.grid('Skirt', np.array([[guard[3], guard[2]], [guard[0], guard[1]]] if side < 0 else [[guard[2], guard[3]], [guard[1], guard[0]]], float),
+        across = [[guard[3], guard[2]], [guard[0], guard[1]]] if side < 0 else [[guard[2], guard[3]], [guard[1], guard[0]]]
+        m.grid('PaintedRubber', np.array(across, float),
                np.zeros((2, 2, 2)) + [[[0, .2], [.6, .2]], [[0, 0], [.6, 0]]])
         blocks(m, 'Armour', [((side * 1.10, y, ROOF + .012), (.028, .70, .035)) for y in (-1.6, -.4, 1.9)], edge=.006)
         rod(m, 'TrackRubber', (side * 1.725, -.55, 1.40), (side * 1.725, 1.02, 1.40), .021, 8)                          # poles for the snorkel
@@ -401,7 +404,7 @@ def _stern(m):
         _grating(m, slope @ move(side * .49, .02, .012), .84, .40)
         flap = [(.42 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), .21 * math.sin(a) ** .55 if a else 0)
                 for a in np.linspace(0, math.pi, 15)]
-        m.plate('Skirt', flap, .010, at=move(side * .49, 2.52, ROOF + .015) @ spin(.42, 'x'))
+        m.plate('PaintedRubber', flap, .010, at=move(side * .49, 2.52, ROOF + .015) @ spin(.42, 'x'))
         blocks(m, 'Armour', [((side * .49 + x, 2.52, ROOF + .02), (.05, .05, .035)) for x in (-.3, 0, .3)], edge=.008)
         # final drive
         lathe(m, 'Armour', [(.24, 0), (.24, .10), (.20, .13), (.10, .15), (.001, .15)], outward(side, HALF - .04, SPROCKET[0], SPROCKET[1]), 20)
@@ -446,9 +449,9 @@ def side_armour(tank, look):
 
 def _side_panel(m, long, look):
     blocks(m, 'Armour', [((0, -.016, 1.225), (long, .032, .27)), ((0, -.016, .925), (long, .032, .27))], edge=.006)
-    m.box('Skirt', (0, -.006, 1.075), (long, .010, .04))
+    m.box('PaintedRubber', (0, -.006, 1.075), (long, .010, .04))
     low = [(-long / 2, .84), (long / 2, .84), (long / 2, .66), (long * .22, .585), (-long * .22, .585), (-long / 2, .66)]
-    m.plate('Skirt', low, .010, at=move(y=-.004))
+    m.plate('PaintedRubber', low, .010, at=move(y=-.004))
     bolts(m, 'BareSteel', [(k * (long / 2 - .04), z) for k in SIDES for z in (1.32, .82)], .013, move(y=-.032) @ spin(QUARTER, 'x'))
     for k in SIDES:
         if m.rng.random() < look.missing * 3: continue
@@ -749,7 +752,7 @@ def _smoke_launchers(m):
 
 
 def _bustle(m):
-    """Bins at the back, the wide tube of the snorkel on top of them, bars round the bins and the wind gauge."""
+    """Bins at the back, the wide tube of the snorkel on top of them with its large end on the right, bars round the bins and the wind gauge."""
     forged(m, 'Armour', [(x, y, z) for x, y in ((-.62, 1.04), (.74, 1.04), (.74, 1.36), (.60, 1.50), (-.50, 1.50), (-.62, 1.40)) for z in (.13, .60)]
            + [(x, y, .66) for x, y in ((-.56, 1.06), (.68, 1.06), (.66, 1.38), (-.54, 1.40))], edge=.014)
     block(m, 'Armour', (.05, 1.24, .672), (1.06, .26, .022), edge=.010)
@@ -757,7 +760,7 @@ def _bustle(m):
     forged(m, 'Armour', [(x, y, z) for x, y in ((.78, .82), (1.10, .72), (1.20, .92), (1.02, 1.22), (.80, 1.24)) for z in (.16, .58)], edge=.016)
     forged(m, 'Armour', [(-x, y, z) for x, y in ((.70, .98), (1.10, .76), (1.18, .92), (.98, 1.24), (.70, 1.34)) for z in (.16, .54)], edge=.016)
     for x, y in ((1.13, 1.08), (-1.10, 1.10)): block(m, 'BareSteel', (x, y, .42), (.05, .05, .07), edge=.006)
-    at, long = along((.70, 1.44, .86), (-.66, 1.56, .84))
+    at, long = along((-.66, 1.56, .86), (.70, 1.44, .84))
     lathe(m, 'Armour', [(.001, .012), (.165, .012), (.172, 0), (.180, 0), (.180, .055), (.168, .065), (.140, .068), (.140, long - .06),
                         (.160, long - .055),
                         (.160, long), (.150, long), (.146, long - .012), (.001, long - .012)], at, 28)
@@ -800,18 +803,18 @@ def gun(m):
     """The 125 mm gun round its trunnions: a bag of canvas where it leaves the turret, then the tube in its heat sleeve."""
     at = spin(QUARTER, 'x')                                                                                           # z now runs along the barrel
     radius = lambda z: .108 - .016 * z / GUN_LONG
-    joints, bulge = [.74, 1.55, 2.32], (2.72, 3.36)
-    lathe(m, 'Armour', [(.135, .56), (.135, .70), (.122, .72), (radius(.8), .73), (radius(bulge[0]), bulge[0])], at, 28)
-    lathe(m, 'Armour', [(radius(2.7), bulge[0]), (.146, bulge[0] + .04), (.146, bulge[1] - .04), (radius(3.3), bulge[1])], at, 28)
-    lathe(m, 'Armour', [(radius(3.3), bulge[1]), (radius(5), GUN_LONG - .17), (.086, GUN_LONG - .168), (.086, GUN_LONG - .010), (.080, GUN_LONG),
+    joints, (low, high, thick) = [.74, 1.55, 2.32], EXTRACTOR
+    lathe(m, 'Armour', [(.135, .56), (.135, .70), (.122, .72), (radius(.8), .73), (radius(low), low)], at, 28)
+    lathe(m, 'Armour', [(radius(low), low), (thick, low + .02), (thick, high - .02), (radius(high), high)], at, 28)
+    lathe(m, 'Armour', [(radius(high), high), (radius(5), GUN_LONG - .17), (.086, GUN_LONG - .168), (.086, GUN_LONG - .010), (.080, GUN_LONG),
                         (.0625, GUN_LONG)], at, 28)
     m.turned('ArmourInside', [(.0625, GUN_LONG), (.0615, GUN_LONG - .9)], at, 18)
     m.turned('ArmourInside', [(.0615, GUN_LONG - .9), (.001, GUN_LONG - .9)], at, 14)
-    for z in joints + [bulge[0] - .03, bulge[1] + .03, 4.10, GUN_LONG - .22]:
+    for z in joints + [low - .03, high + .03, 4.10, GUN_LONG - .22]:
         armour.band(m, 'Armour', at, z, radius(z) - .002, radius(z) + .010, .026, .003, 28)
         block(m, 'BareSteel', (0, radius(z) + .014, z), (.036, .020, .050), at, .004)
-    for low, high in ((.80, 1.50), (1.60, 2.26), (3.46, 4.05), (4.15, GUN_LONG - .30)):
-        block(m, 'Armour', (0, radius(low) + .006, (low + high) / 2), (.030, .014, high - low), at, .004)
+    for start, end in ((.80, 1.50), (1.60, 2.26), (high + .08, 4.05), (4.15, GUN_LONG - .30)):
+        block(m, 'Armour', (0, radius(start) + .006, (start + end) / 2), (.030, .014, end - start), at, .004)
     _cover(m)
 
 
@@ -889,7 +892,8 @@ def camouflage_strips(m, start, end):
     while y < end:
         long = m.rng.uniform(.28, .55)
         t, a = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, math.tau, 19), indexing='ij')
-        radius = .117 + .016 * np.sin(t * 19 + 2 * a) * np.sin(math.pi * t) + m.rng.uniform(0, .010, t.shape) + (y > 2.6) * (y < 3.4) * .036
+        inside = .135 if EXTRACTOR[0] - .12 < y < EXTRACTOR[1] else .117
+        radius = inside + .016 * np.sin(t * 19 + 2 * a) * np.sin(math.pi * t) + m.rng.uniform(0, .010, t.shape)
         radius[:, -1] = radius[:, 0]
         points = np.stack([radius * np.cos(a), -y - t * long, radius * np.sin(a)], -1)
         m.grid('Canvas', points, np.stack([a * .11, t * long], -1) / tile_of('Canvas'))

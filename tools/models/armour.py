@@ -606,7 +606,7 @@ class Vehicle:
 
     def burn(self, *more):
         """Takes away everything a fire eats, and `more` slots."""
-        slots = 'Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', *more
+        slots = 'Canvas', 'Pouch', 'Strap', 'Skirt', 'PaintedRubber', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', *more
         for m in self.parts.values():
             for slot in slots: m._parts.pop(slot, None)
         self.joints = {name: joint for name, joint in self.joints.items() if self.parts[joint.part].slots}
