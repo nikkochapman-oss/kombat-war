@@ -1,0 +1,560 @@
+{
+  "place": {
+    "town": "Stari Verby",
+    "river": "Vydrianka",
+    "post": "the school",
+    "region": "north of Kyiv",
+    "invented": true
+  },
+  "callSigns": {
+    "Bereza": "the school, the player's people",
+    "Klen": "the lieutenant",
+    "Mist": "the engineers at the bridge",
+    "Dzvin": "the platoon in the mill on the left"
+  },
+  "people": [
+    "sergeant",
+    "zakhar",
+    "iryna",
+    "bohdan"
+  ],
+  "rules": [
+    "A line is left out if its speaker is dead, down or not there, unless he is the one the scene is about.",
+    "A line with an if is spoken only when all of it is true.",
+    "A line with task tells the player what to do and is shown, not spoken."
+  ],
+  "scenes": [
+    {
+      "id": "title",
+      "part": "quiet",
+      "starts": "the game begins",
+      "lines": [{"who": "narrator", "text": "24 February 2022."}, {"who": "narrator", "text": "Stari Verby, a small town north of Kyiv. Ten minutes to five."}]
+    },
+    {
+      "id": "awake",
+      "part": "quiet",
+      "starts": "the sergeant can move",
+      "lines": [
+        {"who": "klen", "text": "Bereza, this is Klen. Is everybody awake?", "by": "radio"},
+        {"who": "zakhar", "text": "Klen, Bereza. Everybody is awake. Nobody has slept.", "by": "radio"},
+        {"who": "klen", "text": "Good. Sergeant, the school is yours until I am there. Check your people. Klen out.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "zakharFirst",
+      "part": "quiet",
+      "starts": "the sergeant talks to Zakhar",
+      "lines": [
+        {"who": "zakhar", "text": "Sergeant? Zakhar. Zakhar Perevoznyk."},
+        {"who": "zakhar", "text": "Before you ask: yes, it means ferryman, and yes, I drive the bus. My grandfather had the ferry."},
+        {"who": "zakhar", "text": "We never got far, as a family. But we got everybody across."},
+        {"who": "zakhar", "text": "Tea? My wife made it, so it is strong. One cup, it goes round. I was not expecting so many guests."},
+        {"who": "sergeant", "text": "Thank you."},
+        {"who": "zakhar", "text": "You will hear me a lot today. Twenty years, the same road, somebody always behind me who is afraid of being late."},
+        {"who": "zakhar", "text": "If I ever go quiet, then you should worry."}
+      ]
+    },
+    {
+      "id": "zakharGloves",
+      "part": "quiet",
+      "starts": "Zakhar and Iryna stand near each other",
+      "lines": [
+        {"who": "zakhar", "text": "Your hands are blue. Take my gloves."},
+        {"who": "iryna", "text": "I need my fingers."},
+        {"who": "zakhar", "text": "Then take them until you need your fingers."},
+        {"who": "iryna", "text": "And you?"},
+        {"who": "zakhar", "text": "I have pockets."}
+      ]
+    },
+    {
+      "id": "irynaFirst",
+      "part": "quiet",
+      "starts": "the sergeant talks to Iryna",
+      "lines": [
+        {"who": "iryna", "text": "Iryna. Ambulance, eleven years. Lift your arms."},
+        {"who": "sergeant", "text": "Why?"},
+        {"who": "iryna", "text": "I want to see if you reach your tourniquet with both hands. You do not. Put it here, in the middle."},
+        {"who": "iryna", "text": "Everybody the same place. If I have to search you, that is a minute."},
+        {"who": "iryna", "text": "Can you stand blood?"},
+        {"who": "sergeant", "text": "Yes."},
+        {"who": "iryna", "text": "Good. I cannot stand stairs. People always fall ill on the fourth floor."}
+      ]
+    },
+    {
+      "id": "irynaSecond",
+      "part": "quiet",
+      "starts": "the sergeant talks to Iryna again",
+      "lines": [
+        {"who": "iryna", "text": "When somebody goes down, do not call me. I will be on my way."},
+        {"who": "sergeant", "text": "You wait until I say it is clear."},
+        {"who": "iryna", "text": "It is never clear, Sergeant."}
+      ]
+    },
+    {
+      "id": "bohdanFirst",
+      "part": "quiet",
+      "starts": "the sergeant talks to Bohdan",
+      "lines": [
+        {"who": "bohdan", "text": "Two and a half bricks. This wall is good."},
+        {"who": "bohdan", "text": "That one is plaster. Somebody saved money."},
+        {"who": "sergeant", "text": "Did you build this?"},
+        {"who": "bohdan", "text": "No. I would have done the corner properly."},
+        {"who": "bohdan", "text": "Bohdan. Stay on the left of the window."}
+      ]
+    },
+    {
+      "id": "bohdanSecond",
+      "part": "quiet",
+      "starts": "the sergeant talks to Bohdan again",
+      "lines": [
+        {"who": "zakhar", "text": "Sit down, Bohdan. You stand there like a chimney."},
+        {"who": "bohdan", "text": "The floor is cold."},
+        {"who": "sergeant", "text": "If they shoot, you get down."},
+        {"who": "bohdan", "text": "If they shoot, I want to see where from."}
+      ]
+    },
+    {
+      "id": "thumps",
+      "part": "quiet",
+      "starts": "the sergeant has met all three",
+      "lines": [
+        {"who": "zakhar", "text": "Thunder. In February."},
+        {"who": "bohdan", "text": "No. Too regular."},
+        {"who": "iryna", "text": "Two minutes to five. Somebody write that down. Never mind, I have."}
+      ]
+    },
+    {
+      "id": "itHasStarted",
+      "part": "quiet",
+      "starts": "half a minute after the thumps",
+      "lines": [
+        {"who": "klen", "text": "All stations, this is Klen. It has started. Airfields, the whole country.", "by": "radio"},
+        {"who": "dzvin", "text": "Klen, Dzvin. What has started?", "by": "radio"},
+        {"who": "klen", "text": "The war. The war has started. Keep this net clear.", "by": "radio"},
+        {"who": "mist", "text": "Klen, this is Mist, we are at the bridge. We need a truck, we need two more people, we need", "by": "radio"},
+        {"who": "klen", "text": "Mist, wait. Everybody, wait.", "by": "radio"},
+        {"who": "zakhar", "text": "Well."},
+        {"who": "zakhar", "text": "When you are ready, come to the blackboard, all of you. If I have to be afraid, I would rather be useful."}
+      ]
+    },
+    {
+      "id": "zakharDaughter",
+      "part": "quiet",
+      "starts": "the sergeant talks to Zakhar after it has started",
+      "lines": [
+        {"who": "zakhar", "text": "I rang my daughter. She is in Kyiv, fourth floor."},
+        {"who": "zakhar", "text": "I said, go down into the metro and take water. She said, Papa, you always say take water."},
+        {"who": "zakhar", "text": "I do. I always say it."},
+        {"who": "sergeant", "text": "Will she go?"},
+        {"who": "zakhar", "text": "She will go. She is cleverer than me. That is her mother."}
+      ]
+    },
+    {
+      "id": "briefing",
+      "part": "quiet",
+      "starts": "everybody stands at the blackboard",
+      "task": "Give everybody a place. Look out over the road.",
+      "lines": [
+        {"who": "zakhar", "text": "Move along inside, please. Can everybody see?"},
+        {"who": "zakhar", "text": "This is us. The school. Two floors, good walls, bad heating. My girl learned to read in this room."},
+        {"who": "zakhar", "text": "This is the road. It comes down from the border, through the forest, past our gate, and over the bridge."},
+        {"who": "zakhar", "text": "And this is the bridge over the Vydrianka. There is no other one for anything heavier than my bus. I have tried."},
+        {"who": "zakhar", "text": "So if you want to go to Kyiv in something big, you go past this window. There is no other line."},
+        {
+          "who": "zakhar",
+          "text": "Here, the pharmacy. Shut. Here, the yellow house. Mrs Tamara went to her sister last night. I drove her. She forgot her glasses, so I drove her twice."
+        },
+        {"who": "zakhar", "text": "Nice view from upstairs. Somebody ought to look in there. We have not had time."},
+        {
+          "who": "zakhar",
+          "text": "My bus stands on the far side of the bridge, facing Kyiv, like a sensible bus. It starts on the second try. Never on the first. Do not shout at it, it knows."
+        },
+        {"who": "sergeant", "text": "And if they come?"},
+        {"who": "zakhar", "text": "Then they come from here, and they will be in a hurry, and they will not know the bend. Nobody knows the bend."},
+        {"who": "zakhar", "text": "Any questions? No? Next stop, breakfast."}
+      ]
+    },
+    {
+      "id": "waiting",
+      "part": "quiet",
+      "starts": "everybody has a place",
+      "lines": [
+        {"who": "iryna", "text": "Is he always like this?"},
+        {"who": "bohdan", "text": "Since yesterday."},
+        {"who": "iryna", "text": "It helps."},
+        {"who": "bohdan", "text": "Yes."}
+      ]
+    },
+    {
+      "id": "cutOff",
+      "part": "contact",
+      "starts": "an engine can be heard, before the vehicle is in sight",
+      "lines": [
+        {"who": "narrator", "text": "Twenty to eight."},
+        {
+          "who": "klen",
+          "text": "Bereza, Klen. They are through the forest. I hear engines, a lot of engines. Something small in front, it is coming to you.",
+          "by": "radio"
+        },
+        {"who": "klen", "text": "Hold the school until the bridge is", "by": "radio"},
+        {"who": "zakhar", "text": "Klen, this is Bereza, say again. Until the bridge is what?", "by": "radio"},
+        {"who": "zakhar", "text": "Klen, Klen, Bereza.", "by": "radio"},
+        {"who": "mist", "text": "Bereza, Mist. We have lost him too. Who has the school now?", "by": "radio"},
+        {"who": "zakhar", "text": "That is you, Sergeant."},
+        {"who": "sergeant", "text": "Mist, this is Bereza. I have the school.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "oneVehicle",
+      "part": "contact",
+      "starts": "the vehicle comes into sight",
+      "task": "You go first. Give Bohdan a sector of fire: from the gate to the chestnut tree.",
+      "lines": [
+        {"who": "zakhar", "text": "One vehicle. Eight wheels, one gun. Alone. He is looking for his stop."},
+        {"who": "sergeant", "text": "Nobody fires until I do."},
+        {"who": "bohdan", "text": "He is slowing down."},
+        {"who": "zakhar", "text": "That is the bend. I told you about the bend."}
+      ]
+    },
+    {
+      "id": "menOut",
+      "part": "contact",
+      "starts": "the soldiers get out of the vehicle",
+      "lines": [{"who": "iryna", "text": "Men on the road. Four. No, five."}, {"who": "bohdan", "text": "I have the gate."}]
+    },
+    {
+      "id": "firstShot",
+      "part": "contact",
+      "starts": "the player's side fires for the first time",
+      "lines": [{"who": "zakhar", "text": "Good morning."}, {"who": "iryna", "text": "Down, Zakhar."}]
+    },
+    {
+      "id": "firstEnemyDown",
+      "part": "contact",
+      "starts": "the first enemy falls",
+      "lines": [
+        {"who": "bohdan", "text": "He is down."},
+        {"who": "iryna", "text": "How old was he?"},
+        {"who": "bohdan", "text": "Watch the gate."}
+      ]
+    },
+    {
+      "id": "nearlyOver",
+      "part": "contact",
+      "starts": "the last of them pulls back, or two turns have passed",
+      "lines": [
+        {"who": "sergeant", "text": "Check yourselves."},
+        {"who": "iryna", "text": "All well."},
+        {"who": "bohdan", "text": "Well."},
+        {"who": "zakhar", "text": "I will tell Mist. They worry."}
+      ]
+    },
+    {
+      "id": "theHit",
+      "part": "contact",
+      "starts": "the fight seems to be over",
+      "scripted": "Zakhar is hit by a burst from that window. He falls in the open.",
+      "lines": [
+        {
+          "who": "zakhar",
+          "text": "Mist, this is Bereza. One vehicle, stopped at the bend. They are pulling back. All of us are well, and good morning to you too.",
+          "by": "radio"
+        },
+        {
+          "who": "zakhar",
+          "text": "And tell your truck to mind the yellow house, there is a window open upstairs that was sh",
+          "by": "radio",
+          "if": "yellowHouseNotSearched"
+        },
+        {
+          "who": "zakhar",
+          "text": "And tell your truck to mind the pharmacy, there is a window open upstairs that was sh",
+          "by": "radio",
+          "if": "yellowHouseSearched"
+        }
+      ]
+    },
+    {
+      "id": "silence",
+      "part": "contact",
+      "starts": "three seconds after the hit, the camera stays on him",
+      "task": "Reach him. Get him out of the open.",
+      "lines": [
+        {"who": "mist", "text": "Bereza, Mist. That was what? Say again.", "by": "radio"},
+        {"who": "mist", "text": "Bereza?", "by": "radio"},
+        {"who": "bohdan", "text": "Zakhar.", "by": "shout"},
+        {"who": "iryna", "text": "Zakhar.", "by": "shout"}
+      ]
+    },
+    {
+      "id": "goingOut",
+      "part": "contact",
+      "starts": "it is the player's turn again",
+      "lines": [
+        {"who": "iryna", "text": "I am going."},
+        {"who": "sergeant", "text": "Smoke first."},
+        {"who": "iryna", "text": "Then be quick with it."},
+        {"who": "bohdan", "text": "I have the window. Go."}
+      ]
+    },
+    {
+      "id": "zakharWaits",
+      "part": "contact",
+      "starts": "a turn passes and nobody has reached him",
+      "lines": [{"who": "zakhar", "text": "I am still here. No hurry. Well. Some hurry."}]
+    },
+    {
+      "id": "zakharWaitsLonger",
+      "part": "contact",
+      "starts": "a second turn passes and nobody has reached him",
+      "lines": [{"who": "zakhar", "text": "Sergeant."}]
+    },
+    {
+      "id": "reached",
+      "part": "contact",
+      "starts": "somebody reaches him",
+      "lines": [
+        {"who": "iryna", "text": "Do not talk.", "if": "irynaHelps"},
+        {"who": "zakhar", "text": "That is asking a lot.", "if": "irynaHelps"},
+        {"who": "iryna", "text": "Tourniquet is on. Somebody tell me the time.", "if": "irynaHelps"},
+        {"who": "bohdan", "text": "I have you.", "if": "bohdanHelps"},
+        {"who": "zakhar", "text": "Mind my back. No, not that one. The other back.", "if": "bohdanHelps"},
+        {"who": "sergeant", "text": "I have you. Hold on to my strap.", "if": "sergeantHelps"},
+        {"who": "zakhar", "text": "You are a good passenger, Sergeant.", "if": "sergeantHelps"}
+      ]
+    },
+    {
+      "id": "zakharSafe",
+      "part": "contact",
+      "starts": "he is out of the open and no longer bleeding",
+      "sets": "zakharSaved",
+      "lines": [
+        {"who": "zakhar", "text": "Do not tell me it was the yellow house. I drive past it four times a day.", "if": "yellowHouseNotSearched"},
+        {"who": "zakhar", "text": "The pharmacy. I bought cough drops there on Monday.", "if": "yellowHouseSearched"},
+        {"who": "iryna", "text": "He is cold, and he is talking. I will take that."}
+      ]
+    },
+    {
+      "id": "zakharDies",
+      "part": "contact",
+      "starts": "he dies before he is out",
+      "sets": "zakharLost",
+      "lines": [
+        {"who": "iryna", "text": "Zakhar. Look at me. Zakhar.", "if": "irynaHelps"},
+        {"who": "iryna", "text": "No. No, stop. He is gone.", "if": "irynaHelps"},
+        {"who": "bohdan", "text": "Sergeant. He has gone quiet.", "if": "irynaDoesNotHelp"},
+        {"who": "mist", "text": "Bereza, Mist. Is your radio man there? He was telling us something.", "by": "radio"},
+        {"who": "sergeant", "text": "Mist, Bereza. No. I am here.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "columnSeen",
+      "part": "column",
+      "starts": "the first contact is over",
+      "task": "Hold until the bridge is ready. Everybody gets out.",
+      "lines": [
+        {"who": "narrator", "text": "Half past nine."},
+        {"who": "dzvin", "text": "Bereza, this is Dzvin, in the mill on your left. Look at the hill.", "by": "radio"},
+        {"who": "iryna", "text": "How many is that?"},
+        {"who": "bohdan", "text": "I stopped at thirty."},
+        {"who": "sergeant", "text": "Mist, Bereza. We cannot stop this.", "by": "radio"},
+        {"who": "mist", "text": "Bereza, Mist. Nobody is asking you to stop it. The charges go on now. Give me what you can give me.", "by": "radio"},
+        {"who": "mist", "text": "And after that, run.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "columnAdvice",
+      "part": "column",
+      "starts": "the first vehicle of the column reaches the bend",
+      "lines": [
+        {
+          "who": "zakhar",
+          "text": "The bend, Sergeant. If the first one stands there, the rest stand behind it. Ask anybody who has ever been late for work.",
+          "if": "zakharSaved"
+        },
+        {"who": "bohdan", "text": "He said nobody knows the bend. The first one. If it stands, they all stand.", "if": "zakharLost"}
+      ]
+    },
+    {
+      "id": "columnFire",
+      "part": "column",
+      "starts": "the school is hit by a shell for the first time",
+      "lines": [
+        {"who": "bohdan", "text": "Two and a half bricks. Told you."},
+        {"who": "iryna", "text": "Bohdan. Get down."},
+        {"who": "bohdan", "text": "In a moment."},
+        {"who": "sergeant", "text": "Now."}
+      ]
+    },
+    {
+      "id": "dzvinCalls",
+      "part": "column",
+      "starts": "halfway through",
+      "lines": [
+        {"who": "dzvin", "text": "Bereza, Dzvin. They are in the yard. Can you fire on the yard?", "by": "radio"},
+        {"who": "sergeant", "text": "Dzvin, which side of the yard?", "by": "radio"},
+        {"who": "dzvin", "text": "All of it.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "dzvinQuiet",
+      "part": "column",
+      "starts": "two turns later",
+      "lines": [
+        {"who": "sergeant", "text": "Dzvin, this is Bereza.", "by": "radio"},
+        {"who": "sergeant", "text": "Dzvin, Bereza. Answer.", "by": "radio"},
+        {"who": "iryna", "text": "Perhaps it is only the radio."},
+        {"who": "bohdan", "text": "Perhaps."}
+      ]
+    },
+    {
+      "id": "mistReady",
+      "part": "column",
+      "starts": "the bridge is ready",
+      "task": "Cross the bridge with everybody who can still be saved.",
+      "lines": [
+        {"who": "mist", "text": "Bereza, Mist. We are ready. Come over, all of you. Do not stop to pack.", "by": "radio"},
+        {"who": "sergeant", "text": "Everybody out. To the bridge.", "by": "shout"}
+      ]
+    },
+    {
+      "id": "stretcher",
+      "part": "bridge",
+      "starts": "Zakhar is carried towards the bridge",
+      "lines": [
+        {"who": "zakhar", "text": "Left at the pump. The path is shorter.", "if": "zakharSaved"},
+        {"who": "iryna", "text": "Is he right?", "if": "zakharSaved"},
+        {"who": "bohdan", "text": "He is always right about paths.", "if": "zakharSaved"}
+      ]
+    },
+    {
+      "id": "lastAcross",
+      "part": "bridge",
+      "starts": "the last of the living is across",
+      "lines": [
+        {"who": "mist", "text": "Is that everybody?", "by": "radio"},
+        {"who": "sergeant", "text": "That is four. That is everybody.", "by": "radio", "if": "zakharSaved allAlive"},
+        {"who": "sergeant", "text": "That is everybody who is coming.", "by": "radio", "if": "someoneLost"},
+        {"who": "mist", "text": "Cover your ears.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "bridgeGone",
+      "part": "bridge",
+      "starts": "the bridge has gone up",
+      "lines": [
+        {"who": "bohdan", "text": "That was a good bridge."},
+        {"who": "bohdan", "text": "Somebody will build it again."},
+        {"who": "narrator", "text": "On the other bank the first tank stops and turns its gun one way, then the other."}
+      ]
+    },
+    {
+      "id": "klenLives",
+      "part": "bridge",
+      "starts": "after the bridge",
+      "lines": [
+        {
+          "who": "mist",
+          "text": "Bereza, Mist. Somebody rang us from a forester's phone. Your lieutenant is on foot in the forest with six others. No radio. He asks who has the school.",
+          "by": "radio"
+        },
+        {"who": "sergeant", "text": "Nobody has the school. Tell him we got out.", "by": "radio"}
+      ]
+    },
+    {
+      "id": "busSaved",
+      "part": "bus",
+      "starts": "the living reach the bus",
+      "when": "zakharSaved",
+      "lines": [
+        {"who": "narrator", "text": "The bus stands where he said."},
+        {"who": "zakhar", "text": "Second try. Do not press so hard. It is not a lorry."},
+        {"who": "narrator", "text": "It starts on the second try."},
+        {"who": "zakhar", "text": "Who is driving?"},
+        {"who": "bohdan", "text": "I am.", "if": "bohdanAlive"},
+        {"who": "sergeant", "text": "I am.", "if": "bohdanLost"},
+        {"who": "zakhar", "text": "Brakes early. Earlier. Mother of God, that was a stop sign."},
+        {"who": "iryna", "text": "Lie still."},
+        {"who": "zakhar", "text": "I am lying still. I am only talking."}
+      ]
+    },
+    {
+      "id": "busLost",
+      "part": "bus",
+      "starts": "the living reach the bus",
+      "when": "zakharLost",
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "The bus stands where he said. On the dashboard there is a cup, and a photograph of a girl in front of a blackboard."
+        },
+        {"who": "narrator", "text": "Nobody wants the driver's seat. In the end it is Bohdan.", "if": "bohdanAlive"},
+        {"who": "narrator", "text": "Nobody wants the driver's seat. In the end it is you.", "if": "bohdanLost"},
+        {"who": "narrator", "text": "It does not start."},
+        {"who": "iryna", "text": "Second try. He said the second."},
+        {"who": "narrator", "text": "It starts on the second try."},
+        {"who": "narrator", "text": "Iryna finds his gloves in her pocket, somewhere before Kyiv.", "if": "irynaAlive"}
+      ]
+    }
+  ],
+  "toTheEast": {
+    "everyone": [
+      "Stari Verby was theirs for five weeks. Then they went back the way they had come, as they did from every village north of Kyiv.",
+      "You drove up once. The school had no roof. Somebody had wiped the blackboard.",
+      "After that came the south, and then the east. People came to you. People went.",
+      "Somewhere on the way they stopped calling you Sergeant."
+    ],
+    "zakharSaved": [
+      "Zakhar learned to walk again in a corridor in Kyiv, and told the nurses about every single stop. He was not supposed to come back. He came back."
+    ],
+    "zakharLost": [
+      "His daughter wrote to you. She asked what he had said that morning. You wrote back that he had said good morning, and to mind the window, and that he had talked the whole time.",
+      "She answered with one line: Then he was all right."
+    ],
+    "arrival": [
+      "Now brigade has given you fifteen places, a front that moves, and whoever is left from the first morning. New people are on their way. They will look at the old ones to see how it is done.",
+      "The old ones know how you led them. They were there."
+    ],
+    "question": "What will they say about you?"
+  },
+  "whatTheySayAboutYou": {
+    "schools": {
+      "manoeuvre": "You never stayed where they expected us. My feet still hate you for it.",
+      "drones": "You looked at the sky before you looked at the road. Long before the rest of us did.",
+      "fires": "You talked to the guns as if they were in the next room. They usually answered.",
+      "assault": "You went through the door with us. Not behind us.",
+      "logistics": "We were cold and wet and fed up, but we were never out of rounds. That was you."
+    },
+    "traits": {
+      "leadsFromTheFront": "I got tired of looking at your back. It was always in front.",
+      "steadyVoice": "You could have been reading out a train timetable. That is why I got up again.",
+      "knowsHisPeople": "You knew when to leave me alone and when not to.",
+      "hardButFair": "You shouted at me for the helmet. You were right about the helmet.",
+      "brigadesFavourite": "Brigade picked up when you rang. I have seen them not pick up for a general.",
+      "planner": "You had a plan. When that broke you had the other one.",
+      "gambler": "I would not play cards with you. I would follow you, though.",
+      "pennyPincher": "You counted the batteries. We laughed until the week when nobody else had any.",
+      "calmUnderFire": "I looked at you to see if I should be afraid. I could never tell.",
+      "oldHand": "You heard it was a tank before there was a tank.",
+      "mapReader": "We never went the same way back. Now I know why."
+    },
+    "flaws": {
+      "hothead": "You went for them. All of us went for them. It worked. It should not have.",
+      "burnedOut": "You stopped sleeping in autumn. You thought we did not notice.",
+      "glassJaw": "You got up. It took longer than you told us.",
+      "weakVoice": "I read your lips. Half the time I read them right.",
+      "looseLips": "You told people things because they needed to hear something. Sometimes too many people heard it.",
+      "gunShy": "After the wound you looked twice round every corner. Twice was once too often. Except that once.",
+      "tunnelVision": "You saw the house. I saw the tank next to the house.",
+      "jumpy": "You shot at a coat on a line. The next day there was somebody in the coat.",
+      "talker": "We always knew where you were. So did they.",
+      "heavySmoker": "I found you in the dark by the cough. I was glad of it, that night.",
+      "superstitious": "You would not take the third truck. I do not laugh about it any more.",
+      "rusty": "You held the new sight upside down. Nobody said anything.",
+      "loneWolf": "You went alone, and told us afterwards. I am still angry. You were still right.",
+      "badKnees": "We waited for you at the top. It was the waiting that saved us.",
+      "homesick": "You showed me the photograph so often that I know your kitchen.",
+      "gloryHound": "You wanted that hill. We got you that hill."
+    }
+  }
+}

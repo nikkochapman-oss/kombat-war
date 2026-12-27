@@ -1,0 +1,429 @@
+{
+  "sergeant": {
+    "name": "Andrii Stetsenko",
+    "nameOfAWoman": "Andriana Stetsenko",
+    "gender": "any",
+    "age": null,
+    "home": "Kyiv",
+    "trade": "crane driver",
+    "firstMorning": true,
+    "notes": {
+      "habit": "None. The player gives him one later.",
+      "talk": "Few words, so that every player can be him or her.",
+      "flawSavesTheDay": "The player decides.",
+      "strengthMakesTrouble": "The player decides."
+    },
+    "lines": {
+      "meet": ["I have the school."],
+      "flaw": ["Wait. Listen."],
+      "strength": ["With me."],
+      "rest": ["Get some sleep. All of you."],
+      "loss": ["I will write to them."],
+      "zakharLived": ["He asked if I had a licence for the bus."],
+      "zakharDied": ["His daughter wrote back."]
+    }
+  },
+  "zakhar": {
+    "name": "Zakhar Perevoznyk",
+    "gender": "m",
+    "age": 54,
+    "home": "Stari Verby",
+    "trade": "minibus driver",
+    "firstMorning": true,
+    "notes": {
+      "habit": "Passes round one cup of tea. Counts his people like passengers before anything moves.",
+      "talk": "In stops, lines and timetables. Long when he is afraid, short when it matters.",
+      "flawSavesTheDay": "His endless talk keeps a frightened recruit, or a frightened prisoner, from falling apart.",
+      "strengthMakesTrouble": "He is so good on the radio that he is always on it, also when he should be watching the windows, and somebody is listening."
+    },
+    "lines": {
+      "meet": [
+        "Zakhar. I talk. You will get used to it, or you will not, but I will still talk.",
+        "New? Sit in front, next to me. The back is for people who know the road."
+      ],
+      "flaw": [
+        "Look at me, not at the noise. What is your stop? Where do you get off, at home? Tell me the whole line.",
+        "You are shaking. Good. It keeps you warm. Now, where did you go to school?"
+      ],
+      "strength": ["All stations, a little detail, and it is worth hearing, the road past the", "I was only going to say it quickly."],
+      "rest": ["My daughter has a driving licence now. I did not teach her. That is why she passed.", "It aches when it rains. So I am a forecast now."],
+      "loss": ["I counted twice. I keep counting twice.", "There is a seat free. I do not like it when there is a seat free."],
+      "backAgain": ["They told me to rest. I rested. It was terrible, nobody got on.", "I walk like a duck. Ducks get everywhere."]
+    }
+  },
+  "iryna": {
+    "name": "Iryna Sydorenko",
+    "gender": "f",
+    "age": 36,
+    "home": "Chernihiv",
+    "trade": "paramedic",
+    "firstMorning": true,
+    "notes": {
+      "habit": "Writes the time on the back of her hand. Checks where everybody keeps the tourniquet.",
+      "talk": "Short orders and yes or no questions. Dry when it is over.",
+      "flawSavesTheDay": "She runs before anybody has decided, and reaches a man in the one minute that counts.",
+      "strengthMakesTrouble": "She will not leave a casualty, not even when leaving is the only way to get the others out."
+    },
+    "lines": {
+      "meet": ["Iryna. Show me your tourniquet. No, show me how you reach it.", "Allergies? Blood group? Name of somebody I can ring?"],
+      "flaw": ["I am already there.", "You said wait. I heard you say it."],
+      "strength": ["No. He comes too.", "Go. I stay with him. Go."],
+      "rest": [
+        "Eleven years on the ambulance. People said thank you perhaps four times. I remember all four.",
+        "I slept six hours. I do not know what to do with myself."
+      ],
+      "loss": ["Eight minutes. I would have needed five.", "Write the time down. Somebody will want to know it."],
+      "zakharLived": [
+        "He rings me on Sundays. I put the phone on the table and do the washing. He knows. He does not mind.",
+        "He is alive because he would not shut up. I knew where to hold."
+      ],
+      "zakharDied": [
+        "I still have his gloves. I wear them when I do not need my fingers.",
+        "I ask everybody to talk to me now, when I work on them. I do not tell them why."
+      ]
+    }
+  },
+  "bohdan": {
+    "name": "Bohdan Kravchuk",
+    "gender": "m",
+    "age": 47,
+    "home": "Zhytomyr",
+    "trade": "bricklayer",
+    "firstMorning": true,
+    "notes": {
+      "habit": "Knocks on walls before he trusts them. Never sits down first.",
+      "talk": "Four words, if three are not enough. Never raises his voice.",
+      "flawSavesTheDay": "He does what he thinks is right and tells nobody. When the radio is dead and the leader is gone, he is the one who just goes on.",
+      "strengthMakesTrouble": "Fire does not frighten him, so he stays upright a moment longer than a man should."
+    },
+    "lines": {
+      "meet": ["Bohdan. That wall there. Not this one.", "You carry the belt. I carry the rest."],
+      "flaw": ["Nobody said stop.", "I did not hear anybody. So I stayed."],
+      "strength": ["In a moment.", "I want to see where it comes from."],
+      "rest": ["I count the houses. The ones I would rebuild and the ones I would not.", "Plaster. They always save on the plaster."],
+      "loss": ["He was on the left of the window. I told him the left.", "I will carry his things."],
+      "zakharLived": ["He told me how to brake for forty kilometres. With a hole in him.", "It is louder with him here. Good."],
+      "zakharDied": ["I drive early now. When I brake.", "Too quiet in the car."]
+    }
+  },
+  "taras": {
+    "name": "Taras Melnyk",
+    "gender": "m",
+    "age": 33,
+    "home": "Poltava",
+    "trade": "wedding photographer",
+    "notes": {
+      "habit": "Never says that something is the last one. Frames things with two fingers.",
+      "talk": "Gentle, a little vain, talks about light.",
+      "flawSavesTheDay": "He will not go through a door that feels wrong. Now and then the door is wrong.",
+      "strengthMakesTrouble": "His hands are quicker than the order, so the rocket is gone before the others are down."
+    },
+    "lines": {
+      "meet": ["Taras. If you need a picture for your documents, I will do it properly."],
+      "flaw": ["Not that door.", "We do not say last. We say one more."],
+      "strength": ["Oh. Was that too early?"],
+      "rest": ["Two hundred weddings. In every one somebody cries at the wrong moment, and that is the picture."],
+      "loss": ["I have a photograph of her laughing. I did not know I had it."]
+    }
+  },
+  "nadia": {
+    "name": "Nadia Kravets",
+    "gender": "f",
+    "age": 29,
+    "home": "Kolisnyi Dvir",
+    "trade": "electrician",
+    "notes": {
+      "habit": "Tapes everything. Hums when she flies and does not know it.",
+      "talk": "Technical, impatient, no small talk.",
+      "flawSavesTheDay": "Cut off from everybody she is calmer than before, and works on until somebody finds her.",
+      "strengthMakesTrouble": "When she flies she is not here. Somebody can walk in through the door behind her."
+    },
+    "lines": {
+      "meet": ["Nadia. Do not touch the grey box. Or the other grey box."],
+      "flaw": ["No radio since noon. I had six drones. What should I have done, waited?"],
+      "strength": ["Quiet. Quiet. I am in the window.", "Is somebody behind me?"],
+      "rest": ["I wired half the houses here. I know who has a fuse made of a nail."],
+      "loss": ["I heard nothing. I had the goggles on."]
+    }
+  },
+  "petro": {
+    "name": "Petro Hnatiuk",
+    "gender": "m",
+    "age": 21,
+    "home": "Try Dorohy",
+    "trade": "student",
+    "notes": {
+      "habit": "Ties his laces again and again. Sits where he can see the exit.",
+      "talk": "Fast, unfinished sentences, apologises.",
+      "flawSavesTheDay": "He jumps at shadows, and one of them has a rifle.",
+      "strengthMakesTrouble": "He is across the street before anybody can cover him, and then he is alone there."
+    },
+    "lines": {
+      "meet": ["Petro. I am, sorry, I am the runner. They said there is a runner."],
+      "flaw": ["Something is not right. Why is he smiling?", "I know. I always say it. I am saying it now."],
+      "strength": ["I am over. Why are you all still there?"],
+      "rest": ["I was going to be a historian. It is different from inside."],
+      "loss": ["I got there. I was fast. It did not help."]
+    }
+  },
+  "oksana": {
+    "name": "Oksana Bondar",
+    "gender": "f",
+    "age": 41,
+    "home": "Boryspil",
+    "trade": "air traffic controller",
+    "notes": {
+      "habit": "Repeats every order back, word for word. Lines up her pencils.",
+      "talk": "Even and exact. The worst news sounds like the weather.",
+      "flawSavesTheDay": "She insists on having everything confirmed, even now, and so she catches the order that was never ours.",
+      "strengthMakesTrouble": "She says it so calmly that nobody runs."
+    },
+    "lines": {
+      "meet": ["Oksana. Say who you are, say where you are, then say what you want. In that order."],
+      "flaw": ["Say again. No. Say it again with your name."],
+      "strength": ["Two of them, from the south, eleven seconds.", "I said it twice. In the same voice, they tell me."],
+      "rest": ["I had fourteen aircraft on my screen once and a cold cup of coffee. I miss the coffee."],
+      "loss": ["He did not answer the third time. I called a fourth."]
+    }
+  },
+  "yurii": {
+    "name": "Yurii Tkachenko",
+    "gender": "m",
+    "age": 45,
+    "home": "Sovynyi Hai",
+    "trade": "forest warden",
+    "notes": {
+      "habit": "Looks at a wood for a long time before he goes in. Feeds the birds at every post.",
+      "talk": "Slowly, with pauses in which one thinks he has finished.",
+      "flawSavesTheDay": "He waits much too long, and the second group walks out after the first.",
+      "strengthMakesTrouble": "He finds a man in a hedge two kilometres away and steps on the one in front of his feet."
+    },
+    "lines": {
+      "meet": ["Yurii. There is a woodpecker here. That is a good sign. They leave before we do."],
+      "flaw": ["Not yet.", "Still not."],
+      "strength": ["Left of the third birch, a cap. Oh. And one here."],
+      "rest": ["An owl hears a mouse under the snow. I have an aeroplane. I still prefer the owl."],
+      "loss": ["I saw them. I was looking at them. I did not look next to them."]
+    }
+  },
+  "stepan": {
+    "name": "Stepan Moroz",
+    "gender": "m",
+    "age": 58,
+    "home": "Dovhi Sady",
+    "trade": "farmer",
+    "notes": {
+      "habit": "Rubs earth between his fingers. Knows who owned every field.",
+      "talk": "Grumbles. Every story begins with a harvest.",
+      "flawSavesTheDay": "Everybody has to wait for his knees, and while they wait the shells fall where they would have been.",
+      "strengthMakesTrouble": "He leads by the paths of his childhood, and one of them has been mined since."
+    },
+    "lines": {
+      "meet": ["Moroz, Stepan. Walk where I walk. Slowly. You will thank me and your knees."],
+      "flaw": ["Go on without me. No? Then we all sit down for a minute."],
+      "strength": ["There has always been a path here.", "There was a path here."],
+      "rest": ["Ninety hectares. Sunflowers, wheat. I still pay the tax on it."],
+      "loss": ["He was light. That was not right. He should have been heavier."]
+    }
+  },
+  "larysa": {
+    "name": "Larysa Panchenko",
+    "gender": "f",
+    "age": 50,
+    "home": "Sovynyi Hai",
+    "trade": "maths teacher",
+    "notes": {
+      "habit": "Counts heads. Corrects the grammar in orders.",
+      "talk": "Whole sentences, as in class. Uses first names.",
+      "flawSavesTheDay": "She cannot stop counting everybody, and finds that there is one too few while there is still time.",
+      "strengthMakesTrouble": "She has taken the young ones under her wing. When one of them dies, she stops."
+    },
+    "lines": {
+      "meet": ["Larysa. You may call me Larysa. You may not call me auntie."],
+      "flaw": ["Five. We were six. Nobody moves until we are six."],
+      "strength": ["He was in my class. He sat by the window.", "Leave me here a moment, please."],
+      "rest": ["At four hundred metres the wind matters more than the courage. That is only arithmetic."],
+      "loss": ["I have his exercise book. He never could divide."]
+    }
+  },
+  "vasyl": {
+    "name": "Vasyl Rudenko",
+    "gender": "m",
+    "age": 52,
+    "home": "Chornyi Terykon",
+    "trade": "miner",
+    "notes": {
+      "habit": "Coughs. Taps the ground with a rod and listens.",
+      "talk": "Black humour, then nothing for an hour.",
+      "flawSavesTheDay": "Everybody knows that cough. In the dark our own post hears it and holds its fire.",
+      "strengthMakesTrouble": "He finds every mine and wants to deal with each one, and the rest lie in the open and wait for him."
+    },
+    "lines": {
+      "meet": ["Rudenko. Thirty years down there. Up here is worse, they can see you."],
+      "flaw": ["Do not shoot, it is me. You hear that it is me."],
+      "strength": ["One more. There is one more. Wait.", "I know they are shooting. It is still a mine."],
+      "rest": ["The slag heap is black in winter. Snow does not stay on it. It is warm inside."],
+      "loss": ["In the pit we never left anybody. Never. We dug."]
+    }
+  },
+  "kateryna": {
+    "name": "Kateryna Lytvyn",
+    "gender": "f",
+    "age": 31,
+    "home": "Lypova Hreblia",
+    "trade": "nurse",
+    "notes": {
+      "habit": "Phones home when there is a signal, about nothing.",
+      "talk": "Warm and quick. Asks people about their mothers.",
+      "flawSavesTheDay": "She talks about home until the wounded man wants to go there too.",
+      "strengthMakesTrouble": "She takes so much care over one that the other has to wait too long."
+    },
+    "lines": {
+      "meet": ["Kateryna. If it hurts, tell me. If it stops hurting, tell me sooner."],
+      "flaw": ["Where does your mother keep the jam? Top shelf? Then we have to get you up to the top shelf."],
+      "strength": ["Nearly. I want to save the hand.", "Who else is calling?"],
+      "rest": ["We have a pear tree. My father sends me photographs of the pears. Every pear."],
+      "loss": ["He asked me if it was far. I said no."]
+    }
+  },
+  "mykola": {
+    "name": "Mykola Shapoval",
+    "gender": "m",
+    "age": 44,
+    "home": "Vilkhova Stantsiia",
+    "trade": "railwayman",
+    "notes": {
+      "habit": "Eats at any time, in any place. Looks at his watch as if a train were late.",
+      "talk": "Loud, direct, no patience. Sorry afterwards, sometimes.",
+      "flawSavesTheDay": "When nobody dares to go he is already going, and the others go after him.",
+      "strengthMakesTrouble": "Nothing upsets his stomach, so he does not see that the others cannot go on."
+    },
+    "lines": {
+      "meet": ["Shapoval. Is there anything to eat?"],
+      "flaw": ["To hell with it. I am going.", "Look at me when I am talking to you."],
+      "strength": ["What? One more house. It is early.", "You have not eaten? Since when?"],
+      "rest": ["The six fourteen was never late in nineteen years. Then they shelled the points."],
+      "loss": ["He wanted to rest. I said later."]
+    }
+  },
+  "sofiia": {
+    "name": "Sofiia Yarema",
+    "gender": "f",
+    "age": 22,
+    "home": "Lviv",
+    "trade": "physics student",
+    "notes": {
+      "habit": "Sits on the floor. Drinks energy drinks and collects the tins.",
+      "talk": "Honest questions at the wrong moment.",
+      "flawSavesTheDay": "She has never seen a battle like the ones the others talk about, so she asks what nobody asks any more.",
+      "strengthMakesTrouble": "She sees a warm spot and has it in her sights, and only then thinks about who it could be."
+    },
+    "lines": {
+      "meet": ["Sofiia. I have flown four hundred hours. In a simulator. And eleven outside."],
+      "flaw": ["Why is it warm in there, if nobody lives there?"],
+      "strength": ["I have him. I have him. Wait. Is he ours?"],
+      "rest": ["The fibre is thinner than a hair and it glows in the evening sun. Nobody tells you that it is beautiful."],
+      "loss": ["On the screen it was only a warm spot. And then it was not warm."]
+    }
+  },
+  "hryhorii": {
+    "name": "Hryhorii Pavlenko",
+    "gender": "m",
+    "age": 39,
+    "home": "Kolisnyi Dvir",
+    "trade": "mechanic",
+    "notes": {
+      "habit": "His pockets are full of screws. Gives vehicles women's names.",
+      "talk": "To engines more kindly than to people.",
+      "flawSavesTheDay": "He cannot throw anything away, and the split pin in his pocket is the one that is missing.",
+      "strengthMakesTrouble": "He gets out of anything, always first, and has to go back for the others."
+    },
+    "lines": {
+      "meet": ["Pavlenko. She pulls to the left. So do I."],
+      "flaw": ["Wait. I have one of those. No. Yes."],
+      "strength": ["I am out. Where are the others?", "I was out before I knew it. I did not decide it."],
+      "rest": ["There is nothing wrong with her. She is only offended."],
+      "loss": ["He was behind me. I thought he was behind me."]
+    }
+  },
+  "nazar": {
+    "name": "Nazar Oliinyk",
+    "gender": "m",
+    "age": 37,
+    "home": "Medova Balka",
+    "trade": "beekeeper",
+    "notes": {
+      "habit": "Moves slowly near anything that could sting.",
+      "talk": "Softly. Compares people with bees and means it well.",
+      "flawSavesTheDay": "Since his wound he looks twice before he leaves cover. The second look sees them.",
+      "strengthMakesTrouble": "He waits for the perfect shot, and the others are waiting for him."
+    },
+    "lines": {
+      "meet": ["Nazar. No sudden movements, and we will get on."],
+      "flaw": ["Once more. I only want to look once more."],
+      "strength": ["One more moment. He is turning round.", "I know. I know you need it now."],
+      "rest": ["A swarm knows when to leave. Nobody gives an order."],
+      "loss": ["I had him. I had him the whole time. I wanted to be sure."]
+    }
+  },
+  "halyna": {
+    "name": "Halyna Zinchenko",
+    "gender": "f",
+    "age": 55,
+    "home": "Hirka Krynytsia",
+    "trade": "shopkeeper",
+    "notes": {
+      "habit": "Keeps a list of who owes what. Always has a bag with her.",
+      "talk": "Gossip, prices, relations. Never short.",
+      "flawSavesTheDay": "She talks to everybody, so everybody tells her things, and one of them is where they sleep.",
+      "strengthMakesTrouble": "She picks up whatever is lying about. Not everything is lying about by chance."
+    },
+    "lines": {
+      "meet": ["Halyna. Do you need soap? You need soap."],
+      "flaw": ["I only asked after her cow. She told me the rest by herself."],
+      "strength": ["Look what I found. It was simply lying there.", "Nobody touch it? I am already touching it."],
+      "rest": ["Half the village still owes me money. I hope they all come back and go on owing it."],
+      "loss": ["She never paid for the coffee. I would give her the coffee."]
+    }
+  },
+  "denys": {
+    "name": "Denys Havryliuk",
+    "gender": "m",
+    "age": 34,
+    "home": "Dnipro",
+    "trade": "demolition worker",
+    "notes": {
+      "habit": "Looks at buildings and sees how they would fall.",
+      "talk": "Quiet and precise. Laughs late.",
+      "flawSavesTheDay": "He cannot hit a barn from here, so he goes to the barn, and that settles it.",
+      "strengthMakesTrouble": "His hands never shake, so he uses less distance than he should."
+    },
+    "lines": {
+      "meet": ["Denys. I do not build things. I am the other one."],
+      "flaw": ["From here? No. I will have to go over there."],
+      "strength": ["It is enough. I have worked it out.", "Perhaps a little further back."],
+      "rest": ["A house wants to stay up. You have to talk it out of it."],
+      "loss": ["The distance was right. I worked it out again. The distance was right."]
+    }
+  },
+  "ryan": {
+    "name": "Ryan Novak",
+    "gender": "m",
+    "age": 38,
+    "home": "Manitoba, Canada",
+    "trade": "carpenter",
+    "notes": {
+      "habit": "Learns ten words a day from the cook. Says sorry to furniture.",
+      "talk": "Simple English at first, then simple Ukrainian with mistakes, always polite.",
+      "flawSavesTheDay": "He understands the order wrong and stays, and staying is what saves the flank.",
+      "strengthMakesTrouble": "He stops to do a thing properly while the others have already gone."
+    },
+    "lines": {
+      "meet": ["Ryan. Hello. Good day. Where is spoon? Sorry. That is all I have."],
+      "flaw": ["You said back. No? You said hold? I heard hold. I am holding."],
+      "strength": ["Two minutes. If I do it now, we do it once.", "Where is everybody?"],
+      "rest": ["My grandmother spoke this language when she was angry. I know all the angry words."],
+      "loss": ["I do not have the word for it. Do you have a word for it?"]
+    }
+  }
+}
