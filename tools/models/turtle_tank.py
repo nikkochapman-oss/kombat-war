@@ -116,7 +116,8 @@ def _frame(m):
         for k in SIDES: square_tube(m, (k * (OUT - .05), y, LOW), (k * (IN - .03), y, HIGH - .04), .045)
         square_tube(m, (-IN, y, HIGH - .04), (IN, y, HIGH - .04), .045)
     for k in SIDES:
-        for x, z in ((OUT - .05, LOW + .02), (_WIDE(2.0) - .05, 2.0), (IN - .03, HIGH - .04)): square_tube(m, (k * x, FRONT, z), (k * x, BACK - .05, z), .045)
+        for x, z in ((OUT - .05, LOW + .02), (_WIDE(2.0) - .05, 2.0), (IN - .03,
+                                                                        HIGH - .04)): square_tube(m, (k * x, FRONT, z), (k * x, BACK - .05, z), .045)
         for y in (-1.9, 0, 1.9): square_tube(m, (k * 1.60, y, 1.36), (k * (OUT - .10), y, 1.30), .040)
     square_tube(m, (-_WIDE(SILL), FRONT, SILL), (_WIDE(SILL), FRONT, SILL), .050)
 
@@ -135,7 +136,8 @@ def _front(m):
     lamp = move(1.32, FRONT - .07, 2.22)
     lathe(m, 'ShedGrey', [(.001, -.06), (.06, -.05), (.082, .02), (.074, .03)], lamp @ spin(QUARTER, 'x'), 16)
     m.turned('Lens', [(.074, .02), (.001, .03)], lamp @ spin(QUARTER, 'x'), 14)
-    forged(m, 'ShedRust', [(x, y, z) for x in (.02, .22) for y, z in ((FRONT - .02, 2.40), (FRONT - .18, 2.34), (FRONT - .18, 2.36), (FRONT - .02, 2.44))], edge=.003)
+    forged(m, 'ShedRust', [(x, y, z) for x in (.02, .22) for y,
+                           z in ((FRONT - .02, 2.40), (FRONT - .18, 2.34), (FRONT - .18, 2.36), (FRONT - .02, 2.44))], edge=.003)
     block(m, 'ArmourInside', (.12, FRONT - .05, 2.30), (.10, .08, .08), edge=.008)
 
 
@@ -166,8 +168,10 @@ def roof(m, look):
     for i in range(8):
         a = i * math.tau / 8
         foot = at @ move(.62 * math.cos(a), .55 * math.sin(a), 0)
-        lathe(m, 'TrackRubber', [(.034, 0), (.034, .05), (.024, .06), (.024, .50 + .10 * (i % 2)), (.014, .53 + .10 * (i % 2)), (.001, .54 + .10 * (i % 2))], foot, 10)
-        m.tube('TrackRubber', [(.26 * math.cos(a), .20 * math.sin(a), .05), (.42 * math.cos(a), .36 * math.sin(a), .02), (.60 * math.cos(a), .53 * math.sin(a), .03)], .008, 4, at)
+        lathe(m, 'TrackRubber', [(.034, 0), (.034, .05), (.024, .06), (.024, .50 + .10 * (i % 2)), (.014, .53 + .10 * (i % 2)),
+                                 (.001, .54 + .10 * (i % 2))], foot, 10)
+        m.tube('TrackRubber', [(.26 * math.cos(a), .20 * math.sin(a), .05), (.42 * math.cos(a), .36 * math.sin(a), .02),
+                               (.60 * math.cos(a), .53 * math.sin(a), .03)], .008, 4, at)
 
 
 # ── What hangs and stands off it ──
@@ -202,7 +206,8 @@ def brush(m, at, count, long, spread=.85):
 
 def brushes(m):
     """Brushes all over the roof and the upper walls, on lengths of angle steel."""
-    for wall, across, rows, long in ((ROOF_WALL, 6, 9, .52), (SIDE_WALLS[1], 9, 3, .46), (SIDE_WALLS[-1], 9, 3, .46), (FRONT_WALL, 5, 1, .42), (BACK_WALL, 5, 2, .42)):
+    for wall, across, rows, long in ((ROOF_WALL, 6, 9, .52), (SIDE_WALLS[1], 9, 3, .46), (SIDE_WALLS[-1], 9, 3, .46), (FRONT_WALL, 5, 1, .42),
+                                     (BACK_WALL, 5, 2, .42)):
         us, vs = (np.arange(across) + .5) / across, (np.arange(rows) + .6) / rows
         for v in vs:
             start, end = wall.at(.02, v, .045), wall.at(.98, v, .045)
@@ -217,12 +222,14 @@ def plough(m):
     """The mine plough in front of the tracks: arms from the nose, a slanted blade with teeth each side, a chain between them."""
     for k in SIDES:
         x0, x1 = k * 1.02, k * 1.86
-        for x in (k * 1.18, k * 1.62): forged(m, 'ShedGrey', prism([(t72.NOSE + .1, .98), (t72.NOSE + .1, .84), (-3.95, .50), (-4.05, .56)], x - .035, x + .035), edge=.010)
+        for x in (k * 1.18, k * 1.62): forged(m, 'ShedGrey', prism([(t72.NOSE + .1, .98), (t72.NOSE + .1, .84), (-3.95, .50), (-4.05, .56)], x - .035,
+                                                                   x + .035), edge=.010)
         blade = [(x, y + d, z) for x, y in ((x0, -4.02), (x1, -3.78)) for d, z in ((0, .16), (.04, .16), (-.10, .40), (-.02, .70), (.03, .70))]
         forged(m, 'ShedRust', blade, edge=.008)
         for t in (.08, .36, .64, .92):
             x, y = x0 + (x1 - x0) * t, -4.02 + .24 * t
-            forged(m, 'BareSteel', prism([(y + .05, .30), (y - .03, .30), (y - .30, .02), (y - .26, -.02), (y - .10, .06)], x - .028, x + .028), edge=.008)
+            forged(m, 'BareSteel', prism([(y + .05, .30), (y - .03, .30), (y - .30, .02), (y - .26, -.02), (y - .10, .06)], x - .028, x + .028),
+                   edge=.008)
         block(m, 'ShedGrey', (k * 1.40, -3.62, .60), (.62, .10, .12), edge=.012)
         block(m, 'BareSteel', (k * 1.94, -3.92, .14), (.06, .70, .16), edge=.02)
     for x in np.linspace(-.95, .95, 24): chain(m, (x, -3.86, .52 - .16 * (1 - x * x)), 3)

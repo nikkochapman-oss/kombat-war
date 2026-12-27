@@ -30,9 +30,12 @@ class Finish:
 
 
 PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b37', 'Cage': '#4a3a30', 'TrackRubber': '#1f1e1d', 'Skirt': '#2a2a27',
-         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Canister': '#4d5540',
-         'ShedRust': '#594438', 'ShedPrimer': '#4e342b', 'ShedGrey': '#565957', 'ShedBlue': '#41545c', 'ShedGreen': '#40483b', 'Net': '#4b5535', 'Lens': '#0b1114'}
-ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8, 'TrackRubber': .85}
+         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a',
+         'Canister': '#4d5540',
+         'ShedRust': '#594438', 'ShedPrimer': '#4e342b', 'ShedGrey': '#565957', 'ShedBlue': '#41545c', 'ShedGreen': '#40483b',
+         'Net': '#4b5535', 'Lens': '#0b1114'}
+ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8,
+         'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
 DUST, MUD, MUD_WET, PRIMER, STEEL = '#94826a', '#7d684f', '#54422f', '#6b4a38', '#4c4742'
@@ -85,7 +88,8 @@ def weathered(slot, finish):
     n = Nodes(m.node_tree)
     shader = next(node for node in m.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
     geometry = n.tree.nodes.new('ShaderNodeNewGeometry')
-    where = geometry.outputs['Position']                                                                # not of the part, or all wheels would be dirty alike
+    # not of the part, or all wheels would be dirty alike
+    where = geometry.outputs['Position']
     painted = (slot in ('Armour', 'ArmourOther') or slot.startswith('Shed')) and not finish.burnt
     colour = _burnt(n, slot, where, geometry) if finish.burnt else _clean(n, slot, finish, where, geometry)
     rough, metal = ROUGH.get(slot, .62), METAL.get(slot, 0)
@@ -136,8 +140,8 @@ def _burnt(n, slot, where, geometry):
     soot = n.step(n.noise(n.vector('MULTIPLY', where, (1, 1, .55)), 1.5, 5, .62), .40, .56)
     colour = n.mix(n.math('MULTIPLY', soot, .90), colour, linear('#201e1d'))
     up = n.step(n.new('SeparateXYZ', geometry.outputs['Normal']).node.outputs[2], .55, .95)
-    ash = n.math('MULTIPLY', up, n.step(n.noise(where, 4.5, 6, .7), .50, .66))
-    return n.mix(n.math('MULTIPLY', ash, .75), colour, linear('#8f8a84'))
+    ash = n.math('MULTIPLY', up, n.step(n.noise(where, 4.5, 6, .7), .54, .74))
+    return n.mix(n.math('MULTIPLY', ash, .45), colour, linear('#8f8a84'))
 
 
 def _blots(n, colours, where, _):
@@ -188,7 +192,8 @@ def _dirty(n, colour, rough, metal, finish, where, geometry):
     lumps = n.math('ADD', n.math('MULTIPLY_ADD', blots, -1.1, .55), n.math('MULTIPLY_ADD', n.noise(where, 13, 8, .78), -1.5, .75))
     height = n.math('ADD', place[2], lumps)
     mud = n.step(height, finish.mud + .30, finish.mud - .15)
-    drops = n.math('MULTIPLY', n.step(n.noise(where, 38, 5, .75), .57, .66), n.step(blots, .35, .60))                      # thrown up by the tracks, in patches
+    # thrown up by the tracks, in patches
+    drops = n.math('MULTIPLY', n.step(n.noise(where, 38, 5, .75), .57, .66), n.step(blots, .35, .60))
     mud = n.math('MAXIMUM', mud, n.math('MULTIPLY', n.math('MULTIPLY', drops, n.step(height, finish.splash + .2, finish.mud - .1)), .85))
     corners = n.new('AmbientOcclusion', None, .14, samples=2, only_local=True, out=1)
     streaks = n.step(n.noise(n.vector('MULTIPLY', where, (15, 15, 1.1)), 1, 3), .50, .72)

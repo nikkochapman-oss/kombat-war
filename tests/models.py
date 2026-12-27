@@ -254,7 +254,8 @@ def main():
     assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
     print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, nearest two differ by {nearest:.2f} m on average")
-    print(f"{len(vehicles)} vehicles of up to {max(counts[0] for counts in vehicles.values())} triangles, {max(counts[-1] for counts in vehicles.values())} far away")
+    close, *_, far = (max(level) for level in zip(*vehicles.values()))
+    print(f"{len(vehicles)} vehicles of up to {close} triangles, {far} far away")
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")
 
 

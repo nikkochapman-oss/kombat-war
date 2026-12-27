@@ -47,13 +47,13 @@ T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
     't72b3_regular': Exhibit(Finish(('#3d4833',), '#3d4833', .40, .45, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
-    't72b3_worn': Exhibit(Finish(('#414a35',), '#6f6a4c', .90, .80, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
+    't72b3_worn': Exhibit(Finish(('#414a35',), '#6f6a4c', .90, .58, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
     't72b3_burnt': Exhibit(Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
     'bmp2_regular': Exhibit(Finish(('#4a5338', '#83856e', '#262829'), '#4a5338', .40, .45, .06, .62), BMP2_RUTS, aimed(.10, .10), 1.18),
-    'bmp2_worn': Exhibit(Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .80, .72, 1.75), BMP2_RUTS, aimed(-.14, .06), 1.10),
+    'bmp2_worn': Exhibit(Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .58, .72, 1.75), BMP2_RUTS, aimed(-.14, .06), 1.10),
     'bmp2_burnt': Exhibit(Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True), BMP2_RUTS, closer=1.18),
-    'turtle_shed': Exhibit(Finish(('#454d3b',), '#6f6a4c', .90, .75, .62, 1.60), T72_RUTS),
-    'turtle_brushes': Exhibit(Finish(('#454d3b',), '#6f6a4c', .95, .85, .75, 1.90), T72_RUTS),
+    'turtle_shed': Exhibit(Finish(('#454d3b',), '#6f6a4c', .90, .58, .62, 1.60), T72_RUTS),
+    'turtle_brushes': Exhibit(Finish(('#454d3b',), '#6f6a4c', .95, .62, .75, 1.90), T72_RUTS),
     'turtle_burnt': Exhibit(Finish(('#454d3b',), '#454d3b', 0, .10, .10, .30, True), T72_RUTS),
 }
 
@@ -72,7 +72,7 @@ def _haze():
         solid = out.inputs['Surface']
         mixer = solid.links[0].from_node
         if mixer.type == 'MIX_SHADER' and mixer.inputs[1].links[0].from_node.type == 'BSDF_TRANSPARENT': solid = mixer.inputs[2]      # leaves, nets
-        way = n.math('MAXIMUM', 0, n.math('SUBTRACT', n.tree.nodes.new('ShaderNodeCameraData').outputs['View Distance'], 22))
+        way = n.math('MAXIMUM', 0, n.math('SUBTRACT', n.tree.nodes.new('ShaderNodeCameraData').outputs['View Distance'], 32))
         far = n.math('DIVIDE', way, -CLEAR)
         gone = n.math('MULTIPLY', n.math('SUBTRACT', 1, n.math('EXPONENT', far)), n.tree.nodes.new('ShaderNodeLightPath').outputs['Is Camera Ray'])
         n.give(solid, n.new('MixShader', gone, solid.links[0].from_socket, n.new('Emission', SKY, 1.0)))
@@ -111,7 +111,8 @@ def overcast():
 
 def _figure(x, y):
     """A flat figure of a standing soldier in helmet and body armour, 1.8 m tall, beside a pole with a mark at every half metre."""
-    head = [(.07, 1.50), (.075, 1.56), (.10, 1.585), (.135, 1.60), (.145, 1.68), (.12, 1.76), (.06, TALL), (-.06, TALL), (-.12, 1.76), (-.145, 1.68), (-.135, 1.60), (-.10, 1.585), (-.075, 1.56), (-.07, 1.50)]
+    head = [(.07, 1.50), (.075, 1.56), (.10, 1.585), (.135, 1.60), (.145, 1.68), (.12, 1.76), (.06, TALL), (-.06, TALL), (-.12, 1.76), (-.145, 1.68),
+            (-.135, 1.60), (-.10, 1.585), (-.075, 1.56), (-.07, 1.50)]
     body = [(-.07, 1.52), (-.20, 1.47), (-.215, 1.10), (-.19, .92), (.19, .92), (.215, 1.10), (.20, 1.47), (.07, 1.52)]
     m = Mesh('figure')
     facing = move(x, y, SUNK) @ spin(math.pi / 2)

@@ -111,7 +111,8 @@ def idler(m, at, radius, wide):
     for k in SIDES:
         level = at @ move(z=k * wide * .30)
         lathe(m, 'BareSteel', [(radius - .05, -.05), (radius, -.05), (radius, .05), (radius - .05, .05)], level, 24)
-    lathe(m, 'Armour', [(radius - .04, face - .02), (radius - .06, face - .07), (radius * .42, face - .05), (radius * .34, face), (.001, face + .03)], at, 20)
+    lathe(m, 'Armour', [(radius - .04, face - .02), (radius - .06, face - .07), (radius * .42, face - .05), (radius * .34, face), (.001, face + .03)],
+          at, 20)
     m.turned('Armour', [(radius - .04, -face + .06), (.05, -face + .04)][::-1], at, 14)
     for a in np.arange(6) * math.tau / 6: block(m, 'Armour', (radius * .62, 0, face - .045), (radius * .46, .05, .05), at @ spin(a), .008)
 
@@ -121,14 +122,18 @@ def sprocket(m, at, radius, wide, teeth=12):
     face = wide / 2
     for k in SIDES:
         level = at @ move(z=k * wide * .40)
-        lathe(m, 'BareSteel', [(radius * .74, -.022), (radius * .92, -.022), (radius * .92, .022), (radius * .74, .022), (radius * .74, -.022)], level, 24)
+        lathe(m, 'BareSteel', [(radius * .74, -.022), (radius * .92, -.022), (radius * .92, .022), (radius * .74, .022), (radius * .74, -.022)],
+              level, 24)
         for a in np.arange(teeth) * math.tau / teeth:
-            tooth = [(radius * .88, y, z) for y in (-.052, .052) for z in (-.022, .022)] + [(radius * 1.10, y, z) for y in (-.020, .020) for z in (-.018, .018)]
+            tooth = [(radius * .88, y, z) for y in (-.052, .052) for z in (-.022,
+                                                                            .022)] + [(radius * 1.10, y, z) for y in (-.020, .020) for z in (-.018, .018)]
             forged(m, 'BareSteel', tooth, level @ spin(a), .005)
         bolts(m, 'BareSteel', ring_of(teeth, radius * .83, .13), .013, level @ move(z=.022))
-    lathe(m, 'Armour', [(radius * .44, -face * .9), (radius * .44, face * .5), (radius * .38, face * .92), (radius * .30, face), (.001, face + .015)], at, 20)
+    lathe(m, 'Armour', [(radius * .44, -face * .9), (radius * .44, face * .5), (radius * .38, face * .92), (radius * .30, face), (.001, face + .015)],
+          at, 20)
     for a in np.arange(6) * math.tau / 6 + .26:
-        spoke = [(radius * .36, y, face * z) for y in (-.05, .05) for z in (.45, .85)] + [(radius * .78, y, face * z) for y in (-.075, .075) for z in (.62, .84)]
+        spoke = [(radius * .36, y, face * z) for y in (-.05, .05) for z in (.45,
+                                                                             .85)] + [(radius * .78, y, face * z) for y in (-.075, .075) for z in (.62, .84)]
         forged(m, 'Armour', spoke, at @ spin(a), .010)
     lathe(m, 'ArmourInside', [(radius * .72, -face * .7), (.05, -face * .6)][::-1], at, 14)
 
@@ -137,7 +142,8 @@ def sprocket(m, at, radius, wide, teeth=12):
 
 def hull(tank, look):
     m = tank.part('hull')
-    forged(m, 'Armour', prism([(NOSE, NOSE_HIGH), (GLACIS, ROOF), (2.42, ROOF), (STERN, ROOF - .20), (STERN - .02, .92), (2.62, BELLY), (-2.62, BELLY),
+    forged(m, 'Armour', prism([(NOSE, NOSE_HIGH), (GLACIS, ROOF), (2.42, ROOF), (STERN, ROOF - .20), (STERN - .02, .92), (2.62, BELLY),
+                               (-2.62, BELLY),
                                (NOSE + .02, NOSE_HIGH - .10)], -HALF, HALF), edge=.012)
     _front_plate(m)
     _lower_front(m)
@@ -168,7 +174,8 @@ def _front_plate(m):
         forged(m, 'Armour', [(x, y, z) for x in (-.135, .135) for y, z in ((-.25, 0), (-.25, .06), (.20, .06), (.23, 0))], end, .008)
         bolts(m, 'BareSteel', [(x, y) for x in (-.09, -.03, .03, .09) for y in (-.17, -.21)], .015, end @ move(z=.06))
         for x, y in ((.66, .05), (.78, .11), (.93, .02), (.74, -.07), (.88, -.11), (.98, -.05)):                 # what carries the mine plough
-            lathe(m, 'BareSteel', [(.042, 0), (.042, .012), (.030, .018), (.030, .058), (.023, .064), (.001, .064)], on_front(side * x, .44 - y, .072), 10)
+            lathe(m, 'BareSteel', [(.042, 0), (.042, .012), (.030, .018), (.030, .058), (.023, .064), (.001, .064)],
+                  on_front(side * x, .44 - y, .072), 10)
     weld(m, [on_front(x, .225, .012)[:3, 3] for x in (-1.04, -.4, .3, 1.04)], .010)
     _wave_board(m)
     for side in SIDES:
@@ -230,7 +237,8 @@ def _lower_front(m):
         block(m, 'Armour', (x, .30, -.055), (.09, .10, .05), slope, .008)
         block(m, 'BareSteel', (x, .33, -.09), (.05, .07, .05), slope, .008)
     for x in np.linspace(-.90, .90, 10):
-        lathe(m, 'Armour', [(.001, 0), (.024, 0), (.030, .02), (.030, .07), (.020, .10), (.001, .10)], move(x, NOSE - .015, NOSE_HIGH - .06) @ spin(2.2, 'x'), 8)
+        lathe(m, 'Armour', [(.001, 0), (.024, 0), (.030, .02), (.030, .07), (.020, .10), (.001, .10)],
+              move(x, NOSE - .015, NOSE_HIGH - .06) @ spin(2.2, 'x'), 8)
     block(m, 'Armour', (0, NOSE - .005, NOSE_HIGH - .025), (2.14, .05, .07), edge=.010)
 
 
@@ -240,7 +248,8 @@ def _driver(tank):
     tank.fit('driver_hatch', at @ pin, 'hull')
     lid, on_lid = tank.part('driver_hatch'), np.linalg.inv(pin)
     plan = [(.335 * math.cos(a) * (1.10 if math.cos(a) < -.3 else 1), .30 * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)]
-    forged(lid, 'Armour', [(x, y, .004) for x, y in plan] + [(x * .97, y * .97, .032) for x, y in plan] + [(x * .80, y * .78, .046) for x, y in plan], on_lid, .005)
+    forged(lid, 'Armour', [(x, y, .004) for x, y in plan] + [(x * .97, y * .97, .032) for x, y in plan] + [(x * .80, y * .78, .046) for x, y in plan],
+           on_lid, .005)
     weld(m, [(x * 1.09, y * 1.09 + at[1, 3], ROOF + .004) for x, y in plan + plan[:1]], .010)
     lathe(lid, 'Armour', [(.085, 0), (.085, .045), (.060, .055), (.001, .055)], sides=14)
     block(lid, 'Armour', (.08, 0, .032), (.20, .09, .032), edge=.010)
@@ -273,11 +282,13 @@ def _mudguard(m, side, stations, inner):
 
 def _front_mudguard(m, side):
     """Pressed steel, its top level, then bent down in front of the track."""
-    stations = [(-2.30, 1.36, .78), (-2.62, 1.360, .80), (-2.90, 1.340, .83), (-3.10, 1.275, .86), (-3.27, 1.170, .885), (-3.38, 1.06, .905), (FRONT, .965, .92)]
+    stations = [(-2.30, 1.36, .78), (-2.62, 1.360, .80), (-2.90, 1.340, .83), (-3.10, 1.275, .86), (-3.27, 1.170, .885), (-3.38, 1.06, .905),
+                (FRONT, .965, .92)]
     _mudguard(m, side, stations[::-1], 1.02)
     inner = [(y, high) for y, high, _ in stations]
     slab(m, 'Armour', inner + [(-2.95, .98), (-2.30, 1.02)], *sorted((side * 1.02, side * 1.030)))                     # closes it towards the nose
-    for x in (1.18, 1.38): forged(m, 'Armour', [(side * (x + k * .02), y, z) for k in SIDES for y, z in ((-2.80, 1.335), (-2.40, 1.355), (-2.76, 1.350), (-2.44, 1.370))], edge=.004)
+    for x in (1.18, 1.38): forged(m, 'Armour', [(side * (x + k * .02), y, z) for k in SIDES for y,
+                                                z in ((-2.80, 1.335), (-2.40, 1.355), (-2.76, 1.350), (-2.44, 1.370))], edge=.004)
     block(m, 'Armour', (side * 1.40, -2.32, 1.372), (.70, .045, .014), edge=.004)
     bolts(m, 'BareSteel', [(side * x, 0) for x in (1.12, 1.28, 1.44, 1.60)], .010, move(0, -2.32, 1.378))
 
@@ -295,7 +306,8 @@ def _rear_mudguard(m, side):
 def _pressed_box(m, side, y0, y1, ribs=0, lid=False, inner=1.10, outer=1.70, high=1.375):
     """A box between hull and skirt with a rounded outer shoulder: a fuel cell, or with a lid a stowage bin."""
     x0, x1 = side * inner, side * outer
-    outline = [(x0, FENDER), (x1, FENDER), (x1, high - .10), (x1 - side * .03, high - .045), (x1 - side * .09, high - .008), (x1 - side * .13, high), (x0, high)]
+    outline = [(x0, FENDER), (x1, FENDER), (x1, high - .10), (x1 - side * .03, high - .045), (x1 - side * .09, high - .008), (x1 - side * .13, high),
+               (x0, high)]
     forged(m, 'Armour', [(x, y, z) for y in (y0, y1) for x, z in outline], edge=.014)
     middle, long = move((x0 + x1) / 2 - side * .03, (y0 + y1) / 2, high), y1 - y0
     for i in range(ribs):
@@ -308,7 +320,8 @@ def _pressed_box(m, side, y0, y1, ribs=0, lid=False, inner=1.10, outer=1.70, hig
         y = ((i + .5) / max(2, round(long / .42)) - .5) * (long - .1)
         blocks(m, 'Armour', [((0, y, .034), (.46, .030, .006))], middle, .002)
         blocks(m, 'BareSteel', [((side * .235, y, .030), (.075, .055, .022)), ((-side * .235, y, .030), (.05, .045, .022))], middle, .006)
-        m.tube('BareSteel', [(side * .20, y - .03, .045), (side * .27, y - .03, .045), (side * .27, y + .03, .045), (side * .20, y + .03, .045)], .005, 4, middle)
+        m.tube('BareSteel', [(side * .20, y - .03, .045), (side * .27, y - .03, .045), (side * .27, y + .03, .045), (side * .20, y + .03, .045)],
+               .005, 4, middle)
 
 
 def _filler(m, x, y, z):
@@ -336,7 +349,8 @@ def _stowage(m):
 def _exhaust(m):
     """The exhaust leaves on the left, through a ribbed duct that turns the gas down."""
     y0, y1 = 1.12, 1.66
-    forged(m, 'Armour', [(x, y, z) for y in (y0, y1) for x, z in ((1.10, 1.14), (1.10, 1.43), (1.34, 1.45), (1.80, 1.31), (1.84, 1.24), (1.80, 1.12))], edge=.022)
+    forged(m, 'Armour', [(x, y, z) for y in (y0, y1) for x, z in ((1.10, 1.14), (1.10, 1.43), (1.34, 1.45), (1.80, 1.31), (1.84, 1.24),
+                                                                  (1.80, 1.12))], edge=.022)
     m.box('ArmourInside', (1.822, (y0 + y1) / 2, 1.18), (.012, y1 - y0 - .06, .10), spin(0))
     for y in np.linspace(y0 + .10, y1 - .10, 3):
         forged(m, 'Armour', [(x, y + k * .012, z) for k in SIDES for x, z in ((1.36, 1.445), (1.36, 1.462), (1.79, 1.312), (1.79, 1.330))], edge=.003)
@@ -350,7 +364,8 @@ def _engine_deck(m):
     forged(m, 'Armour', [(x, y, z) for x, y in cover for z in (0, .030)], top(0, 0), .008)
     for x in np.linspace(-.52, .52, 9): block(m, 'Armour', (x, 1.36, .030), (.035, .42, .022), top(0, 0), .010)
     for a, b in (((-.70, 1.10), (-.70, 1.62)), ((.70, 1.10), (.70, 1.62)), ((-.70, 1.10), (.70, 1.10)), ((-.70, 1.62), (.70, 1.62))):
-        forged(m, 'Armour', [(x + dx, y + dy, z) for x, y in (a, b) for dx in (-.018, .018) for dy in (-.018, .018) for z in (.030, .040)], top(0, 0), .004)
+        forged(m, 'Armour', [(x + dx, y + dy, z) for x, y in (a, b) for dx in (-.018, .018) for dy in (-.018, .018) for z in (.030, .040)], top(0, 0),
+               .004)
     rod(m, 'Armour', (-.98, 1.80, ROOF + .040), (.98, 1.80, ROOF + .040), .018, 8)
     for x in (-.96, -.36, .0, .36, .96): lathe(m, 'Armour', [(.034, -.05), (.034, .05)], top(x, 1.80, .04) @ spin(QUARTER, 'y'), 10)
     block(m, 'Armour', (0, 2.18, .010), (2.06, .66, .030), top(0, 0), .010)
@@ -379,24 +394,31 @@ def _stern(m):
     slope = basis((0, 2.76, ROOF - .095), (1, 0, 0), (0, .957, -.290), (0, .290, .957))
     for side in SIDES:
         _grating(m, slope @ move(side * .49, .02, .012), .84, .40)
-        flap = [(.42 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), .21 * math.sin(a) ** .55 if a else 0) for a in np.linspace(0, math.pi, 15)]
+        flap = [(.42 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), .21 * math.sin(a) ** .55 if a else 0)
+                for a in np.linspace(0, math.pi, 15)]
         m.plate('Skirt', flap, .010, at=move(side * .49, 2.52, ROOF + .015) @ spin(.42, 'x'))
         blocks(m, 'Armour', [((side * .49 + x, 2.52, ROOF + .02), (.05, .05, .035)) for x in (-.3, 0, .3)], edge=.008)
-        lathe(m, 'Armour', [(.24, 0), (.24, .10), (.20, .13), (.10, .15), (.001, .15)], outward(side, HALF - .04, SPROCKET[0], SPROCKET[1]), 20)     # final drive
-        forged(m, 'Armour', prism([(STERN - .03, .98), (STERN + .16, .86), (STERN + .16, .78), (STERN - .03, .62)], side * .60, side * .68), edge=.010)
-        m.tube('Armour', [(side * .64, STERN + .10, .80), (side * .64, STERN + .20, .74), (side * .64, STERN + .22, .66), (side * .64, STERN + .14, .60)],
+        # final drive
+        lathe(m, 'Armour', [(.24, 0), (.24, .10), (.20, .13), (.10, .15), (.001, .15)], outward(side, HALF - .04, SPROCKET[0], SPROCKET[1]), 20)
+        forged(m, 'Armour', prism([(STERN - .03, .98), (STERN + .16, .86), (STERN + .16, .78), (STERN - .03, .62)], side * .60, side * .68),
+               edge=.010)
+        m.tube('Armour', [(side * .64, STERN + .10, .80), (side * .64, STERN + .20, .74), (side * .64, STERN + .22, .66),
+                          (side * .64, STERN + .14, .60)],
                [.034, .036, .034, .024], 8, caps=True)
         lathe(m, 'Armour', [(.001, -.05), (.042, -.05), (.042, .045), (.036, .05)], move(side * .98, STERN + .02, 1.12) @ spin(-QUARTER, 'x'), 12)
         m.turned('LampRed', [(.036, .042), (.001, .046)], move(side * .98, STERN + .02, 1.12) @ spin(-QUARTER, 'x'), 12)
         for x in (.36, .86):
-            forged(m, 'Armour', prism([(STERN - .01, 1.13), (STERN + .30, 1.08), (STERN + .34, .98), (STERN + .30, .95), (STERN - .01, .86)], side * x - .012, side * x + .012), edge=.004)
+            forged(m, 'Armour', prism([(STERN - .01, 1.13), (STERN + .30, 1.08), (STERN + .34, .98), (STERN + .30, .95), (STERN - .01, .86)],
+                                      side * x - .012, side * x + .012), edge=.004)
             blocks(m, 'Armour', [((side * x, STERN + .01, 1.0), (.13, .03, .30))], edge=.008)
     lathe(m, 'Armour', [(.12, 0), (.12, .06), (.09, .08), (.001, .08)], move(0, STERN - .01, .80) @ spin(-QUARTER, 'x'), 18)
     armour.log(m, (-1.55, STERN + .24, .88), (1.55, STERN + .24, .88), .10)
-    for x in (-.86, .86): m.tube('BareSteel', [(x, STERN + .24 + .112 * math.cos(a), .88 + .112 * math.sin(a)) for a in np.linspace(0, math.tau, 13)], .012, 5)
-    rope = lambda z, y, dip: [(-1.32, 2.94, 1.20), (-1.0, 3.02, 1.22)] + [(x, y, z - dip * (1 - (x / .9) ** 2)) for x in np.linspace(-.80, .80, 5)] + [(1.0, 3.02, 1.22), (1.32, 2.94, 1.20)]
-    cable(m, rope(1.25, 3.05, .03), .019)
-    cable(m, [(-1.30, 2.98, 1.22), (-.95, 3.12, 1.24), (-.45, 3.12, 1.16), (.45, 3.12, 1.15), (.95, 3.14, 1.20), (1.12, 3.20, .98), (.95, 3.24, .74), (.70, 3.22, .66)], .019)
+    for x in (-.86, .86): m.tube('BareSteel', [(x, STERN + .24 + .112 * math.cos(a), .88 + .112 * math.sin(a)) for a in np.linspace(0, math.tau, 13)],
+                                 .012, 5)
+    sagging = [(x, 3.05, 1.25 - .03 * (1 - (x / .9) ** 2)) for x in np.linspace(-.80, .80, 5)]
+    cable(m, [(-1.32, 2.94, 1.20), (-1.0, 3.02, 1.22), *sagging, (1.0, 3.02, 1.22), (1.32, 2.94, 1.20)], .019)
+    cable(m, [(-1.30, 2.98, 1.22), (-.95, 3.12, 1.24), (-.45, 3.12, 1.16), (.45, 3.12, 1.15), (.95, 3.14, 1.20), (1.12, 3.20, .98), (.95, 3.24, .74),
+              (.70, 3.22, .66)], .019)
 
 
 # ── Side armour ──
@@ -464,10 +486,12 @@ def bar_armour(m, side):
         end = y1 if i < 6 else y1 - (i - 5) * .30
         gap = side > 0 and 1 <= i <= 3
         for a, b in (((y0, 1.10), (1.72, end)) if gap else ((y0, end),)):
-            forged(m, 'Armour', [(x + dx, y, z + dz) for y in (a, b) for dx, dz in ((-.030, .004), (.030, -.004), (.030, -.010), (-.030, -.004))], edge=.001)
+            forged(m, 'Armour', [(x + dx, y, z + dz) for y in (a, b) for dx, dz in ((-.030, .004), (.030, -.004), (.030, -.010), (-.030, -.004))],
+                   edge=.001)
     for y, low in ((y0 + .03, 10), (1.46, 9), (1.95, 7), (2.40, 6), (y1 - .03, 5)):
         top = 4 if side > 0 and abs(y - 1.46) < .1 else 0
-        slab(m, 'Armour', [(y - .003, heights[low] - .01), (y + .003, heights[low] - .01), (y + .003, heights[top]), (y - .003, heights[top])], *sorted((x - side * .055, x - side * .005)))
+        slab(m, 'Armour', [(y - .003, heights[low] - .01), (y + .003, heights[low] - .01), (y + .003, heights[top]), (y - .003, heights[top])],
+             *sorted((x - side * .055, x - side * .005)))
     for y in (y0 + .03, 1.95, y1 - .03):
         blocks(m, 'Armour', [((side * 1.84, y, z), (.21, .010, .065)) for z in (1.29, 1.0)], edge=.003)
 
@@ -477,8 +501,10 @@ def _rear_bars(m):
     y = 3.72
     for x0, x1 in ((-1.62, -.36), (-.34, .34), (.36, 1.62)):
         for low, high, back, count in ((.93, 1.36, 0, 7), (.52, .86, -.10, 6)):
-            blocks(m, 'Armour', [(((x0 + x1) / 2, y + back, z), (x1 - x0, .055, .007), spin(-.10, 'x')) for z in np.linspace(low, high, count)], edge=.001)
-            for x in (x0 + .03, (x0 + x1) / 2, x1 - .03): block(m, 'Armour', (x, y + back - .030, (low + high) / 2), (.007, .05, high - low), edge=.001)
+            blocks(m, 'Armour', [(((x0 + x1) / 2, y + back, z), (x1 - x0, .055, .007), spin(-.10, 'x')) for z in np.linspace(low, high, count)],
+                   edge=.001)
+            for x in (x0 + .03, (x0 + x1) / 2, x1 - .03): block(m, 'Armour', (x, y + back - .030, (low + high) / 2), (.007, .05, high - low),
+                                                                edge=.001)
     for x in (-1.20, -.36, .36, 1.20):
         rod(m, 'Armour', (x * .9, STERN + .20, 1.02), (x, y - .04, 1.20), .020)
         rod(m, 'Armour', (x * .9, STERN + .10, .80), (x, y - .14, .74), .020)
@@ -486,7 +512,8 @@ def _rear_bars(m):
 
 # ── The turret ──
 
-OUTLINE = ((0, -1.42), (.40, -1.42), (.72, -1.36), (1.06, -1.08), (1.27, -.62), (1.30, -.10), (1.22, .42), (1.02, .84), (.70, 1.14), (.35, 1.27), (0, 1.30))
+OUTLINE = ((0, -1.42), (.40, -1.42), (.72, -1.36), (1.06, -1.08), (1.27, -.62), (1.30, -.10), (1.22, .42), (1.02, .84), (.70, 1.14), (.35, 1.27),
+           (0, 1.30))
 PROFILE = (.80, .0), (.95, .03), (1.0, .10), (1.0, .30), (.965, .41), (.86, .54), (.70, .645), (.52, .715), (.34, .75), (.15, .76), (.001, .762)
 CUPOLA = (-.46, .06)
 LEFT_BOXES, RIGHT_BOXES = np.linspace(-.66, .66, 5), np.linspace(-.96, .70, 6)
@@ -535,7 +562,8 @@ def _from_another(tank, name, look, make):
 
 # the short box is on the left only: on the right the machine gun fires through there
 CHEEK = ((.42, -1.60, 8, .27, .52, .32), (.715, -1.665, 15, .285, .60, .62), (1.045, -1.585, 31, .285, .60, .64),
-         (1.32, -1.375, 40, .285, .59, .64), (1.54, -1.10, 50, .285, .585, .60))      # lip (x, y), degrees it faces off the gun, width, height and depth inside
+         # lip (x, y), degrees it faces off the gun, width, height and depth inside
+         (1.32, -1.375, 40, .285, .59, .64), (1.54, -1.10, 50, .285, .585, .60))
 
 
 def _cheek(tank, side, name, look):
@@ -546,10 +574,12 @@ def _cheek(tank, side, name, look):
         turn = side * math.radians(degrees) + m.rng.normal(0, .02 * look.battered)
         part = _from_another(tank, 'short_beak' if i == 0 else 'beak', look, lambda new, slot: _beak(new, slot, *size))
         tank.fit(f'beak_{name}_{i + 1}', move(side * x, y, 0) @ spin(turn), 'turret', part)
-    belt = [(.36, -1.40), (.76, -1.36), (1.08, -1.10), (1.29, -.64), (1.31, -.20)]                                    # the thick lower edge of the casting
+    # the thick lower edge of the casting
+    belt = [(.36, -1.40), (.76, -1.36), (1.08, -1.10), (1.29, -.64), (1.31, -.20)]
     for (x0, y0), (x1, y1) in zip(belt, belt[1:]):
         out = np.array((y0 - y1, x1 - x0)) / math.hypot(x1 - x0, y1 - y0) * -.045
-        forged(m, 'Armour', [(side * (x + k * out[0]), y + k * out[1], z) for x, y in ((x0, y0), (x1, y1)) for k in (-1, 1) for z in (.045, .225)], edge=.016)
+        forged(m, 'Armour', [(side * (x + k * out[0]), y + k * out[1], z) for x, y in ((x0, y0), (x1, y1)) for k in (-1, 1) for z in (.045, .225)],
+               edge=.016)
 
 
 def _beak(m, slot, wide, high, deep):
@@ -559,7 +589,8 @@ def _beak(m, slot, wide, high, deep):
     forged(m, slot, corner((0, lip[1]), (0, lip[1] - .035), (deep, high), (deep, high - .085), (.03, lip[0] + .02)), edge=.006)
     forged(m, slot, corner((.004, lip[0]), (.004, lip[0] + .035), (.26, .150), (.31, .195), (.06, lip[0] + .06)), edge=.006)
     forged(m, slot, corner((-.012, lip[0] - .004), (-.012, lip[1]), (0, lip[0] - .004), (0, lip[1])), edge=.003)
-    forged(m, 'ArmourInside', [(k * (half - .060), a, b) for k in SIDES for a, b in ((.17, .375), (deep, high - .06), (deep, .20), (.30, .19))], edge=.004)
+    forged(m, 'ArmourInside', [(k * (half - .060), a, b) for k in SIDES for a, b in ((.17, .375), (deep, high - .06), (deep, .20), (.30, .19))],
+           edge=.004)
     weld(m, [(k * half, .004, lip[1] + .002) for k in (-1, 0, 1)], .006, slot)
     bolts(m, 'BareSteel', [(k * (half - .035), .378) for k in SIDES], .011, move(y=-.012) @ spin(QUARTER, 'x'))
     lathe(m, 'BareSteel', [(.030, 0), (.030, .02), (.018, .024), (.018, .045), (.001, .045)], move(half - .06, deep + .03, high - .05), 8)
@@ -585,7 +616,8 @@ def _side_box(m, slot, wide):
 
 def _collar(m):
     """The gun port: plates bolted on both sides of the gap, and the opening for the machine gun on the right of the gun."""
-    for side in SIDES: forged(m, 'Armour', [(side * x, y, z) for x in (.29, .44) for y, z in ((-1.44, .06), (-1.47, .20), (-1.30, .52), (-1.10, .60), (-1.05, .06))], edge=.02)
+    for side in SIDES: forged(m, 'Armour', [(side * x, y, z) for x in (.29, .44) for y,
+                                            z in ((-1.44, .06), (-1.47, .20), (-1.30, .52), (-1.10, .60), (-1.05, .06))], edge=.02)
     hole = move(-.395, -1.462, .30) @ spin(QUARTER, 'x')
     lathe(m, 'Armour', [(.062, -.02), (.062, .018), (.044, .018)], hole, 14)
     m.turned('ArmourInside', [(.044, .012), (.001, .010)], hole, 12)
@@ -606,17 +638,21 @@ AERIAL = on_turret(-.18, .98, .06)
 def _roof_plate(m, at, wide, deep, slot='Armour'):
     """A flat box of reactive armour with its corners cut, on two feet."""
     x, y = wide / 2, deep / 2
-    forged(m, slot, [(a, b, z) for a, b in ((-x, -y + .03), (-x + .03, -y), (x - .03, -y), (x, -y + .03), (x, y), (-x, y)) for z in (.020, .070)], at, .005)
-    for k in SIDES: lathe(m, 'BareSteel', [(.028, -.03), (.028, .070), (.015, .074), (.015, .090), (.001, .090)], at @ move(k * (x - .045), y - .05), 8)
+    forged(m, slot, [(a, b, z) for a, b in ((-x, -y + .03), (-x + .03, -y), (x - .03, -y), (x, -y + .03), (x, y), (-x, y)) for z in (.020, .070)], at,
+           .005)
+    for k in SIDES: lathe(m, 'BareSteel', [(.028, -.03), (.028, .070), (.015, .074), (.015, .090), (.001, .090)], at @ move(k * (x - .045), y - .05),
+                          8)
 
 
 def _roof_armour(m, look):
-    plates = [(-.95, -.42, .95, .34, .24), (-.98, .10, 1.45, .36, .24), (-.90, .52, 2.0, .34, .24), (-.60, .80, 2.5, .34, .24), (-.16, .86, 0, .36, .22),
+    plates = [(-.95, -.42, .95, .34, .24), (-.98, .10, 1.45, .36, .24), (-.90, .52, 2.0, .34, .24), (-.60, .80, 2.5, .34, .24),
+              (-.16, .86, 0, .36, .22),
               (.86, .16, -1.35, .36, .22), (.80, .56, -.9, .34, .22), (.95, -.24, -1.2, .30, .20)]
     for x, y, turn, wide, deep in plates:
         if m.rng.random() < look.missing: continue
         _roof_plate(m, on_turret(x, y, .012, turn), wide, deep, 'ArmourOther' if m.rng.random() < look.mismatched else 'Armour')
-    row = on_turret(-.36, -.62, .008)                                                                                 # two rows of narrow boxes in front of the commander
+    # two rows of narrow boxes in front of the commander
+    row = on_turret(-.36, -.62, .008)
     block(m, 'Armour', (0, 0, .012), (.78, .30, .020), row, .005)
     for i in range(6):
         for j in range(2):
@@ -634,7 +670,8 @@ def _cupola(tank):
     hinge = move(0, .29, .150)
     tank.fit('commander_hatch', hinge, 'cupola')
     lid, rim = tank.part('commander_hatch'), [(.30 * math.cos(a), .02 + .25 * math.sin(a)) for a in np.linspace(0, math.tau, 20, endpoint=False)]
-    forged(lid, 'Armour', [(x, y, .11) for x, y in rim] + [(x * .97, y * .97, .150) for x, y in rim] + [(x * .7, y * .7, .162) for x, y in rim], np.linalg.inv(hinge), .005)
+    forged(lid, 'Armour', [(x, y, .11) for x, y in rim] + [(x * .97, y * .97, .150) for x, y in rim] + [(x * .7, y * .7, .162) for x, y in rim],
+           np.linalg.inv(hinge), .005)
     rod(lid, 'Armour', (-.24, 0, 0), (.24, 0, 0), .030, 10)
     grab_rail(lid, move(0, -.39, 0), .15, .04)
     sight = move(0, -.30, .09)                                                                                   # the day and night sight
@@ -653,7 +690,8 @@ def _roof_gun(tank, at):
     """The 12.7 mm machine gun on its spring mount. It is laid by turning the cupola and tilting the gun."""
     m = tank.part('cupola')
     lathe(m, 'Armour', [(.07, -.04), (.07, .06), (.045, .08), (.045, .16)], at, 12)
-    for k in SIDES: forged(m, 'Armour', [(k * x, y, z) for x in (.055, .070) for y, z in ((-.09, .10), (.10, .10), (.07, .27), (-.03, .27))], at, .004)
+    for k in SIDES: forged(m, 'Armour', [(k * x, y, z) for x in (.055, .070) for y, z in ((-.09, .10), (.10, .10), (.07, .27), (-.03, .27))], at,
+                           .004)
     tank.fit('roof_gun', at @ move(0, 0, .27), 'cupola')
     m = tank.part('roof_gun')
     for k in SIDES: lathe(m, 'BareSteel', [(.018, -.34), (.018, .10)], move(k * .05, 0, -.045) @ spin(QUARTER, 'x'), 8)
@@ -669,7 +707,8 @@ def _gunner(tank):
     lathe(m, 'Armour', [(.310, -.05), (.310, .010), (.285, .016)], at, 28)
     m.turned('ArmourInside', [(.285, .012), (.001, .013)], at, 24)
     lathe(lid, 'Armour', [(.275, .0), (.275, .022), (.255, .032), (.12, .040), (.001, .042)], on_lid, 28)
-    for k in SIDES: forged(lid, 'Armour', [(k * .15 + dx, y, z) for dx in (-.026, .026) for y, z in ((-.06, .035), (-.06, .052), (.30, .030), (.30, .078), (.24, .080))], on_lid, .008)
+    for k in SIDES: forged(lid, 'Armour', [(k * .15 + dx, y, z) for dx in (-.026, .026) for y,
+                                           z in ((-.06, .035), (-.06, .052), (.30, .030), (.30, .078), (.24, .080))], on_lid, .008)
     lathe(lid, 'Armour', [(.030, -.21), (.030, .21)], spin(QUARTER, 'y'), 10)
     armour.periscope(m, on_turret(.62, -.08, .01, -.25), .14)
 
@@ -714,13 +753,15 @@ def _bustle(m):
     forged(m, 'Armour', [(-x, y, z) for x, y in ((.70, .98), (1.10, .76), (1.18, .92), (.98, 1.24), (.70, 1.34)) for z in (.16, .54)], edge=.016)
     for x, y in ((1.13, 1.08), (-1.10, 1.10)): block(m, 'BareSteel', (x, y, .42), (.05, .05, .07), edge=.006)
     at, long = along((.70, 1.44, .86), (-.66, 1.56, .84))
-    lathe(m, 'Armour', [(.001, .012), (.165, .012), (.172, 0), (.180, 0), (.180, .055), (.168, .065), (.140, .068), (.140, long - .06), (.160, long - .055),
+    lathe(m, 'Armour', [(.001, .012), (.165, .012), (.172, 0), (.180, 0), (.180, .055), (.168, .065), (.140, .068), (.140, long - .06),
+                        (.160, long - .055),
                         (.160, long), (.150, long), (.146, long - .012), (.001, long - .012)], at, 28)
     for z in (.30, long - .30): armour.band(m, 'BareSteel', at, z, .141, .147, .022, .001, 28)
     blocks(m, 'Armour', [((x, 1.48, .70), (.05, .16, .10)) for x in (-.36, .40)], edge=.008)
     _turret_bars(m)
     gauge = on_turret(.34, .72)                                                                                       # wind gauge
-    lathe(m, 'Armour', [(.075, 0), (.075, .03), (.050, .04), (.050, .17), (.070, .18), (.070, .30), (.045, .32), (.058, .36), (.058, .42), (.030, .47),
+    lathe(m, 'Armour', [(.075, 0), (.075, .03), (.050, .04), (.050, .17), (.070, .18), (.070, .30), (.045, .32), (.058, .36), (.058, .42),
+                        (.030, .47),
                         (.030, .50), (.055, .505), (.055, .56), (.001, .56)], move(*gauge[:3, 3]), 14)
     beacon = move(.86, .74, .78)
     lathe(m, 'Armour', [(.001, -.09), (.05, -.085), (.075, -.03), (.075, .03)], beacon @ spin(-QUARTER, 'x'), 14)
@@ -734,7 +775,8 @@ def _turret_bars(m):
         for i, z in enumerate(np.linspace(.70, .10, 9)):
             end = a + (b - a) * (1 if i < 7 else .62 if i < 8 else .45)
             _bar(m, (*a, z), (*end, z))
-        for t, low in ((.05, .10), (.42, .10), (.95, .24)): block(m, 'Armour', (*(a + (b - a) * t), (.70 + low) / 2), (.045, .008, .70 - low), edge=.001)
+        for t, low in ((.05, .10), (.42, .10), (.95, .24)): block(m, 'Armour', (*(a + (b - a) * t), (.70 + low) / 2), (.045, .008, .70 - low),
+                                                                  edge=.001)
         for z in (.60, .30): rod(m, 'Armour', (side * 1.12, .86, z), (*(a + (b - a) * .10), z), .013)
     for z in np.linspace(.66, .20, 7): _bar(m, (-1.06, 1.80, z), (1.06, 1.80, z))
     for x in (-1.02, -.40, .40, 1.02): block(m, 'Armour', (x, 1.775, .43), (.008, .045, .47), edge=.001)
@@ -756,7 +798,8 @@ def gun(m):
     joints, bulge = [.74, 1.55, 2.32], (2.72, 3.36)
     lathe(m, 'Armour', [(.135, .56), (.135, .70), (.122, .72), (radius(.8), .73), (radius(bulge[0]), bulge[0])], at, 28)
     lathe(m, 'Armour', [(radius(2.7), bulge[0]), (.146, bulge[0] + .04), (.146, bulge[1] - .04), (radius(3.3), bulge[1])], at, 28)
-    lathe(m, 'Armour', [(radius(3.3), bulge[1]), (radius(5), GUN_LONG - .17), (.086, GUN_LONG - .168), (.086, GUN_LONG - .010), (.080, GUN_LONG), (.0625, GUN_LONG)], at, 28)
+    lathe(m, 'Armour', [(radius(3.3), bulge[1]), (radius(5), GUN_LONG - .17), (.086, GUN_LONG - .168), (.086, GUN_LONG - .010), (.080, GUN_LONG),
+                        (.0625, GUN_LONG)], at, 28)
     m.turned('ArmourInside', [(.0625, GUN_LONG), (.0615, GUN_LONG - .9)], at, 18)
     m.turned('ArmourInside', [(.0615, GUN_LONG - .9), (.001, GUN_LONG - .9)], at, 14)
     for z in joints + [bulge[0] - .03, bulge[1] + .03, 4.10, GUN_LONG - .22]:
@@ -775,7 +818,8 @@ def _cover(m):
     folds = (1 + .055 * np.sin(t * 24 + 1.6 * np.sin(a)) * np.sin(math.pi * t) + .030 * np.sin(a * 7 + t * 9) * np.sin(math.pi * t) ** .5)
     bulge = lambda v, power: np.copysign(np.abs(v) ** power, v)
     power = .62 + .38 * t
-    points = np.stack([wide * folds * bulge(np.cos(a), power), .02 - .70 * t, .01 - .02 * np.sin(math.pi * t) + high * folds * bulge(np.sin(a), power)], -1)
+    points = np.stack([wide * folds * bulge(np.cos(a), power), .02 - .70 * t,
+                       .01 - .02 * np.sin(math.pi * t) + high * folds * bulge(np.sin(a), power)], -1)
     m.grid('Canvas', points, np.stack([a * .3, t * .7], -1) / tile_of('Canvas'))
     armour.band(m, 'BareSteel', spin(QUARTER, 'x'), .665, .134, .142, .016, .002, 28)
 
@@ -826,7 +870,8 @@ def cage(m):
     for corners in (visor, [(-x, y, z) for x, y, z in visor[::-1]]):
         armour.lattice(m, corners, .10, .0040, loss=.07)
         armour.bars(m, armour.ring_lines(corners), .010)
-    for x, y, wide, deep, turn, slot in ((-.74, 1.18, 1.18, 1.30, .02, 'RustySheet'), (.78, 1.12, 1.10, .86, -.05, 'Skirt'), (.66, -.40, 1.26, 1.02, .04, 'ArmourOther')):
+    for x, y, wide, deep, turn, slot in ((-.74, 1.18, 1.18, 1.30, .02, 'RustySheet'), (.78, 1.12, 1.10, .86, -.05, 'Skirt'),
+                                         (.66, -.40, 1.26, 1.02, .04, 'ArmourOther')):
         dented_sheet(m, move(x, y, 1.556) @ spin(turn), wide, deep, slot)
     armour.jammer(m, move(-.70, -.72, 1.56) @ spin(.1))
     m.tube('TrackRubber', [(-.45, -.62, 1.62), (-.1, -.2, 1.57), (-.2, .3, 1.56), (-.42, .42, 1.2), (-.46, .35, .95)], .012, 6)
@@ -865,10 +910,13 @@ def burnt(tank):
     cage(tank.part('cage'))
     tank.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net', 'RustySheet'))
     tank.fit('turret', tank.where('turret') @ move(.16, .10, .10) @ spin(.62) @ spin(.075, 'y') @ spin(.05, 'x'), 'hull')
-    for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05), ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
+    for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05),
+                       ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
     del tank.joints['roof_gun']
-    for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):                 # thrown off, lying about
-        tank.fit(f'thrown_{i}', move(x, y, -.05 if part == 'beak' else .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x') @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
+    # thrown off, lying about
+    for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):
+        tank.fit(f'thrown_{i}', move(x, y, -.05 if part == 'beak' else .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x')
+                 @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
 
 
 REGULAR = Look('regular', dress=regular)
