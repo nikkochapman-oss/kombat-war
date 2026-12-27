@@ -1,6 +1,7 @@
 {
   "sergeant": {
     "name": "Andrii Stetsenko",
+    "nameOfAWoman": "Andriana Stetsenko",
     "gender": "any",
     "age": null,
     "home": "Kyiv",
@@ -221,7 +222,7 @@
       "meet": ["Moroz, Stepan. Walk where I walk. Slowly. You will thank me and your knees."],
       "flaw": ["Go on without me. No? Then we all sit down for a minute."],
       "strength": ["There has always been a path here.", "There was a path here."],
-      "rest": ["Ninety hectares. Sunflowers, wheat. Now it grows iron."],
+      "rest": ["Ninety hectares. Sunflowers, wheat. I still pay the tax on it."],
       "loss": ["He was light. That was not right. He should have been heavier."]
     }
   },

@@ -9,15 +9,15 @@
     "net": "Correct radio traffic, whoever speaks."
   },
   "placeholders": {
-    "direction": "north, south and so on, or left and right",
-    "distance": "such as two hundred metres",
-    "count": "a number in words",
+    "direction": "north, south and so on, or left and right, with a capital as {Direction}",
+    "distance": "such as two hundred metres, with a capital as {Distance}",
+    "count": "a number in words, with a capital as {Count}",
     "place": "the nearest named thing, such as well, barn or yellow house",
     "name": "first name of one of our people",
     "you": "call sign of the station that is called",
     "me": "call sign of the station that speaks",
-    "minutes": "a number in words",
-    "what": "kind of vehicle",
+    "minutes": "a number in words, two or more, with a capital as {Minutes}",
+    "what": "kind of vehicle, with a capital as {What}",
     "he": "he or she, for one of our people, with a capital as {He}",
     "him": "him or her",
     "his": "his or her"
@@ -27,12 +27,12 @@
       "when": "somebody sees an enemy for the first time",
       "lines": [
         {"voice": "calm", "text": "Contact, {direction}, {distance}."},
-        {"voice": "calm", "text": "{count} of them, {direction}. Not looking at us."},
+        {"voice": "calm", "text": "{Count} of them, {direction}. Not looking at us."},
         {"voice": "new", "text": "There. There, by the {place}."},
         {"voice": "new", "text": "I see one. I think I see one."},
-        {"voice": "gruff", "text": "{direction}. Wake up."},
-        {"voice": "dry", "text": "We have guests. {direction}."},
-        {"voice": "leader", "text": "Everybody still. {direction}, {distance}."},
+        {"voice": "gruff", "text": "{Direction}. Wake up."},
+        {"voice": "dry", "text": "We have guests. {Direction}."},
+        {"voice": "leader", "text": "Everybody still. {Direction}, {distance}."},
         {"voice": "any", "text": "Man at the {place}."}
       ]
     },
@@ -64,7 +64,7 @@
       "when": "shells are on their way or land close",
       "lines": [
         {"voice": "calm", "text": "Incoming."},
-        {"voice": "calm", "text": "Down. Long one."},
+        {"voice": "calm", "text": "Down. That one is close."},
         {"voice": "new", "text": "Is that coming here?"},
         {"voice": "gruff", "text": "Flat. Flatter."},
         {"voice": "dry", "text": "Too short. The next one will not be."},
@@ -91,7 +91,7 @@
         {"voice": "new", "text": "Something on wheels. Eight wheels."},
         {"voice": "gruff", "text": "Tin box, {direction}."},
         {"voice": "leader", "text": "Vehicle first, then whoever gets out."},
-        {"voice": "any", "text": "Engine. {direction}."}
+        {"voice": "any", "text": "Engine. {Direction}."}
       ]
     },
     "pinned": {
@@ -350,7 +350,7 @@
       "when": "one of ours is dead",
       "lines": [
         {"voice": "calm", "text": "{He} is gone."},
-        {"voice": "calm", "text": "Leave {him} {his} jacket."},
+        {"voice": "calm", "text": "Put a jacket over {him}."},
         {"voice": "new", "text": "No. {He} was just talking."},
         {"voice": "gruff", "text": "Close {his} eyes, somebody."},
         {"voice": "leader", "text": "We come back for {him}. Now we go on."},
@@ -383,7 +383,7 @@
         {"voice": "leader", "text": "Look at me. Breathe out. Good."},
         {"voice": "leader", "text": "{name}, you and me. To the {place}."},
         {"voice": "leader", "text": "You are not hit. You are here. Get up."},
-        {"voice": "leader", "text": "They are as frightened as you are. Go on."},
+        {"voice": "leader", "text": "They are lying down as well. Go on."},
         {"voice": "leader", "text": "One thing at a time. Load."}
       ]
     },
@@ -454,15 +454,15 @@
     "callForFire": {
       "when": "we ask for artillery",
       "lines": [
-        {"voice": "net", "text": "{you}, this is {me}. Fire mission, {place}, {count} men in the open. Over."},
-        {"voice": "net", "text": "{you}, {me}. Fire on the {place}. Infantry digging in. Over."},
-        {"voice": "net", "text": "{you}, {me}. Target at the {place}, one vehicle, standing. Over."}
+        {"voice": "net", "text": "{you}, this is {me}. Fire mission, {place}, {count} men in the open."},
+        {"voice": "net", "text": "{you}, {me}. Fire on the {place}. Infantry digging in."},
+        {"voice": "net", "text": "{you}, {me}. Target at the {place}, one vehicle, standing."}
       ]
     },
     "fireComing": {
       "when": "the guns answer",
       "lines": [
-        {"voice": "net", "text": "{me}, {you}. Shot out. {minutes} minutes."},
+        {"voice": "net", "text": "{me}, {you}. Shot out. {Minutes} minutes."},
         {"voice": "net", "text": "{me}, {you}. On the way. Heads down."},
         {"voice": "net", "text": "{me}, {you}. Three rounds, then nothing for a while."}
       ]
@@ -501,7 +501,7 @@
       "when": "a neighbour we asked for help says yes",
       "lines": [
         {"voice": "net", "text": "{me}, {you}. Understood. We are coming, from {direction}. Do not shoot at us."},
-        {"voice": "net", "text": "{me}, {you}. We can do that. {minutes} minutes."},
+        {"voice": "net", "text": "{me}, {you}. We can do that. {Minutes} minutes."},
         {"voice": "net", "text": "{me}, {you}. Our drone is free. Where do you want it?"},
         {"voice": "net", "text": "{me}, {you}. We see your {place}. Keep your heads down, we are firing."}
       ]
@@ -552,7 +552,7 @@
       "when": "we say yes to a neighbour",
       "lines": [
         {"voice": "net", "text": "{you}, {me}. We are coming. Stay where you are."},
-        {"voice": "net", "text": "{you}, {me}. Two of us. {minutes} minutes."},
+        {"voice": "net", "text": "{you}, {me}. Two of us. {Minutes} minutes."},
         {"voice": "net", "text": "{you}, {me}. We have the {place}. Go."}
       ]
     },
@@ -584,7 +584,7 @@
     "capturedVehicle": {
       "when": "we come back in an enemy vehicle and warn our own side",
       "lines": [
-        {"voice": "net", "text": "All stations, {me}. We are coming from {direction} in one of theirs. {what}. Do not fire."},
+        {"voice": "net", "text": "All stations, {me}. We are coming from {direction} in one of theirs. {What}. Do not fire."},
         {"voice": "net", "text": "{you}, {me}. The {what} on the road is us. I say again, it is us."},
         {"voice": "net", "text": "{you}, {me}. Ours are sitting on theirs. Yellow tape on the front. Hold your fire."}
       ]
@@ -601,14 +601,14 @@
       "when": "the group comes back through our own line",
       "lines": [
         {"voice": "net", "text": "{you}, {me}. We are coming in, {count} people, by the {place}."},
-        {"voice": "net", "text": "{you}, {me}. {count} went out, {count} are coming back."},
+        {"voice": "net", "text": "{you}, {me}. We are on the way back, {count} of us."},
         {"voice": "net", "text": "{you}, {me}. One of us is walking slowly. Wait for {him}."}
       ]
     },
     "woundedComing": {
       "when": "a casualty is on his way to a collection point",
       "lines": [
-        {"voice": "net", "text": "{you}, {me}. One on a stretcher, two walking. Have hot water."},
+        {"voice": "net", "text": "{you}, {me}. One on a stretcher, two walking. Have blankets ready."},
         {"voice": "net", "text": "{you}, {me}. {name} is on the way to you. {He} is awake."}
       ]
     },

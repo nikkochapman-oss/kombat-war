@@ -6,10 +6,10 @@
     "A questioning is put together: rights, a meeting for his nature and our questioner, then what somebody of his kind knows, or refusal."
   ],
   "placeholders": {
-    "count": "a number in words",
+    "count": "a number in words, with a capital as {Count}",
     "place": "the nearest named thing",
     "town": "a place of the district",
-    "when": "such as in three days or on Sunday",
+    "when": "such as in three days or on Sunday, with a capital as {When}",
     "name": "first name of one of our people",
     "prisoner": "first name of the prisoner",
     "he": "he or she, with a capital as {He}",
@@ -55,7 +55,7 @@
         "Here. Drink.",
         "Stay on my left. If it whistles, you lie down, and I lie down.",
         "No, I do not hate you. I am tired. Keep walking.",
-        "If you run, your own drone will find you before I do."
+        "Stay close to me. Your drones do not ask whose side you are on."
       ]
     },
     "atThePoint": {
@@ -191,7 +191,7 @@
       "note": "His pride answers before he does. No threat, only a man who has lost his temper.",
       "lines": [
         {"who": "questioner", "text": "Good boots."},
-        {"who": "questioner", "text": "The boys out there had wet cardboard in theirs. I took one of them off. And you have got good boots."},
+        {"who": "questioner", "text": "The boys out there had wet cardboard in theirs. I pulled one off to get at the wound. And you have got good boots."},
         {"who": "prisoner", "text": "Name, rank and number."},
         {
           "who": "questioner",
@@ -282,7 +282,7 @@
       "note": "His own trade: places to launch from, times, what is left.",
       "tells": [
         "We fly from the {place}. Two of us. The aerial is on the roof, under a sheet.",
-        "{count} are left, and the batteries are cold. After that they need a day.",
+        "{Count} are left, and the batteries are cold. After that they need a day.",
         "Early and late, when the light is flat. At noon we sleep."
       ],
       "doesNotKnow": ["The infantry? I see them from above. I do not know their names.", "I know frequencies. I do not know plans."]
@@ -298,7 +298,7 @@
     "officer": {
       "note": "What is planned in the district.",
       "tells": [
-        "{when}, towards {town}. I drew the map myself.",
+        "{When}, towards {town}. I drew the map myself.",
         "You are looking at the wrong bank. {town} is what they want.",
         "There is not much behind us. They have moved it to {town}. We were here to make noise."
       ],

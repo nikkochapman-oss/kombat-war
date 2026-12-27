@@ -234,8 +234,8 @@
       "starts": "the first enemy falls",
       "lines": [
         {"who": "bohdan", "text": "He is down."},
-        {"who": "iryna", "text": "He is somebody's boy."},
-        {"who": "bohdan", "text": "I know. Watch the gate."}
+        {"who": "iryna", "text": "How old was he?"},
+        {"who": "bohdan", "text": "Watch the gate."}
       ]
     },
     {
@@ -413,7 +413,7 @@
       "starts": "the bridge is ready",
       "task": "Cross the bridge with everybody who can still be saved.",
       "lines": [
-        {"who": "mist", "text": "Bereza, Mist. We are ready. Come over, all of you. I will not wait for the paint to dry.", "by": "radio"},
+        {"who": "mist", "text": "Bereza, Mist. We are ready. Come over, all of you. Do not stop to pack.", "by": "radio"},
         {"who": "sergeant", "text": "Everybody out. To the bridge.", "by": "shout"}
       ]
     },
@@ -443,7 +443,7 @@
       "part": "bridge",
       "starts": "the bridge has gone up",
       "lines": [
-        {"who": "bohdan", "text": "Good brick, that."},
+        {"who": "bohdan", "text": "That was a good bridge."},
         {"who": "bohdan", "text": "Somebody will build it again."},
         {"who": "narrator", "text": "On the other bank the first tank stops and turns its gun one way, then the other."}
       ]
@@ -501,7 +501,7 @@
     "everyone": [
       "Stari Verby was theirs for five weeks. Then they went back the way they had come, as they did from every village north of Kyiv.",
       "You drove up once. The school had no roof. Somebody had wiped the blackboard.",
-      "Then came the south, and after it the east, and names of places you had never heard and will not forget. People came to you. People went.",
+      "After that came the south, and then the east. People came to you. People went.",
       "Somewhere on the way they stopped calling you Sergeant."
     ],
     "zakharSaved": [
@@ -512,7 +512,7 @@
       "She answered with one line: Then he was all right."
     ],
     "arrival": [
-      "Now brigade has given you sixteen places, a front that moves, and whoever is left from the first morning. New people are on their way. They will look at the old ones to see how it is done.",
+      "Now brigade has given you fifteen places, a front that moves, and whoever is left from the first morning. New people are on their way. They will look at the old ones to see how it is done.",
       "The old ones know how you led them. They were there."
     ],
     "question": "What will they say about you?"

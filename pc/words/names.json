@@ -228,7 +228,20 @@
     "Viktor Pylypenko",
     "Denys Harmash",
     "Serhii Harmash",
-    "Andrei Fomin"
+    "Andrei Fomin",
+    "Volodymyr Vakulenko",
+    "Volodymyr Yermolenko",
+    "Volodymyr Zelenyi",
+    "Yaroslav Honchar",
+    "Ivan Honchar",
+    "Mykhailo Honchar",
+    "Marko Bezruchko",
+    "Ihor Mazur",
+    "Oleg Kalugin",
+    "Sergei Avdeyev",
+    "Mikhail Nesterov",
+    "Pyotr Nesterov",
+    "Nikolai Tikhonov"
   ],
   "places": {
     "firstMorning": {"town": "Stari Verby", "river": "Vydrianka", "means": "Old Willows, Otter Stream"},
@@ -250,7 +263,7 @@
       {"name": "Rachyi Brid", "means": "Crayfish Ford"},
       {"name": "Sokolyna Mohyla", "means": "Falcon Mound"},
       {"name": "Soloni Krynytsi", "means": "Salt Springs"},
-      {"name": "Stepovyi Lyman", "means": "Steppe Lagoon"},
+      {"name": "Stepove Pleso", "means": "Steppe Pool"},
       {"name": "Sukha Lypka", "means": "Dry Linden"},
       {"name": "Terenova Balka", "means": "Blackthorn Gully"},
       {"name": "Topolynyi Kut", "means": "Poplar Corner"},
@@ -259,7 +272,7 @@
       {"name": "Zolota Stezhka", "means": "Golden Path"}
     ],
     "rivers": [
-      {"name": "Bobrivka", "means": "Beaver Stream"},
+      {"name": "Bobriachyi Rukav", "means": "Beaver Branch"},
       {"name": "Osykivka", "means": "Aspen Stream"},
       {"name": "Sukha Bystra", "means": "Dry Swift"},
       {"name": "Ternianka", "means": "Blackthorn Stream"},
