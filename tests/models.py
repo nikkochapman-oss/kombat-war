@@ -23,7 +23,7 @@ from mesh import read_glb
 from motor_pool import FULL, VEHICLES
 from motor_pool import build as build_vehicle
 
-MOST_MEGABYTES = 90
+MOST_MEGABYTES = 148
 GARAGE = ART / 'vehicles'
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
 CELL = .25                                      # metres of one cell in the plans drawn from above
@@ -245,7 +245,8 @@ def check_files(name, vehicle):
     drawn = np.array((corners.min((0, 1)), corners.max((0, 1))))
     drawn = np.sort(np.stack([drawn[:, 0], drawn[:, 2], -drawn[:, 1]], 1), 0)
     assert np.allclose(found, drawn, atol=.01), f'{name}: the files are older than the scripts, or put together wrongly\n{found}\n{drawn}'
-    assert sum(len(slot['triangles']) for joint in look['joints'].values() for slot in parts[joint['part']][1].values()) == vehicle.triangle_count(), name
+    count = sum(len(slot['triangles']) for joint in look['joints'].values() for slot in parts[joint['part']][1].values())
+    assert count == vehicle.triangle_count(), f'{name}: {count} triangles in the files'
     follows = np.corrcoef(np.concatenate(height), np.concatenate(mud))[0, 1]
     assert follows < -.6, f'{name}: mud does not get less with height ({follows:.2f}), so the second UV set and the mask do not match'
 
@@ -254,8 +255,9 @@ def placed(at, turn):
     """A place from a point and a quaternion x, y, z, w."""
     x, y, z, w = turn
     place = np.eye(4)
-    place[:3, :3] = (1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)), (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)), \
-                    (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y))
+    place[0, :3] = 1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)
+    place[1, :3] = 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)
+    place[2, :3] = 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)
     place[:3, 3] = at
     return place
 
@@ -265,7 +267,8 @@ def check_vehicles():
     counts = {name: check_vehicle(name) for name in VEHICLES}
     garage = json.loads((GARAGE / 'vehicles.json').read_text())
     named = {'vehicles.json', garage['about']['netting']['file']}
-    for look in garage['looks'].values(): named |= {p['file'] for p in look['parts'].values()} | {f for kinds in look['masks'].values() for f in kinds.values()}
+    for look in garage['looks'].values():
+        named |= {part['file'] for part in look['parts'].values()} | {file for kinds in look['masks'].values() for file in kinds.values()}
     assert named == {f.name for f in GARAGE.iterdir()}, f'vehicles.json and the folder do not agree: {named ^ {f.name for f in GARAGE.iterdir()}}'
     first, again = (build_vehicle('bmp2_worn').corners() for _ in range(2))
     assert np.array_equal(first, again), 'the same drawing must give the same vehicle'

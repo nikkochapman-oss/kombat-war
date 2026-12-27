@@ -349,8 +349,8 @@ def floats(m, look):
     for side in SIDES:
         for i, (a, b) in enumerate(zip(PIECES, PIECES[1:])):
             if 0 < i < 3 and m.rng.random() < look.missing:
-                if look.burnt: armour.torn_sheet(m, 'Armour', basis((side * 1.29, (a + b) / 2, WAIST), (0, side, 0), (side * .8, 0, -.6), (side * -.6, 0, -.8)),
-                                                 b - a - .3, .30, -.12)
+                rail = basis((side * 1.29, (a + b) / 2, WAIST), (0, side, 0), (side * .8, 0, -.6), (side * -.6, 0, -.8))
+                if look.burnt: armour.torn_sheet(m, 'Armour', rail, b - a - .3, .30, -.12)
                 continue
             dent = m.rng.normal(0, .010, 3) * look.battered
             line = [(1.28, WAIST + .02), (1.42, WAIST + .012), (1.525 + dent[0], WAIST - .035), (FLOAT_OUT + dent[1], WAIST - .10),
@@ -604,7 +604,8 @@ def burnt(vehicle):
     vehicle.fit('cage', parent='hull')
     cage(vehicle.part('cage'))
     vehicle.burn('RustySheet', 'Canister')
-    for start, towards, radius in (((3, 1.15, 1.56), (-1, 0, 0), .07), ((3, -.62, .92), (-1, .1, 0), .05), ((-3, 1.7, 1.55), (1, -.2, 0), .05),
+    for start, towards, radius in (((3, .30, 1.56), (-1, 0, 0), .07), ((3, 1.45, 1.555), (-1, 0, 0), .15), ((-3, -.4, 1.56), (1, 0, 0), .13),
+                                   ((3, -.62, .92), (-1, .1, 0), .05), ((-3, 1.7, 1.55), (1, -.2, 0), .05),
                                    ((.35, -5, 1.62), (0, 1, 0), .045), ((-.55, -5, 1.50), (.1, 1, 0), .045), ((-3, .3, 1.0), (1, 0, 0), .07)):
         armour.shot_hole(vehicle.part('hull'), start, towards, radius)
     for start, towards in (((.9, -3, .25), (-.1, 1, 0)), ((3, .3, .25), (-1, 0, 0))): armour.shot_hole(vehicle.part('turret'), start, towards)

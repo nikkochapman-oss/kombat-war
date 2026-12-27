@@ -41,9 +41,9 @@ _PAINT = {'ArmourInside': ('#23261e', .62), 'TrackRubber': ('#1f1e1d', .85), 'Sk
           'Mud': ('#6a5540', .97), 'LampRed': ('#5a0f0a', .2), 'Canister': ('#4d5540', .62), 'Lens': ('#0b1114', .06)}      # colour, and roughness
 AS_IN_THE_KIT = 'Bark', 'WoodDark', 'LogEnd', 'LeavesApple'         # slots that keep the material they have in the village
 
-BURNT, BLACK = '#5e4538', '#0f0e0d'
+BURNT, BLACK = '#644736', '#0f0e0d'
 DUST, ASH, PRIMER, BARE = '#94826a', '#8f8a84', '#6b4a38', '#4c4742'
-GRIME, RUST, SOOT = '#23211d', '#64463a', '#201e1d'
+GRIME, RUST, SOOT = '#23211d', '#6c4733', '#201e1d'
 MUD = '#695542'
 REACH, MOST_DUST = 4.0, 2.4                                         # what a mask of 1 means: metres of height for mud, and the thickest dust
 FADED, PRIMED = .30, .70                                            # worn edges: up to the first the paint is only pale, up to the second primer shows
@@ -141,7 +141,7 @@ def _dust(n, where, normal, height, corners, blots, burnt):
     level = n.math('ADD', level, n.math('ADD', n.math('MULTIPLY', n.step(corners, .95, .60), .5), n.math('MULTIPLY', n.step(height, 1.9, .4), .85)))
     if burnt:
         ash = n.math('MULTIPLY', n.step(normal[2], .55, .95), n.step(n.noise(where, 4.5, 6, .7), .54, .74))
-        level = n.math('MULTIPLY_ADD', level, .15, n.math('MULTIPLY', ash, .85))
+        level = n.math('MULTIPLY_ADD', level, .4, n.math('MULTIPLY', ash, 2.2))
     return n.math('DIVIDE', level, MOST_DUST, clamp=True)
 
 
@@ -193,7 +193,7 @@ class Weather:
     @classmethod
     def of(cls, finish):
         stains = {PAINT: SOOT, STEEL: SOOT, CLOTH: GRIME} if finish.burnt else {PAINT: GRIME, STEEL: RUST, CLOTH: GRIME}
-        return cls(finish.mud, .15, .52 if finish.burnt else finish.dust, linear(ASH if finish.burnt else DUST),
+        return cls(finish.mud, .15, .20 if finish.burnt else finish.dust, linear(ASH if finish.burnt else DUST),
                    {surface: linear(code) for surface, code in stains.items()})
 
 

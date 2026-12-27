@@ -483,18 +483,20 @@ def torn_sheet(m, slot, at, wide, deep, curl):
 
 
 def shot_hole(m, start, towards, radius=.035):
-    """A hole where a line from `start` in the direction `towards` first meets the model: dark inside, with a ragged lip of metal round it."""
+    """A hole where a line from `start` in the direction `towards` first meets the model: dark inside, with a ragged lip of metal round it. A large one is a
+    rip in thin steel."""
     corners = m.corners()
     tree = BVHTree.FromPolygons(corners.reshape(-1, 3).tolist(), np.arange(len(corners) * 3).reshape(-1, 3).tolist())
     spot, normal, *_ = tree.ray_cast(start, towards)
     if np.dot(normal, towards) > 0: normal = -normal
     at, _ = along(spot, np.add(spot, normal))
-    a = np.linspace(0, math.tau, 15)
-    ragged = lambda low, high: np.append(line := m.rng.uniform(low, high, 14), line[0])
-    rings = [(ragged(1.6, 2.2), ragged(.0005, .001)), (ragged(1.1, 1.3), ragged(.008, .022)), (ragged(.8, 1.0), ragged(.001, .004))]
+    count = 14 if radius < .10 else 26
+    a = np.linspace(0, math.tau, count + 1)
+    ragged = lambda low, high: np.append(line := m.rng.uniform(low, high, count), line[0])
+    rings = [(ragged(1.5, 1.9), ragged(0, 0) + .001), (ragged(1.05, 1.45), ragged(.15, .60) * radius), (ragged(.75, 1.0), ragged(0, .08) * radius + .004)]
     points = np.array([np.stack([radius * far * np.cos(a), radius * far * np.sin(a), high], -1) for far, high in rings])
     m.grid('BareSteel', points, points[..., :2] / tile_of('BareSteel'), at)
-    m.turned('ArmourInside', [(radius * 1.05, .003), (.001, .003)], at, 14)
+    m.turned('ArmourInside', [(radius * 1.15, .003), (.001, .003)], at, count)
 
 
 def ring_lines(corners): return list(zip(corners, corners[1:] + corners[:1]))

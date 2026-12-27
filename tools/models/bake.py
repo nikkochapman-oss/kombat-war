@@ -238,7 +238,9 @@ def bring_gear(chassis):
     spread = Spread(whole, GEAR)
     write_masks(f'{chassis}_Gear', *bake(spread, finish_of(GEAR_FROM[chassis]), SMALL, True, False))
     for vehicle, look, end in ((whole, GEAR_FROM[chassis], ''), (burnt, GEAR_FROM[chassis].replace('worn', 'burnt'), '_burnt')):
-        for part in GEAR: save_dressed(OUT / f'SM_{chassis}_{part}{end}.glb', f'SM_{chassis}_{part}{end}', dressed(vehicle.parts[part], finish_of(look), spread, part))
+        for part in GEAR:
+            own = f'SM_{chassis}_{part}{end}'
+            save_dressed(OUT / f'{own}.glb', own, dressed(vehicle.parts[part], finish_of(look), spread, part))
     print(f'{chassis}: {spread.filled:.0%} of the mask used', flush=True)
 
 

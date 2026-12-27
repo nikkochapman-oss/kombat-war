@@ -924,15 +924,17 @@ def burnt(tank):
         tank.joints[name].place = tank.joints[name].place @ spin(turn, 'x')
     del tank.joints['roof_gun']
     hull = tank.part('hull')
-    for start, towards, radius in (((3, -1.6, .98), (-1, 0, 0), .07), ((3, .3, 1.24), (-1, .1, 0), .05), ((-3, -.8, 1.25), (1, 0, 0), .07),
-                                   ((.55, -6, 1.02), (0, 1, 0), .045), ((-.30, -6, 1.12), (0, 1, .02), .045), ((3, 2.2, 1.25), (-1, 0, 0), .05)):
+    for start, towards, radius in (((3, -1.6, .98), (-1, 0, 0), .07), ((3, .45, 1.26), (-1, .1, 0), .10), ((-3, 1.3, 1.26), (1, 0, 0), .10),
+                                   ((-3, -.8, 1.25), (1, 0, 0), .07), ((.55, -6, 1.02), (0, 1, 0), .045), ((-.30, -6, 1.12), (0, 1, .02), .045),
+                                   ((3, 2.2, 1.25), (-1, 0, 0), .05)):
         armour.shot_hole(hull, start, towards, radius)
     for start, towards in (((.72, -4, .28), (0, 1, 0)), ((-4, .2, .40), (1, 0, 0)), ((3, .9, .38), (-1, 0, 0))):
         armour.shot_hole(tank.part('turret'), start, towards, .055)
     hull.box('ArmourInside', (0, 1.36, ROOF + .055), (1.70, .60, .010))                                              # the cover over the engine has burst
-    for side in SIDES: armour.torn_sheet(hull, 'Armour', basis((side * .86, 1.36, ROOF + .055), (0, side, 0), (-side, 0, 0), (0, 0, 1)), .62, .60, .34)
+    for side in SIDES:
+        armour.torn_sheet(hull, 'Armour', basis((side * .86, 1.36, ROOF + .055), (0, side, 0), (-side, 0, 0), (0, 0, 1)), .62, .60, .34)
     # thrown off, lying about
-    for i, (x, y, part, turn, tilt) in enumerate(((2.9, -2.1, 'beak', .4, .3), (-2.7, 1.2, 'box', 2.0, -QUARTER), (2.6, 1.9, 'panel_1', .3, -QUARTER))):
+    for i, (x, y, part, turn, tilt) in enumerate(((2.9, -2.1, 'beak', .4, 2.845), (-2.7, 1.2, 'box', 2.0, -QUARTER), (2.6, 1.9, 'panel_1', .3, -QUARTER))):
         lying = spin(turn) @ spin(tilt, 'x')
         corners = tank.part(part).corners() @ lying[:3, :3].T
         middle = corners.mean((0, 1))
