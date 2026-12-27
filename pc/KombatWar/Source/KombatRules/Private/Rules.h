@@ -181,6 +181,13 @@ void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int b
 
 /** A soldier puts his hands up. */
 void giveUp(Battle& battle, Unit& unit, Action& action);
+std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner);
+std::optional<Outcome> doPassOn(Battle& battle, Unit& unit, Unit& prisoner, Unit& to);
+std::optional<Outcome> doLeaveBe(Battle& battle, Unit& unit);
+/** His prisoners come along when a guard has walked this path. */
+void leadAlong(Battle& battle, Unit& guard, const std::vector<Point>& path, Action& action);
+/** At the end of a round: prisoners whom nobody looks after go off with their own people, if those are nearest. */
+void fetchPrisoners(Battle& battle, Outcome& outcome);
 
 // ── Traits.cpp ──
 

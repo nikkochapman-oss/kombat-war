@@ -122,6 +122,7 @@ struct Unit : Point {
     double pressure = 0;               // from fire that passes close, 0 to 100
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
+    std::vector<int> prisoners;        // ids of those he looks after, see Prisoners.h
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
     std::vector<WeaponId> extras;      // weapons besides those of his kind

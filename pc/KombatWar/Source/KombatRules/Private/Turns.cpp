@@ -133,6 +133,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     fallShells(battle, outcome);
     loseDrones(battle, outcome);
     holdPoints(battle, outcome);
+    fetchPrisoners(battle, outcome);
     destroyByHand(battle, outcome);
     letOut(battle);
     bleed(battle, outcome);
@@ -236,6 +237,18 @@ public:
     std::optional<Outcome> operator()(const order::SetDown& down) const {
         Unit* unit = find(down.unit);
         return unit ? doSetDown(battle, *unit) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Capture& capture) const {
+        Unit *unit = find(capture.unit), *prisoner = find(capture.prisoner);
+        return unit && prisoner ? doCapture(battle, *unit, *prisoner) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::PassOn& given) const {
+        Unit *unit = find(given.unit), *prisoner = find(given.prisoner), *to = find(given.to);
+        return unit && prisoner && to ? doPassOn(battle, *unit, *prisoner, *to) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::LeaveBe& left) const {
+        Unit* unit = find(left.unit);
+        return unit ? doLeaveBe(battle, *unit) : std::nullopt;
     }
     std::optional<Outcome> operator()(const order::Establish& establish) const {
         Unit* unit = find(establish.unit);

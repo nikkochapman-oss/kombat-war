@@ -81,9 +81,9 @@ int turnsWithout(const Battle& battle, const Unit& fallen, const Unit& unit) {
     return isCloseTo(unit, fallen) && canHear(battle, fallen, unit) ? 2 : 0;
 }
 
-/** Other leaders keep their heads, and whoever has a friend on his shoulders or a drone in the air stays with that. */
+/** Other leaders keep their heads, and whoever has a friend on his shoulders, a prisoner or a drone in the air stays with that. */
 bool couldRun(const Battle& battle, const Unit& fallen, const Unit& unit) {
-    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && !isOffTheLeash(unit) && !isFlying(battle, unit);
+    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && unit.prisoners.empty() && !isOffTheLeash(unit) && !isFlying(battle, unit);
 }
 
 } // namespace

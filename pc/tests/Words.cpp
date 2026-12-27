@@ -68,7 +68,7 @@ void addLines(const Unit& unit, Lines& lines) {
         for (const bool isBare : unit.bare) inside.add(isBare);
     }
     if (!unit.snap || unit.reloading || unit.holdsFire) lines["alert" + id].add(unit.snap).add(unit.reloading).add(unit.holdsFire);
-    if (isSoldier(unit)) lines["soldier" + id].add(unit.posture).real(unit.pressure).add(unit.isHurt).add(unit.carrying).add(unit.isAllied).add(unit.leads).add(unit.wild).add(unit.guidance.leader).real(unit.guidance.grip).add(unit.plates).add(unit.isJamming).add(unit.hasGivenUp).add(unit.hasBeenShotAt).add(unit.hasWaited).addAll(unit.traits);
+    if (isSoldier(unit)) lines["soldier" + id].add(unit.posture).real(unit.pressure).add(unit.isHurt).add(unit.carrying).add(unit.isAllied).add(unit.leads).add(unit.wild).add(unit.guidance.leader).real(unit.guidance.grip).add(unit.plates).add(unit.isJamming).add(unit.hasGivenUp).add(unit.hasBeenShotAt).add(unit.hasWaited).add(unit.hasLeftTracks).addAll(unit.traits).add("prisoners").addAll(unit.prisoners);
     if (unit.sector) lines["sector" + id].add(unit.sector->weapon).real(unit.sector->face).real(unit.sector->reach).add(unit.sector->shots).add(unit.sector->isFinal);
     if (!unit.men.empty()) {
         Words& men = lines["men" + id].add(unit.shape);
@@ -108,6 +108,9 @@ struct OrderWriter {
     void operator()(const order::Treat& treat) { words.add("treat").add(treat.unit).add(treat.casualty); }
     void operator()(const order::Lift& lift) { words.add("lift").add(lift.unit).add(lift.casualty); }
     void operator()(const order::SetDown& down) { words.add("setdown").add(down.unit); }
+    void operator()(const order::Capture& capture) { words.add("capture").add(capture.unit).add(capture.prisoner); }
+    void operator()(const order::PassOn& given) { words.add("passon").add(given.unit).add(given.prisoner).add(given.to); }
+    void operator()(const order::LeaveBe& left) { words.add("leavebe").add(left.unit); }
     void operator()(const order::Establish& establish) { words.add("establish").add(establish.unit); }
     void operator()(const order::Dig& dig) { words.add("dig").add(dig.unit); }
     void operator()(const order::Reload& reload) { words.add("reload").add(reload.unit).add(reload.weapon); }
@@ -171,6 +174,10 @@ struct EventWriter {
     void operator()(const event::DangerClose& danger) { words.add("dangerclose").add(danger.unit).add(danger.battery).add(danger.at).addAll(danger.inside); }
     void operator()(const event::Incoming& incoming) { words.add("incoming").add(incoming.battery).add(incoming.at); }
     void operator()(const event::GaveUp& prisoner) { words.add("giveup").add(prisoner.unit); }
+    void operator()(const event::Captured& prisoner) { words.add("captured").add(prisoner.unit).add(prisoner.by); }
+    void operator()(const event::PassedOn& prisoner) { words.add("passedon").add(prisoner.unit).add(prisoner.by).add(prisoner.to); }
+    void operator()(const event::HandedIn& prisoner) { words.add("handedin").add(prisoner.unit).add(prisoner.by); }
+    void operator()(const event::Fetched& prisoner) { words.add("fetched").add(prisoner.unit).add(prisoner.at); }
     void operator()(const event::Arrived& arrived) { words.add("arrive").addAll(arrived.units); }
     void operator()(const event::Round&) { words.add("round"); }
 };

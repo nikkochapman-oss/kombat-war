@@ -71,8 +71,8 @@ bool mightSnap(const Battle& battle, const Unit& unit) {
     return unit.snap && isFighting(unit) && !isHoldingFire(unit) && !kind.air && !kind.team && !isFlying(battle, unit);
 }
 
-/** Who is pinned, or has a friend on his shoulders, does not react. */
-bool isAlert(const Unit& unit) { return !isPinned(unit) && !isFrozen(unit) && !unit.carrying; }
+/** Who is pinned, or has a friend on his shoulders or a prisoner to watch, does not react. */
+bool isAlert(const Unit& unit) { return !isPinned(unit) && !isFrozen(unit) && !unit.carrying && unit.prisoners.empty(); }
 
 bool isAcrossFront(const Unit& unit, Point at) {
     const double half = SNAP_HALF * traitFactor(unit, &Effects::view);
@@ -247,6 +247,7 @@ std::vector<int> whoCovers(const Battle& battle, int side, Point at) {
 Refusal whyNoSector(const Unit& unit, const Weapon& weapon, bool isFinal) {
     if (!isDirect(weapon)) return Refusal::CannotCover;
     if (isFinal && !isMachineGun(weapon)) return Refusal::NoMachineGun;
+    if (!unit.prisoners.empty()) return Refusal::HandsFull;
     return whyNoWeapon(unit, weapon);
 }
 

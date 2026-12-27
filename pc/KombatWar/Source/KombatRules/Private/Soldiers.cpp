@@ -28,6 +28,7 @@ constexpr double REACH = 5;              // metres to a casualty
 constexpr double LAY_HANDS = .5, SKILLED_HANDS = .9; // chance that somebody who is not a medic stops the bleeding
 constexpr double FREEZING = 45;          // pressure that is too much for some
 constexpr double CARRYING = .5;          // share of his pace that is left with somebody on his shoulders
+constexpr double GUARDING = .7;          // and with a prisoner who has to walk in front of him
 constexpr double SIDE_ROOM = 2.5;
 constexpr double SOLID = .6;             // share of fire that a wall stops
 
@@ -141,7 +142,7 @@ double paceOf(const Unit& unit) {
     if (!isSoldier(unit)) return 1;
     const double shock = rankAt(unit.skill).shock;
     const double hurt = unit.isHurt ? 1 - std::min(.6, HURT_MOVE * shock) : 1, pressed = 1 - WORST_MOVE * traitFactor(unit, &Effects::rushed) * unit.pressure / 100;
-    const double laden = unit.carrying ? CARRYING * traitFactor(unit, &Effects::laden) : 1;
+    const double laden = unit.carrying ? CARRYING * traitFactor(unit, &Effects::laden) : unit.prisoners.empty() ? 1 : GUARDING;
     return POSTURES[unit.posture].move * hurt * pressed * laden * traitFactor(unit, &Effects::pace);
 }
 
@@ -284,6 +285,7 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
 
 Refusal whyNoLift(const Battle& battle, const Unit& unit, const Casualty& casualty) {
     if (!isSoldier(unit) || unit.carrying || casualty.carrier || casualty.severity == Severity::Deadly || casualty.isSafe) return Refusal::NotNow;
+    if (!unit.prisoners.empty()) return Refusal::HandsFull;
     if (!canPay(unit, costOf(unit, Deed::Lift))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
     return gap(unit, casualty) > REACH ? Refusal::TooFarAway : Refusal::Allowed;

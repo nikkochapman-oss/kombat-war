@@ -43,6 +43,9 @@ struct Suppress { int unit = 0; WeaponId weapon{}; kombat::Point at; }; // keeps
 struct Treat { int unit = 0; int casualty = 0; };
 struct Lift { int unit = 0; int casualty = 0; };                       // carries a casualty from now on
 struct SetDown { int unit = 0; };
+struct Capture { int unit = 0; int prisoner = 0; };                    // looks after somebody who has given up, and leads him along from now on
+struct PassOn { int unit = 0; int prisoner = 0; int to = 0; };         // hands him to somebody else
+struct LeaveBe { int unit = 0; };                                      // looks after his prisoners no longer. They stay where they are
 struct Establish { int unit = 0; };                                    // sets up a collection point for casualties where he stands
 struct Dig { int unit = 0; };                                          // a scrape where he is, with all the points he has left
 struct Reload { int unit = 0; WeaponId weapon{}; };
@@ -56,7 +59,7 @@ struct End {};                                                         // ends t
 struct Retreat {};                                                     // campaign only
 } // namespace order
 
-using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::Dig, order::Reload, order::HandOver, order::Jam, order::CallFire, order::CeaseFire, order::CallBack, order::Call, order::End, order::Retreat>;
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Capture, order::PassOn, order::LeaveBe, order::Establish, order::Dig, order::Reload, order::HandOver, order::Jam, order::CallFire, order::CeaseFire, order::CallBack, order::Call, order::End, order::Retreat>;
 
 /** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
 namespace event {
@@ -119,11 +122,15 @@ struct FireCalled { int unit = 0, observer = 0; BatteryId battery{}; Point at; i
 struct DangerClose { int unit = 0; BatteryId battery{}; Point at; std::vector<int> inside; }; // nothing has happened yet: his own people are this close
 struct Incoming { BatteryId battery{}; Point at; };                    // the rounds that were meant for this place fall now
 struct GaveUp { int unit = 0; };                                       // a soldier has put his hands up
+struct Captured { int unit = 0; int by = 0; };                         // `unit` is the prisoner, here and below
+struct PassedOn { int unit = 0; int by = 0, to = 0; };
+struct HandedIn { int unit = 0; int by = 0; };                         // at a collection point
+struct Fetched { int unit = 0; Point at; };                            // nobody looked after him, and his own people have taken him away
 struct Arrived { std::vector<int> units; };                            // a wave of enemies has come onto the field
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::OffTheLeash, event::CalledBack, event::Dug, event::Collapsed, event::Reloaded, event::HandedOver, event::Stopped, event::Jamming, event::FireCalled, event::DangerClose, event::Incoming, event::GaveUp, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::OffTheLeash, event::CalledBack, event::Dug, event::Collapsed, event::Reloaded, event::HandedOver, event::Stopped, event::Jamming, event::FireCalled, event::DangerClose, event::Incoming, event::GaveUp, event::Captured, event::PassedOn, event::HandedIn, event::Fetched, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

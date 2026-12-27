@@ -45,7 +45,7 @@ void closeCellsOfEnemies(const Battle& battle, const Unit& unit, double limit, G
     const int start = cellAt(unit);
     for (const Unit& enemy : battle.units) {
         const double radius = (kindOf(enemy).size + kindOf(unit).size) * .9;
-        if (enemy.side == unit.side || kindOf(enemy).air || gap(enemy, unit) > limit * 2 + radius || !seen(battle, unit.side, enemy)) continue;
+        if (enemy.side == unit.side || enemy.hasGivenUp || kindOf(enemy).air || gap(enemy, unit) > limit * 2 + radius || !seen(battle, unit.side, enemy)) continue;
         for (double z = enemy.z - radius; z <= enemy.z + radius; z += 2) {
             for (double x = enemy.x - radius; x <= enemy.x + radius; x += 2) {
                 const int cell = cellAt({x, z});
@@ -171,7 +171,7 @@ std::optional<Walked> walk(const Battle& battle, const Unit& unit, const std::ve
     const auto isBlockedAt = [&](Point at) {
         return std::ranges::any_of(battle.units, [&](const Unit& enemy) {
             const double distance = gap(enemy, at);
-            return enemy.side != unit.side && !kindOf(enemy).air && distance < (kindOf(enemy).size + kindOf(unit).size) * .85 && distance < gap(enemy, unit);
+            return enemy.side != unit.side && !enemy.hasGivenUp && !kindOf(enemy).air && distance < (kindOf(enemy).size + kindOf(unit).size) * .85 && distance < gap(enemy, unit);
         });
     };
     const auto findsHiddenFrom = [&](Point at) {
@@ -307,6 +307,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     unit.hasLeftTracks |= detailsOf(battle.conditions.weather).showsTracks && isSoldier(unit);
     if (kindOf(unit).air && losesControl(battle, unit, action)) return Outcome{std::move(action.events), true};
     bringAlong(battle, unit, action);
+    leadAlong(battle, unit, points, action);
     guide(battle);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
