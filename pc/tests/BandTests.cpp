@@ -342,7 +342,7 @@ TEST("whoever withdraws lets the machine gun fire first, and everybody goes") {
     field.isEnemyLeaving = true; // it does not tempt them to turn round
     field.memory[90] = {{x + 180, z}, 1, 0, 0};
     field.plan();
-    for (const int number : {0, 1}) CHECK(isAt(field.wish(number).goal, {x, z}) && !field.wish(number).stays && field.wish(number).screens);
+    for (const std::size_t number : {0, 1}) CHECK(isAt(field.wish(number).goal, {x, z}) && !field.wish(number).stays && field.wish(number).screens);
     CHECK(field.wish(1).suppresses && field.wish(1).order < field.wish(0).order);
 }
 
