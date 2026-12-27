@@ -31,8 +31,8 @@ MIDDLE_HEIGHT_M, SCALE_Z = 45, 20  # Unreal stores heights from the middle, 256 
 LAYERS = ['Grass', 'Sunflower', 'Wheat', 'Stubble', 'Ploughed', 'Garden', 'Mud', 'Dirt', 'Asphalt']  # later ones lie on top
 CROP_LAYER = {'sun': 'Sunflower', 'wheat': 'Wheat', 'stubble': 'Stubble', 'plough': 'Ploughed'}      # everything else is grass
 
-# The phone maps are full of sunflowers. From close by that is too much, so three of four of those plots are something duller here.
-INSTEAD_OF_SUNFLOWERS = ('sun', 'stubble', 'grass', 'plough')
+# The phone maps are full of sunflowers. From close by that is too much, so only one of twelve of those plots keeps them here.
+KEPT_SUNFLOWERS, INSTEAD_OF_SUNFLOWERS = 12, ('stubble', 'grass', 'plough')
 
 ROAD_HALF_M, LANE_HALF_M, RUT_M, RUT_DEPTH_M = 3.6, 2.2, .85, .09
 TRENCH_HALF_M, TRENCH_DEPTH_M, BANK_M, BANK_HEIGHT_M = 1.1, 1.7, 1.5, .45
@@ -150,7 +150,8 @@ def stored(height):
 def thin_out_sunflowers(fields):
     plots = [field for field in fields if field['crop'] == 'sun']
     for index, field in enumerate(plots):
-        field['crop'] = INSTEAD_OF_SUNFLOWERS[index % len(INSTEAD_OF_SUNFLOWERS)]
+        if index % KEPT_SUNFLOWERS:
+            field['crop'] = INSTEAD_OF_SUNFLOWERS[index % len(INSTEAD_OF_SUNFLOWERS)]
 
 
 def field_masks(world, grid):

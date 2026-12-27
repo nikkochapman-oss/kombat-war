@@ -94,7 +94,7 @@ class Yard:
         shares = [self._shares(x, y) for x, y, _ in points]
         colour = mesh.color_attributes.new('share', 'FLOAT_COLOR', 'POINT')
         colour.data.foreach_set('color', np.clip(np.array(shares), 0, 1).ravel())
-        mesh.shade_smooth(); mesh.materials.append(_land(('Turf', 'Asphalt_Dark', 'Mud')))
+        mesh.shade_smooth(); mesh.materials.append(_land(('Turf', 'Asphalt_Dark', 'MudGround')))
         self._show(bpy.data.objects.new('ground', mesh))
         self.puddles()
 
@@ -267,7 +267,7 @@ def main(folder, *names):
         at, target, lens, lifted = PICTURES[name]
         for house in PLACES: yard.show(house, *lifted.get(house, ()))
         camera(at, target, lens)
-        render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, leaves=64)
+        render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, sheets=64)
         haze(folder / f'{name}.png')
         print(name, flush=True)
 

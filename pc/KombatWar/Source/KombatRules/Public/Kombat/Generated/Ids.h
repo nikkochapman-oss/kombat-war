@@ -53,4 +53,8 @@ template <> inline constexpr std::array<std::string_view, 4> KEYS<Shape> = {"cov
 enum class MapId : std::uint8_t { River, Village, Treelines, Town, Mine };
 template <> inline constexpr std::array<std::string_view, 5> KEYS<MapId> = {"river", "village", "treelines", "town", "mine"};
 
+/** What a single soldier wears and carries besides his weapons. */
+enum class Item : std::uint8_t { Helmet, Vest, Plates, Radio };
+template <> inline constexpr std::array<std::string_view, 4> KEYS<Item> = {"helmet", "vest", "plates", "radio"};
+
 } // namespace kombat

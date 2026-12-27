@@ -56,6 +56,11 @@ struct Weapon {
     int points = 0;              // action points that a soldier pays for one use
     FireMode mode{};
     double coverLeft = 1;        // share of the target's cover that still helps him
+    int magazine = 0;            // rounds in one, or in one belt; 0 for a weapon without
+    int spares = 0;              // magazines that somebody brings besides the one in the weapon
+    int spends = 0;              // rounds that one use takes, of which `shots` are aimed well enough to count
+    int reload = 0;              // action points for a new magazine
+    double kg = 0, kgEach = 0;   // the empty weapon; one magazine, grenade, rocket or whole throwaway launcher
 };
 
 struct Armour {
@@ -90,6 +95,7 @@ struct UnitKind {
     std::optional<DroneLoad> drones{};
     std::span<const Weapon> weapons{};
     std::span<const std::string_view> jobs{}; // of its crew, leader first
+    std::span<const Item> gear{}; // that a single soldier wears and carries
     double worth = 0;            // to the computer
     double price = 0;            // in a campaign
 };

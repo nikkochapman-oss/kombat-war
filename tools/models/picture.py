@@ -197,11 +197,11 @@ def camera(at, target, lens=35):
     scene.collection.objects.link(c)
 
 
-def render(path, width=1600, samples=48, exposure=.4, shape=(16, 9), leaves=12):
-    """`leaves` is how many cut-out cards one can look through before the picture turns black there."""
+def render(path, width=1600, samples=48, exposure=.4, shape=(16, 9), sheets=12):
+    """`sheets` is how many leaves or nets one behind the other light passes through before it is lost."""
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
-    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = samples, True, 4, leaves
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = samples, True, 4, sheets
     scene.render.resolution_x, scene.render.resolution_y = width, width * shape[1] // shape[0]
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = 'AgX', 'AgX - Medium High Contrast', exposure
     scene.render.filepath = str(path)

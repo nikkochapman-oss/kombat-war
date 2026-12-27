@@ -84,12 +84,24 @@ SLOTS = {
     'GrassDry': Slot('GrassDry'), 'DirtRoad': Slot('DirtRoad'), 'Asphalt': Slot('Asphalt'), 'Ploughed': Slot('Ploughed'), 'Stubble': Slot('Stubble'), 'GardenSoil': Slot('GardenSoil'),
     **{name: Slot(name, two_sided=True) for name in SHEETS},
     'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
-    'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
+    'MudGround': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
     'Debris': Slot('Debris'), 'BrickSilicate_Old': Slot('BrickSilicate', '#fbf0dd'), 'FloorBoards_Old': Slot('FloorBoards', '#b3b8b0'),
     'Burlap_Grey': Slot('Burlap', '#ccd6ee'), 'LeavesBirch': Slot('LeavesPoplar', '#dccda4', two_sided=True),
     'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
     **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
     'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),
+    # vehicles
+    'Armour': Slot('MetalPainted', '#4f5a3c'), 'ArmourOther': Slot('MetalPainted', '#7b7350'), 'ArmourInside': Slot('MetalPainted', '#33372b'),
+    'TrackSteel': Slot('RustySheet', '#6f6660'), 'BareSteel': Slot('RustySheet', '#55504c'), 'Cage': Slot('RustySheet', '#5b4a40', two_sided=True),
+    'TrackRubber': Slot('Concrete', '#2b2927'), 'Skirt': Slot('Concrete', '#34332f', two_sided=True),
+    'PaintedRubber': Slot('Concrete', '#4a5439', two_sided=True),
+    'Canvas': Slot('Burlap', '#6b6a4c', two_sided=True),
+    'Lens': Slot('Glass'), 'Net': Slot('Burlap', '#66703f', two_sided=True), 'WhitePaint': Slot('MetalPainted', '#e6e3da'),
+    'Mud': Slot('GardenSoil', '#cdb79a'),
+    'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),
+    'Canister': Slot('MetalPainted', '#59614a'),
+    'ShedRust': Slot('RustySheet', '#8a6a55'), 'ShedPrimer': Slot('MetalPainted', '#6b3b2e'), 'ShedGrey': Slot('MetalPainted', '#7c7f7c'),
+    'ShedBlue': Slot('MetalPainted', '#3f6f80'), 'ShedGreen': Slot('MetalPainted', '#4f5a48'),
 }
 
 

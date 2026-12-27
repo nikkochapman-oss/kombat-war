@@ -27,8 +27,8 @@ KOMBATRULES_API Refusal whyNoSuppression(const Battle& battle, const Unit& unit,
 /** Metres around the aim point that suppression reaches. */
 inline constexpr double SUPPRESSED_WITHIN = 14;
 
-/** Share of fire from there that something close to this place stops, 0 to 1. A wall helps only on the side it is on. */
-KOMBATRULES_API double coverFrom(const Map& map, Point at, Point from);
+/** Share of fire from there that something close to this place stops, 0 to 1. A wall helps only on the side it is on, and a scrape only somebody who lies in it. */
+KOMBATRULES_API double coverFrom(const Field& field, Point at, Point from, Posture posture = Posture::Stand);
 
 KOMBATRULES_API const Casualty* findCasualty(const Battle& battle, int id);
 KOMBATRULES_API Refusal whyNoTreatment(const Battle& battle, const Unit& unit, const Casualty& casualty);

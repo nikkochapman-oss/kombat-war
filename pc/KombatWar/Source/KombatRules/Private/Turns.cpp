@@ -3,6 +3,9 @@
 namespace kombat {
 namespace {
 
+constexpr double FROZEN = .7;        // share of his turn that is left to somebody who froze
+constexpr double UNDER_FIRE = 20;    // pressure from more than a stray round
+
 std::size_t indexOf(int side) { return static_cast<std::size_t>(side); }
 
 // ── Setting up ──
@@ -17,6 +20,9 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.fitted = planned.fitted;
     unit.boost = planned.boost;
     unit.isAllied = planned.isAllied;
+    unit.traits = planned.traits;
+    unit.leads |= planned.leads;
+    if (planned.kit) equip(unit, *planned.kit);
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -56,6 +62,7 @@ Battle emptyBattle(MapPtr map, Faction faction, std::uint32_t seed) {
 /** What is left to do once all units are on the field. */
 void startBattle(Battle& battle) {
     nameCrews(battle);
+    enlist(battle);
     if (battle.plan && battle.plan->rearPoint) battle.collectionPoints.push_back({*battle.plan->rearPoint, true});
     for (Unit& unit : battle.units) refresh(unit); // now that it is known who moves faster
     if (!battle.plan || !battle.plan->area) sendFlankers(battle, 1);
@@ -72,12 +79,15 @@ std::size_t groupEnd(const Battle& battle) {
     return end;
 }
 
-/** Works on a battle that may be changed and on one that may not. */
-template <class AnyBattle> auto activeUnits(AnyBattle& battle) {
+/** Can it do anything at all in its turn? */
+bool isFit(const Battle& battle, const Unit& unit) { return isFighting(unit) && !isFlying(battle, unit); }
+
+/** Does it do what it is told in its turn? Works on a battle that may be changed and on one that may not. */
+template <class AnyBattle> auto groupOf(AnyBattle& battle, bool withWild) {
     std::vector<decltype(findUnit(battle, 0))> group;
     for (std::size_t i = battle.at; i < groupEnd(battle); i++) {
         const auto unit = findUnit(battle, battle.order[i].id);
-        if (unit && !isFlying(battle, *unit)) group.push_back(unit);
+        if (unit && isFit(battle, *unit) && (withWild || !isOffTheLeash(*unit))) group.push_back(unit);
     }
     return group;
 }
@@ -117,7 +127,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
     const auto isHolding = [&](int side) {
-        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
+        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
     };
     const bool ours = isHolding(0), theirs = isHolding(1);
     if (ours != theirs) battle.hold[ours ? 0 : 1]++;
@@ -127,7 +137,7 @@ void endRound(Battle& battle, Outcome& outcome) {
 /** Rounds of holding the goal first, then whoever has more left. */
 double standing(const Battle& battle, int side) {
     double left = 0;
-    for (const Unit& unit : battle.units) left += unit.side == side ? health(unit) : 0;
+    for (const Unit& unit : battle.units) left += unit.side == side && isFighting(unit) ? health(unit) : 0;
     return battle.hold[indexOf(side)] * 100 + left;
 }
 
@@ -219,6 +229,23 @@ public:
         Unit* unit = find(establish.unit);
         return unit ? doEstablish(battle, *unit) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::Dig& dig) const {
+        Unit* unit = find(dig.unit);
+        return unit ? doDig(battle, *unit) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Reload& reload) const {
+        Unit* unit = find(reload.unit);
+        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), reload.weapon) : nullptr;
+        return weapon ? doReload(battle, *unit, *weapon) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::HandOver& given) const {
+        Unit *unit = find(given.unit), *to = find(given.to);
+        return unit && to ? doHandover(battle, *unit, *to, given.weapon) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::CallBack& back) const {
+        Unit *leader = find(back.unit), *soldier = find(back.soldier);
+        return leader && soldier ? doCallBack(battle, *leader, *soldier) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::Call& call) const { return doCall(battle, call.call); }
 
 private:
@@ -259,6 +286,7 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     for (const int side : {0, 1}) {
         for (const PlannedUnit& planned : plan.forces[indexOf(side)]) addPlanned(battle, side, planned);
     }
+    battle.works = plan.works;
     battle.plan = std::move(plan);
     startBattle(battle);
     return battle;
@@ -276,6 +304,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
     unit.hp = kind.hp;
     unit.left = kind.move;
     unit.drones = kind.drones ? kind.drones->count : 0;
+    unit.leads = isSoldier(unit) && kind.jobs[0] == "Squad leader";
     for (const Weapon& weapon : kind.weapons) unit.ammo[weapon.id] = weapon.ammo;
     if (kind.inf) {
         unit.men.resize(static_cast<std::size_t>(kind.men));
@@ -284,16 +313,21 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
         takeSeats(unit, kind.jobs.size());
     }
     if (usesPoints(unit)) {
-        unit.points = pointsAt(unit.skill);
+        equip(unit, kitOf(id));
+        unit.points = unit.allotted = poolOf(unit);
         settle(unit);
     }
     return unit;
 }
 
 void refresh(Unit& unit) {
+    const double ready = isFrozen(unit) ? FROZEN : 1;
+    unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
     unit.left = moveOf(unit);
-    if (usesPoints(unit)) unit.points = pointsAt(unit.skill), settle(unit);
+    if (usesPoints(unit)) unit.points = poolOf(unit) * ready, settle(unit);
+    reloadIfEmpty(unit);
+    unit.allotted = unit.points;
     unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
     unit.bonus = unit.snap = true;
     unit.moved = unit.loud = unit.reloading = false;
@@ -350,7 +384,7 @@ void rollOrder(Battle& battle) {
     };
     std::vector<Roll> rolls;
     for (const Unit& unit : battle.units) {
-        if (isFlying(battle, unit)) continue;
+        if (isFlying(battle, unit) || !isFighting(unit)) continue;
         Entry entry = readiness(battle, unit);
         rolls.push_back({std::move(entry), random(battle.rng)});
     }
@@ -362,12 +396,12 @@ void rollOrder(Battle& battle) {
     if (!battle.order.empty()) battle.side = battle.order[0].side;
 }
 
-std::vector<const Unit*> active(const Battle& battle) { return activeUnits(battle); }
-std::vector<Unit*> active(Battle& battle) { return activeUnits(battle); }
+std::vector<const Unit*> active(const Battle& battle) { return groupOf(battle, false); }
+std::vector<Unit*> active(Battle& battle) { return groupOf(battle, false); }
 
 bool isActive(const Battle& battle, const Unit& unit) {
     const auto group = std::span(battle.order).subspan(battle.at, groupEnd(battle) - battle.at);
-    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && !isFlying(battle, unit);
+    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && isFit(battle, unit) && (!isOffTheLeash(unit) || battle.running == unit.id);
 }
 
 void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause why) {
@@ -383,8 +417,11 @@ void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause 
 
 std::size_t startGroup(Battle& battle) {
     if (battle.at < battle.order.size()) battle.side = battle.order[battle.at].side;
-    const std::vector<Unit*> group = active(battle);
+    guide(battle);
+    const std::vector<Unit*> group = groupOf(battle, true);
     for (Unit* unit : group) {
+        if (unit->pressure > UNDER_FIRE) note(battle, *unit, &ServiceRecord::roundsUnderFire);
+        if (isPinned(*unit)) note(battle, *unit, &ServiceRecord::roundsPinned);
         refresh(*unit);
         unit->acted = battle.turn;
     }
@@ -395,6 +432,8 @@ std::size_t startGroup(Battle& battle) {
 Outcome endSide(Battle& battle) {
     battle.orders.push_back(order::End{});
     Outcome outcome;
+    runWild(battle, outcome);
+    if (battle.over) return outcome;
     do {
         const bool isEnemyNext = battle.side == 0;
         battle.at = groupEnd(battle);
@@ -437,7 +476,7 @@ bool hasBroken(const Battle& battle) {
     if (!battle.plan || battle.plan->breaksAt == 0) return false;
     std::size_t sent = battle.plan->forces[1].size();
     for (const Wave& wave : battle.plan->waves) sent += wave.units.size();
-    const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
+    const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
     return static_cast<double>(left) <= static_cast<double>(sent) * (1 - battle.plan->breaksAt);
 }
 
@@ -448,7 +487,7 @@ void checkVictory(Battle& battle) {
     const Goal& goal = battle.goal;
     for (const int side : {0, 1}) {
         const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
-        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
+        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
         if (!canFight && !expectsMore(battle, side)) battle.over = {1 - side, Ending::Wiped};
         else if (side == 1 && hasBroken(battle)) battle.over = {0, Ending::Broken};
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)]) battle.over = {side, Ending::Goal};
