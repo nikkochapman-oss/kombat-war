@@ -249,6 +249,15 @@ std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId
 /** Does a bullet that has hit him end in one of his plates? */
 bool plateStops(Battle& battle, Unit& unit, const Weapon& weapon);
 
+// ── Listening.cpp ──
+
+/** A drone has taken off. Whoever of the other side hears it knows the direction. */
+void hearLaunch(Battle& battle, const Unit& team, const Unit& drone);
+/** A drone has ended here. If it hung on a fibre, that lies on the ground from now on. */
+void leaveThread(Battle& battle, const Unit& drone, Point end);
+/** Somebody may have come close to such a thread. */
+void findThreads(Battle& battle);
+
 // ── Works.cpp ──
 
 /** Does a roof keep these two places out of each other's sight? */

@@ -1,5 +1,8 @@
+#include <set>
+
 #include "Commanding.h"
 #include "Kombat/Leaving.h"
+#include "Kombat/Listening.h"
 #include "Kombat/TestBattle.h"
 #include "Players.h"
 #include "Scene.h"
@@ -291,6 +294,108 @@ TEST("good soldiers go after an enemy who leaves, the others take the ground and
         field.plan();
         CHECK(isAt(field.wish(0).goal, skill == SEASONED ? Point{x + 180, z} : Point{x + 40, z}));
     }
+}
+
+// ── Drone teams ──
+
+namespace {
+
+/** A pilot who only looks, one with attack drones, and one of ours far away on the open field. */
+struct Team : Field1 {
+    Team() : Field1({{1, MAN, openField().x, openField().z}, {1, MAN, openField().x + 6, openField().z}, {0, KindId::UaRifle, openField().x + 190, openField().z}}, {{Way::Fly, {}}}) {
+        battle.goal = {{{openField().x + 190, openField().z}, 30, ""}, {}, 100, {}};
+        for (const auto& [number, kind] : {std::pair{0, KindId::Quad}, std::pair{1, KindId::Ghoul}}) {
+            unit(static_cast<std::size_t>(number)).flies = kind;
+            unit(static_cast<std::size_t>(number)).drones = 2;
+        }
+    }
+    /** Puts the pilot's drone into the air. */
+    Unit& launch() {
+        Unit& drone = addUnit(battle, 1, KindId::Ghoul, unit(1));
+        drone.pilot = unit(1).id;
+        unit(1).drones--;
+        return drone;
+    }
+    void find() { memory[unit(2).id] = {unit(2), battle.turn, 0, 0}; }
+};
+
+} // namespace
+
+TEST("a drone team looks first, and launches an attack drone only when somebody has been found") {
+    Team team;
+    team.plan();
+    CHECK(team.wish(0).launches && !team.wish(1).launches && team.wish(1).stays && team.wish(1).isQuiet);
+    team.find();
+    team.planNextRound();
+    CHECK(team.wish(1).launches);
+}
+
+TEST("an attack drone waits a round close to the place before it dives, goes home if nobody shows himself, and the next one takes time") {
+    Team team;
+    team.find();
+    team.plan();
+    const int drone = team.launch().id;
+    const auto wish = [&] { return team.wishes.at(drone); };
+    team.planNextRound();
+    CHECK(!wish().strikes && gap(wish().goal, team.unit(2)) > 90 && gap(wish().goal, team.unit(2)) < 130);
+    team.planNextRound();
+    CHECK(wish().strikes && !wish().goesHome && gap(wish().goal, team.unit(2)) < 70);
+    team.memory.clear();
+    for (int round = 0; round < 3; round++) team.planNextRound();
+    CHECK(wish().goesHome);
+    std::erase_if(team.battle.units, [&](const Unit& unit) { return unit.id == drone; });
+    team.find();
+    team.planNextRound();
+    CHECK(!team.wish(1).launches);
+    team.planNextRound();
+    team.find();
+    team.planNextRound();
+    CHECK(team.wish(1).launches);
+}
+
+TEST("two pilots do not go after the same people, and the last drone of a pilot is for something better") {
+    Team team;
+    team.unit(0).flies = KindId::Fpv;
+    team.find();
+    team.plan();
+    CHECK(team.wish(0).launches != team.wish(1).launches);
+    const int drone = team.launch().id;
+    team.planNextRound();
+    const double first = team.wishes.at(drone).strikesFor;
+    team.unit(1).drones = 0;
+    team.planNextRound();
+    CHECK(team.wishes.at(drone).strikesFor > first);
+}
+
+TEST("nobody in the mission with the drone team is struck without a warning: the drone was in the air for two rounds, and somebody heard or saw it in his own turn before") {
+    int strikes = 0;
+    for (std::uint32_t seed = 1; seed <= 25; seed++) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Drones, seed), again = battle;
+        play(battle, TestMission::Drones, Player::Able, 40);
+        std::map<int, int> launched;
+        std::set<int> known;
+        for (const Order& order : battle.orders) {
+            if (again.side == 0) {
+                known.clear();
+                for (const Heard& heard : heardBy(again, 0)) known.insert(heard.drone);
+                for (const Unit& unit : again.units) {
+                    if (kindOf(unit).air && seen(again, 0, unit)) known.insert(unit.id);
+                }
+            }
+            const int turn = again.turn, side = again.side;
+            const std::optional<Outcome> outcome = applyOrder(again, order);
+            CHECK(outcome);
+            if (!outcome) break;
+            for (const Event& event : outcome->events) {
+                if (const event::Launched* launch = std::get_if<event::Launched>(&event)) launched[launch->drone] = turn;
+                const event::Shot* shot = std::get_if<event::Shot>(&event);
+                if (!shot || !shot->suicide || side == 0) continue;
+                strikes++;
+                CHECK(turn >= launched.at(shot->unit) + 2 && known.contains(shot->unit));
+            }
+        }
+    }
+    CHECK(strikes > 10);
 }
 
 // ── Search ──

@@ -131,6 +131,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     outcome.events.push_back(event::Round{});
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
     fallShells(battle, outcome);
+    findThreads(battle);
     holdPoints(battle, outcome);
     destroyByHand(battle, outcome);
     letOut(battle);
@@ -498,7 +499,9 @@ namespace {
 
 /** Has side 1 lost so many of its units that the rest fall back? */
 bool hasBroken(const Battle& battle) {
-    if (!battle.plan || battle.plan->breaksAt == 0) return false;
+    if (!battle.plan) return false;
+    if (battle.plan->restsOnDrones && stillToCome(battle) == 0 && std::ranges::none_of(battle.units, [](const Unit& unit) { return unit.side == 1 && unit.flies && isFighting(unit); })) return true;
+    if (battle.plan->breaksAt == 0) return false;
     std::size_t sent = battle.plan->forces[1].size();
     for (const Wave& wave : battle.plan->waves) sent += wave.units.size();
     const auto left = stillToCome(battle) + static_cast<std::size_t>(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; }));

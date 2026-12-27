@@ -33,6 +33,10 @@ struct Wish {
     bool screens = false;    // throws smoke before it moves
     bool sharesGround = false; // watches what nobody else in the band does
     bool isQuiet = false;    // does not give itself away
+    bool launches = true;    // sends up a drone if it has one
+    bool strikes = false;    // of a drone whose team fights together: may dive now
+    double strikesFor = 0;   // on what is worth so much
+    bool goesHome = false;   // or lands with its pilot
 };
 
 /** How it has gone for a band so far. */
@@ -44,6 +48,12 @@ struct BandLog {
         int id = 0;
     };
     std::vector<Member> people; // everybody it has had, the leader first
+    struct Flight {          // of an attack drone
+        Point quarry;        // where the people are after whom it is
+        int since = 0;       // the round in which it took off
+    };
+    std::map<int, Flight> flights; // by the id of the pilot
+    std::map<int, int> readyIn; // the round in which a pilot can launch his next attack drone, by his id
     std::vector<Point> unsearched; // places into which nobody has looked since it began to search
 };
 

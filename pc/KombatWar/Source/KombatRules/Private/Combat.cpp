@@ -429,6 +429,7 @@ void wound(Battle& battle, Unit& target, double amount, Action& action, std::siz
 
 /** `adrift`: a drone that falls because nobody flies it any more. */
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
+    if (kindOf(unit).air) leaveThread(battle, unit, unit);
     transfer(battle.units, unit, action.gone);
     const bool isVehicle = unit.men.empty();
     if (!unit.riders.empty()) bailOut(battle, unit, action);
@@ -502,6 +503,7 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     const double lost = battle.rules == RuleSet::Phone ? DOWNED : isFendedOff ? 1 : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
     Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
     attack.shot.reaction = isReaction;
+    if (weapon.suicide) leaveThread(battle, unit, target);
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
     surrender(battle, action);
