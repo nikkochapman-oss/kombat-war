@@ -69,18 +69,18 @@ def sofa(m, at, wide=1.9, slot='Cloth_Green'):
 def cupboard(m, at, wide=1.0, deep=.45, tall=1.9, slot='Wood_Brown', open_=False):
     """A wardrobe or a tall cupboard, one door perhaps ajar."""
     m.boxes(slot, [((0, -deep / 2 + .01, tall / 2), (wide, deep - .02, tall)),
-            ((0, -deep / 2, tall + .02), (wide + .06, deep + .05, .05))], at, grain=True)
+            ((0, -deep / 2, tall + .02), (wide + .06, deep + .05, .05))], at)
     for k in (-1, 1):
         hinge = at @ move(k * wide / 2, -deep, 0) @ spin(k * (1.2 if open_ and k > 0 else 0))
         m.boxes(slot, [((-k * wide / 4, -.012, tall / 2 + .03), (wide / 2 - .012, .022, tall - .12))] + \
-                [((-k * wide / 4, -.028, tall * s), (wide / 2 - .14, .012, tall * .36)) for s in (.29, .73)], hinge, grain=True)
+                [((-k * wide / 4, -.028, tall * s), (wide / 2 - .14, .012, tall * .36)) for s in (.29, .73)], hinge)
         m.box('Metal_Grey', (-k * (wide / 2 - .05), -.04, tall * .5), (.02, .03, .10), hinge)
 
 
 def sideboard(m, at, wide=1.3, slot='WoodBrown'):
     """A low cupboard with a television or a radio on it."""
     m.boxes(slot, [((0, -.22, .42), (wide, .44, .78)), ((0, -.22, .83), (wide + .05, .48, .04))] + \
-            [(((i - 1) * wide / 3, -.45, .42), (wide / 3 - .02, .02, .70)) for i in range(3)], at, grain=True)
+            [(((i - 1) * wide / 3, -.45, .42), (wide / 3 - .02, .02, .70)) for i in range(3)], at)
     m.box('Metal_Black', (-.1, -.20, 1.09), (.62, .34, .46), at)
     m.box('Glass', (-.1, -.376, 1.10), (.54, .012, .38), at)
 
@@ -88,14 +88,14 @@ def sideboard(m, at, wide=1.3, slot='WoodBrown'):
 def kitchen(m, at, wide=2.2):
     """A row of white cupboards with a sink, a gas cooker at its end, and shelves above."""
     m.boxes('Wood_White', [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44),
-            (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27), grain=True)
+            (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27))
     m.box('FloorBoards', (-.27, -.29, .865), (wide - .53, .60, .04), at)
     m.boxes('Metal_White', [((wide / 2 - .27, -.29, .43), (.52, .56, .86))], at)
     m.boxes('Metal_Black', [((wide / 2 - .27, -.58, .40), (.42, .012, .36))] + \
             [((wide / 2 - .27 + a * .12, -.30 + b * .13, .87), (.17, .17, .02)) for a in (-1, 1) for b in (-1, 1)], at)
     m.box('Metal_Grey', (-.55, -.28, .885), (.46, .40, .012), at)
     m.tube('Metal_Grey', [(-.55, -.06, .88), (-.55, -.06, 1.12), (-.55, -.20, 1.14)], .013, 6, at)
-    m.boxes('Wood_White', [((-.27, -.16, 1.68), (wide - .7, .32, .60))], at, grain=True)
+    m.boxes('Wood_White', [((-.27, -.16, 1.68), (wide - .7, .32, .60))], at)
     for x, r in ((-.95, .09), (.62, .11)):
         m.turned('Metal_Green' if x > 0 else 'Metal_White', [(.01, 0), (r, 0), (r, .13), (r * .95, .14)], at @ move(x, -.3, .885), 12)
 
@@ -156,7 +156,7 @@ def desk(m, at, tipped=False):
     if tipped: at = at @ move(0, -.3, .30) @ spin(1.5, 'x')
     m.boxes('Metal_Green', [((k * .52, -.30 + s * .2, .36), (.03, .03, .72)) for k in (-1, 1) for s in (-1, 1)] + \
             [((k * .52, -.30, .05), (.03, .46, .03)) for k in (-1, 1)] + [((0, -.14, .30), (1.04, .02, .03))], at)
-    m.box('LogEnd', (0, -.30, .735), (1.2, .52, .025), at, grain=True)
+    m.box('LogEnd', (0, -.30, .735), (1.2, .52, .025), at)
 
 
 def school_chair(m, at):
@@ -220,7 +220,7 @@ def ammunition(m, at, count=3):
     for i in range(count):
         row, turn = i // 2, m.rng.normal(0, .06)
         here = at @ move((i % 2) * .98 - .48, -.20, row * .20) @ spin(turn)
-        m.boxes('Wood_Green', [((0, 0, .09), (.92, .32, .17)), ((0, 0, .185), (.94, .34, .025))], here, grain=True)
+        m.boxes('Wood_Green', [((0, 0, .09), (.92, .32, .17)), ((0, 0, .185), (.94, .34, .025))], here)
         m.boxes('Metal_Black', [((k * .25, -.165, .15), (.05, .02, .09)) for k in (-1, 1)], here)
         for k in (-1, 1): m.tube('Burlap', [(k * .47, -.07, .11), (k * .53, 0, .08), (k * .47, .07, .11)], .012, 4, here)
 

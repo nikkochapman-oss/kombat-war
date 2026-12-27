@@ -142,9 +142,7 @@ class Layers(House):
         with self.on(lods=FARTHEST):
             m = self.mesh
             m.polygon(look.wall, outline, [_rounded(hole) for hole in breaches], at, quarter=look.level)
-            for o in openings:
-                shape = o.x - o.w / 2, o.z, o.x + o.w / 2, o.z + o.h, (0, 0, 1, 1)
-                m.film(look.door if o.kind in DOORS else 'Glass', (0, 0, 1, 1), [shape], at, .012)
+            for o in openings: m.polygon(look.door if o.kind in DOORS else 'Glass', o.outline, (), at @ move(y=-.012))
         w.openings[side] += openings
         w.breaches[side] += [tuple(np.mean(hole, 0)) for hole in breaches]
         self.walls.append(Wall(at, long, THICK, level, base, 'timber' if look.wooden else 'brick', True, openings, breaches, broken or []))
@@ -233,7 +231,7 @@ class Layers(House):
         swing = at @ move(-wide / 2 + .02) @ spin({'open': 1.75, 'shut': 0}.get(state, .7))
         half = wide / 2 - .03
         m.boxes(leaf, [((half, 0, tall / 2), (2 * half, .035, tall - .03))] + \
-                [((half, 0, tall * s), (2 * half - .2, .055, tall * .36)) for s in (.25, .72)], swing, grain=True)
+                [((half, 0, tall * s), (2 * half - .2, .055, tall * .36)) for s in (.25, .72)], swing)
         m.boxes('Metal_Grey', [((2 * half - .07, 0, 1.0), (.10, .13, .025))], swing)
 
     def _paint_rooms(self):
@@ -266,7 +264,7 @@ class Layers(House):
         m.boxes(r.look['skirting'], [(((a + b) / 2, -.02, .06), (b - a, .025, .10)) for a, b in spans], at, ('y+', 'z-'), grain=True)
         if r.look['dado']:
             foot = min([1.35] + [z - .03 for _, z, _, _ in windows])                                # oil paint up to the sills
-            for a, b in spans: m.film(r.look['dado'], (0, 0, b - a, foot), [(a, .1, b, foot, (0, 0, 1, 1))], at, .010)
+            for a, b in spans: m.polygon(r.look['dado'], [(a, .1), (b, .1), (b, foot), (a, foot)], (), at @ move(y=-.010))
             m.boxes(r.look['skirting'], [(((a + b) / 2, -.012, foot), (b - a, .012, .02)) for a, b in spans], at, ('y+',))
 
     def _openings_behind(self, r, at, long):

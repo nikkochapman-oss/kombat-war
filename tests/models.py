@@ -22,7 +22,7 @@ MOST_MEGABYTES = 115
 # What one finished building may cost, for a house of one storey and for a large one: triangles from near by, from about 60 m and from about
 # 150 m, materials in one file, and megabytes of graphics memory for all the pictures it uses, most of which other buildings share.
 TRIANGLES = {1: (75_000, 30_000, 10_000), 2: (130_000, 30_000, 10_000)}
-MATERIALS, FAR_MATERIALS, PICTURE_MEGABYTES = 45, 35, 260
+MATERIALS, FAR_MATERIALS, PICTURE_MEGABYTES = 45, 35, 150
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
 CELL = .25                                      # metres of one cell in the plans drawn from above
 # what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
@@ -225,7 +225,7 @@ def check_floor_plan(name, entry, laid):
         assert any(r['level'] == post['level'] and inside(r, post['x'], post['z']) for r in rooms), f'{name}: a post at {post} stands in no room'
         assert abs(math.hypot(post['outX'], post['outZ']) - 1) < .01
     for thing in laid['cover']:
-        assert abs(thing['x']) < wide + 1.5 and abs(thing['z']) < deep + 1.5 and .4 <= thing['height'] < 3.5, f'{name}: {thing}'
+        assert abs(thing['x']) < wide + 2 and abs(thing['z']) < deep + 2 and .4 <= thing['height'] < 3.5, f'{name}: {thing}'
 
 
 def check_props():

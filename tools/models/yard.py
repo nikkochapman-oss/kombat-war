@@ -129,7 +129,7 @@ class Yard:
             if far < .5 * self.rng.random() - .35 and self.rng.random() > .012 + .10 * (abs(noise.noise((x * .55, y * .55, 21))) < .035): continue
             if self.rng.random() < trod * 1.25 or self.rng.random() > .75 + .6 * patch: continue
             if -41 < x < -16 and 5.4 < y < 24:                                                  # the garden of people who still live there
-                if self.rng.random() < .75: spots['grass_dull_low'].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.4, .8)))
+                if self.rng.random() < .75: spots[self.rng.choice(('grass_dull_low', 'grass_dull'))].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.4, .8)))
                 continue
             name = self._weed(x, y)
             spots[name].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.45, .95 if name.startswith('grass') else 1.15)))
