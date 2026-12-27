@@ -215,9 +215,10 @@ TEST("a clear voice gets an answer sooner") {
     CHECK(position.call(position.leader, GUNS, false, true) && position.battle.missions[0].due == position.battle.turn + 1);
 }
 
-TEST("after a call they are busy, and in the end they have nothing left") {
+TEST("from the call on they are busy for everybody else, and in the end they have nothing left") {
     Position position;
-    CHECK(position.call(position.leader, PLATOON, true) && position.why(position.helper, PLATOON) == Refusal::Allowed);
+    CHECK(position.why(position.helper, PLATOON) == Refusal::Allowed && position.call(position.leader, PLATOON, true));
+    CHECK(position.why(position.helper, PLATOON) == Refusal::BatteryBusy && position.why(position.leader, PLATOON) == Refusal::Allowed);
     for (int round = 0; round < 3; round++) position.nextRound();
     CHECK(position.why(position.leader, PLATOON) == Refusal::BatteryBusy);
     position.nextRound();

@@ -16,7 +16,7 @@ constexpr double SHARES_PICTURE = 15; // metres from the pilot within which some
 constexpr double SAME_PLACE = 40;     // metres by which a place may differ for the corrections to count
 constexpr double RIGHT_BESIDE = 1.5 * CELL; // metres between the gunner and whoever hands him the rounds, as for anything else that changes hands
 constexpr int CALL = 4, SHIFT = 2, WITH_HELP = 4, ALONE = 8; // action points
-constexpr int NEXT_CALL = 2;          // rounds that a battery takes before it can be called again
+constexpr int NEXT_CALL = 2;          // rounds between the last salvo of a battery and the next call it takes
 constexpr double DUCKING = 30;        // metres round a round within which the other side goes down
 
 bool isCarried(BatteryId battery) { return battery == BatteryId::Mortar60; }
@@ -171,10 +171,11 @@ Outcome callSupport(Battle& battle, Unit& unit, BatteryId battery, bool isSmoke,
         return {{event::FireCalled{unit.id, caller.id, battery, at, running->due - battle.turn}}};
     }
     Support& support = *supportFor(battle, caller.side, battery);
+    support.busyUntil = due + salvos - 1 + NEXT_CALL; // for everybody else at once
     const int delay = std::max(1, detailsOf(battery).delay - (has(caller, SoldierTrait::ClearVoice) ? 1 : 0));
     support.missions--;
     note(battle, caller, &ServiceRecord::firesCalled);
-    battle.missions.push_back({battery, isSmoke, caller.side, support.skill, battle.turn + delay, detailsOf(battery).salvos, lay(battle, std::nullopt, caller, at)});
+    battle.missions.push_back({battery, isSmoke, caller.side, support.skill, due, salvos, lay(battle, std::nullopt, caller, at)});
     return {{event::FireCalled{unit.id, caller.id, battery, at, delay}}};
 }
 
@@ -250,8 +251,6 @@ void fallShells(Battle& battle, Outcome& outcome) {
         std::ranges::move(action.events, std::back_inserter(outcome.events));
         mission.salvos--;
         mission.due = battle.turn + 1;
-        if (mission.salvos > 0) continue;
-        supportFor(battle, mission.side, mission.battery)->busyUntil = battle.turn + NEXT_CALL;
     }
     std::erase_if(battle.missions, [](const FireMission& mission) { return mission.salvos == 0; });
 }
