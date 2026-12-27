@@ -72,7 +72,7 @@ SLOTS = {
     **_tinted('Wood', 'WoodPainted', PAINT), 'FloorBoards': Slot('FloorBoards', '#9a7164'),
     **_tinted('FloorBoards', 'FloorBoards', {'Ochre': '#bfa47c', 'Brown': '#8d7565', 'Grey': '#b0ada4'}),
     'Linoleum': Slot('Linoleum', '#d2c7b1'), **_tinted('Linoleum', 'Linoleum', {'Green': '#a9b3a2', 'Brown': '#b59c8a'}),
-    'Shifer': Slot('Shifer', two_sided=True), 'Shifer_Dark': Slot('Shifer', '#c2beb6', two_sided=True), 'Shifer_Red': Slot('Shifer', '#d08a72',
+    'Shifer': Slot('Shifer', two_sided=True), 'Shifer_Dark': Slot('Shifer', '#c2beb6', two_sided=True), 'Shifer_Mossy': Slot('Shifer', '#8f957f', two_sided=True), 'Shifer_Red': Slot('Shifer', '#d08a72',
             two_sided=True),
     'RustySheet': Slot('RustySheet', two_sided=True), 'Rust': Slot('RustySheet', '#a07a68', 1.3, True),
     **_tinted('Metal', 'MetalPainted', METAL, two_sided=True), 'ClayTile': Slot('ClayTile', '#dcdedf',

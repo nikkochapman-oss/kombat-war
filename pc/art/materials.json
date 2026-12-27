@@ -924,6 +924,19 @@
    "cutOut": false,
    "blend": false
   },
+  "Shifer_Mossy": {
+   "set": "Shifer",
+   "tile": 4.5,
+   "tint": [
+    0.2747,
+    0.3005,
+    0.2122
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": true,
+   "cutOut": false,
+   "blend": false
+  },
   "Shifer_Red": {
    "set": "Shifer",
    "tile": 4.5,

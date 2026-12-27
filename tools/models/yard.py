@@ -40,6 +40,7 @@ class Yard:
     """The street with everything on it. What is hidden for one picture can be shown again for the next."""
 
     places, puddles_at = PLACES, PUDDLES
+    shape, mist = (16, 9), (30, 260)                                          # of the pictures: wide and high; metres at which mist begins and ends
     ground_over, grass_over = (-85, 150, -50, 120), (-60, 100, -30, 75)      # x0, x1, y0, y1
     lived_in = -41, -16, 5.4, 24                                              # the garden of people who still live there
 
@@ -276,7 +277,7 @@ CROSSROADS_FENCES = (('fence_wattle', (-56, 4.0), (-31, 4.2), ((6, 8),), .1, .03
                      ('fence_wattle', (28.2, 25), (28.2, 5), (), .25, .05))
 CROSSROADS_THINGS = (('car_shot', -20, 1.2, 1.4), ('car_burnt', 21, -1.2, 1.9), ('crater_a', -7.5, 1.4, 0), ('crater_b', 4, 33.2, 0),
                      ('sandbags_nest', 33, 1.6, -1.5), ('tank_trap', 30, -2, .4), ('tank_trap_wired', 31.5, 3.2, 1.3), ('barrels', 57, 19, .4),
-                     ('well', -34, 6.2, .1), ('log_pile', -59, 13, 1.5), ('bales_round', -53, 52, .3), ('crates', 40, 3.8, .1),
+                     ('well', -58, 8, .1), ('log_pile', -58.5, 18, 1.5), ('bales_round', -53, 52, .3), ('crates', 40, 3.8, .1),
                      ('rubble', 9, 35.4, .3), ('concrete_blocks', 52, 31.6, .1), ('gate', -44, 35.7, 0))
 
 
@@ -285,7 +286,8 @@ class Crossroads(Yard):
               'ochre': (-42, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (13, BACK_ROW, math.pi - .04),
               'flats': (42, BACK_ROW, math.pi)}
     puddles_at = ((-32, .6, 2.4, -.03), (-4, -1, 2.2, -.03), (28, 32.2, 2.2, -.05), (30, .8, 2.0, -.03), (-26, 32.8, 2.0, -.05))
-    ground_over, grass_over = (-150, 150, -60, 190), (-84, 84, -26, 84)
+    shape, mist = (2, 1), (70, 330)
+    ground_over, grass_over = (-150, 150, -60, 190), (-92, 92, -26, 92)
     lived_in = -52, -31, 36, 56
 
     def off_road(self, x, y):
@@ -316,7 +318,7 @@ class Crossroads(Yard):
 
 
 NO_ROOFS = {name: ('storey0', 'storey1') for name in Crossroads.places}
-OVERVIEWS = {'crossroads': ((-24, -62, 58), (-1, 24, 0), 29, {}), 'crossroads_rooms': ((-14, -46, 78), (-1, 26, 0), 29, NO_ROOFS)}
+OVERVIEWS = {'crossroads': ((-24, -58, 56), (-1.5, 25, 0), 29, {}), 'crossroads_rooms': ((-14, -40, 78), (-1, 29, 0), 30.5, NO_ROOFS)}
 
 
 def main(folder, *names):
@@ -332,8 +334,8 @@ def main(folder, *names):
             at, target, lens, lifted = pictures[name]
             for house in yard.places: yard.show(house, *lifted.get(house, ()))
             camera(at, target, lens)
-            render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, sheets=64)
-            haze(folder / f'{name}.png', *(() if scene is Yard else (70, 330)))
+            render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, scene.shape, sheets=64)
+            haze(folder / f'{name}.png', *scene.mist)
             print(name, flush=True)
 
 

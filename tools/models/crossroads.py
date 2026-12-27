@@ -79,7 +79,7 @@ def ochre(h):
     wear.second_pass(h, Past(.55, .35, .55, .5, .6), vines=((main, 'right', .4, 3.4, 3), (fore, 'left', .4, 2, 2.6)))
 
 
-@finished('timber', (24, 18), '+z', 'house', 1, place=11, seed=4311, cover='Shifer_Dark',
+@finished('timber', (24, 18), '+z', 'house', 1, place=11, seed=4311, cover='Shifer_Mossy',
           look=Look('Wood_Faded', True, surround='carved', trim='Wood_White', corners='boards', plinth='BrickRed_Dark', floor=.5, inside='WoodGrey',
                     **PANES))
 def timber(h):
