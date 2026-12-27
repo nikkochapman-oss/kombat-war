@@ -8,7 +8,7 @@ using enum OperationKind;
 namespace {
 
 constexpr Operation TAKE_HIRKA{.kind = Assault, .target = HirkaKrynytsia};
-constexpr Operation HOLD_BRID{.kind = Hold, .target = KovalskyiBrid};
+constexpr Operation HOLD_BRID{.kind = Hold, .target = RachyiBrid};
 const BattleResult WON{.isWon = true}, LOST{};
 
 int soldiersIn(const Campaign& campaign) {
@@ -34,7 +34,7 @@ TEST("a lost assault costs him people but no ground, and the team is back where 
     campaign.truth.forces[HirkaKrynytsia].soldiers = 10;
     CHECK(fight(campaign, TAKE_HIRKA, {.soldiersLost = 4}));
     CHECK(campaign.picture.holders[HirkaKrynytsia] == Holder::Them && campaign.truth.forces[HirkaKrynytsia].soldiers == 6);
-    CHECK(campaign.picture.teams[0].at == KovalskyiBrid);
+    CHECK(campaign.picture.teams[0].at == RachyiBrid);
 }
 
 TEST("whoever takes a place finds half of its trenches useful") {
@@ -47,7 +47,7 @@ TEST("whoever takes a place finds half of its trenches useful") {
 TEST("a raid takes away his guns first, and puts off an attack from there") {
     Campaign campaign = quietCampaign();
     campaign.truth.forces[HirkaKrynytsia] = {.soldiers = 12, .drones = 2, .hasGuns = true};
-    campaign.truth.attack = Attack{HirkaKrynytsia, KovalskyiBrid, campaign.picture.day + 3};
+    campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3};
     CHECK(fight(campaign, {.kind = Raid, .target = HirkaKrynytsia}, WON));
     CHECK(!campaign.truth.forces[HirkaKrynytsia].hasGuns && campaign.truth.forces[HirkaKrynytsia].drones == 2);
     CHECK(campaign.truth.attack->day == campaign.picture.day + 5);
@@ -56,42 +56,42 @@ TEST("a raid takes away his guns first, and puts off an attack from there") {
 TEST("whoever attacks comes from a place on the map, and whoever falls is missing there") {
     Campaign campaign = quietCampaign();
     campaign.truth.forces[HirkaKrynytsia].soldiers = 15;
-    campaign.truth.attack = Attack{HirkaKrynytsia, KovalskyiBrid, campaign.picture.day};
+    campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day};
     const int before = soldiersIn(campaign);
     beginAttack(campaign);
     CHECK(campaign.truth.attack->underway->soldiers == 12 && campaign.truth.forces[HirkaKrynytsia].soldiers == 3 && soldiersIn(campaign) == before);
     CHECK(fight(campaign, HOLD_BRID, {.isWon = true, .soldiersLost = 9}));
     CHECK(!campaign.truth.attack && campaign.truth.forces[HirkaKrynytsia].soldiers == 6 && soldiersIn(campaign) == before - 9);
-    CHECK(campaign.picture.garrisons[KovalskyiBrid].stood == 1);
+    CHECK(campaign.picture.garrisons[RachyiBrid].stood == 1);
 }
 
 TEST("a lost stand loses the place, and the team falls back to where there is a way to the depot") {
     Campaign campaign = quietCampaign();
-    attackNow(campaign, HirkaKrynytsia, KovalskyiBrid, 12);
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 12);
     CHECK(fight(campaign, HOLD_BRID, {.soldiersLost = 5}));
-    CHECK(campaign.picture.holders[KovalskyiBrid] == Holder::Them && campaign.truth.forces[KovalskyiBrid].soldiers == 7);
+    CHECK(campaign.picture.holders[RachyiBrid] == Holder::Them && campaign.truth.forces[RachyiBrid].soldiers == 7);
     const PlaceId refuge = campaign.picture.teams[0].at;
     CHECK(campaign.picture.holders[refuge] == Holder::Us && isSupplied(campaign.picture.holders, refuge));
 }
 
 TEST("an attack that nobody answers takes an empty place at once, and the team there gets away without a fight") {
     Campaign campaign = quietCampaign();
-    campaign.picture.garrisons[KovalskyiBrid].allies = 0;
-    attackNow(campaign, HirkaKrynytsia, KovalskyiBrid, 12);
-    CHECK(endDay(campaign) && campaign.picture.holders[KovalskyiBrid] == Holder::Them && isInNews(campaign, NewsKind::TeamFellBack));
-    CHECK(membersOf(campaign.picture, 0).size() == 6 && campaign.picture.teams[0].at != KovalskyiBrid);
+    campaign.picture.garrisons[RachyiBrid].allies = 0;
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 12);
+    CHECK(endDay(campaign) && campaign.picture.holders[RachyiBrid] == Holder::Them && isInNews(campaign, NewsKind::TeamFellBack));
+    CHECK(membersOf(campaign.picture, 0).size() == 6 && campaign.picture.teams[0].at != RachyiBrid);
 }
 
 TEST("brigade's soldiers can hold a place without us") {
     Campaign campaign = quietCampaign();
-    campaign.picture.garrisons[KovalskyiBrid] = {.allies = 40, .dug = 120};
-    attackNow(campaign, HirkaKrynytsia, KovalskyiBrid, 1);
-    CHECK(settleWithoutUs(campaign) && campaign.picture.holders[KovalskyiBrid] == Holder::Us && !campaign.truth.attack);
+    campaign.picture.garrisons[RachyiBrid] = {.allies = 40, .dug = 120};
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 1);
+    CHECK(settleWithoutUs(campaign) && campaign.picture.holders[RachyiBrid] == Holder::Us && !campaign.truth.attack);
 }
 
 TEST("he gives up an attack when raids have left him too few soldiers") {
     Campaign campaign = quietCampaign();
-    campaign.truth.attack = Attack{HirkaKrynytsia, KovalskyiBrid, campaign.picture.day + 5};
+    campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day + 5};
     campaign.truth.forces[HirkaKrynytsia].soldiers = 0;
     for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - (place == HirkaKrynytsia ? 0 : 50);
     campaign.truth.forces[HirkaKrynytsia].soldiers = 0;
@@ -104,10 +104,10 @@ TEST("new troops go where nobody has been looking") {
     for (std::uint32_t seed = 1; seed <= 40; seed++) {
         Campaign campaign = quietCampaign(seed);
         for (const PlaceId place : allPlaces()) campaign.truth.forces[place].soldiers = 5;
-        campaign.truth.disturbed[OrlynaMohyla] = campaign.picture.day;
+        campaign.truth.disturbed[SokolynaMohyla] = campaign.picture.day;
         campaign.truth.disturbed[HirkaKrynytsia] = campaign.picture.day - 10;
         for (int night = 0; night < 3; night++) plotAtNight(campaign);
-        disturbed += campaign.truth.forces[OrlynaMohyla].soldiers;
+        disturbed += campaign.truth.forces[SokolynaMohyla].soldiers;
         quiet += campaign.truth.forces[HirkaKrynytsia].soldiers;
     }
     CHECK(quiet > disturbed + 40);
@@ -115,7 +115,7 @@ TEST("new troops go where nobody has been looking") {
 
 TEST("an enemy who is cut off gets weaker every night") {
     Campaign campaign = quietCampaign();
-    for (const PlaceId place : {HirkaKrynytsia, OrlynaMohyla, StepovaBrama}) campaign.picture.holders[place] = Holder::Us;
+    for (const PlaceId place : {HirkaKrynytsia, SokolynaMohyla, KozachyiZymnyk}) campaign.picture.holders[place] = Holder::Us;
     campaign.truth.forces[ChornyiTerykon] = {.soldiers = 12, .drones = 2, .hasGuns = true};
     plotAtNight(campaign);
     CHECK(campaign.truth.forces[ChornyiTerykon].soldiers < 12 && !campaign.truth.forces[ChornyiTerykon].hasGuns && !campaign.truth.forces[ChornyiTerykon].drones);
@@ -124,7 +124,7 @@ TEST("an enemy who is cut off gets weaker every night") {
 TEST("a team in a pocket is offered a way out, gets nothing from the stores, and is safe once it is through") {
     Campaign campaign = quietCampaign();
     campaign.picture.teams[0].at = SovynyiHai;
-    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[KovalskyiBrid] = Holder::Them;
+    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
     offerOperations(campaign);
     const auto wayOut = std::ranges::find(campaign.picture.operations, BreakOut, &Operation::kind);
     CHECK(wayOut != campaign.picture.operations.end() && wayOut->team == 0 && startFor(campaign.picture, 0, *wayOut) == SovynyiHai && !startFor(campaign.picture, 1, *wayOut));
@@ -136,14 +136,14 @@ TEST("a team in a pocket is offered a way out, gets nothing from the stores, and
 
 TEST("only a team that is close enough can help a place under attack, and somebody who knows the way gets further") {
     Campaign campaign = quietCampaign();
-    attackNow(campaign, HirkaKrynytsia, KovalskyiBrid, 12);
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 12);
     campaign.picture.teams[1].at = VilkhovaStantsiia;
-    CHECK(startFor(campaign.picture, 1, HOLD_BRID) == KovalskyiBrid);
+    CHECK(startFor(campaign.picture, 1, HOLD_BRID) == RachyiBrid);
     campaign.picture.teams[1].at = MedovaBalka;
     campaign.picture.holders[SovynyiHai] = Holder::Them;
     CHECK(!startFor(campaign.picture, 1, HOLD_BRID));
     personIn(campaign.picture, leaderOf(campaign.picture, 1)).traits.push_back(TraitName::Pathfinder);
-    CHECK(startFor(campaign.picture, 1, HOLD_BRID) == KovalskyiBrid);
+    CHECK(startFor(campaign.picture, 1, HOLD_BRID) == RachyiBrid);
 }
 
 TEST("somebody left behind can be fetched while he is still there, dead or alive") {
@@ -165,7 +165,7 @@ TEST("somebody left behind can be fetched while he is still there, dead or alive
 
 TEST("a tip about an important man can be wrong, and without him there is nothing to win") {
     Campaign campaign = quietCampaign();
-    campaign.truth.officer = NoviKuchuhury;
+    campaign.truth.officer = MokriKuty;
     campaign.picture.tip = Tip{HirkaKrynytsia, campaign.picture.day, Source::Locals};
     offerOperations(campaign);
     const auto hunt = std::ranges::find(campaign.picture.operations, KillOrCapture, &Operation::kind);
@@ -180,7 +180,7 @@ TEST("an important man is worth more alive than dead, and his going throws a pla
     for (const bool isAlive : {false, true}) {
         Campaign campaign = quietCampaign();
         campaign.truth.officer = HirkaKrynytsia;
-        campaign.truth.attack = Attack{OrlynaMohyla, SovynyiHai, campaign.picture.day + 2};
+        campaign.truth.attack = Attack{SokolynaMohyla, SovynyiHai, campaign.picture.day + 2};
         CHECK(fight(campaign, {.kind = KillOrCapture, .target = HirkaKrynytsia}, {.isWon = true, .target = isAlive ? TargetFate::Captured : TargetFate::Killed}));
         CHECK(campaign.truth.attack->day == campaign.picture.day + 5 && campaign.truth.officer != HirkaKrynytsia);
         gains[isAlive] = campaign.picture.standing - 50;
@@ -200,7 +200,7 @@ TEST("a vehicle comes along if it works, wears, and is ours if we took it from h
 
 TEST("the big battles of the first phase have room for two teams and eight people, later ones for one team") {
     Campaign campaign = quietCampaign();
-    campaign.picture.teams[1].at = KovalskyiBrid;
+    campaign.picture.teams[1].at = RachyiBrid;
     campaign.picture.operations = {TAKE_HIRKA, {.kind = Raid, .target = HirkaKrynytsia}};
     CHECK(whyNot(campaign.picture, decision::Launch{.operation = 1, .support = 1}) == Objection::NoSupport);
     campaign.picture.phase = Phase::Drones;
@@ -243,6 +243,6 @@ TEST("a result about somebody who was not there changes nothing") {
 
 TEST("only one battle can be fought in a day") {
     Campaign campaign = quietCampaign();
-    CHECK(fight(campaign, TAKE_HIRKA, LOST) && !begin(campaign, {.kind = Reconnaissance, .target = OrlynaMohyla}, 1));
-    CHECK(endDay(campaign) && begin(campaign, {.kind = Reconnaissance, .target = OrlynaMohyla}, 1));
+    CHECK(fight(campaign, TAKE_HIRKA, LOST) && !begin(campaign, {.kind = Reconnaissance, .target = SokolynaMohyla}, 1));
+    CHECK(endDay(campaign) && begin(campaign, {.kind = Reconnaissance, .target = SokolynaMohyla}, 1));
 }

@@ -34,8 +34,8 @@ Campaign withPrisoner(PrisonerRank rank, PrisonerRole role, PrisonerNature natur
 /** How this stand ends, with an order from brigade. */
 Campaign afterStand(HoldOrder order, const BattleResult& result, int attackers = 6) {
     Campaign campaign = quietCampaign();
-    attackNow(campaign, HirkaKrynytsia, KovalskyiBrid, attackers);
-    CHECK(fight(campaign, {.kind = Hold, .target = KovalskyiBrid, .order = order}, result));
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, attackers);
+    CHECK(fight(campaign, {.kind = Hold, .target = RachyiBrid, .order = order}, result));
     return campaign;
 }
 bool isDeaf(const Campaign& campaign) { return campaign.truth.deafUntil > campaign.picture.day; }
@@ -84,7 +84,7 @@ TEST("somebody comes to hold a place, but not where there is no way, and brigade
         answerRequests(campaign);
     }
     CHECK(campaign.picture.garrisons[SovynyiHai].allies > 0);
-    cutOff.picture.holders[MedovaBalka] = cutOff.picture.holders[KovalskyiBrid] = Holder::Them;
+    cutOff.picture.holders[MedovaBalka] = cutOff.picture.holders[RachyiBrid] = Holder::Them;
     CHECK(whyNot(cutOff.picture, decision::Ask{Capability::HoldGround, SovynyiHai}) == Objection::AlreadyAsked);
     for (int day = 0; day < 5; day++) {
         cutOff.picture.day++;
@@ -118,7 +118,7 @@ TEST("what a prisoner says depends on who he is: a conscript nothing, a sergeant
     for (std::uint32_t seed = 1; seed <= 40; seed++) {
         for (const PrisonerRank rank : {PrisonerRank::Conscript, PrisonerRank::Sergeant, PrisonerRank::Officer}) {
             Campaign campaign = withPrisoner(rank, PrisonerRole::Rifle, PrisonerNature::Frightened, seed);
-            campaign.truth.attack = Attack{OrlynaMohyla, SovynyiHai, campaign.picture.day + 3};
+            campaign.truth.attack = Attack{SokolynaMohyla, SovynyiHai, campaign.picture.day + 3};
             campaign.picture.reports.clear();
             decide(campaign, decision::HandOver{campaign.picture.captives[0].id});
             const bool saidPlace = !campaign.picture.reports.empty(), saidPlan = !campaign.picture.warnings.empty() && campaign.picture.warnings[0].target;
@@ -187,7 +187,7 @@ TEST("a call for help that could not be answered never counts against us") {
 
 TEST("leaving a place that brigade wanted held at any cost has consequences, unless there was a reason to go") {
     Campaign ranAway = afterStand(HoldOrder::AtAnyCost, {.isWithdrawn = true, .done = 10});
-    CHECK(isDeaf(ranAway) && ranAway.truth.attack && ranAway.truth.attack->from == KovalskyiBrid && !ranAway.epilogue);
+    CHECK(isDeaf(ranAway) && ranAway.truth.attack && ranAway.truth.attack->from == RachyiBrid && !ranAway.epilogue);
     CHECK(decide(ranAway, decision::Ask{Capability::Ammunition}));
     for (int i = 0; i < 50; i++) answerRequests(ranAway);
     CHECK(ranAway.picture.requests[0].state == RequestState::Waiting);
@@ -201,7 +201,7 @@ TEST("leaving a place that brigade wanted held at any cost has consequences, unl
 TEST("brigade may order us to hold for a time and then leave: doing so is right, staying and winning is remembered, staying and losing too") {
     const Campaign asOrdered = afterStand(HoldOrder::ThenLeave, {.isWithdrawn = true, .done = 100}), stayedAndWon = afterStand(HoldOrder::ThenLeave, {.isWon = true, .soldiersLost = 6}), stayedAndLost = afterStand(HoldOrder::ThenLeave, {.done = 100});
     CHECK(asOrdered.picture.standing > 50 && stayedAndWon.picture.standing > asOrdered.picture.standing && stayedAndLost.picture.standing < 50);
-    CHECK(asOrdered.picture.holders[KovalskyiBrid] == Holder::Them && stayedAndWon.picture.holders[KovalskyiBrid] == Holder::Us);
+    CHECK(asOrdered.picture.holders[RachyiBrid] == Holder::Them && stayedAndWon.picture.holders[RachyiBrid] == Holder::Us);
 }
 
 TEST("an order to hold at any cost cannot be slept through, if somebody could have gone") {
@@ -209,8 +209,8 @@ TEST("an order to hold at any cost cannot be slept through, if somebody could ha
         Campaign campaign = quietCampaign();
         campaign.picture.garrisons[SovynyiHai].allies = 0;
         campaign.picture.teams[0].at = campaign.picture.teams[1].at = isNear ? SovynyiHai : DovhiSady;
-        campaign.picture.holders[KovalskyiBrid] = Holder::Them;
-        attackNow(campaign, OrlynaMohyla, SovynyiHai, 12);
+        campaign.picture.holders[RachyiBrid] = Holder::Them;
+        attackNow(campaign, SokolynaMohyla, SovynyiHai, 12);
         campaign.picture.operations = {{.kind = Hold, .target = SovynyiHai, .order = HoldOrder::AtAnyCost}};
         const int day = campaign.picture.day;
         CHECK(fight(campaign, {.kind = Raid, .target = ChornyiTerykon}, {}, 1)); // fighting somewhere else is no excuse
@@ -232,6 +232,6 @@ TEST("trenches grow with the days and with the people who are there") {
     Campaign campaign = quietCampaign();
     for (Garrison& garrison : campaign.picture.garrisons.values) garrison = {};
     campaign.picture.garrisons[LypovaHreblia].allies = 10;
-    CHECK(endDay(campaign) && campaign.picture.garrisons[KovalskyiBrid].dug == 6 && campaign.picture.garrisons[LypovaHreblia].dug == 5 && campaign.picture.garrisons[SovynyiHai].dug == 0);
+    CHECK(endDay(campaign) && campaign.picture.garrisons[RachyiBrid].dug == 6 && campaign.picture.garrisons[LypovaHreblia].dug == 5 && campaign.picture.garrisons[SovynyiHai].dug == 0);
     CHECK(worksOf(0) == Works::None && worksOf(10) == Works::Scrapes && worksOf(40) == Works::Trench && worksOf(100) == Works::Dugouts);
 }

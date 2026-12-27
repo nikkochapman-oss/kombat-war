@@ -89,7 +89,7 @@ void formTeams(Picture& picture) {
     const std::vector<int> ready = readyPeople(picture);
     for (std::size_t i = 0; i < ready.size(); i++) personIn(picture, ready[i]).team = i / TEAM_SIZE;
     for (Team& team : picture.teams) team.at = picture.headquarters;
-    picture.teams[0].at = PlaceId::KovalskyiBrid;
+    picture.teams[0].at = PlaceId::RachyiBrid;
 }
 
 void manPlaces(Campaign& campaign) {

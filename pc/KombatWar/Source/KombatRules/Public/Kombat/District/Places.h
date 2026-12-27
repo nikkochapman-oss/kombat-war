@@ -29,7 +29,7 @@ KOMBATRULES_API std::span<const PlaceId> neighboursOf(PlaceId id);
 KOMBATRULES_API bool areNeighbours(PlaceId a, PlaceId b);
 
 /** Where a side's supplies come from: brigade's depot and the enemy's railhead. */
-constexpr PlaceId sourceOf(Holder side) { return side == Holder::Us ? PlaceId::StaraVarta : PlaceId::SkhidnyiVuzol; }
+constexpr PlaceId sourceOf(Holder side) { return side == Holder::Us ? PlaceId::HoncharnaSloboda : PlaceId::DuboviKolodiazi; }
 constexpr bool isSource(PlaceId id) { return id == sourceOf(Holder::Us) || id == sourceOf(Holder::Them); }
 
 using Holders = EnumArray<PlaceId, Holder>;

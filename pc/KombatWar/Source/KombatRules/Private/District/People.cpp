@@ -44,7 +44,7 @@ const std::vector<Written>& writtenPeople() {
 }
 constexpr std::size_t FIRST_MORNING = 4;
 
-// Names to put together, from pc/words/names.json. Nobody known to the public may come out.
+// Names to put together, from pc/words/names.json. Nobody known to the public may come out. pc/tests/check_names.py compares them.
 constexpr std::string_view MEN[] = {
     "Anton", "Arsen", "Artem", "Borys", "Danylo", "Denys", "Fedir", "Hlib", "Ihor", "Illia", "Ivan", "Kyrylo", "Leonid", "Luka", "Marko", "Matvii", "Mykhailo", "Mykyta",
     "Oleh", "Oleksii", "Orest", "Ostap", "Pavlo", "Roman", "Ruslan", "Serhii", "Tymofii", "Vadym", "Valentyn", "Viktor", "Vitalii", "Volodymyr", "Yaroslav", "Yevhen",
@@ -59,7 +59,8 @@ constexpr std::string_view SURNAMES[] = {
     "Ostapchuk", "Palamar", "Pasichnyk", "Perepelytsia", "Pryimak", "Pylypenko", "Reshetnyk", "Skliar", "Slobodian", "Stelmakh", "Sulyma", "Teslenko", "Tkach", "Tsymbal",
     "Vakulenko", "Vovk", "Yermolenko", "Zhuk", "Zozulia"};
 constexpr std::string_view TAKEN[] = {
-    "Serhii Marchenko", "Maksym Didenko", "Mykhailo Tkach", "Oleh Kulyk", "Roman Zozulia", "Viktor Pylypenko", "Denys Harmash", "Serhii Harmash", "Andrei Fomin"};
+    "Denys Harmash", "Ihor Mazur", "Ivan Honchar", "Marko Bezruchko", "Mykhailo Honchar", "Mykhailo Tkach", "Oleh Kulyk", "Roman Zozulia", "Serhii Harmash", "Viktor Pylypenko",
+    "Volodymyr Vakulenko", "Volodymyr Yermolenko", "Yaroslav Honchar"};
 
 constexpr std::string_view TRADES[] = {"baker", "bus driver", "cook", "gardener", "goalkeeper", "locksmith", "plumber", "postman", "roofer", "tailor", "tram driver", "vet", "waiter", "welder"};
 constexpr TraitName RECRUIT_SKILLS[] = {CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EarForDrones, LightSleeper, SteadyHands, Hunter, Scrounger, NightOwl, SharpEar, IronStomach, DroneKid};

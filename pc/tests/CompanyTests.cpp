@@ -94,7 +94,7 @@ TEST("fights tire people and rest helps, in body and mind") {
 TEST("people lose heart in a pocket, less so if they have a strong stomach or a leader who is hard but fair") {
     const auto lossIn = [](TraitName own, TraitName ofLeader) {
         Campaign campaign = quietCampaign();
-        campaign.picture.holders[MedovaBalka] = campaign.picture.holders[KovalskyiBrid] = Holder::Them;
+        campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
         campaign.picture.teams[0].at = SovynyiHai;
         Person& person = anyone(campaign);
         person.traits = {own};
@@ -324,7 +324,7 @@ TEST("a team has room for six, and nobody gets into a pocket or out of it") {
     const int id = anyone(campaign).id;
     CHECK(whyNot(campaign.picture, decision::Assign{id, 1}) == Objection::TeamIsFull && decide(campaign, decision::Assign{id, 2}) && campaign.picture.teams[2].at == campaign.picture.headquarters);
     campaign.picture.teams[0].at = SovynyiHai;
-    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[KovalskyiBrid] = Holder::Them;
+    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
     CHECK(whyNot(campaign.picture, decision::Assign{id, 0}) == Objection::CutOff && whyNot(campaign.picture, decision::Assign{anyone(campaign).id, 2}) == Objection::CutOff);
     CHECK(whyNot(campaign.picture, decision::SendOnLeave{anyone(campaign).id}) == Objection::CutOff && whyNot(campaign.picture, decision::SetDuty{0, Duty::Rest}) == Objection::CutOff);
 }

@@ -14,10 +14,10 @@ TEST("every place can be reached in more than one way, and each side begins with
     for (const PlaceId id : allPlaces()) {
         CHECK(neighboursOf(id).size() >= 2 && names.insert(placeOf(id).name).second);
         for (const PlaceId blocked : allPlaces()) {
-            if (blocked == id || blocked == StaraVarta) continue;
+            if (blocked == id || blocked == HoncharnaSloboda) continue;
             Holders holders = open;
             holders[blocked] = Holder::Them;
-            CHECK(routeBetween(holders, StaraVarta, id));
+            CHECK(routeBetween(holders, HoncharnaSloboda, id));
         }
         CHECK(isSupplied(startHolders(), id));
     }
@@ -26,22 +26,22 @@ TEST("every place can be reached in more than one way, and each side begins with
 
 TEST("a route leads over one side's own ground by the shortest way") {
     Holders holders = startHolders();
-    CHECK(routeBetween(holders, StaraVarta, KovalskyiBrid) == (std::vector{TryDorohy, KovalskyiBrid}));
-    CHECK(routeBetween(holders, StaraVarta, StaraVarta)->empty());
-    CHECK(!routeBetween(holders, StaraVarta, HirkaKrynytsia));
+    CHECK(routeBetween(holders, HoncharnaSloboda, RachyiBrid) == (std::vector{TryDorohy, RachyiBrid}));
+    CHECK(routeBetween(holders, HoncharnaSloboda, HoncharnaSloboda)->empty());
+    CHECK(!routeBetween(holders, HoncharnaSloboda, HirkaKrynytsia));
     holders[TryDorohy] = Holder::Them;
-    CHECK(routeBetween(holders, StaraVarta, KovalskyiBrid)->size() == 4);
+    CHECK(routeBetween(holders, HoncharnaSloboda, RachyiBrid)->size() == 4);
 }
 
 TEST("a place without a way back is a pocket, for either side, and its use is lost") {
     Holders holders = startHolders();
     CHECK(hasUseOf(holders, Holder::Us, PlaceUse::DroneWorkshop) && !hasUseOf(holders, Holder::Us, PlaceUse::HighGround));
     holders[LypovaHreblia] = holders[SovynyiHai] = Holder::Them;
-    CHECK(!isSupplied(holders, MedovaBalka) && isSupplied(holders, KovalskyiBrid) && !hasUseOf(holders, Holder::Us, PlaceUse::DroneWorkshop));
-    holders[StepovaBrama] = holders[HirkaKrynytsia] = Holder::Us;
-    CHECK(!isSupplied(holders, ChornyiTerykon) && isSupplied(holders, OrlynaMohyla));
+    CHECK(!isSupplied(holders, MedovaBalka) && isSupplied(holders, RachyiBrid) && !hasUseOf(holders, Holder::Us, PlaceUse::DroneWorkshop));
+    holders[KozachyiZymnyk] = holders[HirkaKrynytsia] = Holder::Us;
+    CHECK(!isSupplied(holders, ChornyiTerykon) && isSupplied(holders, SokolynaMohyla));
 }
 
 TEST("only places next to the other side's ground are at the front") {
-    CHECK(isAtFront(startHolders(), KovalskyiBrid) && isAtFront(startHolders(), HirkaKrynytsia) && !isAtFront(startHolders(), StaraVarta) && !isAtFront(startHolders(), StepovaBrama));
+    CHECK(isAtFront(startHolders(), RachyiBrid) && isAtFront(startHolders(), HirkaKrynytsia) && !isAtFront(startHolders(), HoncharnaSloboda) && !isAtFront(startHolders(), KozachyiZymnyk));
 }

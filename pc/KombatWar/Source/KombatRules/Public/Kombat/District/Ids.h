@@ -9,8 +9,8 @@
 namespace kombat::district {
 
 enum class PlaceId : std::uint8_t {
-    StaraVarta, LypovaHreblia, KolisnyiDvir, TryDorohy, MedovaBalka, VilkhovaStantsiia, SovynyiHai, KovalskyiBrid, DovhiSady,
-    OrlynaMohyla, HirkaKrynytsia, ChornyiTerykon, NoviKuchuhury, TsehelnyiZavod, StepovaBrama, SkhidnyiVuzol
+    HoncharnaSloboda, LypovaHreblia, KolisnyiDvir, TryDorohy, MedovaBalka, VilkhovaStantsiia, SovynyiHai, RachyiBrid, DovhiSady,
+    SokolynaMohyla, HirkaKrynytsia, ChornyiTerykon, MokriKuty, HorilyiMlyn, KozachyiZymnyk, DuboviKolodiazi
 };
 enum class Holder : std::uint8_t { Us, Them };
 enum class Region : std::uint8_t { North, Centre, South };
@@ -65,8 +65,8 @@ enum class Fame : std::uint8_t { NightFighters, GroundHolders, Stormers, Raiders
 
 namespace kombat {
 
-template <> inline constexpr std::array<std::string_view, 16> KEYS<district::PlaceId> = {"staraVarta", "lypovaHreblia", "kolisnyiDvir", "tryDorohy", "medovaBalka", "vilkhovaStantsiia", "sovynyiHai", "kovalskyiBrid", "dovhiSady",
-    "orlynaMohyla", "hirkaKrynytsia", "chornyiTerykon", "noviKuchuhury", "tsehelnyiZavod", "stepovaBrama", "skhidnyiVuzol"};
+template <> inline constexpr std::array<std::string_view, 16> KEYS<district::PlaceId> = {"honcharnaSloboda", "lypovaHreblia", "kolisnyiDvir", "tryDorohy", "medovaBalka", "vilkhovaStantsiia", "sovynyiHai", "rachyiBrid", "dovhiSady",
+    "sokolynaMohyla", "hirkaKrynytsia", "chornyiTerykon", "mokriKuty", "horilyiMlyn", "kozachyiZymnyk", "duboviKolodiazi"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::Holder> = {"us", "them"};
 template <> inline constexpr std::array<std::string_view, 3> KEYS<district::Region> = {"north", "centre", "south"};
 template <> inline constexpr std::array<std::string_view, 5> KEYS<district::Weather> = {"clear", "fog", "rainAndWind", "snow", "heat"};

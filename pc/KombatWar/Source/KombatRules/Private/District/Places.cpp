@@ -8,32 +8,32 @@ namespace {
 using enum PlaceId;
 
 constexpr EnumArray<PlaceId, Place> PLACES = {{{
-    {"Stara Varta", PlaceUse::Depot, Region::Centre, MapId::Village, Holder::Us, 6},
+    {"Honcharna Sloboda", PlaceUse::Depot, Region::Centre, MapId::Village, Holder::Us, 6},
     {"Lypova Hreblia", PlaceUse::Hospital, Region::North, MapId::River, Holder::Us, 5},
     {"Kolisnyi Dvir", PlaceUse::RepairYard, Region::South, MapId::Town, Holder::Us, 4},
     {"Try Dorohy", PlaceUse::Crossroads, Region::Centre, MapId::Treelines, Holder::Us, 5},
     {"Medova Balka", PlaceUse::DroneWorkshop, Region::North, MapId::Village, Holder::Us, 4},
     {"Vilkhova Stantsiia", PlaceUse::RailStop, Region::South, MapId::Town, Holder::Us, 5},
     {"Sovynyi Hai", PlaceUse::Village, Region::North, MapId::Treelines, Holder::Us, 2},
-    {"Kovalskyi Brid", PlaceUse::Bridge, Region::Centre, MapId::River, Holder::Us, 4},
+    {"Rachyi Brid", PlaceUse::Bridge, Region::Centre, MapId::River, Holder::Us, 4},
     {"Dovhi Sady", PlaceUse::Village, Region::South, MapId::Village, Holder::Us, 2},
-    {"Orlyna Mohyla", PlaceUse::HighGround, Region::North, MapId::Treelines, Holder::Them, 4},
+    {"Sokolyna Mohyla", PlaceUse::HighGround, Region::North, MapId::Treelines, Holder::Them, 4},
     {"Hirka Krynytsia", PlaceUse::Village, Region::Centre, MapId::Village, Holder::Them, 2},
     {"Chornyi Terykon", PlaceUse::HighGround, Region::South, MapId::Mine, Holder::Them, 4},
-    {"Novi Kuchuhury", PlaceUse::Village, Region::North, MapId::River, Holder::Them, 3},
-    {"Tsehelnyi Zavod", PlaceUse::RepairYard, Region::Centre, MapId::Mine, Holder::Them, 3},
-    {"Stepova Brama", PlaceUse::CommandPost, Region::South, MapId::Town, Holder::Them, 5},
-    {"Skhidnyi Vuzol", PlaceUse::Railhead, Region::Centre, MapId::Town, Holder::Them, 6},
+    {"Mokri Kuty", PlaceUse::Village, Region::North, MapId::River, Holder::Them, 3},
+    {"Horilyi Mlyn", PlaceUse::RepairYard, Region::Centre, MapId::Mine, Holder::Them, 3},
+    {"Kozachyi Zymnyk", PlaceUse::CommandPost, Region::South, MapId::Town, Holder::Them, 5},
+    {"Dubovi Kolodiazi", PlaceUse::Railhead, Region::Centre, MapId::Town, Holder::Them, 6},
 }}};
 
 struct Road {
     PlaceId a{}, b{};
 };
 constexpr Road ROADS[] = {
-    {StaraVarta, LypovaHreblia}, {StaraVarta, TryDorohy}, {StaraVarta, KolisnyiDvir}, {LypovaHreblia, MedovaBalka}, {LypovaHreblia, TryDorohy}, {KolisnyiDvir, TryDorohy}, {KolisnyiDvir, VilkhovaStantsiia},
-    {MedovaBalka, SovynyiHai}, {TryDorohy, KovalskyiBrid}, {TryDorohy, VilkhovaStantsiia}, {VilkhovaStantsiia, DovhiSady}, {SovynyiHai, KovalskyiBrid}, {KovalskyiBrid, DovhiSady},
-    {SovynyiHai, OrlynaMohyla}, {KovalskyiBrid, HirkaKrynytsia}, {DovhiSady, ChornyiTerykon}, {OrlynaMohyla, HirkaKrynytsia}, {HirkaKrynytsia, ChornyiTerykon},
-    {OrlynaMohyla, NoviKuchuhury}, {HirkaKrynytsia, TsehelnyiZavod}, {ChornyiTerykon, StepovaBrama}, {NoviKuchuhury, TsehelnyiZavod}, {TsehelnyiZavod, StepovaBrama}, {NoviKuchuhury, SkhidnyiVuzol}, {StepovaBrama, SkhidnyiVuzol},
+    {HoncharnaSloboda, LypovaHreblia}, {HoncharnaSloboda, TryDorohy}, {HoncharnaSloboda, KolisnyiDvir}, {LypovaHreblia, MedovaBalka}, {LypovaHreblia, TryDorohy}, {KolisnyiDvir, TryDorohy}, {KolisnyiDvir, VilkhovaStantsiia},
+    {MedovaBalka, SovynyiHai}, {TryDorohy, RachyiBrid}, {TryDorohy, VilkhovaStantsiia}, {VilkhovaStantsiia, DovhiSady}, {SovynyiHai, RachyiBrid}, {RachyiBrid, DovhiSady},
+    {SovynyiHai, SokolynaMohyla}, {RachyiBrid, HirkaKrynytsia}, {DovhiSady, ChornyiTerykon}, {SokolynaMohyla, HirkaKrynytsia}, {HirkaKrynytsia, ChornyiTerykon},
+    {SokolynaMohyla, MokriKuty}, {HirkaKrynytsia, HorilyiMlyn}, {ChornyiTerykon, KozachyiZymnyk}, {MokriKuty, HorilyiMlyn}, {HorilyiMlyn, KozachyiZymnyk}, {MokriKuty, DuboviKolodiazi}, {KozachyiZymnyk, DuboviKolodiazi},
 };
 
 using Neighbours = EnumArray<PlaceId, std::vector<PlaceId>>;

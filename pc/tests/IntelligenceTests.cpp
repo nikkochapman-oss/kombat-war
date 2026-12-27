@@ -40,19 +40,19 @@ TEST("some sources are wrong more often than others, and none knows it") {
 TEST("nobody speaks of old reports any more, or of places that are ours by now") {
     Campaign campaign = quietCampaign();
     reportOn(campaign, HirkaKrynytsia, Source::Locals, 100, campaign.picture.day - 11);
-    reportOn(campaign, OrlynaMohyla, Source::Locals, 100, campaign.picture.day);
-    campaign.picture.holders[OrlynaMohyla] = Holder::Us;
+    reportOn(campaign, SokolynaMohyla, Source::Locals, 100, campaign.picture.day);
+    campaign.picture.holders[SokolynaMohyla] = Holder::Us;
     campaign.picture.teams = {};
     campaign.picture.weather = Weather::Fog;
     listenAtDawn(campaign);
-    CHECK(std::ranges::none_of(campaign.picture.reports, [&](const Report& report) { return report.place == OrlynaMohyla || report.day != campaign.picture.day; }));
+    CHECK(std::ranges::none_of(campaign.picture.reports, [&](const Report& report) { return report.place == SokolynaMohyla || report.day != campaign.picture.day; }));
 }
 
 TEST("what is known about an attack starts vague and gets sharper with every source") {
     Campaign campaign = quietCampaign();
     warn(campaign, Source::Locals);
     CHECK(campaign.picture.warnings.empty());
-    campaign.truth.attack = Attack{OrlynaMohyla, SovynyiHai, campaign.picture.day + 3};
+    campaign.truth.attack = Attack{SokolynaMohyla, SovynyiHai, campaign.picture.day + 3};
     warn(campaign, Source::Locals);
     CHECK(campaign.picture.warnings.size() == 1 && !campaign.picture.warnings[0].target && !campaign.picture.warnings[0].when);
     warn(campaign, Source::Brigade);
@@ -65,12 +65,12 @@ TEST("warnings are mostly right about the place, and a wrong one still makes sen
     int right = 0;
     for (std::uint32_t seed = 1; seed <= 300; seed++) {
         Campaign campaign = quietCampaign(seed);
-        campaign.truth.attack = Attack{HirkaKrynytsia, KovalskyiBrid, campaign.picture.day + 3};
-        campaign.picture.holders[OrlynaMohyla] = Holder::Us;
+        campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3};
+        campaign.picture.holders[SokolynaMohyla] = Holder::Us;
         warn(campaign, Source::Scouts, 2);
         const PlaceId target = *campaign.picture.warnings[0].target;
         CHECK(areNeighbours(target, HirkaKrynytsia) && campaign.picture.holders[target] == Holder::Us);
-        right += target == KovalskyiBrid;
+        right += target == RachyiBrid;
     }
     CHECK(right > 240 && right < 300);
 }
@@ -80,7 +80,7 @@ TEST("an attack is noticed more often from high ground, by scouts, and by a lead
         int count = 0;
         for (std::uint32_t seed = 1; seed <= 200; seed++) {
             Campaign campaign = quietCampaign(seed);
-            campaign.truth.attack = Attack{HirkaKrynytsia, KovalskyiBrid, campaign.picture.day + 3};
+            campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3};
             campaign.picture.weather = Weather::Clear;
             change(campaign);
             listenAtDawn(campaign);
@@ -89,7 +89,7 @@ TEST("an attack is noticed more often from high ground, by scouts, and by a lead
         return count;
     };
     const int usual = noticed([](Campaign&) {});
-    CHECK(noticed([](Campaign& campaign) { campaign.picture.holders[OrlynaMohyla] = Holder::Us; }) > usual + 20);
+    CHECK(noticed([](Campaign& campaign) { campaign.picture.holders[SokolynaMohyla] = Holder::Us; }) > usual + 20);
     CHECK(noticed([](Campaign& campaign) { campaign.picture.teams[0].scouts = HirkaKrynytsia; }) > usual + 20);
     CHECK(noticed([](Campaign& campaign) { personIn(campaign.picture, campaign.picture.commander).traits.push_back(TraitName::ReportsEarly); }) > usual + 15);
 }
@@ -112,7 +112,7 @@ TEST("small drones bring no reports in fog") {
 TEST("a team can scout only what it can see") {
     Campaign campaign = quietCampaign();
     CHECK(decide(campaign, decision::SetDuty{0, Duty::Scout, HirkaKrynytsia}) && campaign.picture.teams[0].scouts == HirkaKrynytsia);
-    CHECK(whyNot(campaign.picture, decision::SetDuty{0, Duty::Scout, StepovaBrama}) == Objection::NotAtFront && whyNot(campaign.picture, decision::SetDuty{0, Duty::Scout}) == Objection::NotAtFront);
+    CHECK(whyNot(campaign.picture, decision::SetDuty{0, Duty::Scout, KozachyiZymnyk}) == Objection::NotAtFront && whyNot(campaign.picture, decision::SetDuty{0, Duty::Scout}) == Objection::NotAtFront);
     CHECK(decide(campaign, decision::SetDuty{0, Duty::Hold}) && !campaign.picture.teams[0].scouts);
 }
 

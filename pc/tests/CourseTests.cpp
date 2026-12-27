@@ -35,8 +35,8 @@ Campaign beforeTheEnd(std::span<const PlaceId> held) {
         campaign.picture.holders[place] = isHeld ? Holder::Us : Holder::Them;
         if (!isHeld) campaign.truth.forces[place] = {.soldiers = 10};
     }
-    for (Team& team : campaign.picture.teams) team.at = StaraVarta;
-    campaign.picture.headquarters = StaraVarta;
+    for (Team& team : campaign.picture.teams) team.at = HoncharnaSloboda;
+    campaign.picture.headquarters = HoncharnaSloboda;
     campaign.picture.phase = Phase::SmallGroups;
     campaign.truth.decisive = 1000;
     return campaign;
@@ -52,7 +52,7 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
                 CHECK(picture.operations.size() >= 3 && std::ranges::count(picture.operations, OperationKind::Reconnaissance, &Operation::kind) == 1);
                 CHECK(readyPeople(picture).size() >= 4);
                 CHECK(isOurs(picture, picture.headquarters) && isSupplied(picture.holders, picture.headquarters));
-                CHECK(isOurs(picture, StaraVarta) && !isOurs(picture, SkhidnyiVuzol));
+                CHECK(isOurs(picture, HoncharnaSloboda) && !isOurs(picture, DuboviKolodiazi));
                 for (std::size_t team = 0; team < TEAMS; team++) CHECK(isOurs(picture, picture.teams[team].at) && membersOf(picture, team).size() <= TEAM_SIZE);
                 for (const PlaceId place : allPlaces()) CHECK(isOurs(picture, place) ? now.truth.forces[place].soldiers == 0 : picture.garrisons[place].allies == 0 && now.truth.forces[place].soldiers >= 0);
                 for (const Operation& operation : picture.operations) CHECK(isOurs(picture, operation.target) == (operation.kind == OperationKind::Hold));
@@ -101,7 +101,7 @@ TEST("something that is not a saved campaign is turned down, wherever it breaks 
 
 TEST("the war changes after a few fights for ground, months pass, and what was cut off is gone") {
     Campaign campaign = quietCampaign();
-    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[KovalskyiBrid] = Holder::Them;
+    campaign.picture.holders[MedovaBalka] = campaign.picture.holders[RachyiBrid] = Holder::Them;
     campaign.picture.teams[0].at = SovynyiHai;
     personIn(campaign.picture, membersOf(campaign.picture, 1)[0]).tiredness = 90;
     meetSomebody(campaign, LypovaHreblia);
@@ -121,21 +121,21 @@ TEST("a phase ends by itself if nobody fights for anything") {
 }
 
 TEST("the last operation is his best place if we hold much, ours if we do not, and the depot if there is nothing else") {
-    std::vector<PlaceId> much, some = {StaraVarta, LypovaHreblia, SovynyiHai, MedovaBalka};
+    std::vector<PlaceId> much, some = {HoncharnaSloboda, LypovaHreblia, SovynyiHai, MedovaBalka};
     for (const PlaceId place : allPlaces()) {
-        if (place <= OrlynaMohyla) much.push_back(place);
+        if (place <= SokolynaMohyla) much.push_back(place);
     }
-    Campaign ahead = beforeTheEnd(much), behind = beforeTheEnd(some), beaten = beforeTheEnd(std::array{StaraVarta});
+    Campaign ahead = beforeTheEnd(much), behind = beforeTheEnd(some), beaten = beforeTheEnd(std::array{HoncharnaSloboda});
     for (Campaign* campaign : {&ahead, &behind, &beaten}) CHECK(endDay(*campaign) && campaign->picture.last && isInNews(*campaign, NewsKind::LastOperation));
     CHECK(ahead.picture.last->kind == OperationKind::Assault && !isOurs(ahead.picture, ahead.picture.last->target));
     CHECK(behind.picture.last->kind == OperationKind::Hold && behind.picture.last->target == LypovaHreblia);
-    CHECK(beaten.picture.last->kind == OperationKind::Hold && beaten.picture.last->target == StaraVarta);
+    CHECK(beaten.picture.last->kind == OperationKind::Hold && beaten.picture.last->target == HoncharnaSloboda);
 }
 
 TEST("if the last assault waits too long, he comes himself, and an attack that nobody answers ends the campaign too") {
     std::vector<PlaceId> much;
     for (const PlaceId place : allPlaces()) {
-        if (place <= OrlynaMohyla) much.push_back(place);
+        if (place <= SokolynaMohyla) much.push_back(place);
     }
     Campaign campaign = beforeTheEnd(much);
     CHECK(endDay(campaign) && campaign.picture.last->kind == OperationKind::Assault);
@@ -151,7 +151,7 @@ TEST("the last operation decides whether the front holds, and a failed assault c
     for (const bool isWon : {true, false}) {
         std::vector<PlaceId> much;
         for (const PlaceId place : allPlaces()) {
-            if (place <= OrlynaMohyla) much.push_back(place);
+            if (place <= SokolynaMohyla) much.push_back(place);
         }
         Campaign campaign = beforeTheEnd(much);
         CHECK(endDay(campaign));
@@ -165,7 +165,7 @@ TEST("the last operation decides whether the front holds, and a failed assault c
 }
 
 TEST("when even the depot is lost, the campaign is over but not broken") {
-    Campaign campaign = beforeTheEnd(std::array{StaraVarta});
+    Campaign campaign = beforeTheEnd(std::array{HoncharnaSloboda});
     CHECK(endDay(campaign));
     while (!campaign.epilogue && !campaign.truth.attack->underway) CHECK(endDay(campaign));
     CHECK(begin(campaign, *campaign.picture.last) && settle(campaign, {}));
@@ -185,11 +185,11 @@ TEST("the epilogue tells what really happened: places, first people, the dead in
     picture.holders[HirkaKrynytsia] = Holder::Us;
     picture.holders[DovhiSady] = Holder::Them;
     picture.standing = 80;
-    for (int i = 0; i < 6; i++) picture.diary.push_back({.kind = OperationKind::Raid, .place = OrlynaMohyla, .isWon = true});
-    picture.last = Operation{.kind = OperationKind::Assault, .target = StepovaBrama, .isLast = true};
+    for (int i = 0; i < 6; i++) picture.diary.push_back({.kind = OperationKind::Raid, .place = SokolynaMohyla, .isWon = true});
+    picture.last = Operation{.kind = OperationKind::Assault, .target = KozachyiZymnyk, .isLast = true};
     conclude(campaign, true);
     const Epilogue& end = *campaign.epilogue;
-    CHECK(end.won == std::vector{HirkaKrynytsia} && end.lost == std::vector{DovhiSady} && end.heart == OrlynaMohyla && end.opinion == Opinion::Trusted && end.knownFor[0] == Fame::Raiders);
+    CHECK(end.won == std::vector{HirkaKrynytsia} && end.lost == std::vector{DovhiSady} && end.heart == SokolynaMohyla && end.opinion == Opinion::Trusted && end.knownFor[0] == Fame::Raiders);
     CHECK(end.firstPeople.size() == 12 && end.dead == (std::vector{team[2], team[1]}) && end.mementoes.size() == 1 && end.mementoes[0].carriedBy == team[1]);
     CHECK(end.friends.size() == 1 && end.friends[0].a == std::min(team[3], team[4]));
 }

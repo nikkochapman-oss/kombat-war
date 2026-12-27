@@ -29,6 +29,7 @@ Everything Unreal builds from `art` (levels, materials, imported models) is not 
 ## Checks without Unreal
 
 - `kombat-campaigns`, built with the tests: the computer plays whole campaigns with every commander. Run it after any change of missions, prices or bonuses.
+- `python3 pc/tests/check_names.py`: people and places in the C++ against those in `pc/words`. Run it after a change on either side.
 - `kombat-district`: simple players play whole campaigns on the district map. Run it after any change there.
 - `pc/tests`: replays recorded phone battles in the C++ rules and compares the state after every order. See `pc/tests/README.md`.
 - `python3 pc/tests/check_unreal.py <Unreal source>/Engine`: reads our C++ against the real engine headers.
