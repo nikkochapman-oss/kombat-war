@@ -69,7 +69,8 @@ TEST("whoever only waits for a round loses nobody and nobody is hurt, wherever a
     everywhere([](const BattleOrder& order) {
         Battle battle = battleOf(order);
         play(battle, Task{}, Player::Passive, 1);
-        CHECK(battle.casualties.empty() && std::ranges::count_if(battle.units, isOurs) == std::ssize(order.people) && std::ranges::none_of(battle.units, [](const Unit& unit) { return isOurs(unit) && unit.isHurt; }));
+        const auto isFit = [](const Unit& unit) { return unit.side == 0 && isOurs(unit) && !unit.isHurt; };
+        CHECK(std::ranges::count_if(battle.units, isFit) == std::ssize(order.people));
     });
 }
 
@@ -89,6 +90,6 @@ TEST("everybody has room and can get to the middle of the place, those too who c
 TEST("nobody starts at a way out, so that whoever breaks off a battle has to walk") {
     everywhere([](const BattleOrder& order) {
         const Battle battle = battleOf(order);
-        CHECK(std::ranges::none_of(battle.units, [&](const Unit& unit) { return isOurs(unit) && isWayOut(battle, unit); }));
+        CHECK(std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.side == 0 && isOurs(unit) && isWayOut(battle, unit); }));
     });
 }

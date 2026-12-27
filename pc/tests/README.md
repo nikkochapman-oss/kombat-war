@@ -3,7 +3,7 @@
 They compile the rules of the PC version (`pc/KombatWar/Source/KombatRules`) without Unreal and check them against the JavaScript in `bf/`.
 
 - **Unit tests**, taken from `tests/core`.
-- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). The new one on the district map has `PlacesTests.cpp`, `ClimateTests.cpp`, `PeopleTests.cpp`, `CompanyTests.cpp`, `OperationTests.cpp`, `IntelligenceTests.cpp`, `BrigadeTests.cpp`, `RivalTests.cpp`, `ReporterTests.cpp`, `TeamTraitTests.cpp`, `TellingTests.cpp` and `CourseTests.cpp`, with battles fought on paper (`PaperBattle.cpp`). So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`, `DamageTests.cpp`).
+- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). The new one on the district map has `PlacesTests.cpp`, `ClimateTests.cpp`, `PeopleTests.cpp`, `CompanyTests.cpp`, `OperationTests.cpp`, `IntelligenceTests.cpp`, `BrigadeTests.cpp`, `RivalTests.cpp`, `ReporterTests.cpp`, `TeamTraitTests.cpp`, `TellingTests.cpp` and `CourseTests.cpp`, with battles fought on paper (`PaperBattle.cpp`), and `BattlefieldTests.cpp`, `RealBattleTests.cpp` and `ErrandTests.cpp` for real ones. So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`, `DamageTests.cpp`).
 - **Recorded battles.** JavaScript plays battles and writes down the whole state after every order. C++ plays each of them twice: once order by order, and once with its own computer player, which must choose the same orders. Whole numbers and the dice must be equal, distances and the like within a millionth. The last line of the output counts numbers that differ at all. It should say 0.
 
 ## After a change in `bf/`
@@ -52,7 +52,16 @@ The player's side is led by different people (`Players.h`): an able one, whose s
 build/pc-tests/kombat-district 400              400 campaigns with each of five simple players, about 10 seconds
 ```
 
-It shows how campaigns end, how much they differ, what becomes of the people, and whether anybody ever gets stuck. The battles are fought on paper, so the numbers compare players and campaigns and say nothing about how hard the real battles are. The last run is in `docs/PC_CAMPAIGN_MAP.md`.
+It shows how campaigns end, how much they differ, what becomes of the people, and whether anybody ever gets stuck. The battles are fought on paper. With `real` behind the number the computer fights every one that has rules already, and a campaign takes seconds. The last run is in `docs/PC_CAMPAIGN_MAP.md`.
+
+## How hard are the operations of the campaign?
+
+```
+build/pc-tests/kombat-battles 200               200 battles of each kind, at weak, usual and strong places
+build/pc-tests/kombat-battles 200 raid          only one kind
+```
+
+The orders come from simulated campaigns, so people, stores and enemies are what a player really has. The line under each row is the same on paper. `PaperBattle.cpp` takes its numbers from here: when the rules of the battle change, measure again and set them again.
 
 ## Windows, Visual Studio 2022 or 2026
 

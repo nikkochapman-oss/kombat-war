@@ -301,7 +301,7 @@ TEST("a place that brigade wanted held for a time counts as given up in time, an
         order.order = wanted;
         Battle battle = battleOf(order);
         CHECK((battle.plan->leaveFrom > 0) == (wanted == HoldOrder::ThenLeave));
-        battle.turn = std::max(9, battle.plan->leaveFrom);
+        battle.turn = std::max(1, battle.plan->leaveFrom);
         finish(battle, mayLeave(battle) ? 0 : 1, mayLeave(battle) ? Ending::Away : Ending::Retreat);
         const BattleResult result = resultOf(battle, order);
         CHECK(!result.isWon && result.isWithdrawn && (result.done == 100) == (wanted == HoldOrder::ThenLeave));

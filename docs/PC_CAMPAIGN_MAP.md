@@ -60,7 +60,34 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 ## Where it meets the battle
 
-`BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it.
+`BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it, and also writes an order or a result as text for another program.
+
+`Battles.h` makes a battle from an order (`battleFor`) and a result from its end (`resultOf`). `BattlePlan.cpp` says who is there and what he does, `Battlefield.cpp` where, `BattleReport.cpp` what came of it.
+
+| Operation | The battle | Won when |
+| --- | --- | --- |
+| Assault | Five are at their posts, the others rest behind them and come from round 5 on. Up to six soldiers of brigade from the place where we set out come along | We stand in the middle alone for three rounds, or enough of them are down. Conscripts give a place up after half, veterans after four fifths |
+| Hold | Waves, the worst first: a column in 2022, a probe and an assault behind it in 2023, small groups that slip past now | Enough of them are down. If brigade wants the place held for a time, we may go after eight rounds |
+| Raid | Two or three guards who expect nobody, round his guns, or else his pilots, or a carrier. The others come from round 13 on | It is destroyed. Then everybody has to get out |
+| A look | The same guards | Somebody has had the middle in sight for two rounds, and they are out |
+| Kill or capture | The same, round the bed of the important man, or an empty one if the tip was wrong | He is dead, and they are out |
+| Rescue | One of ours, or a pilot of brigade's, lies halfway between us and them | He has been carried out |
+| Snatch, break out | No battle yet, on paper only | |
+
+- **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
+- **A fair start.** We start in a place that nobody of theirs can see. The first wave comes at the far edge, his drones not before the second round. Tests make sure for every place and kind that nobody is seen before his first turn and that a round of waiting costs nobody.
+- **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, mud, night and weather (how far people see, and whether drones fly), and whether he is ready for us (guards awake, help sooner).
+- **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a quarter of what is beyond that.
+
+What the battle cannot do yet, so that nothing is made up:
+
+- Nobody gives up by himself and nobody can be taken alive, so battles bring no prisoners, and the important man is killed or gets away. No vehicle can be taken.
+- His guns do not fire. Neighbours with a task of their own are not there, and nobody calls for help.
+- The vehicle has a crew of brigade's, led by the computer. Ours do not sit in it.
+- Two people who do not get on fight as if they were strangers. Leadership counts through rank and traits only.
+- There is no Javelin: one from the store is an NLAW. Home-made drones fly like the others with a radio.
+- Near misses, cover for a friend, traits that are shown, earned or lost: the battle does not tell.
+- The dead cannot be carried. They are brought home if the field is ours in the end.
 
 ## Last simulation
 

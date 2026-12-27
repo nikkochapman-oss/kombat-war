@@ -203,6 +203,20 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
 
+**Breaking off.** `order::Retreat` ends nothing either. From then on whoever gets to a way out is gone, and the battle is lost once nobody is left. While they walk, the enemy does not win by standing on the goal.
+
+**Errands** (`Plan::errand`, `Leaving.h`), for battles that are not about the ground:
+
+| Errand | Done |
+| --- | --- |
+| `Look` | when somebody has had the goal in sight for two rounds, from no more than 130 m. A drone with a good camera counts, the cheap one of an attack drone does not |
+| `Search` | when somebody gets to the goal, for a man who may not be there |
+| `Fetch` | when somebody gets to `Plan::sought`, who has been lying out there since before the battle. He is home when he has been carried out |
+
+**Noticed.** `Battle::isNoticed` says whether the enemy has seen the player's people at the end of a turn before they struck.
+
+**A civilian** (`PlannedUnit::isUnarmed`), such as a war reporter, has no weapon. The computer moves him with the way `Follow`: he stays so many metres behind the player's people, and no call moves him.
+
 ## The enemy
 
 The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a howitzer's shot is heard, so a drone that hunts them knows where one has fired this round. A gun that moves after its shot is safe from that.
@@ -217,6 +231,7 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 | `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | Part 3, one attack step by step |
 | `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | Part 1 |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
+| `Follow` | Stays behind the player's people. For civilians. | |
 
 - Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
 - A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.

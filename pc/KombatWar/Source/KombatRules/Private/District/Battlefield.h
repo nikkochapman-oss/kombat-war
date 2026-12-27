@@ -22,10 +22,12 @@ public:
     std::vector<Point> watch(Holder side, Point centre, double within, std::size_t count);
     /** Where guards of the enemy's stand on a quiet day: out of the wind, where they do not see much. */
     std::vector<Point> idle(Point centre, double within, std::size_t count);
-    /** Places at our end, all close together, that nobody can see from any of these. */
-    std::vector<Point> gather(std::size_t count, std::span<const Point> watchers);
-    /** Places at the enemy's edge. `lane`: 0 is the left end of it and 1 the right one. */
-    std::vector<Point> arrive(double lane, std::size_t count);
+    /** Places at our end, all close together and out of sight of the middle. From then on nobody of the enemy's stands where he could see them. */
+    std::vector<Point> gather(std::size_t count);
+    /** Nobody of the enemy's stands where he could see this place either. */
+    void hide(Point at) { secret.push_back(at); }
+    /** Places at the enemy's end, out of sight of these if that is possible. `lane`: 0 is the left side of it and 1 the right one. */
+    std::vector<Point> arrive(double lane, std::size_t count, std::span<const Point> watchers = {});
     /** The free place nearest to a point, with room for a vehicle or for one person. */
     Point nearest(Point at, bool isForVehicle = false);
 
@@ -33,8 +35,8 @@ private:
     /** The best places near `centre`, by what each is worth. */
     std::vector<Point> choose(Point centre, double within, std::size_t count, const std::function<double(Point)>& worthOf);
     bool isTaken(Point at, double apart) const;
-    /** The free places nearest to a point. */
-    std::vector<Point> cluster(Point at, std::size_t count);
+    /** The free places of a list that are nearest to a point. */
+    std::vector<Point> cluster(std::span<const Point> list, Point at, std::size_t count);
     double shelterAt(Holder side, Point at) const;
     double viewFrom(Holder side, Point at) const;
     bool isHidden(Point at, std::span<const Point> watchers) const;
@@ -43,6 +45,7 @@ private:
     std::uint32_t rng;
     std::vector<Point> open;           // the middles of all cells that can be reached on foot from the middle of the place
     std::vector<Point> taken;
+    std::vector<Point> secret;         // where our people gather, which the enemy must not see
 };
 
 } // namespace kombat::district

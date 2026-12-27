@@ -8,6 +8,7 @@ namespace {
 constexpr double WIDE = 155, AHEAD = 197, BEHIND = 188; // metres from the middle to either side, to the enemy's edge and to ours
 constexpr double MARGIN = 8;                       // metres that nobody starts from the edge
 constexpr double OUR_END = 78, NOT_AT_THE_EDGE = 20; // metres from our edge in which a group gathers. Closer to it is the way out
+constexpr double HIS_END = 45;                     // metres from his edge in which his people appear
 constexpr double APART = 11, SHOULDER_TO_SHOULDER = 4.5; // metres between two who watch, and between two of a group
 constexpr double TOGETHER = 22;                    // metres round the middle of a group
 constexpr double VEHICLE_ROOM = 7;                 // metres
@@ -77,19 +78,21 @@ std::vector<Point> Battlefield::choose(Point centre, double within, std::size_t 
         Point at;
         double worth = 0;
     };
-    std::vector<Choice> choices;
-    for (const Point at : open) {
-        if (gap(at, centre) < within) choices.push_back({at, worthOf(at) + CHANCE * random(rng)});
-    }
-    std::ranges::stable_sort(choices, std::ranges::greater{}, &Choice::worth);
     std::vector<Point> places;
-    for (const Choice& choice : choices) {
-        if (places.size() == count) break;
-        if (isTaken(choice.at, APART)) continue;
-        places.push_back(choice.at);
-        taken.push_back(choice.at);
+    for (double reach = within; places.size() < count && reach < WIDE + AHEAD; reach *= 1.4) { // further away if there is no room
+        std::vector<Choice> choices;
+        for (const Point at : open) {
+            if (gap(at, centre) < reach && !isTaken(at, APART) && isHidden(at, secret)) choices.push_back({at, worthOf(at) + CHANCE * random(rng)});
+        }
+        std::ranges::stable_sort(choices, std::ranges::greater{}, &Choice::worth);
+        for (const Choice& choice : choices) {
+            if (places.size() == count) break;
+            if (isTaken(choice.at, APART)) continue;
+            places.push_back(choice.at);
+            taken.push_back(choice.at);
+        }
     }
-    while (places.size() < count) places.push_back(nearest(centre)); // more people than good places
+    while (places.size() < count) places.push_back(nearest(centre)); // more people than places
     return places;
 }
 
@@ -101,8 +104,8 @@ std::vector<Point> Battlefield::idle(Point centre, double within, std::size_t co
     return choose(centre, within, count, [&](Point at) { return -viewFrom(Holder::Them, at); });
 }
 
-std::vector<Point> Battlefield::cluster(Point at, std::size_t count) {
-    std::vector<Point> near = open;
+std::vector<Point> Battlefield::cluster(std::span<const Point> list, Point at, std::size_t count) {
+    std::vector<Point> near(list.begin(), list.end());
     std::ranges::stable_sort(near, {}, [&](Point other) { return gap(other, at); });
     std::vector<Point> places;
     for (const Point place : near) {
@@ -114,29 +117,40 @@ std::vector<Point> Battlefield::cluster(Point at, std::size_t count) {
     return places;
 }
 
-std::vector<Point> Battlefield::gather(std::size_t count, std::span<const Point> watchers) {
-    std::vector<Point> hidden;
+std::vector<Point> Battlefield::gather(std::size_t count) {
+    const std::array watchers = {middle, Point{middle.x - 40, middle.z - 20}, Point{middle.x + 40, middle.z - 20}};
+    std::vector<Point> room, hidden;
     for (const Point at : open) {
-        if (at.z > area.bottom - OUR_END && at.z < area.bottom - NOT_AT_THE_EDGE && std::min(at.x - area.left, area.right - at.x) > NOT_AT_THE_EDGE && !isTaken(at, SHOULDER_TO_SHOULDER) && isHidden(at, watchers)) hidden.push_back(at);
+        const bool isAtOurEnd = at.z > area.bottom - OUR_END && at.z < area.bottom - NOT_AT_THE_EDGE && std::min(at.x - area.left, area.right - at.x) > NOT_AT_THE_EDGE;
+        if (!isAtOurEnd || isTaken(at, SHOULDER_TO_SHOULDER)) continue;
+        room.push_back(at);
+        if (isHidden(at, watchers)) hidden.push_back(at);
     }
-    std::vector<Point> best;
-    double bestWorth = -std::numeric_limits<double>::infinity();
-    for (const Point anchor : hidden) {
-        std::vector<Point> group;
-        std::ranges::copy_if(hidden, std::back_inserter(group), [&](Point at) { return gap(at, anchor) < TOGETHER; });
-        const double worth = -gap(anchor, middle) / 100 + .3 * random(rng);
-        if (group.size() < count || worth <= bestWorth) continue;
-        std::ranges::stable_sort(group, {}, [&](Point at) { return gap(at, anchor); });
-        group.resize(count);
-        best = std::move(group);
-        bestWorth = worth;
+    const std::vector<Point>& list = hidden.size() >= count ? hidden : room;
+    std::vector<Point> group;
+    double best = -std::numeric_limits<double>::infinity();
+    for (const Point anchor : list) {
+        std::vector<Point> around;
+        std::ranges::copy_if(list, std::back_inserter(around), [&](Point at) { return gap(at, anchor) < TOGETHER; });
+        const double worth = static_cast<double>(std::min(around.size(), count)) * 10 - gap(anchor, middle) / 100 + CHANCE * random(rng); // together first, and then near
+        if (worth <= best) continue;
+        best = worth;
+        std::ranges::stable_sort(around, {}, [&](Point at) { return gap(at, anchor); });
+        around.resize(std::min(around.size(), count));
+        group = std::move(around);
     }
-    if (best.empty()) return cluster({middle.x, area.bottom - NOT_AT_THE_EDGE}, count); // no place is that open: the tests make sure of it
-    taken.insert(taken.end(), best.begin(), best.end());
-    return best;
+    taken.insert(taken.end(), group.begin(), group.end());
+    for (const Point place : cluster(list, group.front(), count - group.size())) group.push_back(place);
+    secret.insert(secret.end(), group.begin(), group.end());
+    return group;
 }
 
-std::vector<Point> Battlefield::arrive(double lane, std::size_t count) { return cluster({area.left + MARGIN + lane * (area.right - area.left - 2 * MARGIN), area.top + MARGIN}, count); }
+std::vector<Point> Battlefield::arrive(double lane, std::size_t count, std::span<const Point> watchers) {
+    const Point edge = {area.left + MARGIN + lane * (area.right - area.left - 2 * MARGIN), area.top + MARGIN};
+    std::vector<Point> hidden;
+    std::ranges::copy_if(open, std::back_inserter(hidden), [&](Point at) { return at.z < area.top + HIS_END && !isTaken(at, SHOULDER_TO_SHOULDER) && isHidden(at, watchers); });
+    return cluster(hidden.size() >= count * 2 ? hidden : open, edge, count);
+}
 
 Point Battlefield::nearest(Point at, bool isForVehicle) {
     const auto hasRoom = [&](Point place) {

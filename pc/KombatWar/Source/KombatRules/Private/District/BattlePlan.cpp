@@ -27,11 +27,11 @@ constexpr int ROUNDS_ON_IT = 3;                   // of standing on the middle a
 constexpr int LONG_FIGHT = 40, SHORT_VISIT = 26;  // rounds at most
 constexpr std::array<double, 6> BREAKS_AT = {.5, .55, .65, .75, .8, .85}; // share of his people after whose loss he gives up a place, by rank from conscripts to the elite
 constexpr double PUSHED_ON = .1;                  // so much more of them when he attacks: they are driven forward
-constexpr int IN_ONE_WAVE = 6, BETWEEN_WAVES = 2; // soldiers, and rounds
-constexpr std::size_t AT_THEIR_POSTS = 6;         // defenders. The others rest further back, and come when it has begun
-constexpr int RESERVE_AFTER = 5, VEHICLES_AFTER = 4, HELP_AFTER = 12, SOONER = 3; // rounds. SOONER: if he is ready for us
-constexpr int FEWEST_GUARDS = 2, MOST_GUARDS = 4, GUARDS_OF = 3; // on a quiet day one in so many stands guard
-constexpr std::size_t MOST_HELP = 6;              // soldiers who come running
+constexpr int IN_ONE_WAVE = 6, FIRST_WAVE = 2, BETWEEN_WAVES = 2; // soldiers, and rounds. The first one belongs to the player
+constexpr std::size_t AT_THEIR_POSTS = 5;         // defenders. The others rest further back, and come when it has begun
+constexpr int RESERVE_AFTER = 5, VEHICLES_AFTER = 4, HELP_AFTER = 13, SOONER = 4; // rounds. SOONER: if he is ready for us
+constexpr int FEWEST_GUARDS = 2, MOST_GUARDS = 3, GUARDS_OF = 3; // on a quiet day one in so many stands guard
+constexpr std::size_t MOST_HELP = 5;              // soldiers who come running
 constexpr int DRONES_EACH = 3;                    // for one of his pilots
 constexpr int LEARNED_IT = 2;                     // ranks that a rifleman flies below his own, see Pilots.cpp
 
@@ -39,7 +39,7 @@ constexpr int LEARNED_IT = 2;                     // ranks that a rifleman flies
 struct Crowd {
     int soldiers = 0, vehicles = 0, drones = 0;
 };
-constexpr EnumArray<Phase, Crowd> CROWDS = {{{{18, 3, 0}, {11, 2, 3}, {8, 1, 3}}}};
+constexpr EnumArray<Phase, Crowd> CROWDS = {{{{16, 2, 0}, {10, 2, 2}, {8, 1, 3}}}};
 constexpr int MORE_COMES = 4;
 
 // ── Our people ──
@@ -243,12 +243,12 @@ private:
         plan.works.push_back({at, works == Works::Scrapes ? WorkKind::Scrape : hasRoof ? WorkKind::Dugout : WorkKind::Trench, face});
     }
 
-    /** Those who stand guard on a quiet day, and the others who come when it gets loud. The trenches face the front, and here somebody comes in behind them. */
-    void guard(Point at, double around, int skill) {
+    /** Those who stand guard on a quiet day, who are not his best, and the others who come when it gets loud. The trenches face the front, and here somebody comes in behind them. */
+    void guard(Point at, double around) {
         const int number = within(std::min(FEWEST_GUARDS, order.enemy.soldiers), order.enemy.soldiers / GUARDS_OF, MOST_GUARDS);
         const int band = addBand({Way::Defend, {field.nearest({at.x, at.z - 25})}});
         armed = 2; // the machine guns stand in the trenches, or come with the others
-        post(squad(field.idle(at, around, static_cast<std::size_t>(number)), skill, band), std::min(order.enemyWorks, Works::Scrapes), !order.isExpected);
+        post(squad(field.idle(at, around, static_cast<std::size_t>(number)), order.enemy.skill - 1, band), std::min(order.enemyWorks, Works::Scrapes), !order.isExpected);
         const std::size_t others = std::min(MOST_HELP, static_cast<std::size_t>(order.enemy.soldiers - number));
         const int round = HELP_AFTER - (order.isExpected ? SOONER : 0);
         for (std::size_t sent = 0; sent < others; sent += 3) {
@@ -299,7 +299,7 @@ private:
     }
 
     /** Brigade's soldiers. They wait for the enemy or for a call. */
-    void addAllies(const std::vector<Point>& places) {
+    void addAllies(std::span<const Point> places) {
         const int band = addBand({Way::Defend, {}});
         for (std::size_t i = 0; i < places.size(); i++) plan.forces[0].push_back(ally(i % 6 == 0 ? KindId::UaLeader : i % 6 == 2 ? KindId::UaGunner : KindId::UaRifle, places[i], band));
     }
@@ -313,23 +313,23 @@ private:
             for (const Person& person : order.people) taken.insert(person.name);
             NewCrew crew = fillCrew(rng, Faction::UA, kind, taken);
             vehicle.veteran = PlannedUnit::Veteran{0, kind.hp * order.vehicle->condition / 100, std::move(crew.crew), crew.trait, 0};
+            field.hide(vehicle);
             plan.forces[0].push_back(std::move(vehicle));
         }
         if (order.reporter) {
             constexpr EnumArray<Closeness, double> KEEPS_AWAY = {{{140, 45, 12}}};
             PlannedUnit reporter = ally(KindId::UaRifle, field.nearest({at.x, std::min(at.z + 15, field.area.bottom - 25)}), addBand({Way::Follow, {}, 0, KEEPS_AWAY[*order.reporter]}));
             reporter.isUnarmed = true;
+            field.hide(reporter);
             plan.forces[0].push_back(std::move(reporter));
         }
     }
 
-    /** Everybody starts out of the enemy's sight at our end. */
+    /** Everybody starts at our end, out of sight. This comes first, because the enemy's posts must not see them there. Returns where the leader is. */
     Point sneakIn() {
-        std::vector<Point> watchers;
-        for (const PlannedUnit& unit : plan.forces[1]) watchers.push_back(flip(unit));
-        const std::vector<Point> places = field.gather(order.people.size(), watchers);
+        const std::vector<Point> places = field.gather(order.people.size() + static_cast<std::size_t>(order.allies));
         addPeople(places);
-        if (order.allies) addAllies(field.gather(static_cast<std::size_t>(order.allies), watchers));
+        if (order.allies) addAllies(std::span(places).subspan(order.people.size()));
         addCompany(places.front());
         return places.front();
     }
@@ -345,12 +345,13 @@ private:
     /** He comes in waves, the worst first. How depends on the phase of the war. */
     void hold() {
         const Point ours = {field.middle.x, field.middle.z + 42};
-        const std::vector<Point> places = field.watch(Holder::Us, ours, 58, order.people.size());
+        std::vector<Point> places = field.watch(Holder::Us, ours, 58, order.people.size());
         addPeople(places);
         for (const Point at : places) dig(at, order.works, 0);
         const std::vector<Point> posts = field.watch(Holder::Us, {ours.x - 75, ours.z}, 65, static_cast<std::size_t>(order.allies));
         addAllies(posts);
         for (const Point at : posts) dig(at, order.works, 0);
+        places.insert(places.end(), posts.begin(), posts.end());
         addCompany(ours);
 
         plan.goal.win = {0, ROUNDS_ON_IT};
@@ -360,16 +361,16 @@ private:
         for (int wave = 0, left = soldiers; wave < waves; wave++) {
             const int number = left / (waves - wave);
             left -= number;
-            sendWave(wave, number, 1 + wave * (BETWEEN_WAVES - (order.isExpected && wave > 1 ? 1 : 0)));
+            sendWave(wave, number, places, FIRST_WAVE + wave * (BETWEEN_WAVES - (order.isExpected && wave > 1 ? 1 : 0)));
         }
         const bool isColumn = order.phase == Phase::Armour && order.enemy.vehicles;
-        for (int vehicle = isColumn ? 1 : 0; vehicle < enemy.vehicles; vehicle++) sendVehicle(vehicle, 3 + BETWEEN_WAVES * vehicle);
-        sendPilots(2);
+        for (int vehicle = isColumn ? 1 : 0; vehicle < enemy.vehicles; vehicle++) sendVehicle(vehicle, FIRST_WAVE + BETWEEN_WAVES * (vehicle + 1));
+        sendPilots(FIRST_WAVE + 1);
     }
 
-    void sendWave(int wave, int number, int round) {
+    void sendWave(int wave, int number, const std::vector<Point>& watchers, int round) {
         const double lane = wave == 0 ? .3 + .4 * random(rng) : random(rng);
-        const std::vector<Point> places = field.arrive(lane, static_cast<std::size_t>(number));
+        const std::vector<Point> places = field.arrive(lane, static_cast<std::size_t>(number), watchers);
         const bool isFirst = wave == 0, isColumn = isFirst && order.phase == Phase::Armour && order.enemy.vehicles;
         const bool canHide = order.phase == Phase::SmallGroups && order.enemy.skill >= REGULAR;
         Band band{Way::Assault, {}, wave == 1 ? 1 + firstWave : 0};
@@ -385,6 +386,7 @@ private:
 
     /** He is dug in round the middle, and falls back once enough of his people are lost. */
     void assault() {
+        sneakIn();
         plan.goal.win = {ROUNDS_ON_IT, 0};
         plan.breaksAt = breakingPoint();
         const std::size_t posted = std::min(AT_THEIR_POSTS, static_cast<std::size_t>(order.enemy.soldiers)), forward = (posted * 2 + 2) / 3;
@@ -401,11 +403,11 @@ private:
         }
         for (int vehicle = 0; vehicle < enemy.vehicles; vehicle++) sendVehicle(vehicle, VEHICLES_AFTER - sooner + BETWEEN_WAVES * vehicle);
         sendPilots(VEHICLES_AFTER - sooner);
-        sneakIn();
     }
 
     /** What a raid is for is the most dangerous thing he has there, as in wreck(). His crews sleep. If there is nothing any more, it is the carrier that brings up his supplies. */
     void raid() {
+        sneakIn();
         plan.goal.limit = SHORT_VISIT;
         plan.goal.r = 16;
         const bool isForPilots = !order.enemy.hasGuns && order.enemy.drones;
@@ -413,8 +415,8 @@ private:
         static_cast<Point&>(plan.goal) = at;
         const KindId kind = order.enemy.hasGuns ? KindId::Msta : isForPilots ? KindId::RuRifle : order.enemy.vehicles ? KindId::Btr : KindId::Mtlb;
         plan.goal.name = order.enemy.hasGuns ? "the howitzer" : isForPilots ? "the drone pilots" : "the carrier";
-        for (int i = 0; i < (isForPilots ? 2 : 1); i++) {
-            PlannedUnit target = theirs(kind, i ? field.nearest(at) : at, order.enemy.skill, 0);
+        for (const Point place : isForPilots ? field.idle(at, 14, 2) : std::vector{at}) {
+            PlannedUnit target = theirs(kind, place, order.enemy.skill, 0);
             target.isTarget = target.isGuard = true;
             target.holdsFire = isForPilots;
             if (!isForPilots) {
@@ -423,12 +425,12 @@ private:
             }
             plan.forces[1].push_back(std::move(target));
         }
-        guard(at, 65, order.enemy.skill);
-        sneakIn();
+        guard(at, 65);
     }
 
     /** An important man sleeps here tonight, or so we were told. */
     void hunt() {
+        sneakIn();
         plan.goal.limit = SHORT_VISIT;
         plan.goal.r = 12;
         plan.goal.name = "the house where he sleeps";
@@ -440,22 +442,21 @@ private:
             officer.holdsFire = true;
             plan.forces[1].push_back(std::move(officer));
         } else plan.errand = Errand::Search;
-        guard(bed, 65, order.enemy.skill + 1);
-        sneakIn();
+        guard(bed, 65);
     }
 
     void look() {
+        sneakIn();
         plan.goal.limit = SHORT_VISIT;
         plan.errand = Errand::Look;
-        guard(field.middle, 95, order.enemy.skill);
-        sneakIn();
+        guard(field.middle, 95);
     }
 
     /** Somebody lies between the lines. The enemy is close to him, and does not know it yet. */
     void rescue() {
         plan.goal.limit = SHORT_VISIT;
-        guard({field.middle.x, field.middle.z - 30}, 80, order.enemy.skill);
         const Point from = sneakIn();
+        guard({field.middle.x, field.middle.z - 30}, 80);
         const double share = .5;
         const Point at = field.nearest({from.x + (field.middle.x - from.x) * share, from.z + (field.middle.z - from.z) * share});
         static_cast<Point&>(plan.goal) = at;

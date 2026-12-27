@@ -22,6 +22,10 @@ struct Muster {
     int lost() const { return came - left; }
 };
 
+// His pilots, and whoever is the target, come on top of the soldiers that the campaign counts.
+bool isCounted(const PlannedUnit& unit) { return !unit.isTarget && !(unit.kit && unit.kit->drones); }
+bool isCounted(const Unit& unit) { return !unit.isTarget && !unit.flies; }
+
 template <class Which> Muster muster(const Battle& battle, int side, Which isMeant) {
     Muster count;
     const auto enter = [&](const std::vector<PlannedUnit>& units) { count.came += static_cast<int>(std::ranges::count_if(units, isMeant)); };
@@ -77,10 +81,11 @@ private:
 
     int howMuch() const {
         if (result.isWon) return 100;
-        const Muster enemies = muster(battle, 1, [](const auto& unit) { return !unit.isTarget; });
+        const Muster enemies = muster(battle, 1, [](const auto& unit) { return isCounted(unit); });
         if (order.kind == Hold && battle.plan->leaveFrom) return std::min(100, 100 * (battle.turn - 1) / (battle.plan->leaveFrom - 1));
         if (!isBig(order.kind)) return 0;
-        int all = order.enemy.soldiers + order.enemy.vehicles;
+        const Force enemy = whoComes(order);
+        const int all = enemy.soldiers + enemy.vehicles;
         return within(0, static_cast<int>(100 * enemies.lost() / (all * battle.plan->breaksAt)), 100);
     }
 
@@ -97,8 +102,8 @@ private:
 
     void countLosses() {
         const auto isMan = [](const auto& unit) { return kindOf(unit.kind).men == 1; };
-        result.soldiersLost = std::min(order.enemy.soldiers, muster(battle, 1, isMan).lost());
-        result.vehiclesLost = std::min(order.enemy.vehicles, muster(battle, 1, [&](const auto& unit) { return !isMan(unit) && !unit.isTarget; }).lost());
+        result.soldiersLost = std::min(order.enemy.soldiers, muster(battle, 1, [&](const auto& unit) { return isMan(unit) && isCounted(unit); }).lost());
+        result.vehiclesLost = std::min(order.enemy.vehicles, muster(battle, 1, [&](const auto& unit) { return !isMan(unit) && isCounted(unit); }).lost());
         result.dronesLost = dronesGone();
         result.alliesLost = muster(battle, 0, [&](const auto& unit) { return unit.isAllied && !unit.isUnarmed && isMan(unit); }).lost();
         if (!order.vehicle) return;

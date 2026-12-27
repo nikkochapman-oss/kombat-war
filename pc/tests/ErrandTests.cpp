@@ -126,7 +126,7 @@ TEST("a civilian has no weapon to fire, not even when he is told to, and stays b
     Unit& reporter = addUnit(battle, 0, KindId::UaRifle, {500, 860});
     reporter.isAllied = reporter.isUnarmed = true;
     reporter.band = 1;
-    battle.order.push_back({reporter.id, 0, 0, {}});
+    battle.order.insert(battle.order.begin(), {reporter.id, 0, 0, {}});
     for (const Weapon* weapon : weaponsOf(reporter)) CHECK(whyNoWeapon(reporter, *weapon) == Refusal::IsUnarmed);
     CHECK(!applyOrder(battle, order::Sector{reporter.id, WeaponId::Ak, GOAL}));
     const int id = reporter.id;
