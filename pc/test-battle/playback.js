@@ -108,7 +108,7 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
     }
 
     async function playShot(scene, shot) {
-        const weapon = book.kinds[shot.kind].weapons.find(({ id }) => id === shot.weapon);
+        const weapon = book.weapon(shot.kind, shot.weapon);
         const figure = figureOf(scene, shot.id);
         const isOpening = !scene.last || scene.last.id !== shot.id || scene.last.weapon !== shot.weapon || scene.last.reaction !== shot.reaction;
         scene.last = shot;
@@ -117,7 +117,9 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
         if (isOpening) {
             await frameShot(figure, shot.x, shot.z);
             if (figure) {
-                if (shot.reaction) labels.note(figure.unit.alert === 'covering' ? 'Sector of fire!' : 'Snap shot!', figure.x, figure.z, toneFor(figure.unit.side, true));
+                const isHisTrade = book.kinds[shot.kind].weapons.includes(weapon);
+                const words = !isHisTrade ? weapon.short : !shot.reaction ? '' : figure.unit.alert === 'covering' ? 'Sector of fire!' : 'Snap shot!';
+                if (words) labels.note(words, figure.x, figure.z, toneFor(figure.unit.side, true));
                 figures.pose(figure, ROCKETS.includes(weapon.id) ? 'launch' : 'aim');
                 await turnTo(figure, shot.x, shot.z);
                 await wait(120);
@@ -169,7 +171,7 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
     async function playSuppression(scene, { id, weapon: name, x, z }) {
         const figure = figureOf(scene, id);
         if (!figure) return;
-        const weapon = book.kinds[figure.unit.kind].weapons.find(other => other.id === name);
+        const weapon = book.weapon(figure.unit.kind, name);
         await frameShot(figure, x, z);
         figures.pose(figure, 'aim');
         await turnTo(figure, x, z);
@@ -294,6 +296,26 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
             await land(scene);
             if (say(id, 'The plate holds', true)) await wait(250);
         },
+        async firecalled(scene, { id, x, z, carried, rounds }) {
+            const figure = figureOf(scene, id);
+            if (!figure) return;
+            if (!carried) labels.note(rounds > 1 ? `Falls in ${rounds} rounds` : 'Falls next round', x, z, 'plain');
+            else {
+                await turnTo(figure, x, z);
+                figures.pose(figure, 'launch');
+                labels.note('60 mm mortar', figure.x, figure.z, 'plain');
+                audio.play('grenade', figure.x, figure.z, 0.3);
+            }
+            await wait(600);
+        },
+        async incoming(scene, { x, z, name }) {
+            await land(scene);
+            await camera.bringIntoView(x, z);
+            labels.note(name, x, z, 'plain');
+            audio.play('incoming', x, z);
+            await wait(700);
+        },
+        async jamming(scene, { id, on }) { say(id, on ? 'Jammer on' : 'Jammer off', true); },
         async wild(scene, { id }) { say(id, 'Off the leash', false); },
         async calledback(scene, { id }) { say(id, 'Called back', true); },
         async broken(scene, { id, text }) {

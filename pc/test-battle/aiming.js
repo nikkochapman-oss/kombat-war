@@ -1,6 +1,6 @@
 // What an order would do, drawn on the ground before it is given: the way, the danger, the blast, the sector.
 /* global Client, THREE, surface */
-Client.createAiming = ({ rules, scene, marks, standing, labels, figures, requestFrame }) => {
+Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, requestFrame }) => {
     const { PAINT } = marks;
     const LIFT = 0.8;
     const STEPS_ACROSS = 24;
@@ -64,14 +64,22 @@ Client.createAiming = ({ rules, scene, marks, standing, labels, figures, request
         requestFrame();
     }
 
-    /** What stays on the ground whatever is being planned: places that people have dug, and in red where somebody off the leash will run. */
+    /** What stays on the ground whatever is being planned: places that people have dug, where somebody off the leash will run, how far a jammer reaches, and where fire is about to fall. */
     function showStanding(state) {
         standing.clear();
         for (const { x, z, r } of state.works) standing.ring(x, z, r - 0.3, r, PAINT.uncovered);
         for (const { charge } of state.units) if (charge?.length) standing.ribbon(charge, 0.45, PAINT.dangerEdge);
+        for (const { x, z, jamming } of state.units) if (jamming) standing.ring(x, z, book.jammer - 0.4, book.jammer, PAINT.areaEdge);
+        for (const label of fireTags.splice(0)) labels.remove(label);
+        for (const { x, z, name, rounds } of state.fires) {
+            standing.ring(x, z, 13.5, 14, PAINT.dangerEdge);
+            const element = Client.element('div', { class: 'tag fire' }, name, Client.element('small', {}, rounds > 1 ? `in ${rounds} rounds` : 'next round'));
+            fireTags.push(labels.add(element, { x, y: surface(x, z) + 2, z, anchor: 'translate(-50%, -100%)' }));
+        }
     }
 
     const planned = [];
+    const fireTags = [];
 
     function clear() {
         clearList(planned);
@@ -137,18 +145,38 @@ Client.createAiming = ({ rules, scene, marks, standing, labels, figures, request
     function fireAtGround(unit, weapon, at) {
         clear();
         const forecast = rules.ask(`aimat ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
-        const [lethal, severe, light] = weapon.rings;
-        if (weapon.smoke) marks.ring(at.x, at.z, 0, 11, PAINT.smoke);
-        else if (weapon.rings.length) {
-            marks.ring(at.x, at.z, 0, lethal, PAINT.lethal);
-            marks.ring(at.x, at.z, lethal, severe, PAINT.severe);
-            marks.ring(at.x, at.z, severe, light, PAINT.light);
-        }
+        if (weapon.smoke || weapon.rings.length) drawBurst(at, weapon.rings, weapon.smoke ? 11 : 0);
         marks.ring(unit.x, unit.z, weapon.range - 0.3, weapon.range + 0.3, PAINT.range);
         if (forecast.why) return { why: forecast.why };
         const warning = warnOf(forecast);
         if (!weapon.smoke) tag(warning ? 'Friends inside' : `${forecast.foes} in the blast`, at.x, at.z, Boolean(warning));
         return { order: `fireat ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: warning, isRisky: Boolean(warning) };
+    }
+
+    /** The rings of a blast, or the cloud of a smoke round. */
+    function drawBurst(at, [lethal, severe, light], cloud) {
+        if (cloud) {
+            marks.ring(at.x, at.z, 0, cloud, PAINT.smoke);
+            return;
+        }
+        marks.ring(at.x, at.z, 0, lethal, PAINT.lethal);
+        marks.ring(at.x, at.z, lethal, severe, PAINT.severe);
+        marks.ring(at.x, at.z, severe, light, PAINT.light);
+    }
+
+    /** Fire from above. The outer ring is how far off the first rounds may be: somebody watches them and corrects. */
+    function callFire(unit, { battery, isSmoke }, at) {
+        clear();
+        const place = `${battery} ${Number(isSmoke)} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`;
+        const { why, min, range, rings, cloud, observer, error, own } = rules.ask(`aimfire ${unit.id} ${place}`);
+        const widest = error * 1.5;
+        drawBurst(at, rings, cloud);
+        if (range) for (const reach of [min, range]) marks.ring(unit.x, unit.z, reach - 0.3, reach + 0.3, PAINT.range);
+        if (widest) marks.ring(at.x, at.z, widest - 0.3, widest, PAINT.areaEdge);
+        if (why) return { why: why === 'Not in sight' ? 'Nobody sees this place who could correct the fire' : why };
+        tag(own ? 'Friends close by' : `up to ${Math.round(widest / 5) * 5} m off`, at.x, at.z, own > 0);
+        const words = `${observer.split(' ')[0]} watches where it falls. The first rounds may be ${Math.round(widest / 5) * 5} m off, the next ones less.`;
+        return { order: `callfire ${unit.id} ${place}`, words: own ? `${words} Friends are close, so you will be asked again.` : words, isRisky: own > 0 };
     }
 
     function suppress(unit, weapon, at) {
@@ -192,5 +220,5 @@ Client.createAiming = ({ rules, scene, marks, standing, labels, figures, request
         return odds;
     }
 
-    return { clear, showSectors, showStanding, move, fireAtUnit, fireAtGround, suppress, sector, call, oddsFor };
+    return { clear, showSectors, showStanding, move, fireAtUnit, fireAtGround, callFire, suppress, sector, call, oddsFor };
 };

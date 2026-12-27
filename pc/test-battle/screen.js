@@ -1,6 +1,6 @@
 // Everything that is text: the six people, the dock with their orders, the cards, the briefing and the end.
 /* global Client */
-Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => {
+Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }) => {
     const { byId, element } = Client;
     const POSTURE_NAMES = { stand: 'Standing', crouch: 'Crouching', prone: 'Lying down' };
     const ALERT_WORDS = {
@@ -22,16 +22,17 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     const LEADER = 1; // uid
     const MEDIC = 4;
     const firstName = name => name.split(' ')[0];
-    const jobOf = kind => book.kinds[kind].name;
 
     // ── The missions ──
 
     const squareNews = state => (state.held > 0 ? `Enemy on the square, ${state.held} of ${book.goal.hold} rounds` : 'The square is clear of the enemy');
-    /** `news` is the line at the top. The headings and `reasons` are for the end. */
+    /** `gear` is what helps to choose the loadout, `news` is the line at the top. The headings and `reasons` are for the end. */
     const MISSIONS = [
         {
             id: 'assault',
             name: 'Take the square',
+            needsAllies: true,
+            gear: 'Nobody has seen a drone of his here. The 82 mm mortars and the howitzers have time for one call each.',
             text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
             news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
             won: 'The village is yours',
@@ -41,6 +42,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'hold',
             name: 'Hold the square',
+            gear: 'Nobody has seen a drone of his here. The 82 mm mortars have time for two calls.',
             text: 'You are dug in. Hold for eight rounds, then you may go. He sends untrained men first, a few at a time, to find out who shoots. The ones who follow know what they are doing. Until you may go, he takes the village if he stands on the square alone for three rounds. You may also stay: he has only so many people, and when three quarters of them are lost the rest give up. A T-64 and a squad on your left are led by the computer. They stay where they are and let the enemy come close, unless you call them.',
             news: state => (state.mayLeave ? 'You have held long enough. Go, or stay and beat them' : squareNews(state)),
             won: 'The village held',
@@ -50,6 +52,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'raid',
             name: 'Raid on a howitzer',
+            gear: 'Nobody has seen a drone of his here. No guns can help you this far out.',
             text: 'A howitzer stands in a yard behind the houses, under a net, while its crew sleeps. A few men guard it. Destroy it with a rocket or a drone, or end a round inside the ring round it with no enemy near, and then get everybody out: along your own edge of the map or the near part of either side. Better men will be here from round 12 on, and you have no tank with you.',
             news: state => (state.mayLeave ? 'The howitzer is gone. Get everybody out' : 'Destroy the howitzer'),
             won: 'The howitzer is gone',
@@ -59,6 +62,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'contact',
             name: 'First contact',
+            gear: 'This is all there is on the first morning: no plates, no drones, and nobody to call.',
             text: 'The first morning of the war. There are four of you, and none has been in a fight before. A reconnaissance vehicle is coming down the road ahead of the column, with a few men on foot beside it. They do not expect anybody here. The one with the launcher should watch the road.',
             news: squareNews,
             won: 'They will not report back',
@@ -110,7 +114,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 'button',
                 { type: 'button', class: `${look} ${unit && unit.id === selectedId ? 'on' : ''}`, onclick: () => onSelect(unit || casualty) },
                 element('b', {}, firstName(person.name)),
-                element('small', {}, jobOf(person.kind)),
+                element('small', {}, book.nameOf(person.kind)),
                 element('small', {}, lineFor(unit, casualty, state.away.some(({ uid }) => uid === i + 1)))
             );
             if (unit) {
@@ -122,7 +126,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         });
         const drones = state.units.filter(unit => unit.side === 0 && unit.pilot);
         for (const drone of drones)
-            buttons.push(element('button', { type: 'button', class: drone.id === selectedId ? 'on' : '', onclick: () => onSelect(drone) }, element('b', {}, 'FPV drone'), element('small', {}, `In the air · ${Math.floor(drone.left)} m`)));
+            buttons.push(element('button', { type: 'button', class: drone.id === selectedId ? 'on' : '', onclick: () => onSelect(drone) }, element('b', {}, book.nameOf(drone.kind)), element('small', {}, `In the air · ${Math.floor(drone.left)} m`)));
         const group = byId('group');
         const { scrollLeft } = group;
         group.replaceChildren(...buttons);
@@ -148,8 +152,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         const isPerson = Boolean(unit.uid);
         const trouble = [unit.wild && 'off the leash', unit.hurt && 'wounded', unit.pinned && 'pinned down', unit.carrying && 'carrying somebody'].filter(Boolean);
         const lines = [
-            element('b', {}, isPerson ? unit.name : jobOf(unit.kind)),
-            element('span', {}, isPerson ? `${jobOf(unit.kind)}, ${unit.rank.toLowerCase()}` : 'One way: gone when it hits'),
+            element('b', {}, isPerson ? unit.name : book.nameOf(unit.kind)),
+            element('span', {}, isPerson ? `${book.nameOf(unit.kind)}, ${unit.rank.toLowerCase()}` : book.kinds[unit.kind].weapons.length ? 'One way: gone when it hits' : 'Only looks: finds people and helps to aim'),
             isPerson ? pips(unit) : element('span', {}, `${Math.floor(unit.left)} m left`),
             ...(isPerson ? [element('span', {}, `walks ${Math.floor(unit.left)} m, ${pressureWord(unit)}`)] : []),
         ];
@@ -168,23 +172,55 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         );
     }
 
+    const BACK = { kind: 'move' }; // what a tap on the field means when nothing else has been chosen
+
+    function callButton({ battery, smoke, short, tip, left, points, why, carried }, mode) {
+        const stock = carried ? `${left} with him` : left ? `${left} ${left > 1 ? 'calls' : 'call'} left` : 'no more calls';
+        return {
+            text: short,
+            note: [points && price(points), stock].filter(Boolean).join(', '),
+            tip,
+            why,
+            isOn: mode.battery === battery && mode.isSmoke === smoke,
+            action: { kind: 'callfire', battery, isSmoke: smoke },
+        };
+    }
+
+    /** What the buttons are while somebody is on the radio to the guns, or while they ask whether he means it. Nothing at any other time. */
+    function radioButtons(unit, { calls, cease }, mode) {
+        if (mode.kind === 'confirm') return [{ text: 'Yes, fire', action: { order: mode.order } }, { text: 'No, leave it', action: BACK }];
+        const byRadio = calls.filter(call => !call.carried);
+        if (mode.kind !== 'radio' && !byRadio.some(call => mode.battery === call.battery)) return null;
+        return [
+            ...byRadio.map(call => callButton(call, mode)),
+            ...(cease === undefined ? [] : [{ text: 'Cease fire', note: 'ends what he has called', why: cease, action: { order: `cease ${unit.id}` } }]),
+            { text: 'Back', action: BACK },
+        ];
+    }
+
     /** Buttons for everything that the selected unit can do. `mode` is what the next tap on the field will mean. */
     function showActions(unit, options, mode) {
+        const special = unit && radioButtons(unit, options, mode);
         const nodes = [];
         const add = button => nodes.push(actionButton(button));
         const gap = () => nodes.push(element('span', { class: 'gap' }));
-        if (unit) {
-            const { weapons } = book.kinds[unit.kind];
+        if (special) special.forEach(add);
+        else if (unit) {
+            const weapons = options.weapons.map(({ id }) => book.weapon(unit.kind, id));
             weapons.forEach((weapon, i) => {
                 const { ammo, why, modes } = options.weapons[i];
                 const isOn = mode.kind === 'fire' && mode.weapon === weapon.id;
                 if (weapon.modes.length > 1) {
-                    weapon.modes.forEach((way, k) => add({ text: way.name, note: price(way.points), tip: way.tip, why: modes[k], isOn: isOn && mode.way === way.id, action: { kind: 'fire', weapon: weapon.id, way: way.id } }));
+                    weapon.modes.forEach((way, k) => add({ text: i ? `${weapon.short}: ${way.name.toLowerCase()}` : way.name, note: price(way.points), tip: way.tip, why: modes[k], isOn: isOn && mode.way === way.id, action: { kind: 'fire', weapon: weapon.id, way: way.id } }));
                     return;
                 }
-                const note = weapon.suicide ? 'dives into it' : `${price(weapon.points)}, ${ammo} left`;
+                const { loaded = ammo } = options.weapons[i];
+                const note = weapon.suicide ? 'dives into it' : `${price(weapon.points)}, ${loaded} left`;
                 add({ text: weapon.short, note, why, isOn, action: { kind: 'fire', weapon: weapon.id, way: 'burst' } });
             });
+            for (const call of options.calls) if (call.carried) add(callButton(call, mode));
+            const byRadio = options.calls.filter(call => !call.carried);
+            if (byRadio.length) add({ text: 'Call for fire', note: 'over the radio', tip: 'Mortars and howitzers far behind you.', why: options.cease === undefined && byRadio.every(({ why }) => why) ? byRadio[0].why : '', action: { kind: 'radio' } });
             const [main] = weapons;
             const [first] = options.weapons;
             if (book.kinds[unit.kind].soldier) {
@@ -209,7 +245,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 }
                 if (unit.carrying) add({ text: 'Put down', action: { order: `setdown ${unit.id}` } });
                 if (unit.uid === MEDIC || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) add({ text: 'Collection point', note: price(costs.establish), why: options.establish, action: { order: `establish ${unit.id}` } });
-                if (unit.drones > 0) add({ text: 'Launch FPV', note: `${price(costs.launch)}, ${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
+                if (unit.drones > 0) add({ text: `Launch ${book.nameOf(unit.flies)}`, note: `${price(costs.launch)}, ${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
+                if (options.jam !== undefined) add({ text: unit.jamming ? 'Jammer off' : 'Jammer on', note: price(costs.jam), tip: `Cuts off drones on radio within ${book.jammer} m, and every radio of ours as well.`, isOn: unit.jamming, why: options.jam, action: { order: `jam ${unit.id} ${unit.jamming ? 0 : 1}` } });
                 book.postures.forEach(({ id, name, tip }, i) => {
                     const isNow = unit.posture === id;
                     add({ text: name, note: isNow ? 'now' : price(costs.pose), why: isNow ? tip : options.postures[i], isOn: isNow, action: { order: `pose ${unit.id} ${id}` } });
@@ -232,13 +269,18 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         node.classList.toggle('bad', isBad);
     }
 
+    const PUSH = 1; // number of the call, see Call::Kind
+    /** Where the player attacks beside a tank and a squad, not much comes of it without them. */
+    const isWaitingForCall = state => Boolean(missionOf(state).needsAllies) && !state.call && state.units.some(unit => unit.allied);
+
     function showCalls(mode, state) {
         const CALLS = state.units.some(unit => unit.allied) ? ['Allies: hold here', 'Allies: push here'] : [];
+        const isWanted = isWaitingForCall(state);
         byId('calls').replaceChildren(
             ...CALLS.map((text, kind) => {
                 const isOn = mode.kind === 'call' && mode.call === kind;
                 const isStanding = state.call?.kind === kind;
-                return element('button', { type: 'button', class: isOn ? 'on' : '', onclick: () => onCall(kind) }, isStanding ? `${text} ✓` : text);
+                return element('button', { type: 'button', class: isOn ? 'on' : isWanted && kind === PUSH ? 'wanted' : '', onclick: () => onCall(kind) }, isStanding ? `${text} ✓` : text);
             })
         );
     }
@@ -262,7 +304,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('p', {}, ALERT_WORDS[unit.alert]),
             ...(person ? [element('p', {}, person.story)] : []),
             element('p', {}, kind.text),
-            element('ul', {}, kind.weapons.map(weapon => element('li', {}, `${weapon.name}, ${weapon.range} m`, element('span', {}, weapon.tip))))
+            element('ul', {}, [...kind.weapons, ...(unit.extras || []).map(id => book.extras[id])].map(weapon => element('li', {}, `${weapon.name}, ${weapon.range} m`, element('span', {}, weapon.tip))))
         );
     }
 
@@ -277,6 +319,13 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     const goButton = (text, onclick) => element('button', { type: 'button', onclick }, text);
 
+    const loadout = Client.createLoadout({ ask, sheet, nameOf: book.nameOf, onBegin: onStart });
+    /** With what is suggested, whatever was chosen before. */
+    function beginAsSuggested(id) {
+        ask(`kits ${id}`);
+        onStart(id);
+    }
+
     const howTo = () => [
         element('h2', {}, 'How to play'),
         element(
@@ -290,7 +339,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you: Bohdan carries a second NLAW for Taras.'),
             element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
-            element('li', {}, 'Where a tank and a squad are next to you, they think for themselves. You can only call to them.')
+            element('li', {}, 'Where a tank and a squad are next to you, they stay where they are until you call them. Then they think for themselves.'),
+            element('li', {}, 'Fire from above needs somebody who sees the place: with his own eyes, or on the screen of a drone when he is beside the pilot. The first rounds fall wide, and every correction helps. Call again for the same place to correct a mortar.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];
@@ -298,10 +348,23 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     function showBriefing(isRunning = false) {
         sheet(
             element('h1', {}, 'Fight for the village'),
-            element('div', { class: 'missions' }, MISSIONS.map(({ id, name, text }) => element('div', {}, element('h2', {}, name), element('p', {}, text), goButton(isRunning ? 'Start again' : 'Begin', () => onStart(id))))),
+            element(
+                'div',
+                { class: 'missions' },
+                MISSIONS.map(mission =>
+                    element(
+                        'div',
+                        {},
+                        element('h2', {}, mission.name),
+                        element('p', {}, mission.text),
+                        goButton(isRunning ? 'Start again' : 'Begin', () => beginAsSuggested(mission.id)),
+                        element('button', { type: 'button', class: 'second', onclick: () => loadout.show(mission) }, 'Who carries what')
+                    )
+                )
+            ),
             ...(isRunning ? [element('div', { class: 'go' }, goButton('Back to the battle', closeSheet))] : []),
             element('h2', {}, 'Your people'),
-            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${jobOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, person.story, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),
+            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${book.nameOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, person.story, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),
             ...howTo()
         );
     }
@@ -347,5 +410,5 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     byId('end').addEventListener('click', onEnd);
     byId('help').addEventListener('click', () => showBriefing(true));
 
-    return { showRound, banner, showGroup, showWho, showActions, showCalls, hint, showCard, showBriefing, showEnd, closeSheet, sheet };
+    return { showRound, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet, sheet };
 };

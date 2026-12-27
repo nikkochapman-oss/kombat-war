@@ -16,9 +16,10 @@ def packed(path): return base64.b64encode(pathlib.Path(path).read_bytes()).decod
 # A page may not fetch every kind of file, so the rules and the map travel as text in a script.
 (out / 'rules.js').write_text(f"window.RULES_WASM = '{packed(out / 'rules.wasm')}';\nwindow.VILLAGE_KMAP = '{packed('pc/KombatWar/Content/MapData/village.kmap')}';\n")
 (out / 'rules.wasm').unlink()
+(out / 'words.js').write_text(f"window.RADIO = {pathlib.Path('pc/words/radio.json').read_text(encoding='utf-8')};", encoding='utf-8')
 for name in ['three.min.js', 'terrain.js', 'vehicles.js', 'infantry.js', 'effects.js', 'sound.js']: shutil.copy(f'bf/{name}', out / name)
 for name in ['core.js', 'timeline.js', 'frameLoop.js', 'stage.js', 'camera.js', 'groundMarks.js', 'labels.js', 'audio.js', 'input.js']: shutil.copy(f'bf/client/{name}', out / 'client' / name)
 for name in ['map.js', 'maps.js']: shutil.copy(f'bf/core/{name}', out / name)
-for name in ['index.html', 'style.css', 'wasm-link.js', 'rules-link.js', 'figures.js', 'playback.js', 'aiming.js', 'screen.js', 'main.js']: shutil.copy(f'pc/test-battle/{name}', out / name)
+for name in ['index.html', 'style.css', 'wasm-link.js', 'rules-link.js', 'figures.js', 'playback.js', 'aiming.js', 'radio.js', 'loadout.js', 'screen.js', 'main.js']: shutil.copy(f'pc/test-battle/{name}', out / name)
 PY
 ls -la "$OUT"

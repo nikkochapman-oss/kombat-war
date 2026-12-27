@@ -87,3 +87,9 @@ TEST("a battle begins with the kits that were chosen, and any mix is allowed") {
         if (uid <= 3) CHECK(loadOf(personOf(chosen, uid)) > loadOf(personOf(usual, uid)) + 10);
     }
 }
+
+TEST("a missile or a drone is a trade of its own, and plates and magazines are not") {
+    CHECK(isOfHisTrade(KindId::UaRocket, Load::Nlaw) && !isOfHisTrade(KindId::UaGunner, Load::Nlaw));
+    CHECK(isOfHisTrade(KindId::UaPilot, Load::Quadcopter) && !isOfHisTrade(KindId::UaMedic, Load::RadioFpv));
+    for (const KindId who : SOLDIERS) CHECK(isOfHisTrade(who, Load::Plates) && isOfHisTrade(who, Load::Magazines) && isOfHisTrade(who, Load::Bombs));
+}

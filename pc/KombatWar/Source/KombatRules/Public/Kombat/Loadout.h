@@ -21,4 +21,7 @@ KOMBATRULES_API int countOf(const Kit& kit, KindId who, Load load);
 /** Gives him so many of it, instead of what he had. Nobody can fly two kinds of drones, so the new ones replace the old. A shotgun and a mortar come with what they usually fire. */
 KOMBATRULES_API void pack(Kit& kit, KindId who, Load load, int count);
 
+/** Is it something of his own trade, or something that takes none? Whoever fires or flies what he has not learned is worse at it. */
+KOMBATRULES_API bool isOfHisTrade(KindId who, Load load);
+
 } // namespace kombat
