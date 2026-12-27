@@ -132,18 +132,18 @@ def apple_leaves(size=1024):
 
 
 def sunflower(size=1024):
-    """Head from the front, a leaf, the green back of the head, and a strip of stem."""
+    """Ripe, at the end of a dry summer: a head from the front with its last petals, a leaf, the green back of the head, and a strip of stem."""
     sheet = Sheet(size, 641)
     rng = sheet.rng
     petal = lambda t: np.sin(np.pi * np.clip(t, 0, 1) ** .7) ** .7
     x0, y0, x1, y1 = SUN_HEAD
     middle, reach = np.array([(x0 + x1) / 2, (y0 + y1) / 2]), (x1 - x0) / 2
-    for ring, count, long in ((0, 26, .96), (1, 24, .90), (2, 18, .80)):
+    for ring, count, long in ((0, 14, .90), (1, 13, .82)):
         for k in range(count):
             a = (k + rng.uniform(-.3, .3) + ring * .5) / count * 2 * np.pi
             root = middle + reach * .42 * np.array([np.sin(a), -np.cos(a)])
             sheet.leaf(root, a + rng.normal(0, .10), reach * (long - .42) * rng.uniform(.85, 1), reach * .17,
-                       [rgb(c) * (.72 + .14 * ring) for c in ('#e8a820', '#f0b828', '#dd9a1c', '#f3c53c')], petal, 3, .12)
+                       [rgb(c) * (.72 + .14 * ring) for c in ('#a88a45', '#b5964c', '#97793a', '#8c7040')], petal, 3, .12)
     angles = np.linspace(0, 2 * np.pi, 40)[:-1]
     disc = lambda r: middle + reach * r * np.column_stack([np.cos(angles), np.sin(angles)])
     sheet.shape(disc(.50), '#4a3216', 1.6); sheet.shape(disc(.42), '#2f2012', 2)
@@ -154,19 +154,19 @@ def sunflower(size=1024):
         sheet.shape(spot + reach * .013 * np.column_stack([np.cos(angles[::5]), np.sin(angles[::5])]), ripe, 2.2)
     x0, y0, x1, y1 = SUN_LEAF
     broad = lambda t: np.sin(np.pi * np.clip(t, 0, 1) ** .52) ** .9 * (1 - .05 * np.sin(t * 60))
-    sheet.stalk([((x0 + x1) / 2, y1 - .004), ((x0 + x1) / 2, y1 - .08)], .012, '#8a9150')
-    sheet.leaf(((x0 + x1) / 2, y1 - .06), 0, .41, .37, ('#6a7a3a',), broad, 9, .16)
+    sheet.stalk([((x0 + x1) / 2, y1 - .004), ((x0 + x1) / 2, y1 - .08)], .012, '#827b50')
+    sheet.leaf(((x0 + x1) / 2, y1 - .06), 0, .41, .37, ('#6b6947',), broad, 9, .16)
     x0, y0, x1, y1 = SUN_BACK
     middle = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
     for k in range(26):
         a = k / 26 * 2 * np.pi
-        sheet.leaf(middle + reach * .4 * np.array([np.sin(a), -np.cos(a)]), a, reach * .5, reach * .17, [rgb('#b98c22')], petal, 3, .1)
+        sheet.leaf(middle + reach * .4 * np.array([np.sin(a), -np.cos(a)]), a, reach * .5, reach * .17, [rgb('#93783c')], petal, 3, .1)
     for k in range(20):
         a = (k + .5) / 20 * 2 * np.pi
-        sheet.leaf(middle + reach * .30 * np.array([np.sin(a), -np.cos(a)]), a, reach * .40, reach * .20, ('#71803c', '#64743a'), petal, 3, .2)
-    sheet.shape(disc(.42), '#8a9350', 1.5)
+        sheet.leaf(middle + reach * .30 * np.array([np.sin(a), -np.cos(a)]), a, reach * .40, reach * .20, ('#706c44', '#625f3e'), petal, 3, .2)
+    sheet.shape(disc(.42), '#857f50', 1.5)
     x0, y0, x1, y1 = SUN_STEM
-    sheet.shape([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], '#7f8a4a', 1, lambda x, y: 1 - 1.1 * np.abs((x - x0) / (x1 - x0) - .45)
+    sheet.shape([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], '#7d7750', 1, lambda x, y: 1 - 1.1 * np.abs((x - x0) / (x1 - x0) - .45)
                 + .12 * np.sin(x * 900))
     return sheet.finished(.7)
 

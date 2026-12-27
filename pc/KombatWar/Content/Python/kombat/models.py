@@ -2,6 +2,7 @@
 import unreal
 
 from .files import ART, import_files, read_json
+from .materials import UPWARD
 
 
 def import_all(map_name, surfaces):
@@ -32,10 +33,20 @@ def finish(mesh, surfaces):
     """Puts our materials into the slots, and lets clicks and shots hit the real shape."""
     if not isinstance(mesh, unreal.StaticMesh):
         raise RuntimeError(f'{mesh.get_name()} was not imported as a static mesh')
-    for index, slot in enumerate(mesh.get_editor_property('static_materials')):
-        name = str(slot.get_editor_property('material_slot_name'))
+    slots = [str(slot.get_editor_property('material_slot_name')) for slot in mesh.get_editor_property('static_materials')]
+    for index, name in enumerate(slots):
         if name in surfaces:
             mesh.set_material(index, surfaces[name])
         else:
             unreal.log_warning(f'{mesh.get_name()}: no material for the slot "{name}"')
+    if UPWARD.issuperset(slots):
+        keep_own_normals(mesh)
     mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+
+
+def keep_own_normals(mesh):
+    """Unreal works out the normals of every model from its faces, which lights a card of grass as a wall. This one keeps those of its file."""
+    meshes = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    settings = meshes.get_lod_build_settings(mesh, 0)
+    settings.set_editor_property('recompute_normals', False)
+    meshes.set_lod_build_settings(mesh, 0, settings)
