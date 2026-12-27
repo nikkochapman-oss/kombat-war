@@ -30,6 +30,8 @@ SLOTS.update({                                                      # to be move
     'Mud': Slot('GardenSoil', '#cdb79a'),
     'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),
     'Canister': Slot('MetalPainted', '#59614a'),
+    'ShedRust': Slot('RustySheet', '#8a6a55'), 'ShedPrimer': Slot('MetalPainted', '#6b3b2e'), 'ShedGrey': Slot('MetalPainted', '#7c7f7c'),
+    'ShedBlue': Slot('MetalPainted', '#3f6f80'), 'ShedGreen': Slot('MetalPainted', '#4f5a48'),
 })
 
 SIDES = -1, 1

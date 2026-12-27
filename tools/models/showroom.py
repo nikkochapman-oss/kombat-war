@@ -30,7 +30,8 @@ class Finish:
 
 
 PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b37', 'Cage': '#4a3a30', 'TrackRubber': '#1f1e1d', 'Skirt': '#2a2a27',
-         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Canister': '#4d5540', 'Net': '#4b5535', 'Lens': '#0b1114'}
+         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Canister': '#4d5540',
+         'ShedRust': '#594438', 'ShedPrimer': '#4e342b', 'ShedGrey': '#565957', 'ShedBlue': '#41545c', 'ShedGreen': '#40483b', 'Net': '#4b5535', 'Lens': '#0b1114'}
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8, 'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
@@ -85,10 +86,11 @@ def weathered(slot, finish):
     shader = next(node for node in m.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
     geometry = n.tree.nodes.new('ShaderNodeNewGeometry')
     where = geometry.outputs['Position']                                                                # not of the part, or all wheels would be dirty alike
-    painted = slot in ('Armour', 'ArmourOther') and not finish.burnt
-    colour = _burnt(n, where, geometry) if finish.burnt else _clean(n, slot, finish, where, geometry)
+    painted = (slot in ('Armour', 'ArmourOther') or slot.startswith('Shed')) and not finish.burnt
+    colour = _burnt(n, slot, where, geometry) if finish.burnt else _clean(n, slot, finish, where, geometry)
     rough, metal = ROUGH.get(slot, .62), METAL.get(slot, 0)
     if painted or slot == 'WhitePaint': colour, rough, metal = _chipped(n, colour, rough, finish.wear, where, geometry)
+    if slot.startswith('Shed') and not finish.burnt: colour = _rusting(n, colour, where)
     if slot == 'Cage': colour = n.mix(n.step(n.noise(where, 9), .40, .62), colour, linear('#7a4a30'))
     if slot != 'Lens': colour, rough, metal, mud = _dirty(n, colour, rough, metal, finish, where, geometry)
     else: mud = 0
@@ -109,15 +111,24 @@ def _clean(n, slot, finish, where, geometry):
     """The clean colour, a little different on every separate piece and faded in broad patches."""
     if slot == 'Armour' and len(finish.paint) > 1: colour = (_blots if len(finish.paint) == 3 else _pixels)(n, finish.paint, where, geometry)
     else: colour = linear(finish.paint[0] if slot == 'Armour' else finish.other if slot == 'ArmourOther' else PLAIN[slot])
-    if slot == 'Net': colour = n.mix(n.step(n.noise(where, 5, 2), .45, .55), colour, linear('#8d8152'))
+    if slot == 'Net': colour = n.mix(n.step(n.noise(where, 5, 2), .45, .55), colour, linear('#6c6645'))
     own = n.math('MULTIPLY_ADD', geometry.outputs['Random Per Island'], .22, .89)
     fade = n.math('MULTIPLY_ADD', n.noise(where, 2.2, 4), .5, .75)
     shade = n.math('MULTIPLY', own, fade)
     return n.mix(1.0, colour, n.new('CombineColor', shade, shade, shade), 'MULTIPLY')
 
 
-def _burnt(n, where, geometry):
+def _rusting(n, colour, where):
+    """Scrap that has lain outside for years: rust in patches and running down from them."""
+    patches = n.step(n.noise(where, 2.6, 7, .7), .47, .60)
+    runs = n.math('MULTIPLY', n.step(n.noise(n.vector('MULTIPLY', where, (22, 22, 1.4)), 1, 3), .52, .72), .55)
+    rust = n.mix(n.step(n.noise(where, 14, 5, .7), .38, .62), linear('#4e382c'), linear('#7a5339'))
+    return n.mix(n.math('MAXIMUM', patches, runs), colour, rust)
+
+
+def _burnt(n, slot, where, geometry):
     """What a fire leaves: fresh orange rust, darker where the paint has charred, black soot in tongues, pale ash on what faces up."""
+    if slot == 'ArmourInside': return linear('#0f0e0d')
     own = n.math('MULTIPLY_ADD', geometry.outputs['Random Per Island'], .30, .82)
     rust = n.mix(n.step(n.noise(where, 7, 6, .7), .38, .62), linear('#4d3a30'), linear('#70503b'))
     rust = n.mix(n.step(n.noise(where, 23, 4, .7), .54, .70), rust, linear('#2f2824'))

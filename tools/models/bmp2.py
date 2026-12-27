@@ -96,8 +96,8 @@ def road_wheel(m, ribs=12):
     lathe(m, 'Armour', [(r * .34, face + .014), (r * .30, face + .020), (r * .30, face + .050), (r * .18, face + .056), (r * .18, face + .100), (.001, face + .104)], sides=18)
     m.turned('Armour', [(r - .01, -face + .02), (.06, -face + .01)][::-1], sides=18)
     for a in np.arange(ribs) * math.tau / ribs:
-        rib = [(r * .42, k * .020, face - .012) for k in SIDES] + [(r * .42, k * .010, face + .026) for k in SIDES]
-        rib += [(r * .89, k * .030, face - .024) for k in SIDES] + [(r * .87, k * .020, face + .002) for k in SIDES]
+        rib = [(r * .40, k * .012, face - .012) for k in SIDES] + [(r * .40, k * .005, face + .018) for k in SIDES]
+        rib += [(r * .90, k * .020, face - .024) for k in SIDES] + [(r * .87, k * .011, face - .003) for k in SIDES]
         forged(m, 'Armour', rib, spin(a), .005)
     bolts(m, 'BareSteel', ring_of(8, r * .245), .010, move(z=face + .050))
 
@@ -178,21 +178,22 @@ def _headlamp(m, at, side):
 
 
 def _wave_board(m):
-    """The board that is raised for swimming, lying on the front plate: a flat lower part, and above it ribs that get longer towards the front."""
+    """The board that is raised for swimming, lying on the front plate: a flat lower part, and above it ribs that get longer uphill."""
     place = on_glacis(0, 0)
-    m.plate('Armour', [(-1.02, -1.93), (1.02, -1.93), (1.06, -1.52), (.98, -.42), (-.98, -.42), (-1.06, -1.52)], .016, at=place @ move(z=.030) @ spin(-QUARTER, 'x'))
-    for i, y in enumerate(np.linspace(-1.42, -.55, 9)):
-        half = .92 - .028 * (8 - i) * (i < 9)
-        rib = [(k * half, y + a, z) for k in SIDES for a, z in ((-.036, .028), (.030, .028), (.030, .058), (.018, .060))]
+    m.plate('Armour', [(-1.02, -1.93), (1.02, -1.93), (1.06, -1.52), (1.0, -.34), (-1.0, -.34), (-1.06, -1.52)], .016, at=place @ move(z=.030) @ spin(-QUARTER, 'x'))
+    for i, y in enumerate(np.linspace(-1.44, -.40, 10)):
+        half = .96 - .026 * (9 - i)
+        rib = [(k * half, y + a, z) for k in SIDES for a, z in ((-.046, .030), (.036, .030), (.036, .060), (.018, .062))]
         forged(m, 'Armour', rib, place, .004)
     for x in np.linspace(-.90, .90, 5): blocks(m, 'Armour', [((x, -1.93, .036), (.12, .05, .035))], place, .008)
-    bolts(m, 'BareSteel', [(x, -1.50) for x in np.linspace(-.9, .9, 7)] + [(x, -.47) for x in np.linspace(-.8, .8, 5)], .012, place @ move(z=.030))
+    bolts(m, 'BareSteel', [(x, -1.50) for x in np.linspace(-.9, .9, 7)] + [(x, -.36) for x in np.linspace(-.8, .8, 5)], .012, place @ move(z=.030))
 
 
 def _round_hatch(vehicle, name, at, radius):
     """A round lid on a low ring, hinged at the back of its place."""
     m, hinge = vehicle.part('hull'), move(0, radius * 1.08, .040)
     lathe(m, 'Armour', [(radius * 1.12, -.02), (radius * 1.12, .018), (radius * 1.02, .026)], at, 28)
+    m.turned('ArmourInside', [(radius * 1.02, .024), (.001, .025)], at, 24)
     vehicle.fit(name, at @ hinge, 'hull')
     lid, on_lid = vehicle.part(name), np.linalg.inv(hinge)
     lathe(lid, 'Armour', [(radius, .010), (radius, .040), (radius * .93, .052), (radius * .5, .062), (.001, .064)], on_lid, 28)
@@ -241,6 +242,7 @@ def _back_roof(vehicle):
         vehicle.fit(f'roof_hatch_{name}', hinge, 'hull')
         lid = vehicle.part(f'roof_hatch_{name}')
         x0, x1 = sorted((side * -.02, side * -.74))
+        m.box('ArmourInside', ((x0 + x1) / 2, 0, -.018), (x1 - x0 - .06, .84, .006), hinge)
         forged(lid, 'Armour', [(x, y, z) for x in (x0, x1) for y in (-.46, .46) for z in (-.018, .012)], edge=.010)
         for x in np.linspace(x0 + .15, x1 - .15, 3): block(lid, 'Armour', (x, 0, .012), (.05, .74, .016), edge=.007)
         for y in (-.30, .30): rod(lid, 'Armour', (0, y - .08, .006), (0, y + .08, .006), .020, 8)
@@ -257,6 +259,7 @@ def _stern(vehicle):
         hinge = move(side * .99, STERN + .03, 1.14)
         vehicle.fit(f'door_{name}', hinge, 'hull')
         _door(vehicle.part(f'door_{name}'), side)
+        m.box('ArmourInside', (side * .50, STERN + .004, 1.14), (.84, .012, .88))
         for z in (.80, 1.36): blocks(m, 'Armour', [((side * 1.02, STERN + .035, z), (.14, .10, .07))], edge=.012)
         m.tube('Armour', [(side * 1.00, STERN, 1.60), (side * 1.02, STERN + .11, 1.60), (side * 1.12, STERN + .15, 1.58), (side * 1.12, STERN + .03, 1.55)], .026, 8, caps=True)
         lathe(m, 'Armour', [(.001, -.06), (.045, -.05), (.045, .04), (.036, .045)], move(side * .97, STERN - .02, ROOF + .05) @ spin(-QUARTER, 'x'), 12)
@@ -405,7 +408,8 @@ def _front(m):
 def _cupola(vehicle, name, x, y, radius):
     m, at = vehicle.part('turret'), move(x, y, TURRET_HIGH + .030)
     lathe(m, 'Armour', [(radius * 1.16, -.05), (radius * 1.14, .030), (radius * 1.05, .042)], at, 28)
-    hinge = move(0, radius * 1.02, .062)
+    m.turned('ArmourInside', [(radius * 1.05, .040), (.001, .041)], at, 24)
+    hinge = move(0, -radius * 1.02, .062) @ spin(math.pi)                                                            # these open towards the front
     vehicle.fit(name, at @ hinge, 'turret')
     lid, on_lid = vehicle.part(name), np.linalg.inv(hinge)
     lathe(lid, 'Armour', [(radius, .030), (radius, .058), (radius * .92, .070), (radius * .55, .080), (.001, .082)], on_lid, 28)
@@ -549,7 +553,7 @@ def burnt(vehicle):
     cage(vehicle.part('cage'))
     vehicle.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net', 'RustySheet', 'Canister'))
     turned = {'turret': spin(-.75) @ spin(.03, 'y'), 'gun': spin(.13, 'x'), 'commander_hatch': spin(-1.95, 'x'), 'gunner_hatch': spin(-1.80, 'x'), 'driver_hatch': spin(-2.0, 'x'),
-              'door_left': spin(1.75), 'door_right': spin(-1.1), 'roof_hatch_left': spin(2.0, 'y'), 'roof_hatch_right': spin(-1.7, 'y'), 'launcher': spin(.9) @ spin(.2, 'x')}
+              'door_left': spin(-1.75), 'door_right': spin(1.1), 'roof_hatch_left': spin(2.0, 'y'), 'roof_hatch_right': spin(-1.7, 'y'), 'launcher': spin(.9) @ spin(.2, 'x')}
     for name, turn in turned.items(): vehicle.joints[name].place = vehicle.joints[name].place @ turn
 
 

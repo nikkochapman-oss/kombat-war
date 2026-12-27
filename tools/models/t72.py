@@ -600,6 +600,9 @@ def on_turret(x, y, up=0.0, turn=0.0):
     return basis(np.array((x, y, turret_top(x, y))) + normal * up, right, np.cross(normal, right), normal) @ spin(turn)
 
 
+AERIAL = on_turret(-.18, .98, .06)
+
+
 def _roof_plate(m, at, wide, deep, slot='Armour'):
     """A flat box of reactive armour with its corners cut, on two feet."""
     x, y = wide / 2, deep / 2
@@ -635,6 +638,7 @@ def _cupola(tank):
     rod(lid, 'Armour', (-.24, 0, 0), (.24, 0, 0), .030, 10)
     grab_rail(lid, move(0, -.39, 0), .15, .04)
     sight = move(0, -.30, .09)                                                                                   # the day and night sight
+    m.turned('ArmourInside', [(.27, .1355), (.001, .136)], sides=20)                                                   # the dark below the lid
     forged(m, 'Armour', [(x, y, z) for x in (-.12, .12) for y, z in ((-.10, 0), (-.13, .10), (-.10, .14), (.07, .14), (.09, 0))], sight, .010)
     m.box('Lens', (0, -.122, .075), (.18, .008, .060), sight)
     for a in (-1.1, 1.1): armour.periscope(m, spin(a) @ move(0, -.335, .085), .15)
@@ -663,6 +667,7 @@ def _gunner(tank):
     tank.fit('gunner_hatch', at @ hinge, 'turret')
     lid, on_lid = tank.part('gunner_hatch'), np.linalg.inv(hinge)
     lathe(m, 'Armour', [(.310, -.05), (.310, .010), (.285, .016)], at, 28)
+    m.turned('ArmourInside', [(.285, .012), (.001, .013)], at, 24)
     lathe(lid, 'Armour', [(.275, .0), (.275, .022), (.255, .032), (.12, .040), (.001, .042)], on_lid, 28)
     for k in SIDES: forged(lid, 'Armour', [(k * .15 + dx, y, z) for dx in (-.026, .026) for y, z in ((-.06, .035), (-.06, .052), (.30, .030), (.30, .078), (.24, .080))], on_lid, .008)
     lathe(lid, 'Armour', [(.030, -.21), (.030, .21)], spin(QUARTER, 'y'), 10)
@@ -700,7 +705,7 @@ def _smoke_launchers(m):
 
 
 def _bustle(m):
-    """Bins at the back, the wide tube of the snorkel on top of them, bars round the bins, the wind gauge and the aerials."""
+    """Bins at the back, the wide tube of the snorkel on top of them, bars round the bins and the wind gauge."""
     forged(m, 'Armour', [(x, y, z) for x, y in ((-.62, 1.04), (.74, 1.04), (.74, 1.36), (.60, 1.50), (-.50, 1.50), (-.62, 1.40)) for z in (.13, .60)]
            + [(x, y, .66) for x, y in ((-.56, 1.06), (.68, 1.06), (.66, 1.38), (-.54, 1.40))], edge=.014)
     block(m, 'Armour', (.05, 1.24, .672), (1.06, .26, .022), edge=.010)
@@ -721,7 +726,6 @@ def _bustle(m):
     lathe(m, 'Armour', [(.001, -.09), (.05, -.085), (.075, -.03), (.075, .03)], beacon @ spin(-QUARTER, 'x'), 14)
     for x in (-.028, .028): m.box('LampRed', (x, .035, 0), (.040, .010, .085), beacon)
     lathe(m, 'Armour', [(.025, -.25), (.025, -.02)], beacon, 8)
-    armour.aerial(m, on_turret(-.18, .98, .06), 2.5, .30)
 
 
 def _turret_bars(m):
@@ -782,6 +786,7 @@ def regular(tank):
     """As it leaves the depot: complete, with a rolled tarpaulin and the bars all round."""
     _rear_bars(tank.part('hull'))
     armour.roll(tank.part('turret'), (-.42, 1.28, .77), (.52, 1.22, .77), .085)
+    armour.aerial(tank.part('turret'), AERIAL, 2.5, .30)
 
 
 def worn(tank):
@@ -791,6 +796,7 @@ def worn(tank):
     tank.fit('cage', parent='turret')
     cage(tank.part('cage'))
     armour.roll(turret, (-.46, 1.25, .79), (.56, 1.21, .79), .10)
+    armour.aerial(turret, AERIAL, 2.5, .30)
     for x, y, a in ((-.86, 1.10, .5), (.98, 1.02, -.6)): armour.pack(turret, move(x, y, .58) @ spin(a), .52, .36, .30)
     armour.log(hull, (-1.52, .75, 1.47), (-1.46, 2.75, 1.47), .085)
     armour.log(hull, (-1.32, .95, 1.45), (-1.29, 2.62, 1.45), .065)
