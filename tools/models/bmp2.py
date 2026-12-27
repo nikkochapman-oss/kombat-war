@@ -120,16 +120,18 @@ def idler(m, radius):
 
 
 def sprocket(m, radius, teeth=13):
+    """The driving wheel: a bolted rim that carries the teeth, on five spokes with large openings between them."""
     for z in (-.080, .080):                                                                                           # between the two rows of horns
         lathe(m, 'BareSteel', [(radius * .74, -.014), (radius * .94, -.014), (radius * .94, .014), (radius * .74, .014)], move(z=z), 26)
         for a in np.arange(teeth) * math.tau / teeth:
             forged(m, 'BareSteel', [(radius * .90, y, k * .014) for y in (-.036, .036) for k in SIDES]
                    + [(radius * 1.13, y, k * .010) for y in (-.012, .012) for k in SIDES],
                    move(z=z) @ spin(a), .003)
-    lathe(m, 'Armour', [(radius * .80, .060), (radius * .76, .100), (radius * .50, .070), (radius * .32, .080), (radius * .30, .125), (.001, .130)],
-          sides=26)
+    lathe(m, 'Armour', [(radius * .84, .060), (radius * .80, .096), (radius * .62, .096), (radius * .60, .040)], sides=26)
+    lathe(m, 'Armour', [(radius * .34, .040), (radius * .30, .085), (radius * .20, .095), (radius * .18, .120), (.001, .124)], sides=18)
+    for a in np.arange(5) * math.tau / 5: block(m, 'Armour', (radius * .46, 0, .062), (radius * .40, .060, .044), spin(a), .010)
     lathe(m, 'ArmourInside', [(radius * .80, -.07), (.05, -.06)][::-1], sides=18)
-    bolts(m, 'BareSteel', ring_of(10, radius * .66, .2), .013, move(z=.086))
+    bolts(m, 'BareSteel', ring_of(10, radius * .71, .2), .013, move(z=.096))
 
 
 # ── The hull ──
@@ -314,12 +316,12 @@ def _door(m, side):
     # step
     forged(m, 'Armour', [(middle + k * a, y, z) for k in SIDES for a, y, z in ((.30, .16, .33), (.30, .205, .30), (.27, .205, .25), (.27, .16, .22))],
            edge=.012)
-    blocks(m, 'Armour', [((middle - side * .06, .14, .42), (.22, .13, .10))], edge=.010)
+    blocks(m, 'Armour', [((middle, .14, .40), (.25, .13, .12))], edge=.010)                                              # the soldiers' periscope
     lathe(m, 'Armour', [(.055, 0), (.055, .025), (.036, .030), (.036, .05), (.001, .052)],
-          move(middle + side * .15, .175, .385) @ spin(-QUARTER, 'x'), 14)
+          move(middle - side * .21, .165, .385) @ spin(-QUARTER, 'x'), 14)
     if side > 0:                                                                                                      # only the left door has a port
-        lathe(m, 'Armour', [(.085, 0), (.085, .035), (.070, .045), (.001, .045)], move(middle + .02, .182, .10) @ spin(-QUARTER, 'x'), 18)
-        rod(m, 'Armour', (middle + .02, .215, .10), (middle - .11, .215, .06), .016, 8)
+        lathe(m, 'Armour', [(.085, 0), (.085, .035), (.070, .045), (.001, .045)], move(middle + .11, .182, .11) @ spin(-QUARTER, 'x'), 18)
+        rod(m, 'Armour', (middle + .11, .215, .11), (middle - .02, .215, .07), .016, 8)
     handle = move(middle - side * .32, .18, -.16)
     lathe(m, 'Armour', [(.036, 0), (.036, .05), (.001, .052)], handle @ spin(-QUARTER, 'x'), 12)
     m.tube('BareSteel', [(0, .045, 0), (side * .06, .060, -.015), (side * .16, .055, -.035)], .013, 6, handle, caps=True)
