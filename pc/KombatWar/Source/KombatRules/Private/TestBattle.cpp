@@ -16,12 +16,12 @@ constexpr Person GROUP[] = {
     {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening."},
 };
 
-/** The same people on the first morning, before any of them had been in a fight. */
+/** The four of the first morning, before any of them had been in a fight. See pc/words/first_morning.json. */
 constexpr Person FIRST_MORNING[] = {
-    {UaLeader, "Olena Marchenko", REGULAR, "A sergeant on paper. The officer cannot be reached, so since five o'clock this morning everybody looks at her."},
-    {UaGunner, "Bohdan Kravchuk", REGULAR, "Laid bricks until yesterday. He has fired the machine gun on the range, twice."},
-    {UaRocket, "Taras Melnyk", REGULAR, "Has had two days with the launcher and has read the manual three times."},
-    {UaMedic, "Iryna Sydorenko", REGULAR, "Came straight from her ambulance, with her own bag."},
+    {UaLeader, "Andrii Stetsenko", REGULAR, "A crane driver, and a sergeant on paper. The officer cannot be reached, so since this morning everybody looks at him."},
+    {UaGunner, "Bohdan Kravchuk", REGULAR, "Laid bricks until yesterday. Knocks on a wall before he trusts it."},
+    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher."},
+    {UaMedic, "Iryna Sydorenko", REGULAR, "Eleven years on an ambulance. Has checked where everybody keeps the tourniquet."},
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
@@ -153,11 +153,11 @@ Plan raidTheGun() {
     guards.back().isTarget = true;
     guards.back().veteran = PlannedUnit::Veteran{0, kindOf(Msta).hp, {}, std::nullopt, 0}; // nobody is in it
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
-    addEnemies(guards, RESERVIST, 1, {{{602, 704}, RuGunner}, {{641, 697}, RuRifle}});
-    addEnemies(guards, CONSCRIPT, 1, {{{598, 676}, RuRifle}, {{608, 744}, RuRifle}});
+    addEnemies(guards, RESERVIST, 1, {{{641, 697}, RuRifle}});
+    addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuGunner}, {{608, 744}, RuRifle}});
     for (PlannedUnit& guard : guards) guard.isGuard = true;
 
-    Wave near{9, {}}, far{12, {}};
+    Wave near{12, {}}, far{15, {}};
     addEnemies(near.units, SEASONED, 2, {{{600, 552}, RuGunner}, {{608, 548}, RuRifle}, {{616, 552}, RuRifle}});
     addEnemies(far.units, REGULAR, 3, {{{496, 530}, RuRifle}, {{505, 526}, RuGunner}, {{514, 530}, RuRifle}});
     plan.waves = {near, far};

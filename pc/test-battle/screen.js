@@ -50,7 +50,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'raid',
             name: 'Raid on a howitzer',
-            text: 'A howitzer stands in a yard behind the houses, under a net, while its crew sleeps. A few men guard it. Destroy it with a rocket or a drone, or end a round inside the ring round it with no enemy near, and then get everybody out: along your own edge of the map or the near part of either side. Better men are on their way as soon as it gets loud, and you have no tank with you.',
+            text: 'A howitzer stands in a yard behind the houses, under a net, while its crew sleeps. A few men guard it. Destroy it with a rocket or a drone, or end a round inside the ring round it with no enemy near, and then get everybody out: along your own edge of the map or the near part of either side. Better men will be here from round 12 on, and you have no tank with you.',
             news: state => (state.mayLeave ? 'The howitzer is gone. Get everybody out' : 'Destroy the howitzer'),
             won: 'The howitzer is gone',
             lost: 'The raid has failed',

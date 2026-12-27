@@ -124,13 +124,13 @@ The computer runs the enemy and the player's allies by the same code (`Commander
 
 A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Once a round `Tactics.cpp` tells everybody in it what to do. The numbers are at the top of that file and are ours. The other files choose the single moves and shots; `Commanding.h` lists them.
 
-| Way | What they do | Seen in the war |
+| Way | What they do | In `docs/ENEMY_TACTICS.md` |
 | --- | --- | --- |
-| `Defend` | Each watches ground that nobody else does. They open fire at 150 m, unless they are under fire already. Conscripts fall back after losing 30%, veterans after 70%, and a machine gun leaves last. Seasoned soldiers throw the enemy out of a position that he has just taken. | [1], [2] |
-| `Probe` | Badly trained men go straight on, three at a time. Their task is to find out who shoots. | [1], [3] |
-| `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | [1], [3] |
-| `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | [3], [4] |
-| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | [5] |
+| `Defend` | Each watches ground that nobody else does. They open fire at 150 m, unless they are under fire already. Conscripts fall back after losing 30%, veterans after 70%, and a machine gun leaves last. Seasoned soldiers throw the enemy out of a position that he has just taken. | Part 2, in defence |
+| `Probe` | Badly trained men go straight on, three at a time. Their task is to find out who shoots. | Part 2, order of an attack |
+| `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | Part 2, order of an attack |
+| `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | Part 3, one attack step by step |
+| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | Part 1 |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
 
 - Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
@@ -138,14 +138,8 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 - Allies hold where they are until the player calls them.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
-- Rounds of a Russian smoke grenade: the RDG-2 smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
+- Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
 
-Sources, looked up on 26 December 2026:
-
-1. RUSI, Meatgrinder, May 2023 ([report](https://rusi.org/explore-our-research/publications/special-resources/meatgrinder-russian-tactics-second-year-its-invasion-ukraine), read in [a copy of its text](https://0x21-c2.pen0.pages.dev/hkers/2023-05-19-meatgrinder.html)): teams of two to five go first and show where the defenders are; better troops follow and throw grenades before they enter a position; lost positions are sometimes retaken by quick counterattacks. It does not mention smoke; source 3 does, as a means to deceive.
-2. The share of losses at which each rank gives way, and the 150 m, are ours. No source gives numbers.
-3. [Jamestown](https://jamestown.org/lessons-learned-from-russias-war-against-ukraine-russian-military-adaptation-and-defense-implications-for-baltic-states/): four to eight men, moving in pairs, in waves of which the first is there to draw fire; heavier weapons come later; ditches and thermal capes hide them on the way.
-4. [Euromaidan Press, January 2026](https://euromaidanpress.com/2026/01/28/russian-forces-intensify-infiltration-attempts-on-pokrovsk-front-ukrainian-officer-says-maps/): small groups avoid contact, collect behind the line, and then go for drone crews and supporting weapons.
-5. [Canadian Army Journal](https://www.canada.ca/en/army/services/canadian-army-journal/articles/2025/21-2-geroux-russian-urban-operations-doctrine.html): in February 2022 light vehicles drove into Kharkiv with soldiers walking beside or behind them, and a column in Bucha was ambushed on its way through.
+The share of losses at which each rank gives way, and all distances, are ours. No source gives numbers for them.
 
 `kombat-missions` plays each mission computer against computer many times, see `pc/tests/README.md`.

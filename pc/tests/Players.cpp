@@ -57,6 +57,8 @@ private:
         for (const int id : drones) applyOrder(battle, order::Recall{id});
     }
 
+    static constexpr double NEAR_ENOUGH = 60; // metres, one turn on foot
+
     /** Whoever is nearest goes and stops the bleeding. On the way out, he carries him. */
     void help(int id) {
         const Casualty& casualty = *findCasualty(battle, id);
@@ -64,7 +66,7 @@ private:
         if (casualty.severity == Severity::Deadly || casualty.isSafe || (casualty.isStable && !isCarriedHome)) return;
         const Unit* helper = nullptr;
         for (const Unit& unit : battle.units) {
-            if (isOwn(unit) && isActive(battle, unit) && !unit.carrying && unit.left > gap(unit, casualty) && (!helper || gap(unit, casualty) < gap(*helper, casualty))) helper = &unit;
+            if (isOwn(unit) && isActive(battle, unit) && !unit.carrying && gap(unit, casualty) < NEAR_ENOUGH && (!helper || gap(unit, casualty) < gap(*helper, casualty))) helper = &unit;
         }
         if (!helper) return;
         const int who = helper->id;
@@ -72,6 +74,8 @@ private:
         if (gap(*helper, casualty) > 4) give(order::Move{who, {casualty.x + 2, casualty.z}});
         if (!casualty.isStable) give(order::Treat{who, id});
         if (isCarriedHome) give(order::Lift{who, id});
+        const Unit* there = findUnit(battle, who);
+        if (there && !there->carrying) give(order::Sector{who, kindOf(there->kind).weapons[0].id, {there->x, there->z - 50}}); // he stays with him
     }
 
     Battle& battle;
