@@ -199,7 +199,7 @@ struct Plan {
 /** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
 enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
-enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they came for, and have left
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they were sent for, and have left
 struct Verdict {
     int winner = 0;
     Ending why{};
@@ -227,6 +227,7 @@ struct Battle {
     std::vector<Fallen> fallen;
     std::vector<Escaped> escaped;
     std::vector<Casualty> casualties;
+    std::list<Unit> away;              // the player's people who have left, see Leaving.h
     std::vector<CollectionPoint> collectionPoints;
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit

@@ -88,7 +88,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     // ── The six ──
 
-    function lineFor(unit, casualty) {
+    function lineFor(unit, casualty, isAway) {
+        if (isAway) return 'Out';
         if (casualty) return casualty.dead ? 'Dead' : casualty.safe ? 'Safe in the rear' : casualty.collected ? 'At the collection point' : casualty.carrier ? 'Being carried' : casualty.stable ? 'Down, bleeding stopped' : 'Down, bleeding';
         if (!unit) return 'Dead';
         if (unit.flying) return 'Flying';
@@ -109,7 +110,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 { type: 'button', class: `${look} ${unit && unit.id === selectedId ? 'on' : ''}`, onclick: () => onSelect(unit || casualty) },
                 element('b', {}, firstName(person.name)),
                 element('small', {}, jobOf(person.kind)),
-                element('small', {}, lineFor(unit, casualty))
+                element('small', {}, lineFor(unit, casualty, state.away.includes(i + 1)))
             );
             if (unit) {
                 const bar = element('span', { class: 'press', title: 'Pressure: fire that passes close' }, element('i'));

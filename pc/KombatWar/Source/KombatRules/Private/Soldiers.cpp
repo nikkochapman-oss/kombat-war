@@ -304,11 +304,13 @@ void bleed(Battle& battle, Outcome& outcome) {
 }
 
 Fate fateOf(const Battle& battle, int uid) {
-    const auto unit = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.uid == uid; });
-    if (unit != battle.units.end()) return unit->isHurt ? Fate::LightWound : Fate::Unhurt;
+    for (const std::list<Unit>* units : {&battle.units, &battle.away}) {
+        const auto unit = std::ranges::find_if(*units, [&](const Unit& other) { return other.uid == uid; });
+        if (unit != units->end()) return unit->isHurt ? Fate::LightWound : Fate::Unhurt;
+    }
     const auto casualty = std::ranges::find(battle.casualties, uid, &Casualty::uid);
     if (casualty == battle.casualties.end() || casualty->severity == Severity::Deadly) return Fate::Dead;
-    const bool isLost = battle.over && battle.over->winner != 0 && !casualty->isSafe; // nobody can go back for him
+    const bool isLost = battle.over && (battle.over->winner != 0 || battle.over->why == Ending::Away) && !casualty->isSafe; // nobody can go back for him
     if (isLost) return Fate::Missing;
     return casualty->severity == Severity::Crippling ? Fate::Crippled : Fate::SeriousWound;
 }

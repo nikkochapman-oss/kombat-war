@@ -11,6 +11,8 @@ constexpr double EDGE = 15;           // metres from the edge
 constexpr double AT_HAND = 12;        // metres from its middle at which a charge can be laid on a big gun
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 
+bool isOwnPerson(const Unit& unit) { return unit.side == 0 && !unit.isAllied && !kindOf(unit).air; }
+
 } // namespace
 
 bool isRaid(const Battle& battle) { return battle.plan && std::ranges::any_of(battle.plan->forces[1], &PlannedUnit::isTarget); }
@@ -36,15 +38,18 @@ bool mayLeave(const Battle& battle) { return isTargetHit(battle) || (battle.plan
 bool isWayOut(const Battle& battle, Point at) {
     const Area area = areaOf(battle);
     const bool isAtOwnEnd = at.z > area.bottom - (area.bottom - area.top) * OWN_SHARE;
-    if (area.bottom - at.z < EDGE || (isAtOwnEnd && std::min(at.x - area.left, area.right - at.x) < EDGE)) return true;
-    return std::ranges::any_of(battle.collectionPoints, [&](const CollectionPoint& point) { return point.isRear && gap(point, at) < COLLECTED_WITHIN; });
+    return area.bottom - at.z < EDGE || (isAtOwnEnd && std::min(at.x - area.left, area.right - at.x) < EDGE);
 }
 
-bool haveLeft(const Battle& battle) {
-    if (!mayLeave(battle)) return false;
-    const auto isOut = [&](const Unit& unit) { return unit.side != 0 || unit.isAllied || kindOf(unit).air || isWayOut(battle, unit); };
-    const auto isBrought = [&](const Casualty& casualty) { return casualty.severity == Severity::Deadly || casualty.isSafe || isWayOut(battle, casualty); };
-    return std::ranges::all_of(battle.units, isOut) && std::ranges::all_of(battle.casualties, isBrought);
+void letOut(Battle& battle) {
+    if (!mayLeave(battle)) return;
+    for (Casualty& casualty : battle.casualties) casualty.isSafe |= casualty.severity != Severity::Deadly && isWayOut(battle, casualty);
+    for (auto unit = battle.units.begin(); unit != battle.units.end();) {
+        const Unit& leaving = *unit++;
+        if (isOwnPerson(leaving) && isWayOut(battle, leaving) && !isFlying(battle, leaving)) transfer(battle.units, leaving, battle.away);
+    }
 }
+
+bool haveLeft(const Battle& battle) { return !battle.away.empty() && std::ranges::none_of(battle.units, isOwnPerson); }
 
 } // namespace kombat

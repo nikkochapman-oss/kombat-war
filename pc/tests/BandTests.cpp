@@ -298,31 +298,49 @@ void moveOwn(Battle& battle, Point at) {
 
 } // namespace
 
-TEST("a raid is over when the target is destroyed and everybody is out, on whichever way") {
-    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+TEST("the ways out are the edge at the player's end and the near part of both sides") {
+    const Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
     const Area area = areaOf(battle);
-    CHECK(isRaid(battle) && !mayLeave(battle));
-    moveOwn(battle, {600, area.bottom - 5});
-    CHECK(!haveLeft(battle));
-    battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
-    CHECK(isTargetHit(battle) && haveLeft(battle));
-    battle.units.front().z = 700;
-    CHECK(!haveLeft(battle));
-    for (const Point out : {Point{area.left + 5, area.bottom - 80}, Point{area.right - 5, area.bottom - 80}, Point(battle.collectionPoints.front())}) CHECK(isWayOut(battle, out));
-    CHECK(!isWayOut(battle, {area.right - 5, area.top + 100}));
-    moveOwn(battle, {600, area.bottom - 5});
-    checkVictory(battle);
-    CHECK(battle.over && battle.over->winner == 0 && battle.over->why == Ending::Away);
+    for (const Point out : {Point{500, area.bottom - 5}, Point{area.left + 5, area.bottom - 80}, Point{area.right - 5, area.bottom - 80}}) CHECK(isWayOut(battle, out));
+    for (const Point inside : {Point{area.right - 5, area.top + 100}, Point{500, area.top + 5}, Point{500, 800}}) CHECK(!isWayOut(battle, inside));
 }
 
-TEST("nobody who still lives is left behind in a raid") {
+TEST("once a raid is done, whoever reaches the edge is out, and it is over when nobody is left on the field") {
     Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+    moveOwn(battle, {600, 700});
+    battle.units.front().z = 880;
+    letOut(battle);
+    CHECK(isRaid(battle) && !mayLeave(battle) && battle.away.empty());
     battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
+    letOut(battle);
+    CHECK(battle.away.size() == 1 && battle.units.front().uid == 2 && fateOf(battle, 1) == Fate::Unhurt && !haveLeft(battle));
     moveOwn(battle, {600, 880});
-    battle.casualties.push_back({{600, 700}, 99, 1, KindId::UaRifle, "", Severity::Serious, 3, true, false, false, 0});
-    CHECK(!haveLeft(battle));
-    battle.casualties.back().severity = Severity::Deadly;
-    CHECK(haveLeft(battle));
+    letOut(battle);
+    checkVictory(battle);
+    CHECK(battle.away.size() == 6 && battle.over && battle.over->winner == 0 && battle.over->why == Ending::Away);
+}
+
+TEST("whoever is carried out is safe, and whoever is left behind is missing even if the others got away") {
+    for (const bool isCarried : {true, false}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+        battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
+        battle.units.erase(std::ranges::find(battle.units, 6, &Unit::uid));
+        moveOwn(battle, {600, 880});
+        battle.casualties.push_back({{600, isCarried ? 880.0 : 700.0}, 99, 6, KindId::UaRifle, "", Severity::Serious, 3, true, false, false, 0});
+        letOut(battle);
+        checkVictory(battle);
+        CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 6) == (isCarried ? Fate::SeriousWound : Fate::Missing));
+    }
+}
+
+TEST("whoever withdraws lets the machine gun fire first, and everybody goes") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x + 100, z}, {1, GUNNER, x + 110, z}}, {{Way::Withdraw, {{x, z}}}});
+    field.isEnemyLeaving = true; // it does not tempt them to turn round
+    field.memory[90] = {{x + 180, z}, 1, 0, 0};
+    field.plan();
+    for (const int number : {0, 1}) CHECK(isAt(field.wish(number).goal, {x, z}) && !field.wish(number).stays && field.wish(number).screens);
+    CHECK(field.wish(1).suppresses && field.wish(1).order < field.wish(0).order);
 }
 
 TEST("the empty gun can be blown up by hand, but not with an enemy beside it") {
@@ -353,6 +371,7 @@ TEST("whoever has held long enough may go or stay, and is not beaten for leaving
     checkVictory(later);
     CHECK(!later.over && mayLeave(later));
     moveOwn(later, {600, 880});
+    letOut(later);
     checkVictory(later);
     CHECK(later.over && later.over->winner == 0 && later.over->why == Ending::Away);
 }

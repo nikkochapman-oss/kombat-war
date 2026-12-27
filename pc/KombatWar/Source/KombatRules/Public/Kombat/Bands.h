@@ -14,12 +14,13 @@ enum class Way : std::uint8_t {
     Column,     // down the road with the vehicles in front, as if nobody were there, until somebody is
     Probe,      // a few at a time straight on, to find out who shoots
     Infiltrate, // unseen past the enemy, and together from behind
+    Withdraw,   // out, behind smoke, with the machine guns firing before they go too
 };
 
 /** Units with one task. The first of them leads. */
 struct Band {
     Way way{};
-    std::vector<Point> places; // as they lie on the map. Defend: where to fall back to, one after the other. Assault and column: what to take instead of the goal. Infiltrate: where to gather
+    std::vector<Point> places; // as they lie on the map. Defend: where to fall back to, one after the other. Assault and column: what to take instead of the goal. Infiltrate: where to gather. Withdraw: the way out
     int behind = 0;            // Assault: number of the band that goes first and draws the fire
 };
 

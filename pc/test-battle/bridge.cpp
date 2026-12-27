@@ -147,7 +147,9 @@ void writeState(Json& json) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
         json.pair("beaten", battle.plan->forces[1].size() - static_cast<std::size_t>(left));
     }
-    json.key("units").open('[');
+    json.key("away").open('[');
+    for (const Unit& unit : battle.away) json.value(unit.uid.value_or(0));
+    json.close(']').key("units").open('[');
     for (const Unit& unit : battle.units) {
         if (isVisible(unit)) write(json, unit);
     }

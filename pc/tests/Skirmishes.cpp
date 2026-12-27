@@ -40,7 +40,10 @@ public:
     }
 
     void beginTurn() {
-        if (isGoing()) battle.plan->bands.back() = {Way::Assault, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
+        if (isGoing()) {
+            battle.plan->bands.back() = {Way::Withdraw, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
+            recallDrones();
+        }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
         for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
     }
@@ -64,6 +67,14 @@ private:
         for (Unit& unit : battle.units) {
             if (isOwn(unit) && unit.ammo[WeaponId::Nlaw]) applyOrder(battle, order::Sector{unit.id, WeaponId::Nlaw, {495, 640}});
         }
+    }
+
+    void recallDrones() {
+        std::vector<int> drones;
+        for (const Unit& unit : battle.units) {
+            if (unit.side == 0 && unit.pilot) drones.push_back(unit.id);
+        }
+        for (const int id : drones) applyOrder(battle, order::Recall{id});
     }
 
     static bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAllied; }

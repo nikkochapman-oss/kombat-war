@@ -148,7 +148,7 @@ Plan raidTheGun() {
     addEnemies(guards, CONSCRIPT, 1, {{{598, 676}, RuRifle}, {{608, 744}, RuRifle}, {{645, 762}, RuRifle}});
     for (PlannedUnit& guard : guards) guard.isGuard = true;
 
-    Wave near{8, {}}, far{10, {}};
+    Wave near{9, {}}, far{12, {}};
     addEnemies(near.units, SEASONED, 2, {{{600, 552}, RuGunner}, {{608, 548}, RuRifle}, {{616, 552}, RuRifle}});
     addEnemies(far.units, REGULAR, 3, {{{496, 530}, RuRifle}, {{505, 526}, RuGunner}, {{514, 530}, RuRifle}});
     plan.waves = {near, far};

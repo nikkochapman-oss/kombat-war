@@ -120,6 +120,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
     holdPoints(battle, outcome);
     destroyByHand(battle, outcome);
+    letOut(battle);
     bleed(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
@@ -456,8 +457,8 @@ void checkVictory(Battle& battle) {
     for (const int side : {0, 1}) {
         const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
         const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
-        if (!canFight && (side == 0 || stillToCome(battle) == 0)) battle.over = {1 - side, Ending::Wiped};
-        else if (side == 0 && haveLeft(battle)) battle.over = {0, Ending::Away};
+        if (side == 0 && haveLeft(battle)) battle.over = {0, Ending::Away};
+        else if (!canFight && (side == 0 || stillToCome(battle) == 0)) battle.over = {1 - side, Ending::Wiped};
         else if (side == 1 && hasBroken(battle)) battle.over = {0, Ending::Broken};
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)] && !mayLeave(battle)) battle.over = {side, Ending::Goal};
     }

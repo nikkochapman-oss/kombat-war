@@ -12,9 +12,9 @@ KOMBATRULES_API bool isRaid(const Battle& battle);
 KOMBATRULES_API bool isTargetHit(const Battle& battle);
 /** Have they done what they were sent for, so that it is no defeat to go? They may also stay and beat everybody. */
 KOMBATRULES_API bool mayLeave(const Battle& battle);
-/** Can somebody leave the battlefield here? Along the edge at the player's end, on whichever side he likes, or at his own collection point. */
+/** Can somebody leave the battlefield here? Along the edge at the player's end, or the near part of either side. */
 KOMBATRULES_API bool isWayOut(const Battle& battle, Point at);
-/** They may leave, and everybody who is alive is out or carried out. */
+/** Is nobody of them on the field any more, and has somebody got out? Whoever ends a round at a way out is gone, once they may leave. Casualties who were not carried out are left behind. */
 KOMBATRULES_API bool haveLeft(const Battle& battle);
 
 } // namespace kombat

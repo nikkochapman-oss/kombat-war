@@ -268,6 +268,21 @@ void infiltrate(const Council& council) {
     }
 }
 
+// ── Withdraw ──
+
+void withdraw(const Council& council) {
+    for (const Unit* unit : council.people) {
+        Wish wish = ownWish(council.now, *unit);
+        wish.goal = council.band.places.front();
+        wish.prize = 0;
+        wish.stride = MARCHING;
+        wish.suppresses = isGunner(*unit);
+        wish.screens = true;
+        wish.order = wish.suppresses ? 0 : 1;
+        council.wishes[unit->id] = wish;
+    }
+}
+
 // ── Everybody ──
 
 constexpr int CALLED = 0; // number of the band of allies who follow a call
@@ -308,6 +323,7 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
             case Way::Column: march(council); break;
             case Way::Probe: probe(council); break;
             case Way::Infiltrate: infiltrate(council); break;
+            case Way::Withdraw: withdraw(council); break;
         }
     }
 }
