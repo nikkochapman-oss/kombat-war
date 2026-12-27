@@ -1,0 +1,1641 @@
+{
+  "t72b3": {
+    "name": "T-72B3",
+    "side": "RU",
+    "short": "T-72B3, main battle tank, reactive armour, weak roof",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "45 t", "sources": ["odin-t72b3"]},
+        {"name": "Crew", "value": "3", "sources": ["odin-t72b3"]},
+        {"name": "Size", "value": "9.53 m with the gun, 3.59 m wide, 2.23 m high", "sources": ["odin-t72b3"]},
+        {"name": "Engine", "value": "1,130 hp", "sources": ["odin-t72b3"]},
+        {"name": "Speed", "value": "70 km/h on roads, 35 to 45 km/h off them", "sources": ["odin-t72b3"]},
+        {"name": "Range", "value": "500 km", "sources": ["odin-t72b3"]},
+        {"name": "Main gun", "value": "2A46M-5, 125 mm, loads itself, 8 rounds a minute", "sources": ["odin-t72b3"]},
+        {"name": "Ammunition", "value": "45 rounds, 22 of them in a ring under the turret", "sources": ["odin-t72b3", "rusi-afv"]},
+        {"name": "Dart", "value": "about 500 mm of steel at 2 km", "sources": ["odin-t72b3", "rusi-afv"]},
+        {"name": "Missile", "value": "100 to 4,000 m, up to 700 mm of steel", "sources": ["odin-t72b3"]},
+        {"name": "Front armour", "value": "worth 440 mm against darts, about 950 mm against shaped charges", "sources": ["odin-t72b3"]},
+        {"name": "Night sight", "value": "thermal, about 1,000 m", "sources": ["odin-t72b3"]}
+      ],
+      "history": [
+        {"text": "It is an older T-72B with new sights, radios and reactive armour, in service since 2013.", "sources": ["odin-t72b3"]},
+        {"text": "Together with the T-72BM it is the backbone of the Russian army.", "sources": ["odin-t72b3"]},
+        {"text": "Like its older brothers it keeps shells and charges in a ring under the crew.", "sources": ["rusi-afv"]}
+      ],
+      "goodAt": [
+        {"text": "Its front stops rockets of the RPG-7 kind.", "sources": ["rusi-afv"]},
+        {"text": "It is low, so it is a small target.", "sources": ["rusi-afv"]},
+        {"text": "A machine loads the gun.", "sources": ["odin-t72b3"]}
+      ],
+      "badAt": [
+        {"text": "Sides and roof are weaker than the front.", "sources": ["rusi-afv"]},
+        {"text": "A hit through the side or roof can set off its own shells.", "sources": ["rusi-afv"]},
+        {"text": "It shoots less well while it drives.", "sources": ["rusi-afv"]},
+        {"text": "Three people have to do the repairs of four.", "sources": ["rusi-afv"]}
+      ]
+    },
+    "manual": {
+      "first": [
+        "Low, round turret with bricks of reactive armour on the front.",
+        "Look for the extra sight box on the left of the turret and the thin wind sensor at the back."
+      ],
+      "some": [
+        "Gun and missile reach further than any battlefield we fight on.",
+        "At night it sees you at about 1,000 m.",
+        "It shoots best when it stands still."
+      ],
+      "known": ["Hit the side, the rear or the roof. The front wastes your rocket.", "One hit in the ring of shells ends it, and usually the crew with it."]
+    }
+  },
+  "t90": {
+    "name": "T-90M",
+    "side": "RU",
+    "kind": "t90",
+    "short": "T-90M, their best main battle tank, thermal sights, strong front",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "46.5 t", "sources": ["odin-t90m", "ar-t90m"]},
+        {"name": "Crew", "value": "3", "sources": ["odin-t90m"]},
+        {"name": "Size", "value": "hull 6.68 m, 3.78 m wide, 2.23 m high", "sources": ["odin-t90m"]},
+        {"name": "Engine", "value": "1,000 hp", "sources": ["odin-t90m", "ar-t90m"]},
+        {"name": "Speed", "value": "60 km/h on roads", "sources": ["odin-t90m", "ar-t90m"]},
+        {"name": "Range", "value": "550 km", "sources": ["odin-t90m"]},
+        {"name": "Main gun", "value": "2A46M-4, 125 mm, loads itself", "sources": ["odin-t90m", "ar-t90m"]},
+        {"name": "Ammunition", "value": "43 rounds, 22 of them ready in the ring", "sources": ["ar-t90m"]},
+        {"name": "Reach", "value": "3,000 m with darts, 4,000 m with high explosive", "sources": ["odin-t90m", "ar-t90m"]},
+        {
+          "name": "Missile",
+          "value": "to 5,000 m, 700 mm of steel behind reactive armour, up to 900 mm without",
+          "sources": ["odin-t90m", "maker-invar"]
+        },
+        {"name": "Sights", "value": "thermal for gunner and commander, finds a tank at 5,000 m by day", "sources": ["odin-t90m"]},
+        {"name": "Roof gun", "value": "12.7 mm, fired from inside, 300 rounds", "sources": ["odin-t90m", "ar-t90m"]}
+      ],
+      "history": [
+        {"text": "It is the newest of the T-90 family and came into service around 2019.", "sources": ["odin-t90m"]},
+        {"text": "Its reactive armour is a newer kind, made to blunt darts and double warheads as well.", "sources": ["odin-t90m"]},
+        {
+          "text": "In January 2024 two Ukrainian M2 Bradleys shot one blind near Avdiivka, the crew left it, and a drone finished it.",
+          "sources": ["twz-bradley"]
+        }
+      ],
+      "goodAt": [
+        {"text": "Its crew can find one target while the gun fires at another.", "sources": ["odin-t90m"]},
+        {"text": "The sights follow a target on their own.", "sources": ["odin-t90m"]},
+        {"text": "A net and bars protect the gap under the turret and the rear.", "sources": ["odin-t90m"]}
+      ],
+      "badAt": [
+        {"text": "It still carries 22 rounds in a ring under the crew.", "sources": ["ar-t90m", "rusi-afv"]},
+        {"text": "Even 25 mm fire can break its sights.", "sources": ["twz-bradley"]},
+        {"text": "A good tank with a poor crew panics like any other.", "sources": ["twz-bradley"]}
+      ]
+    },
+    "manual": {
+      "first": ["Angular turret covered in wedges, a net hanging below it, a remote gun on the roof.", "Rare. If one is here, somebody wants this place."],
+      "some": ["It finds you first unless you sit still.", "It hunts while it shoots. Do not count on it being busy."],
+      "known": [
+        "Blind it first. A burst at the sights is worth more than a rocket at the front.",
+        "Side, rear and roof lead to the same ring of shells as in a T-72."
+      ]
+    }
+  },
+  "t64": {
+    "name": "T-64BV",
+    "side": "UA",
+    "kind": "t64",
+    "short": "T-64BV, main battle tank, ours, reactive armour, low and light",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "42 t", "sources": ["odin-t64bv"]},
+        {"name": "Crew", "value": "3", "sources": ["odin-t64bv"]},
+        {"name": "Size", "value": "9.23 m with the gun, 3.41 m wide, 2.17 m high", "sources": ["odin-t64bv"]},
+        {"name": "Engine", "value": "700 hp", "sources": ["odin-t64bv"]},
+        {"name": "Speed", "value": "60 km/h on roads, about 50 off them", "sources": ["odin-t64bv"]},
+        {"name": "Range", "value": "600 km", "sources": ["odin-t64bv"]},
+        {"name": "Main gun", "value": "2A46, 125 mm, loads itself, 6 to 8 rounds a minute", "sources": ["odin-t64bv"]},
+        {"name": "Ammunition", "value": "36 rounds, 28 of them in the ring", "sources": ["odin-t64bv"]},
+        {"name": "Missile", "value": "9M112 Kobra, 100 to 4,000 m, 600 mm of steel", "sources": ["odin-t64bv"]},
+        {"name": "Front armour", "value": "worth 370 to 440 mm against darts, 500 to 575 mm against shaped charges", "sources": ["odin-t64bv"]}
+      ],
+      "history": [
+        {"text": "The BV is the T-64B with reactive armour, in service since 1985.", "sources": ["odin-t64bv"]},
+        {"text": "The model of 2017 added a Ukrainian night sight and satellite navigation.", "sources": ["odin-t64bv"]},
+        {"text": "In 2022 Ukrainian tank crews did well at 100 to 200 m in the woods north of Kyiv.", "sources": ["rusi-2022"]}
+      ],
+      "goodAt": [
+        {"text": "It is lighter and lower than the tanks it meets.", "sources": ["odin-t64bv", "odin-t72b3", "odin-t90m"]},
+        {"text": "Its missile reaches 4,000 m.", "sources": ["odin-t64bv"]}
+      ],
+      "badAt": [
+        {"text": "28 rounds stand in a ring under the crew.", "sources": ["odin-t64bv"]},
+        {"text": "Its front is weaker against shaped charges than that of a T-72B3.", "sources": ["odin-t64bv", "odin-t72b3"]},
+        {"text": "700 hp is little for 42 tonnes.", "sources": ["odin-t64bv", "odin-t72b3"]}
+      ]
+    },
+    "manual": {
+      "first": ["Small reactive bricks that form an arrow on the turret.", "On a T-72 they lie flat, or they are large and leave gaps."],
+      "some": ["Eight rounds a minute from the ring, two at most by hand.", "The missile is no use under 100 m."],
+      "known": ["Show only the front. The bricks help there.", "Keep infantry close. The crew hardly sees what stands beside the hull."]
+    }
+  },
+  "turtle": {
+    "name": "Turtle tank",
+    "side": "RU",
+    "short": "Turtle tank, old tank under a metal shed, hard for drones, half blind",
+    "card": {
+      "specs": [
+        {"name": "Built on", "value": "mostly the T-72", "sources": ["ar-turtle", "twz-turtle"]},
+        {"name": "Shell", "value": "sheet metal around the whole tank", "sources": ["ar-turtle"]},
+        {"name": "Turret", "value": "can hardly turn", "sources": ["twz-turtle", "ar-turtle"]},
+        {"name": "View", "value": "poor for the whole crew", "sources": ["twz-turtle", "ryan-turtle"]},
+        {"name": "Jammer", "value": "on some, eight aerials in a ring on the roof", "sources": ["twz-turtle"]},
+        {"name": "Front", "value": "on some a mine plough or roller", "sources": ["twz-turtle", "ryan-turtle"]}
+      ],
+      "history": [
+        {"text": "The first was seen in April 2024 near Krasnohorivka.", "sources": ["ryan-turtle", "twz-turtle"]},
+        {"text": "Its shed is there against FPV drones and loitering munitions.", "sources": ["ryan-turtle"]},
+        {"text": "It drives in front, clears the way and shields the column or the men behind it.", "sources": ["ar-turtle", "ryan-turtle"]}
+      ],
+      "goodAt": [
+        {"text": "By some accounts it can take dozens of drone hits.", "sources": ["ryan-turtle"]},
+        {"text": "It opens a way for others.", "sources": ["ar-turtle", "ryan-turtle"]},
+        {"text": "Its jammer works all round.", "sources": ["twz-turtle"]}
+      ],
+      "badAt": [
+        {"text": "It fights almost only straight ahead.", "sources": ["twz-turtle"]},
+        {"text": "It is large, slow and sees little.", "sources": ["ryan-turtle", "twz-turtle"]},
+        {"text": "Mines stop it: one was lost that way near Krasnohorivka.", "sources": ["ar-turtle"]}
+      ]
+    },
+    "manual": {
+      "first": ["A shed on tracks. The gun sticks out of the front.", "What matters comes behind it."],
+      "some": ["It can hardly turn its gun on you when you are beside it.", "Radio drones near it may lose their picture. Fibre-optic ones do not."],
+      "known": ["Leave the shell. Stop the tracks, with a mine or a rocket from the side.", "Once it stands still, the men behind it have lost their shield."]
+    }
+  },
+  "bmp2": {
+    "name": "BMP-2",
+    "side": "RU",
+    "short": "BMP-2, infantry fighting vehicle, 30 mm gun, missile, thin all round",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "14.3 t", "sources": ["odin-bmp2"]},
+        {"name": "Crew", "value": "3 and 7 soldiers", "sources": ["odin-bmp2"]},
+        {"name": "Size", "value": "6.74 m long, 3.15 m wide, 2.45 m high", "sources": ["odin-bmp2"]},
+        {"name": "Engine", "value": "300 hp", "sources": ["odin-bmp2"]},
+        {"name": "Speed", "value": "65 km/h on roads, 7 km/h in water", "sources": ["odin-bmp2"]},
+        {"name": "Range", "value": "550 km", "sources": ["odin-bmp2"]},
+        {"name": "Main gun", "value": "2A42, 30 mm, 160 armour-piercing and 340 high-explosive rounds", "sources": ["odin-bmp2"]},
+        {"name": "Missile", "value": "9M113 Konkurs, 70 to 4,000 m, 600 mm of steel, 4 carried", "sources": ["odin-bmp2"]},
+        {"name": "Hull", "value": "steel, believed to be 5 to 19 mm", "sources": ["odin-bmp2"]},
+        {"name": "Turret", "value": "23 to 33 mm", "sources": ["odin-bmp2"]},
+        {"name": "Night sight", "value": "650 m by starlight", "sources": ["odin-bmp2"]}
+      ],
+      "history": [
+        {"text": "It followed the BMP-1 in the early 1980s.", "sources": ["odin-bmp2"]},
+        {"text": "The new thing was its long 30 mm gun, which can climb to 74 degrees.", "sources": ["odin-bmp2"]},
+        {"text": "Chassis and driving are almost the same as on the older vehicle.", "sources": ["odin-bmp2"]}
+      ],
+      "goodAt": [
+        {"text": "Its gun beats light vehicles to 1,500 m and reaches soldiers to 4,000 m.", "sources": ["odin-bmp2"]},
+        {"text": "It carries its own tank killer.", "sources": ["odin-bmp2"]},
+        {"text": "It swims with little preparation.", "sources": ["odin-bmp2"]}
+      ],
+      "badAt": [
+        {"text": "Ammunition lies next to the people.", "sources": ["odin-bmp2"]},
+        {"text": "The rear doors are fuel tanks.", "sources": ["odin-bmp2"]},
+        {"text": "In the dark it sees 650 m at best.", "sources": ["odin-bmp2"]}
+      ]
+    },
+    "manual": {
+      "first": ["Small round turret, one long thin gun, a missile tube on the turret roof.", "Seven soldiers ride in it."],
+      "some": ["Two belts: high explosive for you, armour-piercing for your vehicles.", "It reaches roofs and upper floors."],
+      "known": [
+        "Any rocket goes through it from any side.",
+        "The gunner usually fires slowly, because fumes fill the turret.",
+        "The soldiers leave through the back doors. Cover those."
+      ]
+    }
+  },
+  "btr": {
+    "name": "BTR-82A",
+    "side": "RU",
+    "kind": "btr",
+    "short": "BTR-82A, wheeled troop carrier, 30 mm gun, weak sides",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "13.6 to 16 t", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Crew", "value": "3 and 7 soldiers", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Size", "value": "7.6 to 7.7 m long, 3 m wide, 2.7 to 2.8 m high", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Engine", "value": "300 hp", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Speed", "value": "80 to 100 km/h on roads, 10 km/h in water", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Range", "value": "600 to 700 km", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"name": "Main gun", "value": "2A72, 30 mm, 300 rounds", "sources": ["roe-btr82a"]},
+        {"name": "Machine gun", "value": "PKTM, 7.62 mm, 2,000 rounds in one belt", "sources": ["roe-btr82a"]},
+        {"name": "Front", "value": "stops 12.7 mm", "sources": ["odin-btr82"]},
+        {"name": "Sides and rear", "value": "stop 7.62 mm and splinters", "sources": ["odin-btr82"]}
+      ],
+      "history": [
+        {"text": "It is the last of a line of eight-wheeled carriers, shown in 2009 and in service since 2011.", "sources": ["odin-btr82"]},
+        {"text": "The model with the 30 mm gun soon replaced the one with a machine gun.", "sources": ["odin-btr82"]},
+        {"text": "It was meant to fill a gap until a new carrier was ready, and it stayed.", "sources": ["odin-btr82"]}
+      ],
+      "goodAt": [
+        {"text": "It is the fastest thing on the road.", "sources": ["odin-btr82", "roe-btr82a"]},
+        {"text": "It swims.", "sources": ["odin-btr82"]},
+        {"text": "A lining inside catches splinters.", "sources": ["odin-btr82", "roe-btr82a"]}
+      ],
+      "badAt": [
+        {"text": "Heavy machine guns and cannon come in through the side.", "sources": ["rusi-afv"]},
+        {"text": "Mines are a danger to it.", "sources": ["rusi-afv"]}
+      ]
+    },
+    "manual": {
+      "first": ["Eight wheels, boat-shaped nose, small turret with a long gun.", "It brings seven soldiers."],
+      "some": ["Rifles do nothing to it. A 12.7 mm gun works from the side.", "Three hundred rounds are soon gone."],
+      "known": ["Its sides stop a rifle bullet, no more. Any rocket goes through.", "Mud holds it. It wants a road."]
+    }
+  },
+  "mtlb": {
+    "name": "MT-LB",
+    "side": "UA",
+    "kind": "mtlb",
+    "short": "MT-LB, tracked carrier, room for eleven, thin as a tin",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "11.9 t", "sources": ["odin-mtlb"]},
+        {"name": "Crew", "value": "2 and 11 soldiers, or 2 t of cargo", "sources": ["odin-mtlb"]},
+        {"name": "Size", "value": "6.45 m long, 2.86 m wide, 1.87 m high", "sources": ["odin-mtlb"]},
+        {"name": "Engine", "value": "240 hp", "sources": ["odin-mtlb"]},
+        {"name": "Speed", "value": "61.5 km/h on roads, 4.5 km/h in water", "sources": ["odin-mtlb"]},
+        {"name": "Range", "value": "500 km", "sources": ["odin-mtlb"]},
+        {"name": "Gun", "value": "PKT, 7.62 mm, 2,000 rounds", "sources": ["odin-mtlb"]},
+        {"name": "Armour", "value": "3 to 14 mm, 7 mm at the sides", "sources": ["odin-mtlb", "militarnyi-mtlb"]}
+      ],
+      "history": [
+        {"text": "It was built from the early 1970s to tow guns under light armour.", "sources": ["odin-mtlb"]},
+        {"text": "Kharkiv built it, and so did Poland and Bulgaria.", "sources": ["odin-mtlb"]},
+        {"text": "Both sides use it for everything, with anti-aircraft guns, mortars or cannon on top.", "sources": ["militarnyi-mtlb"]}
+      ],
+      "goodAt": [
+        {"text": "It carries more people than anything else here.", "sources": ["odin-mtlb"]},
+        {"text": "It swims and tows 6.5 t.", "sources": ["odin-mtlb"]},
+        {"text": "It is only as high as a tall man.", "sources": ["odin-mtlb"]}
+      ],
+      "badAt": [
+        {"text": "Even 7.62 mm bullets can come through.", "sources": ["militarnyi-mtlb"]},
+        {"text": "It has no smoke launchers.", "sources": ["odin-mtlb"]},
+        {"text": "One machine gun is all it has.", "sources": ["odin-mtlb"]}
+      ]
+    },
+    "manual": {
+      "first": ["Low, flat box on tracks with a tiny turret at the front.", "Theirs and ours look the same. Look for the tape."],
+      "some": ["It brings people. It does not fight.", "The engine sits right behind the crew."],
+      "known": ["A machine gun from the side is enough at close range.", "Get out before the shooting starts, not after."]
+    }
+  },
+  "bradley": {
+    "name": "M2 Bradley",
+    "side": "UA",
+    "kind": "bradley",
+    "short": "M2 Bradley, infantry fighting vehicle, 25 mm gun, tank-killing missiles",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "22.6 t without extra armour", "sources": ["odin-m2"]},
+        {"name": "Crew", "value": "3 and 6 soldiers", "sources": ["odin-m2"]},
+        {"name": "Size", "value": "6.45 m long, 3.2 m wide, 2.97 m high", "sources": ["odin-m2"]},
+        {"name": "Engine", "value": "500 hp", "sources": ["odin-m2"]},
+        {"name": "Speed", "value": "68 km/h on roads", "sources": ["odin-m2"]},
+        {"name": "Range", "value": "483 km", "sources": ["odin-m2"]},
+        {"name": "Main gun", "value": "M242, 25 mm, 200 rounds a minute, to 3,000 m", "sources": ["odin-m2"]},
+        {"name": "Missile", "value": "BGM-71 TOW, two ready, 3,000 to 3,750 m", "sources": ["odin-m2"]},
+        {"name": "Armour", "value": "aluminium with added plates, reactive bricks can be fitted", "sources": ["odin-m2"]}
+      ],
+      "history": [
+        {"text": "The United States have used it since 1981.", "sources": ["odin-m2"]},
+        {"text": "Ukraine is one of three other countries that have it.", "sources": ["odin-m2"]},
+        {"text": "In January 2024 two of them stopped a T-90M near Avdiivka at close range.", "sources": ["twz-bradley"]}
+      ],
+      "goodAt": [
+        {"text": "Its gun can blind even a T-90M.", "sources": ["twz-bradley"]},
+        {"text": "Its missiles kill tanks from 3 km.", "sources": ["odin-m2"]},
+        {"text": "A steel plate under the floor helps against mines.", "sources": ["odin-m2"]}
+      ],
+      "badAt": [
+        {"text": "It is tall, nearly 3 m.", "sources": ["odin-m2"]},
+        {"text": "It wades 1.2 m at most.", "sources": ["odin-m2"]},
+        {"text": "Without added armour it is only aluminium.", "sources": ["odin-m2"]}
+      ]
+    },
+    "manual": {
+      "first": ["Tall and square, with a box of missiles beside the turret.", "Ours. Tell the others before you drive one past them."],
+      "some": ["Armour-piercing for vehicles, high explosive for soldiers to 2,200 m.", "The missile hangs on a wire. Stand still until it hits."],
+      "known": ["Against a tank, fire at the sights and keep moving.", "Six people wait in the back. Smoke first, then let them out."]
+    }
+  },
+  "bmd4": {
+    "name": "BMD-4",
+    "side": "RU",
+    "kind": "bmd4",
+    "short": "BMD-4, airborne troop carrier, 100 mm gun and 30 mm gun, light armour",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "13.5 t", "sources": ["odin-bmd4"]},
+        {"name": "Crew", "value": "3 and 6 soldiers", "sources": ["odin-bmd4"]},
+        {"name": "Size", "value": "6.4 m with the gun, 3.1 m wide, 2.5 m high", "sources": ["odin-bmd4"]},
+        {"name": "Engine", "value": "500 hp", "sources": ["odin-bmd4"]},
+        {"name": "Speed", "value": "70 km/h on roads, 40 off them, 10 in water", "sources": ["odin-bmd4"]},
+        {"name": "Range", "value": "500 km", "sources": ["odin-bmd4"]},
+        {"name": "Main gun", "value": "2A70, 100 mm, 34 rounds, to 4,000 m", "sources": ["odin-bmd4"]},
+        {"name": "Second gun", "value": "2A72, 30 mm", "sources": ["odin-bmd4"]},
+        {"name": "Missile", "value": "9M117M1 Arkan through the 100 mm gun, 4,000 m", "sources": ["odin-bmd4"]},
+        {"name": "Armour", "value": "aluminium, front stops 12.7 mm, sides 7.62 mm", "sources": ["odin-bmd4"]}
+      ],
+      "history": [
+        {"text": "It was built for the Russian airborne forces and came into service in 2004.", "sources": ["odin-bmd4"]},
+        {"text": "A better version, the BMD-4M, was shown in 2008.", "sources": ["odin-bmd4"]},
+        {"text": "Only Russia uses it.", "sources": ["odin-bmd4"]}
+      ],
+      "goodAt": [
+        {"text": "Few vehicles of its weight carry such guns.", "sources": ["odin-bmd4"]},
+        {"text": "Its 100 mm shell covers about 360 square metres.", "sources": ["odin-bmd4"]},
+        {"text": "It swims, and it can fire while it does.", "sources": ["odin-bmd4"]}
+      ],
+      "badAt": [
+        {"text": "Its armour is no better than that of a BTR.", "sources": ["odin-bmd4", "odin-btr82"]},
+        {"text": "34 large rounds ride along with nine people.", "sources": ["odin-bmd4"]}
+      ]
+    },
+    "manual": {
+      "first": ["Low and short, one thick gun barrel with a thin one beside it.", "Airborne troops."],
+      "some": ["The big gun is for houses and trenches, the small one for vehicles.", "It can reach high windows."],
+      "known": ["Get to its side. A 12.7 mm gun is enough there.", "Any rocket goes through it."]
+    }
+  },
+  "bohdana": {
+    "name": "2S22 Bohdana",
+    "side": "UA",
+    "kind": "bohdana",
+    "short": "2S22 Bohdana, 155 mm gun on a truck, long reach, hardly any armour",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "25 t", "sources": ["odin-2s22"]},
+        {"name": "Crew", "value": "5", "sources": ["odin-2s22", "ar-2s22"]},
+        {"name": "Speed", "value": "80 km/h on roads", "sources": ["odin-2s22"]},
+        {"name": "Range on the road", "value": "1,000 km", "sources": ["odin-2s22"]},
+        {"name": "Gun", "value": "155 mm, 4 rounds a minute", "sources": ["odin-2s22"]},
+        {"name": "Ammunition", "value": "about 20 shells", "sources": ["odin-2s22"]},
+        {"name": "Reach", "value": "40 to 42 km, 50 km with a rocket shell, nothing nearer than 780 m", "sources": ["odin-2s22", "ar-2s22"]},
+        {"name": "Armour", "value": "the cab", "sources": ["odin-2s22"]}
+      ],
+      "history": [
+        {"text": "It was introduced around 2019 and is a Ukrainian design.", "sources": ["odin-2s22"]},
+        {"text": "It fires every standard NATO 155 mm shell.", "sources": ["odin-2s22"]},
+        {"text": "Newer ones also fire the guided M982.", "sources": ["ar-2s22"]}
+      ],
+      "goodAt": [
+        {"text": "It shoots further than the guns it faces most.", "sources": ["odin-2s22", "odin-2s19m2"]},
+        {"text": "It is a truck, so it is quickly somewhere else.", "sources": ["odin-2s22"]}
+      ],
+      "badAt": [
+        {"text": "Only the cab is armoured.", "sources": ["odin-2s22"]},
+        {"text": "It cannot fire at anything nearer than 780 m.", "sources": ["odin-2s22"]},
+        {"text": "It has no smoke of its own.", "sources": ["odin-2s22"]}
+      ]
+    },
+    "manual": {
+      "first": ["A long gun on a six-wheeled truck.", "You will hear it more often than you see it."],
+      "some": ["Somebody has to watch where the shells land. A drone is best.", "Four rounds a minute, twenty on board."],
+      "known": ["Fire, fold up, drive. The answer can come within three to five minutes.", "After twenty shells it needs another truck."]
+    }
+  },
+  "msta": {
+    "name": "2S19M2 Msta-SM2",
+    "side": "RU",
+    "kind": "msta",
+    "short": "2S19M2 Msta-SM2, 152 mm gun on tracks, up to ten rounds a minute",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "43.2 t", "sources": ["odin-2s19m2"]},
+        {"name": "Crew", "value": "5", "sources": ["odin-2s19m2"]},
+        {"name": "Size", "value": "hull 7.15 m, 3.38 m wide, 2.99 m high", "sources": ["odin-2s19m2"]},
+        {"name": "Engine", "value": "1,000 hp", "sources": ["odin-2s19m2"]},
+        {"name": "Speed", "value": "60 km/h on roads, 25 off them", "sources": ["odin-2s19m2"]},
+        {"name": "Range on the road", "value": "500 km", "sources": ["odin-2s19m2"]},
+        {"name": "Gun", "value": "2A64, 152 mm, up to 10 rounds a minute, 4 to 5 for longer", "sources": ["odin-2s19m2"]},
+        {"name": "Ammunition", "value": "50 rounds", "sources": ["odin-2s19m2"]},
+        {"name": "Reach", "value": "24.7 km, 29 km with special shells", "sources": ["odin-2s19m2"]},
+        {"name": "Ready to fire", "value": "a minute and a half, the same to leave", "sources": ["odin-2s19m2"]}
+      ],
+      "history": [
+        {"text": "It stands on parts of the T-72.", "sources": ["odin-2s19m2"]},
+        {"text": "The M2 with better fire control entered service in 2013.", "sources": ["odin-2s19m2"]},
+        {"text": "It can land several shells of its own at the same moment.", "sources": ["odin-2s19m2"]}
+      ],
+      "goodAt": [
+        {"text": "It fires within 30 seconds of getting a target.", "sources": ["odin-2s19m2"]},
+        {"text": "It can dig itself in with its own blade.", "sources": ["odin-2s19m2"]}
+      ],
+      "badAt": [{"text": "A 2S22 shoots further.", "sources": ["odin-2s19m2", "odin-2s22"]}, {"text": "Off the road it is slow.", "sources": ["odin-2s19m2"]}]
+    },
+    "manual": {
+      "first": ["Tank hull, very large turret, long gun.", "Two boxes on the right side of the turret tell the M2 from older ones."],
+      "some": ["Their drone sees you first, then this fires. Kill the drone and it is guessing.", "A guided shell needs somebody who holds a laser on you."],
+      "known": ["A minute and a half after it stops firing, it is gone.", "Hit it where it hides, not where it fired."]
+    }
+  },
+  "gepard": {
+    "name": "Flakpanzer Gepard",
+    "side": "UA",
+    "kind": "gepard",
+    "short": "Gepard, twin 35 mm guns with radar, against anything that flies low",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "47.5 t", "sources": ["odin-gepard"]},
+        {"name": "Crew", "value": "3", "sources": ["odin-gepard"]},
+        {"name": "Size", "value": "7.68 m long, 3.71 m wide, 3.29 m high with the radar down", "sources": ["odin-gepard"]},
+        {"name": "Engine", "value": "819 hp", "sources": ["odin-gepard"]},
+        {"name": "Speed", "value": "65 km/h on roads", "sources": ["odin-gepard"]},
+        {"name": "Range", "value": "550 km", "sources": ["odin-gepard"]},
+        {"name": "Guns", "value": "twin 35 mm KDA, 550 rounds a minute each", "sources": ["odin-gepard"]},
+        {"name": "Ammunition", "value": "320 rounds against aircraft, 20 against armour", "sources": ["odin-gepard"]},
+        {"name": "Reach", "value": "5.5 km", "sources": ["odin-gepard"]},
+        {"name": "Radar", "value": "finds aircraft at 15 km", "sources": ["odin-gepard"]}
+      ],
+      "history": [
+        {"text": "It came into service in West Germany in 1976.", "sources": ["odin-gepard"]},
+        {"text": "Brazil, Jordan, Qatar, Romania and others bought it, and Ukraine has it now.", "sources": ["odin-gepard"]},
+        {"text": "Russian units hunt radars before they attack.", "sources": ["rusi-2025oct"]}
+      ],
+      "goodAt": [
+        {"text": "It finds its targets by itself, in any weather.", "sources": ["odin-gepard"]},
+        {"text": "Both guns together fire 1,100 rounds a minute.", "sources": ["odin-gepard"]}
+      ],
+      "badAt": [
+        {"text": "Radars are among the first things they look for.", "sources": ["rusi-2025oct"]},
+        {"text": "Only 20 rounds are for armour.", "sources": ["odin-gepard"]},
+        {"text": "It is large and tall.", "sources": ["odin-gepard"]}
+      ]
+    },
+    "manual": {
+      "first": ["Tank hull, a gun on each side of the turret, a turning radar at the back.", "Ours."],
+      "some": ["A second or two of fire is enough. Longer, and it runs dry in minutes.", "It hears a drone long before you do."],
+      "known": ["They look for its radar before they attack. Keep it back and keep it moving."]
+    }
+  },
+  "fpv": {
+    "name": "Fibre-optic FPV",
+    "side": "UA",
+    "kind": "fpv",
+    "explains": ["PG-7VL shaped charge"],
+    "short": "Fibre-optic FPV, attack drone on a glass thread, cannot be jammed",
+    "card": {
+      "specs": [
+        {"name": "Control", "value": "picture and commands through a glass fibre", "sources": ["rferl-fibre"]},
+        {"name": "Reach", "value": "about 10 km", "sources": ["rferl-fibre", "rusi-2025feb"]},
+        {"name": "Speed", "value": "up to 60 km/h", "sources": ["rferl-fibre"]},
+        {"name": "Warhead", "value": "PG-7VL, about 500 mm of steel", "sources": ["roe-pg7vl"]}
+      ],
+      "history": [
+        {"text": "Russia was first to use them, above all in the Kursk region.", "sources": ["rferl-fibre"]},
+        {"text": "By the middle of 2025 more than one Russian FPV in five flew on a fibre.", "sources": ["jamestown-2026"]},
+        {"text": "Before an attack they hunt guns, radars and drone pilots.", "sources": ["rusi-2025oct"]}
+      ],
+      "goodAt": [
+        {"text": "No jammer stops it.", "sources": ["rferl-fibre", "rusi-2025feb"]},
+        {"text": "The picture stays sharp until the hit.", "sources": ["rferl-fibre"]},
+        {"text": "It flies low through woods and between houses.", "sources": ["rferl-fibre"]}
+      ],
+      "badAt": [
+        {"text": "The thread catches on things.", "sources": ["rferl-fibre", "rusi-2025feb"]},
+        {"text": "The spool takes weight from the warhead.", "sources": ["rferl-fibre"]},
+        {"text": "It is slower than a radio drone.", "sources": ["rferl-fibre", "ar-ghoul"]}
+      ]
+    },
+    "manual": {
+      "first": ["Four rotors, a rocket warhead in front, a drum below.", "A glint of thread in the grass: one came past here."],
+      "some": ["Do not wait for the jammer. Move, get under a roof, shoot.", "It is slower than the others. That is your chance."],
+      "known": ["The thread leads back to the pilot.", "Fog, rain and wind keep it down."]
+    }
+  },
+  "ghoul": {
+    "name": "Radio FPV",
+    "side": "RU",
+    "kind": "ghoul",
+    "explains": ["PG-7VS rocket grenade"],
+    "short": "Radio FPV, fast attack drone with a rocket warhead, can be jammed",
+    "card": {
+      "specs": [
+        {"name": "Control", "value": "radio", "sources": ["ar-ghoul"]},
+        {"name": "Reach", "value": "6 to 12 km, about twice that with a relay drone", "sources": ["ar-ghoul"]},
+        {"name": "Speed", "value": "up to 180 km/h", "sources": ["ar-ghoul"]},
+        {"name": "Warhead", "value": "PG-7VL, an anti-tank hand grenade or a splinter charge", "sources": ["ar-ghoul"]}
+      ],
+      "history": [
+        {"text": "This Russian model was in use by October 2023, with some parts from a 3D printer.", "sources": ["ar-ghoul"]},
+        {"text": "By late summer 2023 FPVs had ended movement by daylight for kilometres behind the front.", "sources": ["carnegie-2023"]},
+        {"text": "Today more than nine in ten unmanned aircraft in the combat zone are FPVs.", "sources": ["jamestown-2026"]}
+      ],
+      "goodAt": [
+        {"text": "It is three times as fast as a fibre-optic one.", "sources": ["ar-ghoul", "rferl-fibre"]},
+        {"text": "It is very good at wounding soldiers.", "sources": ["rusi-2025feb"]}
+      ],
+      "badAt": [
+        {"text": "Most never arrive: 60 to 80 in a hundred on the Ukrainian side.", "sources": ["rusi-2025feb"]},
+        {"text": "Jammers and bad weather bring it down.", "sources": ["rusi-2025feb", "rusi-2025oct"]},
+        {"text": "Most hits on armour do not destroy the vehicle.", "sources": ["rusi-2025feb"]}
+      ]
+    },
+    "manual": {
+      "first": ["Four rotors and a high whine. You have seconds.", "If you can see it, it can see you."],
+      "some": ["A jammer helps, until five come on different frequencies.", "Fog, rain and wind keep it down."],
+      "known": ["Its pilot sits a few kilometres back, under a roof.", "Most hits fall within 3 km of the forward line."]
+    }
+  },
+  "lancet": {
+    "name": "Lancet-3",
+    "side": "RU",
+    "kind": "lancet",
+    "explains": ["3 kg warhead"],
+    "short": "Lancet-3, loitering munition, hunts guns and vehicles far behind the front",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "12 kg", "sources": ["odin-lancet"]},
+        {"name": "Warhead", "value": "3 kg", "sources": ["odin-lancet"]},
+        {"name": "Speed", "value": "110 km/h", "sources": ["odin-lancet"]},
+        {"name": "Time in the air", "value": "40 minutes", "sources": ["odin-lancet"]},
+        {"name": "Reach", "value": "40 km", "sources": ["odin-lancet"]}
+      ],
+      "history": [
+        {"text": "It was introduced in 2019.", "sources": ["odin-lancet"]},
+        {"text": "It can watch, choose and then dive.", "sources": ["odin-lancet"]},
+        {"text": "A larger version with a stronger warhead followed.", "sources": ["odin-lancet"]}
+      ],
+      "goodAt": [{"text": "It reaches guns 40 km away.", "sources": ["odin-lancet"]}, {"text": "It sends a picture until it hits.", "sources": ["odin-lancet"]}],
+      "badAt": [{"text": "It carries only 3 kg.", "sources": ["odin-lancet"]}, {"text": "It needs a catapult to start.", "sources": ["odin-lancet"]}]
+    },
+    "manual": {
+      "first": ["Two crosses of wings, one behind the other, and a propeller at the tail.", "It is after vehicles and guns, not after you."],
+      "some": ["It has 40 minutes. Out of sight for long enough is good enough.", "It sees by camera. Netting and a roof help."],
+      "known": ["Keep guns more than 500 m apart, so that one find is only one gun.", "Dig them in, cover them, and set up a false one."]
+    }
+  },
+  "leleka": {
+    "name": "Leleka-100",
+    "side": "UA",
+    "kind": "leleka",
+    "short": "Leleka-100, reconnaissance drone, ours, sees far, flies for hours",
+    "card": {
+      "specs": [
+        {"name": "Wingspan", "value": "3.29 m", "sources": ["odin-leleka"]},
+        {"name": "Weight", "value": "12 kg", "sources": ["odin-leleka"]},
+        {"name": "Speed", "value": "60 to 70 km/h", "sources": ["odin-leleka"]},
+        {"name": "Time in the air", "value": "5 hours", "sources": ["odin-leleka"]},
+        {"name": "Height", "value": "up to 2,000 m", "sources": ["odin-leleka"]},
+        {"name": "Link", "value": "55 km in line of sight", "sources": ["odin-leleka"]},
+        {"name": "Camera", "value": "25 times zoom by day, thermal by night", "sources": ["odin-leleka"]}
+      ],
+      "history": [
+        {"text": "It has been in Ukrainian service since 2019.", "sources": ["odin-leleka"]},
+        {"text": "It is the most widely used of its kind there.", "sources": ["odin-leleka"]},
+        {"text": "The newest version notices when its satellite signal is jammed and finds its way without it.", "sources": ["odin-leleka"]}
+      ],
+      "goodAt": [
+        {"text": "It watches the same place for hours.", "sources": ["odin-leleka"]},
+        {"text": "It corrects artillery.", "sources": ["odin-leleka"]},
+        {"text": "It holds out in wind up to 20 m a second.", "sources": ["odin-leleka"]}
+      ],
+      "badAt": [
+        {"text": "It carries no weapon.", "sources": ["odin-leleka"]},
+        {"text": "It is slow, and a shoulder-fired missile reaches its height.", "sources": ["odin-leleka", "odin-verba"]}
+      ]
+    },
+    "manual": {
+      "first": ["A small white aeroplane, high up.", "Ours."],
+      "some": ["It locks its camera on to a target and stays on it.", "What it sees, everybody knows."],
+      "known": ["Without it our guns are guessing.", "Protect the people who fly it, not the drone."]
+    }
+  },
+  "zala": {
+    "name": "421-16E2",
+    "side": "RU",
+    "kind": "zala",
+    "short": "421-16E2, their reconnaissance drone, brings artillery",
+    "card": {
+      "specs": [
+        {"name": "Wingspan", "value": "2.8 m", "sources": ["odin-421"]},
+        {"name": "Weight", "value": "7.5 kg", "sources": ["odin-421"]},
+        {"name": "Speed", "value": "up to 110 km/h", "sources": ["odin-421"]},
+        {"name": "Time in the air", "value": "more than 4 hours", "sources": ["odin-421"]},
+        {"name": "Height", "value": "100 to 5,000 m", "sources": ["odin-421"]},
+        {"name": "Reach", "value": "more than 60 km", "sources": ["odin-421"]}
+      ],
+      "history": [
+        {"text": "It has flown since 2019.", "sources": ["odin-421"]},
+        {"text": "A catapult throws it up, a parachute and an air bag bring it back.", "sources": ["odin-421"]},
+        {"text": "Russian guns need three to five minutes from a drone's picture to the first shell.", "sources": ["rusi-2023"]}
+      ],
+      "goodAt": [{"text": "It is quiet and stays up for hours.", "sources": ["odin-421"]}, {"text": "What it sees, the guns hit.", "sources": ["rusi-2023"]}],
+      "badAt": [{"text": "It carries no weapon.", "sources": ["odin-421"]}, {"text": "Bad weather holds it back.", "sources": ["rusi-2025feb"]}]
+    },
+    "manual": {
+      "first": ["A flying wing, high up, hardly a sound.", "If it circles, get out of there."],
+      "some": ["Three to five minutes, then the shells come.", "It looks for whatever moves."],
+      "known": ["A missile or the Gepard reaches it.", "Around dawn and dusk people and ground are about equally warm. That is when to move."]
+    }
+  },
+  "stugna": {
+    "name": "Stugna-P",
+    "side": "UA",
+    "kind": "stugna",
+    "explains": ["Stugna-P RK-2S missile", "Stugna-P RK-2OF high-explosive"],
+    "short": "Stugna-P, anti-tank missile, ours, fired from cover by remote control",
+    "card": {
+      "specs": [
+        {"name": "Crew", "value": "3", "sources": ["odin-stugna"]},
+        {"name": "Weight", "value": "92.5 kg with a missile", "sources": ["odin-stugna"]},
+        {"name": "Reach", "value": "5 km", "sources": ["odin-stugna"]},
+        {"name": "RK-2S missile", "value": "double warhead, 800 mm of steel", "sources": ["odin-stugna"]},
+        {"name": "RK-2OF missile", "value": "high explosive against light armour and soldiers", "sources": ["odin-stugna"]},
+        {"name": "Flight", "value": "200 m a second", "sources": ["odin-stugna"]},
+        {"name": "Remote control", "value": "on a cable of 50 m", "sources": ["odin-stugna"]}
+      ],
+      "history": [
+        {"text": "It was developed in Kyiv and introduced in 2011.", "sources": ["odin-stugna"]},
+        {"text": "It was meant to compete with foreign missiles of its class.", "sources": ["odin-stugna"]},
+        {"text": "Countries from Algeria to Myanmar have it.", "sources": ["odin-stugna"]}
+      ],
+      "goodAt": [
+        {"text": "The crew can sit 50 m away from the launcher.", "sources": ["odin-stugna"]},
+        {"text": "Its double warhead is made for reactive armour.", "sources": ["odin-stugna", "odin-rpg7v2"]}
+      ],
+      "badAt": [
+        {"text": "It needs 25 seconds to 5 km, and somebody has to steer it.", "sources": ["odin-stugna"]},
+        {"text": "Three people carry more than 90 kg.", "sources": ["odin-stugna"]}
+      ]
+    },
+    "manual": {
+      "first": ["A tripod with a thick tube and nobody behind it.", "Ours."],
+      "some": ["The shot gives the launcher away. Not the crew."],
+      "known": ["Set it up, walk away, then fire.", "Shoot at one that has just stopped, not at one about to vanish."]
+    }
+  },
+  "kornet": {
+    "name": "9M133 Kornet",
+    "side": "RU",
+    "kind": "kornet",
+    "explains": ["9M133 Kornet missile", "Kornet thermobaric missile"],
+    "short": "9M133 Kornet, anti-tank missile, goes through any vehicle we have",
+    "card": {
+      "specs": [
+        {"name": "Crew", "value": "2", "sources": ["odin-kornet"]},
+        {"name": "Weight", "value": "26 to 29 kg for a missile in its tube, about 64 kg ready to fire", "sources": ["odin-kornet"]},
+        {"name": "Reach", "value": "100 to 5,500 m", "sources": ["odin-kornet"]},
+        {"name": "Flight", "value": "250 m a second", "sources": ["odin-kornet"]},
+        {"name": "Warhead", "value": "double shaped charge, 7 kg", "sources": ["odin-kornet"]},
+        {"name": "Other missile", "value": "thermobaric, worth 10 kg of TNT", "sources": ["odin-kornet"]},
+        {"name": "Night sight", "value": "thermal", "sources": ["odin-kornet"]},
+        {"name": "Ready", "value": "in less than a minute", "sources": ["odin-kornet"]}
+      ],
+      "history": [
+        {"text": "It has been in Russian service since 1998.", "sources": ["odin-kornet"]},
+        {"text": "Its first war was in 2003.", "sources": ["odin-kornet"]},
+        {"text": "It is dear, so older missiles stayed beside it.", "sources": ["odin-kornet"]}
+      ],
+      "goodAt": [
+        {"text": "It hits within 5 m.", "sources": ["odin-kornet"]},
+        {"text": "It rides a laser beam, so there is no wire to cut.", "sources": ["odin-kornet"]}
+      ],
+      "badAt": [
+        {"text": "It cannot hit anything nearer than 100 m.", "sources": ["odin-kornet"]},
+        {"text": "To 5 km somebody has to steer it for 20 seconds.", "sources": ["odin-kornet"]}
+      ]
+    },
+    "manual": {
+      "first": ["A low tripod, a long tube, two men lying behind it.", "Dust behind the tube shows where it was fired."],
+      "some": ["At long range you have up to twenty seconds. Smoke or a wall saves you.", "It is also used against houses."],
+      "known": ["Get closer than 100 m and it is useless.", "The crew has to stay on the sight. Fire at them and the missile goes astray."]
+    }
+  },
+  "verba": {
+    "name": "9K333 Verba",
+    "side": "RU",
+    "kind": "verba",
+    "explains": ["9K333 Verba missile"],
+    "short": "9K333 Verba, shoulder-fired missile against aircraft and large drones",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "18 kg ready to fire", "sources": ["odin-verba"]},
+        {"name": "Reach", "value": "6 km", "sources": ["odin-verba"]},
+        {"name": "Height", "value": "up to 4.5 km", "sources": ["odin-verba"]},
+        {"name": "Warhead", "value": "1.5 kg", "sources": ["odin-verba"]},
+        {"name": "Seeker", "value": "heat in two bands and ultraviolet light", "sources": ["odin-verba"]}
+      ],
+      "history": [
+        {"text": "Russia adopted it in 2014.", "sources": ["odin-verba"]},
+        {"text": "It replaces the Igla.", "sources": ["odin-verba"]},
+        {"text": "Early warning radar can tell the crew in advance where to look.", "sources": ["odin-verba"]}
+      ],
+      "goodAt": [
+        {"text": "Three kinds of light make it hard to fool.", "sources": ["odin-verba"]},
+        {"text": "A thermal sight finds targets at night.", "sources": ["odin-verba"]}
+      ],
+      "badAt": [
+        {"text": "It does nothing against anyone on the ground.", "sources": ["odin-verba"]},
+        {"text": "The crew has to carry 18 kg for a single shot.", "sources": ["odin-verba"]}
+      ]
+    },
+    "manual": {
+      "first": ["A tube on a shoulder, pointed at the sky.", "It is after our Leleka, not after you."],
+      "some": ["Up to 4.5 km high nothing of ours is safe."],
+      "known": ["Find the two men and our eyes come back."]
+    }
+  },
+  "gun125": {
+    "name": "2A46 125 mm gun",
+    "side": "both",
+    "explains": [
+      "3BM42 armour-piercing dart",
+      "3BK18M shaped charge",
+      "3OF26 high-explosive",
+      "3BM60 armour-piercing dart",
+      "3BK31 shaped charge",
+      "3OF82 programmable airburst"
+    ],
+    "short": "2A46, the 125 mm gun of every tank here",
+    "card": {
+      "specs": [
+        {"name": "Fires", "value": "darts, shaped charges, high explosive and missiles", "sources": ["odin-t72b3", "odin-t64bv"]},
+        {"name": "Loading", "value": "by machine, 6 to 8 rounds a minute", "sources": ["odin-t72b3", "odin-t64bv"]},
+        {"name": "Dart", "value": "aimed to 2,000 to 3,000 m, the newest about 500 mm of steel at 2 km", "sources": ["odin-t72b3", "rusi-afv"]},
+        {"name": "Shaped charge", "value": "18.4 kg, to 3,000 m, up to about 800 mm of steel", "sources": ["odin-t72b3", "odin-t64bv"]},
+        {"name": "High explosive", "value": "23 kg, to 4,000 to 5,000 m", "sources": ["odin-t72b3", "odin-t90m"]},
+        {"name": "3OF82", "value": "bursts in the air above its target", "sources": ["defensemirror-3of82"]}
+      ],
+      "history": [
+        {"text": "The T-64, T-72 and T-90 all carry it in some version.", "sources": ["odin-t64bv", "odin-t72b3", "odin-t90m"]},
+        {"text": "A machine replaced the fourth man.", "sources": ["rusi-afv"]},
+        {"text": "Since 2023 the T-90M has a shell that bursts above a trench.", "sources": ["defensemirror-3of82"]}
+      ],
+      "goodAt": [
+        {"text": "Its shell is made for soldiers, bunkers and light vehicles alike.", "sources": ["odin-t72b3"]},
+        {"text": "It has the right round for every target.", "sources": ["odin-t72b3"]}
+      ],
+      "badAt": [
+        {"text": "By hand it manages one or two rounds a minute.", "sources": ["odin-t72b3", "odin-t64bv"]},
+        {"text": "It points no lower than 6 degrees, so close to the hull it cannot hit you.", "sources": ["odin-t64bv"]}
+      ]
+    },
+    "manual": {
+      "first": ["The flash comes first, the bang last."],
+      "some": ["After a shot it needs eight to ten seconds. That is when you cross.", "A dart is for tanks. For you it is the shell."],
+      "known": ["Close to the hull is the one place the gun cannot reach."]
+    }
+  },
+  "kobra": {
+    "name": "9M112 Kobra",
+    "side": "UA",
+    "explains": ["9M112 Kobra missile"],
+    "short": "9M112 Kobra, missile fired through the gun of our T-64",
+    "card": {
+      "specs": [
+        {"name": "Reach", "value": "100 to 4,000 m", "sources": ["odin-t64bv"]},
+        {"name": "Armour", "value": "600 mm of steel", "sources": ["odin-t64bv"]},
+        {"name": "Flight", "value": "9 to 10 seconds to 4,000 m", "sources": ["odin-t64bv"]},
+        {"name": "Steering", "value": "by radio, the gunner keeps the sight on the target", "sources": ["odin-t64bv"]},
+        {"name": "Hits", "value": "about 8 of 10", "sources": ["odin-t64bv"]},
+        {"name": "Carried", "value": "4 to 6", "sources": ["odin-t64bv"]}
+      ],
+      "history": [
+        {"text": "It has been in service since 1976.", "sources": ["odin-t64bv"]},
+        {"text": "Only the T-64 and T-80 families fire it.", "sources": ["odin-t64bv"]},
+        {"text": "It reaches as far as a dart at its utmost, and it can still be steered there.", "sources": ["odin-t64bv"]}
+      ],
+      "goodAt": [{"text": "It keeps its aim over the whole 4 km, because it is steered.", "sources": ["odin-t64bv"]}],
+      "badAt": [{"text": "The tank must keep its sight on the target for up to 10 seconds.", "sources": ["odin-t64bv"]}]
+    },
+    "manual": {"first": ["Slower than a shell. You can see it go."], "some": ["Useless under 100 m."], "known": ["Save it for a long street or an open field."]}
+  },
+  "refleks": {
+    "name": "9M119M1 Refleks",
+    "side": "RU",
+    "explains": ["9M119M1 Refleks missile"],
+    "short": "9M119M1 Refleks, laser-guided missile fired through a tank gun",
+    "card": {
+      "specs": [
+        {"name": "Reach", "value": "100 to 5,000 m, 4,000 m from a T-72B3", "sources": ["maker-invar", "odin-t90m", "odin-t72b3"]},
+        {"name": "Armour", "value": "700 mm of steel behind reactive armour", "sources": ["maker-invar"]},
+        {"name": "Weight", "value": "17.2 kg", "sources": ["maker-invar"]},
+        {"name": "Flight", "value": "17.6 seconds to 5,000 m", "sources": ["maker-invar"]},
+        {"name": "Carried", "value": "6 in a T-72B3", "sources": ["odin-t72b3"]}
+      ],
+      "history": [
+        {"text": "It follows a laser beam from the tank.", "sources": ["maker-invar", "odin-t90m"]},
+        {"text": "Its double warhead is made for reactive armour.", "sources": ["maker-invar"]},
+        {"text": "India builds it as well.", "sources": ["maker-invar"]}
+      ],
+      "goodAt": [
+        {"text": "It cannot be jammed.", "sources": ["maker-invar"]},
+        {"text": "It hits vehicles that drive at up to 70 km/h.", "sources": ["maker-invar"]}
+      ],
+      "badAt": [
+        {"text": "The tank has to hold its beam on you all the way.", "sources": ["maker-invar"]},
+        {"text": "It takes more than 17 seconds to 5 km.", "sources": ["maker-invar"]}
+      ]
+    },
+    "manual": {
+      "first": ["A tank that fires and then keeps its gun on you is steering this."],
+      "some": ["Get behind a house within a few seconds and it is over."],
+      "known": ["Smoke, a wall or a hit on its sights: each of them saves you."]
+    }
+  },
+  "pkt": {
+    "name": "PKT 7.62 mm",
+    "side": "both",
+    "explains": ["PKT 7.62 mm coaxial", "PKTM 7.62 mm coaxial", "PKT 7.62 mm turret gun"],
+    "short": "PKT, machine gun beside a vehicle's main gun, for soldiers only",
+    "card": {
+      "specs": [
+        {"name": "Calibre", "value": "7.62 x 54 mm", "sources": ["odin-mtlb"]},
+        {"name": "Weight", "value": "7.5 kg", "sources": ["odin-mtlb"]},
+        {"name": "Rate of fire", "value": "700 to 800 rounds a minute", "sources": ["odin-mtlb"]},
+        {"name": "Reach", "value": "1,500 m", "sources": ["odin-mtlb"]},
+        {"name": "Belt", "value": "up to 250 rounds, 2,000 in one belt on the BTR-82A", "sources": ["odin-mtlb", "roe-btr82a"]}
+      ],
+      "history": [
+        {"text": "It is the vehicle version of the PK of the 1950s.", "sources": ["sas-pk", "odin-mtlb"]},
+        {"text": "The PKTM is its newer form.", "sources": ["roe-btr82a"]},
+        {"text": "Tanks and carriers on both sides have one.", "sources": ["odin-t90m", "odin-bmp2", "odin-mtlb"]}
+      ],
+      "goodAt": [
+        {"text": "It sits beside the main gun and points where that points.", "sources": ["odin-t90m", "odin-bmp2"]},
+        {"text": "A vehicle brings 2,000 rounds for it.", "sources": ["odin-mtlb", "odin-bmp2", "roe-btr82a"]}
+      ],
+      "badAt": [{"text": "Armour stops it.", "sources": ["odin-btr82"]}]
+    },
+    "manual": {
+      "first": ["A steady hammer from the turret."],
+      "some": ["The big gun is loading. This one is not."],
+      "known": ["It points where the turret points. Watch the turret."]
+    }
+  },
+  "nsvt": {
+    "name": "NSVT 12.7 mm",
+    "side": "both",
+    "explains": ["NSVT 12.7 mm roof gun", "12.7 mm remote gun"],
+    "short": "NSVT, heavy machine gun on the roof, goes through light vehicles",
+    "card": {
+      "specs": [
+        {"name": "Calibre", "value": "12.7 x 108 mm", "sources": ["odin-2s19m2"]},
+        {"name": "Weight", "value": "25 kg", "sources": ["odin-2s19m2"]},
+        {"name": "Rate of fire", "value": "700 to 800 rounds a minute", "sources": ["odin-2s19m2"]},
+        {"name": "Reach", "value": "2,000 m on the ground, 1,500 m in the air", "sources": ["odin-2s19m2"]},
+        {"name": "Armour", "value": "about 21 mm of steel at 500 m, 13 mm at 1,000 m", "sources": ["odin-t64bv"]}
+      ],
+      "history": [
+        {"text": "It stands on the roof as a gun against aircraft.", "sources": ["odin-2s19m2"]},
+        {"text": "On a T-90M the crew fires it from inside.", "sources": ["odin-t90m", "ar-t90m"]},
+        {"text": "A belt of 50 rounds weighs 11 kg.", "sources": ["odin-2s19m2"]}
+      ],
+      "goodAt": [
+        {"text": "It beats the sides of a BTR or BMD.", "sources": ["odin-btr82", "odin-bmd4", "odin-t64bv"]},
+        {"text": "It was made to hit aircraft as well.", "sources": ["odin-2s19m2"]}
+      ],
+      "badAt": [{"text": "A belt lasts only 50 rounds.", "sources": ["odin-2s19m2"]}, {"text": "It stops at the front of a BTR.", "sources": ["odin-btr82"]}]
+    },
+    "manual": {
+      "first": ["Slower and deeper than a machine gun."],
+      "some": ["A thin wall is no cover from it."],
+      "known": ["Fifty rounds, then somebody has to change the belt."]
+    }
+  },
+  "smokelauncher": {
+    "name": "902 smoke launchers",
+    "side": "both",
+    "explains": ["902B Tucha smoke", "902V Tucha smoke", "Smoke grenade launchers"],
+    "short": "902 smoke launchers, a wall of smoke in seconds",
+    "card": {
+      "specs": [
+        {"name": "Calibre", "value": "81 mm", "sources": ["odin-t72b3"]},
+        {"name": "Thrown", "value": "200 to 300 m", "sources": ["odin-t72b3", "odin-2s19m2"]},
+        {"name": "Screen", "value": "30 m wide and 10 m high for each grenade", "sources": ["odin-t72b3", "odin-2s19m2"]},
+        {"name": "Lasts", "value": "about 60 seconds", "sources": ["odin-t72b3", "odin-2s19m2"]},
+        {
+          "name": "Fitted",
+          "value": "12 on a T-72B3, 6 on a BTR-82A, BMP-2 or Msta",
+          "sources": ["odin-t72b3", "odin-btr82", "odin-bmp2", "odin-2s19m2"]
+        }
+      ],
+      "history": [
+        {"text": "Tanks, carriers and guns of both sides have them.", "sources": ["odin-t72b3", "odin-t64bv", "odin-bmd4", "odin-2s19m2"]},
+        {"text": "Many can also blow smoke out of the engine.", "sources": ["odin-t72b3", "odin-bmp2", "odin-2s19m2"]},
+        {"text": "The MT-LB has none.", "sources": ["odin-mtlb"]}
+      ],
+      "goodAt": [{"text": "One salvo closes a street from side to side.", "sources": ["odin-t72b3"]}],
+      "badAt": [{"text": "A minute is short.", "sources": ["odin-t72b3"]}]
+    },
+    "manual": {
+      "first": ["A row of short tubes on the turret."],
+      "some": ["Smoke means it is leaving, or that others are coming."],
+      "known": ["Do not fire into it. Watch the edge of it."]
+    }
+  },
+  "gun30": {
+    "name": "2A72 and 2A42 30 mm guns",
+    "side": "RU",
+    "explains": ["2A72 30 mm armour-piercing", "2A72 30 mm high-explosive"],
+    "short": "30 mm automatic gun, shreds light vehicles and thin walls",
+    "card": {
+      "specs": [
+        {"name": "Rate of fire", "value": "200 to 300 rounds a minute, or 550 and more", "sources": ["odin-bmp2", "odin-bmd4"]},
+        {
+          "name": "Reach",
+          "value": "1,500 to 2,000 m against armour, up to 4,000 m against soldiers",
+          "sources": ["odin-bmp2", "odin-bmd4", "roe-btr82a"]
+        },
+        {"name": "Armour", "value": "15 mm of sloped steel at 1,500 m, 25 mm with newer rounds", "sources": ["odin-bmp2", "odin-bmd4"]},
+        {"name": "High explosive", "value": "389 g with 49 g of filling", "sources": ["odin-bmd4"]},
+        {"name": "Belts", "value": "two, so the gunner can change the round", "sources": ["odin-bmp2", "odin-bmd4"]}
+      ],
+      "history": [
+        {"text": "The 2A42 came with the BMP-2.", "sources": ["odin-bmp2"]},
+        {"text": "The 2A72 sits in the BMD-4 and the BTR-82A.", "sources": ["odin-bmd4", "roe-btr82a"]},
+        {"text": "Both fire the same rounds.", "sources": ["odin-bmp2", "odin-bmd4"]}
+      ],
+      "goodAt": [
+        {"text": "It goes through the side of every troop carrier here.", "sources": ["odin-btr82", "odin-mtlb", "odin-bmd4"]},
+        {"text": "It can point almost straight up.", "sources": ["odin-bmp2", "odin-bmd4"]}
+      ],
+      "badAt": [
+        {"text": "It cannot get through the front of a tank.", "sources": ["odin-t64bv", "odin-bmp2"]},
+        {"text": "300 rounds are all a BTR has.", "sources": ["roe-btr82a"]}
+      ]
+    },
+    "manual": {
+      "first": ["A slow, heavy thumping, a few rounds at a time."],
+      "some": ["Do not trust a thin wall."],
+      "known": ["The gunner has to choose the belt. Vehicles first, then you."]
+    }
+  },
+  "konkurs": {
+    "name": "9M113 Konkurs",
+    "side": "RU",
+    "short": "9M113 Konkurs, anti-tank missile on a wire, from the roof of a BMP-2",
+    "card": {
+      "specs": [
+        {"name": "Reach", "value": "70 to 4,000 m", "sources": ["odin-bmp2"]},
+        {"name": "Armour", "value": "600 mm of steel", "sources": ["odin-bmp2"]},
+        {"name": "Weight", "value": "14.6 kg", "sources": ["odin-bmp2"]},
+        {"name": "Flight", "value": "208 m a second", "sources": ["odin-bmp2"]},
+        {"name": "Steering", "value": "through a wire", "sources": ["odin-bmp2"]}
+      ],
+      "history": [
+        {"text": "It has been in service since 1974.", "sources": ["odin-bmp2"]},
+        {"text": "Russia and Ukraine both have it, and many others.", "sources": ["odin-bmp2"]},
+        {"text": "It can be taken off the vehicle and fired from the ground.", "sources": ["odin-bmp2"]}
+      ],
+      "goodAt": [{"text": "Its commands run through a wire, not through the air.", "sources": ["odin-bmp2"]}],
+      "badAt": [
+        {"text": "A BMP-2 carries only four.", "sources": ["odin-bmp2"]},
+        {"text": "It needs 19 seconds to 4 km, and the gunner has to steer all the way.", "sources": ["odin-bmp2"]}
+      ]
+    },
+    "manual": {
+      "first": ["A tube on the roof of the turret. When it swings round to you, get down."],
+      "some": ["Useless under 70 m.", "Four missiles, no more."],
+      "known": ["The gunner has to steer all the way. Fire at the turret and he may lose it."]
+    }
+  },
+  "gun100": {
+    "name": "2A70 100 mm gun",
+    "side": "RU",
+    "explains": ["2A70 100 mm high-explosive"],
+    "short": "2A70, 100 mm gun of the BMD-4, for houses and trenches",
+    "card": {
+      "specs": [
+        {"name": "Rate of fire", "value": "10 rounds a minute", "sources": ["odin-bmd4"]},
+        {"name": "Reach", "value": "4,000 m", "sources": ["odin-bmd4"]},
+        {"name": "Ammunition", "value": "34 rounds", "sources": ["odin-bmd4"]},
+        {"name": "Shell", "value": "covers 360 square metres, 600 when it bursts 3 m up", "sources": ["odin-bmd4"]},
+        {"name": "Up and down", "value": "60 degrees up, 5 down", "sources": ["odin-bmd4"]}
+      ],
+      "history": [
+        {"text": "Its shell leaves the barrel at only 340 m a second.", "sources": ["odin-bmd4"]},
+        {"text": "A missile fits through the same barrel.", "sources": ["odin-bmd4"]},
+        {"text": "A 30 mm gun sits right beside it.", "sources": ["odin-bmd4"]}
+      ],
+      "goodAt": [{"text": "One round bursts above a trench and reaches into it.", "sources": ["odin-bmd4"]}],
+      "badAt": [{"text": "Its shells are not meant for heavy armour.", "sources": ["odin-bmd4"]}]
+    },
+    "manual": {
+      "first": ["A dull thud, and then the shell arrives."],
+      "some": ["It can reach the upper floors."],
+      "known": ["34 rounds behind thin armour. One hit may be enough."]
+    }
+  },
+  "arkan": {
+    "name": "9M117M1 Arkan",
+    "side": "RU",
+    "explains": ["9M117M1 Arkan missile"],
+    "short": "9M117M1 Arkan, missile fired through the 100 mm gun of a BMD-4",
+    "card": {
+      "specs": [
+        {"name": "Reach", "value": "4,000 m", "sources": ["odin-bmd4"]},
+        {"name": "Armour", "value": "750 mm of steel, 650 mm behind reactive armour", "sources": ["odin-bmd4"]},
+        {"name": "Flight", "value": "330 m a second", "sources": ["odin-bmd4"]},
+        {"name": "Steering", "value": "follows a laser beam", "sources": ["odin-bmd4"]}
+      ],
+      "history": [
+        {"text": "It gives a light vehicle a way to fight tanks.", "sources": ["odin-bmd4"]},
+        {"text": "The gunner can correct it in the air.", "sources": ["odin-bmd4"]},
+        {"text": "It shares its 34 places with the shells.", "sources": ["odin-bmd4"]}
+      ],
+      "goodAt": [{"text": "It goes through 650 mm even behind reactive armour.", "sources": ["odin-bmd4"]}],
+      "badAt": [{"text": "The BMD has to keep its sight on you behind thin armour.", "sources": ["odin-bmd4"]}]
+    },
+    "manual": {
+      "first": ["You see a BMD stop and point at your tank."],
+      "some": ["It takes about twelve seconds to 4 km."],
+      "known": ["Fire at the BMD, not at the missile."]
+    }
+  },
+  "gun25": {
+    "name": "M242 25 mm gun",
+    "side": "UA",
+    "explains": ["25 mm M919 armour-piercing dart", "25 mm M792 high-explosive"],
+    "short": "M242, 25 mm automatic gun of the Bradley, tears light vehicles open",
+    "card": {
+      "specs": [
+        {"name": "Rate of fire", "value": "200 rounds a minute", "sources": ["odin-m2"]},
+        {"name": "Reach", "value": "3,000 m", "sources": ["odin-m2"]},
+        {"name": "Weight", "value": "119 kg", "sources": ["odin-m2"]},
+        {"name": "High explosive", "value": "M792, to 2,200 m", "sources": ["odin-m2"]},
+        {"name": "Armour-piercing", "value": "M791, or M919 with a core of depleted uranium", "sources": ["odin-m2"]}
+      ],
+      "history": [
+        {"text": "A chain drives it.", "sources": ["odin-m2"]},
+        {"text": "Washington would not say in public whether the uranium rounds go to Ukraine.", "sources": ["intercept-du"]},
+        {"text": "In January 2024 it broke the sights of a T-90M.", "sources": ["twz-bradley"]}
+      ],
+      "goodAt": [
+        {"text": "It goes through any troop carrier.", "sources": ["odin-m2", "odin-btr82"]},
+        {"text": "It can blind a tank.", "sources": ["twz-bradley"]}
+      ],
+      "badAt": [{"text": "It is not made for the front of a tank.", "sources": ["odin-m2"]}]
+    },
+    "manual": {
+      "first": ["Quick, even beats. Ours."],
+      "some": ["One kind of round for vehicles, one for soldiers."],
+      "known": ["Three bursts at the sights, then move."]
+    }
+  },
+  "tow": {
+    "name": "BGM-71 TOW",
+    "side": "UA",
+    "explains": ["BGM-71 TOW missile"],
+    "short": "BGM-71 TOW, tank-killing missile on the side of the Bradley",
+    "card": {
+      "specs": [
+        {"name": "Reach", "value": "3,000 to 3,750 m", "sources": ["odin-m2"]},
+        {"name": "Calibre", "value": "152 mm", "sources": ["odin-m2"]},
+        {"name": "Warhead", "value": "3.9 to 6.1 kg", "sources": ["odin-m2"]},
+        {"name": "Ready", "value": "2, with 4 more on board", "sources": ["odin-m2"]},
+        {"name": "Steering", "value": "through a wire", "sources": ["odin-m2"]}
+      ],
+      "history": [
+        {"text": "Its name says how it works: tube-launched, optically tracked, wire-guided.", "sources": ["odin-m2"]},
+        {"text": "There are versions with small and with large warheads.", "sources": ["odin-m2"]},
+        {"text": "Six travel with a Bradley.", "sources": ["odin-m2"]}
+      ],
+      "goodAt": [{"text": "It reaches 3 km and more.", "sources": ["odin-m2"]}],
+      "badAt": [
+        {"text": "The gunner has to keep his sight on the target until it hits.", "sources": ["odin-m2"]},
+        {"text": "Only two are ready.", "sources": ["odin-m2"]}
+      ]
+    },
+    "manual": {
+      "first": ["A box with two tubes beside the turret. Ours."],
+      "some": ["Stop, fire, hold. Then move."],
+      "known": ["Reload behind a house, never in the open."]
+    }
+  },
+  "m240c": {
+    "name": "M240C 7.62 mm",
+    "side": "UA",
+    "explains": ["M240C 7.62 mm coaxial"],
+    "short": "M240C, machine gun beside the Bradley's main gun",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "10.1 kg", "sources": ["maker-m240c"]},
+        {"name": "Rate of fire", "value": "650 to 950 rounds a minute", "sources": ["maker-m240c"]},
+        {"name": "Reach", "value": "800 m aimed, 1,800 m over an area", "sources": ["maker-m240c"]}
+      ],
+      "history": [
+        {"text": "It is the vehicle version of an infantry machine gun.", "sources": ["maker-m240c"]},
+        {"text": "It takes its belt from the right.", "sources": ["maker-m240c"]},
+        {"text": "A kit with bipod and grip lets a crew that has to leave take it along.", "sources": ["maker-m240c"]}
+      ],
+      "goodAt": [{"text": "It keeps heads down.", "sources": ["maker-m240c"]}],
+      "badAt": [{"text": "Armour stops it.", "sources": ["odin-btr82"]}]
+    },
+    "manual": {"first": ["Ours."], "some": ["It points where the turret points."], "known": ["If the vehicle is lost, take the gun with you."]}
+  },
+  "m257": {
+    "name": "M257 smoke launchers",
+    "side": "UA",
+    "explains": ["M257 smoke launchers"],
+    "short": "M257, smoke launchers of the Bradley",
+    "card": {
+      "specs": [
+        {"name": "Tubes", "value": "two groups of four", "sources": ["odin-m2"]},
+        {"name": "More smoke", "value": "from the engine", "sources": ["odin-m2"]}
+      ],
+      "history": [
+        {"text": "There are two of them, with four tubes each.", "sources": ["odin-m2"]},
+        {"text": "The exhaust can make smoke as well.", "sources": ["odin-m2"]},
+        {"text": "The Bradley carries both kinds.", "sources": ["odin-m2"]}
+      ],
+      "goodAt": [{"text": "It hides six people while they get out.", "sources": ["odin-m2"]}],
+      "badAt": [{"text": "Eight tubes, and then they are empty.", "sources": ["odin-m2"]}]
+    },
+    "manual": {"first": ["Ours."], "some": ["Use it before the people get out."], "known": ["Smoke moves with the wind. Look at the trees first."]}
+  },
+  "gun35": {
+    "name": "KDA 35 mm twin guns",
+    "side": "UA",
+    "explains": ["Twin 35 mm Oerlikon, high-explosive", "35 mm armour-piercing", "76 mm smoke launchers"],
+    "short": "KDA, the twin 35 mm guns of the Gepard",
+    "card": {
+      "specs": [
+        {"name": "Rate of fire", "value": "550 rounds a minute for each gun", "sources": ["odin-gepard"]},
+        {"name": "Reach", "value": "5.5 km", "sources": ["odin-gepard"]},
+        {"name": "Round", "value": "35 x 228 mm, up to 1,440 m a second", "sources": ["odin-gepard"]},
+        {"name": "Ammunition", "value": "320 rounds against aircraft and 20 against armour", "sources": ["odin-gepard"]}
+      ],
+      "history": [
+        {"text": "They have been on the Gepard since 1976.", "sources": ["odin-gepard"]},
+        {"text": "A search radar with 15 km of reach feeds them.", "sources": ["odin-gepard"]},
+        {"text": "A few armour-piercing rounds are kept for vehicles.", "sources": ["odin-gepard"]}
+      ],
+      "goodAt": [{"text": "They reach drones at 5 km.", "sources": ["odin-gepard"]}],
+      "badAt": [{"text": "320 rounds last about half a minute.", "sources": ["odin-gepard"]}]
+    },
+    "manual": {
+      "first": ["A tearing sound, and then it is quiet. Ours."],
+      "some": ["Short bursts. It has to last the night."],
+      "known": ["The last 20 rounds go through a BTR."]
+    }
+  },
+  "shell155": {
+    "name": "155 mm shells",
+    "side": "UA",
+    "explains": ["155 mm high-explosive", "155 mm smoke shell"],
+    "short": "155 mm shells, high explosive or smoke, from guns behind us",
+    "card": {
+      "specs": [
+        {"name": "Reach from a 2S22", "value": "40 to 42 km", "sources": ["odin-2s22", "ar-2s22"]},
+        {"name": "Kinds", "value": "every standard NATO shell", "sources": ["odin-2s22"]},
+        {"name": "Smoke", "value": "white, to screen, to spot and to signal", "sources": ["fas-155"]}
+      ],
+      "history": [
+        {"text": "155 mm is the NATO calibre.", "sources": ["odin-2s22"]},
+        {"text": "Guns now stand more than 500 m apart, dug in and hidden.", "sources": ["rusi-2025feb"]},
+        {"text": "Around the turn of 2025 one Ukrainian brigade held 18 km with four working guns.", "sources": ["rusi-2025feb"]}
+      ],
+      "goodAt": [{"text": "It works in fog and rain, when drones cannot fly.", "sources": ["rusi-2025feb", "rusi-2025oct"]}],
+      "badAt": [{"text": "There are never enough.", "sources": ["rusi-2025feb"]}]
+    },
+    "manual": {
+      "first": ["You hear it for a second or two. Lie down."],
+      "some": ["Give a place, a direction, what is there. Then wait."],
+      "known": ["Decide on your points before the fight, and it comes even in fog."]
+    }
+  },
+  "excalibur": {
+    "name": "M982 Excalibur",
+    "side": "UA",
+    "explains": ["M982 Excalibur guided shell"],
+    "short": "M982 Excalibur, guided 155 mm shell, superb until it is jammed",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "48 kg", "sources": ["wiki-m982"]},
+        {"name": "Reach", "value": "40 to 50 km", "sources": ["wiki-m982"]},
+        {"name": "Accuracy", "value": "a few metres", "sources": ["wiki-m982"]},
+        {"name": "Steering", "value": "by satellite", "sources": ["wiki-m982"]}
+      ],
+      "history": [
+        {"text": "It was first fired in war in Iraq in May 2007.", "sources": ["wiki-m982"]},
+        {"text": "Newer 2S22 can fire it too.", "sources": ["ar-2s22"]},
+        {"text": "By August 2023 Russian jamming had cut its success to about 6 in a hundred.", "sources": ["carnegie-2023"]}
+      ],
+      "goodAt": [{"text": "One shell does the work of many.", "sources": ["wiki-m982"]}, {"text": "It can be fired from far behind.", "sources": ["wiki-m982"]}],
+      "badAt": [{"text": "It is lost without its satellites.", "sources": ["carnegie-2023", "wiki-m982"]}]
+    },
+    "manual": {"first": ["One shell, one hit."], "some": ["It needs a satellite. They know that."], "known": ["Find their jammer first, then ask for this."]}
+  },
+  "gun152": {
+    "name": "152 mm shells",
+    "side": "RU",
+    "explains": ["152 mm high-explosive"],
+    "short": "152 mm shells, high explosive, from guns far behind",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "43.6 kg", "sources": ["odin-2s19m2"]},
+        {"name": "Reach", "value": "24.7 to 29 km", "sources": ["odin-2s19m2"]},
+        {"name": "Answer", "value": "3 to 5 minutes after a drone has seen you", "sources": ["rusi-2023"]}
+      ],
+      "history": [
+        {"text": "The 2S19 brings 50 of them.", "sources": ["odin-2s19m2"]},
+        {"text": "In early 2023 Russia fired 12,000 to 38,000 shells a day.", "sources": ["rusi-2023"]},
+        {"text": "A radio that is overheard brings them too, but that takes 20 to 30 minutes.", "sources": ["rusi-2023"]}
+      ],
+      "goodAt": [{"text": "They come in any weather.", "sources": ["rusi-2025feb"]}],
+      "badAt": [{"text": "They need somebody who sees you.", "sources": ["rusi-2023"]}]
+    },
+    "manual": {
+      "first": ["A rushing sound. If you hear it, get flat."],
+      "some": ["After the first round, be somewhere else."],
+      "known": ["Too much talk on the radio brings it as surely as a drone."]
+    }
+  },
+  "krasnopol": {
+    "name": "Krasnopol",
+    "side": "RU",
+    "explains": ["Krasnopol guided shell"],
+    "short": "Krasnopol, guided 152 mm shell, follows a laser held on you",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "50 kg", "sources": ["wiki-krasnopol"]},
+        {"name": "Reach", "value": "20 to 25 km", "sources": ["wiki-krasnopol"]},
+        {"name": "Steering", "value": "by a laser spot on the target, from up to 5 km", "sources": ["wiki-krasnopol"]},
+        {"name": "Moving targets", "value": "up to 36 km/h", "sources": ["wiki-krasnopol"]}
+      ],
+      "history": [
+        {"text": "It has been in use since 1986.", "sources": ["wiki-krasnopol"]},
+        {"text": "A drone can now hold the laser.", "sources": ["wiki-krasnopol"]},
+        {"text": "Russia raised production in 2023.", "sources": ["wiki-krasnopol"]}
+      ],
+      "goodAt": [{"text": "It hits even something that moves.", "sources": ["wiki-krasnopol"]}],
+      "badAt": [
+        {"text": "Cloud and winter weather hide the laser spot.", "sources": ["wiki-krasnopol"]},
+        {"text": "Somebody must hold the spot on you.", "sources": ["wiki-krasnopol"]}
+      ]
+    },
+    "manual": {"first": ["One shell, and it hits."], "some": ["Somewhere somebody is holding a laser on you."], "known": ["Low cloud or smoke, and it misses."]}
+  },
+  "ak74": {
+    "name": "AK-74",
+    "side": "UA",
+    "explains": ["AK-74", "AK-74 rifles", "AK-74 rifles and PKM"],
+    "short": "AK-74, assault rifle, 5.45 mm, light and simple",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "3.1 kg, 3.4 kg for the AK-74M, without magazine", "sources": ["odin-ak74"]},
+        {"name": "Length", "value": "943 mm", "sources": ["odin-ak74"]},
+        {"name": "Calibre", "value": "5.45 x 39 mm", "sources": ["odin-ak74"]},
+        {"name": "Magazine", "value": "30 rounds", "sources": ["odin-ak74"]},
+        {"name": "Rate of fire", "value": "600 a minute, about 40 aimed single shots", "sources": ["odin-ak74"]},
+        {"name": "Reach", "value": "500 m", "sources": ["odin-ak74"]}
+      ],
+      "history": [
+        {"text": "It replaced the AKM in 1974.", "sources": ["odin-ak74"]},
+        {"text": "It fires a smaller round than the AKM did.", "sources": ["odin-ak74"]},
+        {"text": "Both armies carry it.", "sources": ["odin-ak74"]}
+      ],
+      "goodAt": [{"text": "It is good to 500 m.", "sources": ["odin-ak74"]}, {"text": "It weighs little.", "sources": ["odin-ak74"]}],
+      "badAt": [{"text": "Armour stops it.", "sources": ["odin-btr82"]}]
+    },
+    "manual": {
+      "first": ["The rifle of this war, on both sides."],
+      "some": ["Thirty rounds last three seconds. Fire short."],
+      "known": ["Single shots hit. Long bursts only make them lie down."]
+    }
+  },
+  "aks74u": {
+    "name": "AKS-74U",
+    "side": "UA",
+    "explains": ["AKS-74U"],
+    "short": "AKS-74U, short AK for people with other work to do",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "2.7 kg", "sources": ["odin-ak74"]},
+        {"name": "Length", "value": "735 mm, 490 mm folded", "sources": ["odin-ak74"]},
+        {"name": "Barrel", "value": "206.5 mm, half that of an AK-74", "sources": ["odin-ak74"]},
+        {"name": "Calibre", "value": "5.45 x 39 mm", "sources": ["odin-ak74"]}
+      ],
+      "history": [
+        {"text": "A competition for a short automatic weapon began in 1973.", "sources": ["odin-ak74"]},
+        {"text": "It is an AK-74 cut in half, with a stock that folds.", "sources": ["odin-ak74"]},
+        {"text": "It is the lightest of the family.", "sources": ["odin-ak74"]}
+      ],
+      "goodAt": [{"text": "Folded it is no longer than an arm.", "sources": ["odin-ak74"]}],
+      "badAt": [{"text": "The short barrel costs reach.", "sources": ["odin-ak74"]}]
+    },
+    "manual": {
+      "first": ["Very short, and loud."],
+      "some": ["Good in a room, poor across a field."],
+      "known": ["Whoever carries one has another job. That is the man to worry about."]
+    }
+  },
+  "ak12": {
+    "name": "AK-12",
+    "side": "RU",
+    "explains": ["AK-12", "AK-12 rifles", "AK-12 rifles and PKP"],
+    "short": "AK-12, assault rifle, 5.45 mm, newer, with rails for sights",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "3.3 kg empty, 4.2 kg loaded", "sources": ["odin-ak12"]},
+        {"name": "Length", "value": "945 mm", "sources": ["odin-ak12"]},
+        {"name": "Calibre", "value": "5.45 x 39 mm", "sources": ["odin-ak12"]},
+        {"name": "Magazine", "value": "30, 60 or 96 rounds", "sources": ["odin-ak12"]},
+        {"name": "Rate of fire", "value": "700 a minute", "sources": ["odin-ak12"]},
+        {"name": "Reach", "value": "600 m", "sources": ["odin-ak12"]}
+      ],
+      "history": [
+        {"text": "Work on it began in 2011, and a much changed version was in service by 2018.", "sources": ["odin-ak12"]},
+        {"text": "It has rails for sights and lights and a stock that can be adjusted.", "sources": ["odin-ak12"]},
+        {"text": "Ukraine is among those who use it now.", "sources": ["odin-ak12"]}
+      ],
+      "goodAt": [
+        {"text": "It takes any sight.", "sources": ["odin-ak12"]},
+        {"text": "It shoots a little faster and further than an AK-74.", "sources": ["odin-ak12", "odin-ak74"]}
+      ],
+      "badAt": [{"text": "Armour stops it.", "sources": ["odin-btr82"]}]
+    },
+    "manual": {
+      "first": ["Dark, straight, often with a sight on top."],
+      "some": ["It can fire two rounds at a time."],
+      "known": ["Good kit does not mean good training."]
+    }
+  },
+  "pkm": {
+    "name": "PKM",
+    "side": "UA",
+    "explains": ["PKM"],
+    "short": "PKM, belt-fed machine gun, keeps a whole street down",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "7.5 kg", "sources": ["sas-pk", "roe-pkm"]},
+        {"name": "Length", "value": "1,160 mm", "sources": ["sas-pk"]},
+        {"name": "Calibre", "value": "7.62 x 54 mm", "sources": ["sas-pk", "roe-pkm"]},
+        {"name": "Belt", "value": "100, 200 or 250 rounds", "sources": ["sas-pk"]},
+        {"name": "Rate of fire", "value": "600 to 800 a minute, about 250 in practice", "sources": ["roe-pkm", "sas-pk"]},
+        {"name": "Reach", "value": "sights to 1,500 m", "sources": ["roe-pkm"]}
+      ],
+      "history": [
+        {"text": "The PK was developed in the late 1950s.", "sources": ["sas-pk"]},
+        {"text": "You know it by the large hole in the stock.", "sources": ["sas-pk"]},
+        {"text": "It has always fired from a belt.", "sources": ["sas-pk"]}
+      ],
+      "goodAt": [
+        {"text": "250 rounds without a change keep a group down.", "sources": ["roe-pkm", "sas-pk"]},
+        {"text": "It is light for what it does.", "sources": ["roe-pkm"]}
+      ],
+      "badAt": [{"text": "Its barrel heats up sooner than that of a PKP.", "sources": ["odin-pkp"]}]
+    },
+    "manual": {
+      "first": ["A long, hard rattle."],
+      "some": ["A hundred rounds or two, then a pause."],
+      "known": ["When the belt is changed, somebody moves. Ours or theirs."]
+    }
+  },
+  "pkp": {
+    "name": "PKP",
+    "side": "RU",
+    "explains": ["PKP Pecheneg"],
+    "short": "PKP, their machine gun, fires on when others have to cool",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "8.2 kg, 8.7 kg with bipod", "sources": ["odin-pkp"]},
+        {"name": "Calibre", "value": "7.62 x 54 mm", "sources": ["odin-pkp"]},
+        {"name": "Belt", "value": "100, 200 or 250 rounds", "sources": ["odin-pkp"]},
+        {"name": "Rate of fire", "value": "600 to 800 a minute", "sources": ["odin-pkp"]},
+        {"name": "Reach", "value": "1,500 m", "sources": ["odin-pkp"]},
+        {"name": "Without a pause", "value": "about 600 rounds", "sources": ["odin-pkp"]}
+      ],
+      "history": [
+        {"text": "It is a PKM with a heavy barrel in a jacket, from 2001.", "sources": ["odin-pkp"]},
+        {"text": "Each shot draws cool air through the jacket.", "sources": ["odin-pkp"]},
+        {"text": "Up to four parts in five are the same as in a PKM.", "sources": ["odin-pkp"]}
+      ],
+      "goodAt": [
+        {"text": "It fires on when a PKM needs a rest.", "sources": ["odin-pkp"]},
+        {"text": "It is said to be more accurate than the older gun.", "sources": ["odin-pkp"]}
+      ],
+      "badAt": [{"text": "The barrel cannot be taken off.", "sources": ["odin-pkp"]}, {"text": "It is heavier than a PKM.", "sources": ["odin-pkp", "sas-pk"]}]
+    },
+    "manual": {
+      "first": ["The same rattle, only longer."],
+      "some": ["It does not stop to cool. Do not wait for it."],
+      "known": ["It still has to change belts. That is when to go."]
+    }
+  },
+  "m72": {
+    "name": "M72 LAW",
+    "side": "UA",
+    "explains": ["M72 light anti-tank weapon"],
+    "short": "M72, throwaway rocket, light vehicles from any side, tanks from behind",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "2.3 to 3.6 kg", "sources": ["inetres-m72", "caf-m72"]},
+        {"name": "Calibre", "value": "66 mm", "sources": ["caf-m72"]},
+        {"name": "Armour", "value": "300 to 350 mm of steel", "sources": ["caf-m72", "inetres-m72"]},
+        {"name": "Reach", "value": "200 to 220 m, 165 m at a moving target", "sources": ["caf-m72", "inetres-m72"]},
+        {"name": "Safe before", "value": "about 10 m", "sources": ["inetres-m72"]},
+        {"name": "Danger behind", "value": "40 to 70 m", "sources": ["inetres-m72"]}
+      ],
+      "history": [
+        {"text": "The United States have used it since 1963.", "sources": ["caf-m72", "inetres-m72"]},
+        {"text": "It is fired once and thrown away.", "sources": ["caf-m72"]},
+        {"text": "Newer versions reach a little further and weigh more.", "sources": ["inetres-m72"]}
+      ],
+      "goodAt": [
+        {"text": "It weighs little, so anybody can carry one.", "sources": ["caf-m72"]},
+        {"text": "It opens any troop carrier.", "sources": ["caf-m72", "odin-btr82", "odin-bmp2"]}
+      ],
+      "badAt": [
+        {"text": "The front of a tank stops it.", "sources": ["caf-m72", "odin-t72b3"]},
+        {"text": "The blast behind it hurts whoever stands there.", "sources": ["inetres-m72"]}
+      ]
+    },
+    "manual": {
+      "first": ["A short green tube. Pull it open and it is ready."],
+      "some": ["Under 200 m, better under 100."],
+      "known": ["Look behind you before you fire. Never in a small room."]
+    }
+  },
+  "nlaw": {
+    "name": "NLAW",
+    "side": "UA",
+    "explains": ["NLAW anti-tank missile"],
+    "short": "NLAW, anti-tank missile, flies over a tank and strikes its roof",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "under 13 kg", "sources": ["maker-nlaw"]},
+        {"name": "Reach", "value": "20 to 800 m", "sources": ["maker-nlaw"]},
+        {"name": "Armour", "value": "more than 500 mm of steel", "sources": ["maker-nlaw"]},
+        {"name": "Height over the target", "value": "about 1 m", "sources": ["maker-nlaw"]},
+        {"name": "Ready", "value": "in about 5 seconds", "sources": ["maker-nlaw"]},
+        {"name": "From a room", "value": "yes", "sources": ["maker-nlaw"]}
+      ],
+      "history": [
+        {"text": "It was built so that one soldier alone can stop a tank.", "sources": ["maker-nlaw"]},
+        {"text": "Follow the target for a few seconds, and the missile works out where it will be.", "sources": ["maker-nlaw"]},
+        {"text": "Nobody steers it after the shot.", "sources": ["maker-nlaw"]}
+      ],
+      "goodAt": [
+        {"text": "It hits where a tank is thinnest.", "sources": ["maker-nlaw", "rusi-afv"]},
+        {"text": "It can be fired from inside a house.", "sources": ["maker-nlaw"]},
+        {"text": "One person carries and fires it.", "sources": ["maker-nlaw"]}
+      ],
+      "badAt": [
+        {"text": "Nothing happens under 20 m.", "sources": ["maker-nlaw"]},
+        {"text": "It weighs almost as much as four M72.", "sources": ["maker-nlaw", "caf-m72"]}
+      ]
+    },
+    "manual": {
+      "first": ["A thick tube with a sight. Ours."],
+      "some": ["Follow him for three seconds. Then let go."],
+      "known": ["Against a house or a dug-in gun, set it to fly straight."]
+    }
+  },
+  "rpg7": {
+    "name": "RPG-7V2",
+    "side": "RU",
+    "explains": ["RPG-7V2 with PG-7VL rocket", "RPG-7V2 with PG-7VR tandem rocket"],
+    "short": "RPG-7V2, rocket launcher, hits hard from the side",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "6.3 kg without sight or rocket", "sources": ["odin-rpg7v2"]},
+        {"name": "Reach", "value": "200 to 330 m, depending on the rocket", "sources": ["odin-rpg7v2", "roe-pg7vl", "maker-pg7vr"]},
+        {"name": "PG-7VS", "value": "400 mm of steel", "sources": ["odin-rpg7v2"]},
+        {"name": "PG-7VL", "value": "500 mm of steel, 1.7 m of brick", "sources": ["roe-pg7vl"]},
+        {"name": "PG-7VR", "value": "more than 600 mm behind reactive armour", "sources": ["maker-pg7vr"]},
+        {"name": "Carried", "value": "5 rockets for two men", "sources": ["odin-rpg7v2"]}
+      ],
+      "history": [
+        {"text": "The first rockets for it date from 1961.", "sources": ["odin-rpg7v2"]},
+        {"text": "The V2 of 2011 has a better sight and a bipod.", "sources": ["odin-rpg7v2"]},
+        {"text": "There are rockets against tanks, reactive armour, bunkers and people.", "sources": ["odin-rpg7v2"]}
+      ],
+      "goodAt": [
+        {"text": "It goes through any house wall.", "sources": ["roe-pg7vl"]},
+        {"text": "It is loaded again and again, with the rocket that fits.", "sources": ["odin-rpg7v2"]}
+      ],
+      "badAt": [
+        {"text": "Reactive armour on the front of a tank stops most of its rockets.", "sources": ["rusi-afv"]},
+        {"text": "The heavy rocket reaches only 200 m.", "sources": ["maker-pg7vr"]}
+      ]
+    },
+    "manual": {
+      "first": ["A thin tube with a fat head. Two men."],
+      "some": ["The helper lies to the left and has the next rocket."],
+      "known": ["The cloud behind him shows you where he is. He moves at once, so fire at once."]
+    }
+  },
+  "m67": {
+    "name": "M67",
+    "side": "UA",
+    "explains": ["M67 fragmentation grenade"],
+    "short": "M67, fragmentation grenade, deadly to 5 m, dangerous to 15 m",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "397 g", "sources": ["maker-m67"]},
+        {"name": "Fuse", "value": "4 to 5 seconds", "sources": ["maker-m67"]},
+        {"name": "Deadly", "value": "to 5 m", "sources": ["maker-m67"]},
+        {"name": "Wounds", "value": "to 15 m", "sources": ["maker-m67"]},
+        {"name": "Splinters", "value": "fly as far as 230 m", "sources": ["maker-m67"]}
+      ],
+      "history": [
+        {"text": "It is an American hand grenade that is still in service.", "sources": ["maker-m67"]},
+        {"text": "It is a steel ball of 63.5 mm.", "sources": ["maker-m67"]},
+        {"text": "The fuse starts when the lever flies off.", "sources": ["maker-m67"]}
+      ],
+      "goodAt": [{"text": "It clears a room or a corner of a trench.", "sources": ["maker-m67"]}],
+      "badAt": [{"text": "Single splinters fly further than you can throw it.", "sources": ["maker-m67"]}]
+    },
+    "manual": {
+      "first": ["Round and smooth. Ours."],
+      "some": ["Five metres kill, fifteen wound. Count your own first."],
+      "known": ["Behind a corner after the throw. Always."]
+    }
+  },
+  "rgn": {
+    "name": "RGN",
+    "side": "RU",
+    "explains": ["RGN fragmentation grenade"],
+    "short": "RGN, their grenade, goes off when it hits something",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "310 g", "sources": ["wiki-rgn"]},
+        {"name": "Fuse", "value": "on impact, ready after 1 to 2 seconds, otherwise after about 4", "sources": ["wiki-rgn"]},
+        {"name": "Deadly", "value": "4 m, at most 10 m", "sources": ["wiki-rgn"]},
+        {"name": "Keep away", "value": "25 m", "sources": ["wiki-rgn"]}
+      ],
+      "history": [
+        {"text": "It came into use in the 1980s, during the war in Afghanistan.", "sources": ["wiki-rgn"]},
+        {"text": "Its name says attack grenade: small enough to throw while you advance.", "sources": ["wiki-rgn"]},
+        {"text": "The RGO, its sister, has the same fuse.", "sources": ["wiki-rgn"]}
+      ],
+      "goodAt": [{"text": "Nobody has time to throw it back.", "sources": ["wiki-rgn"]}],
+      "badAt": [{"text": "Its circle is smaller than that of our M67.", "sources": ["wiki-rgn", "maker-m67"]}]
+    },
+    "manual": {
+      "first": ["It does not roll. It goes off."],
+      "some": ["Small circle. The next one lands closer."],
+      "known": ["A branch or a net can set it off early."]
+    }
+  },
+  "m18": {
+    "name": "M18",
+    "side": "UA",
+    "explains": ["M18 smoke grenade"],
+    "short": "M18, coloured smoke, made for signals",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "540 g", "sources": ["wiki-m18"]},
+        {"name": "Burns", "value": "50 to 90 seconds", "sources": ["wiki-m18"]},
+        {"name": "Colours", "value": "red, yellow, green and violet", "sources": ["wiki-m18"]}
+      ],
+      "history": [
+        {"text": "It is an American design from the Second World War, standard since 1943.", "sources": ["wiki-m18"]},
+        {"text": "Its four colours were chosen because a pilot can tell them apart.", "sources": ["wiki-m18"]},
+        {"text": "White was left out, because it looks like any other smoke of a battle.", "sources": ["wiki-m18"]}
+      ],
+      "goodAt": [{"text": "Everybody understands a colour.", "sources": ["wiki-m18"]}],
+      "badAt": [{"text": "A minute, and it is over.", "sources": ["wiki-m18"]}]
+    },
+    "manual": {
+      "first": ["Coloured smoke. Ours."],
+      "some": ["Throw it so that the wind brings it across, not away."],
+      "known": ["Agree on the colour beforehand. They have eyes too."]
+    }
+  },
+  "rdg2": {
+    "name": "RDG-2",
+    "side": "RU",
+    "explains": ["RDG-2 smoke grenade"],
+    "short": "RDG-2, smoke grenade, thick white screen",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "500 g", "sources": ["wiki-rdg2"]},
+        {"name": "Burns", "value": "60 to 90 seconds", "sources": ["wiki-rdg2"]},
+        {"name": "Screen", "value": "up to 30 m long and 5 to 8 m wide", "sources": ["wiki-rdg2"]},
+        {"name": "Colours", "value": "white or black", "sources": ["wiki-rdg2"]}
+      ],
+      "history": [
+        {"text": "It is a Soviet design.", "sources": ["wiki-rdg2"]},
+        {"text": "There is a white and a black kind.", "sources": ["wiki-rdg2"]},
+        {"text": "A newer version makes a larger screen for a shorter time.", "sources": ["wiki-rdg2"]}
+      ],
+      "goodAt": [{"text": "It closes a gap between two houses.", "sources": ["wiki-rdg2"]}],
+      "badAt": [{"text": "After a minute and a half at most it is gone.", "sources": ["wiki-rdg2"]}]
+    },
+    "manual": {
+      "first": ["White smoke across the street."],
+      "some": ["Smoke means somebody wants to cross."],
+      "known": ["It can be a trick, with the attack on the other side."]
+    }
+  }
+}
