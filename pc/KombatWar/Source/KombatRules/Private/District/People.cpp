@@ -8,65 +8,85 @@ namespace {
 using enum TraitName;
 
 struct Written {
-    std::string_view name, trade;
+    std::string_view key, name, trade;
     std::optional<PlaceId> home;
+    bool isWoman = false;
     Speciality speciality{};
     std::vector<TraitName> traits;
 };
 
-/** People written by hand. The first four play the first morning, the others may join in the east. */
+/** People written by hand, with the keys, names, trades and homes of pc/words/people.json. The first four play the first morning, the others may join in the east. */
 const std::vector<Written>& writtenPeople() {
     static const std::vector<Written> ALL = {
-        {"Andrii Stetsenko", "crane driver", {}, Speciality::Rifle, {}},
-        {"Maksym Didenko", "market trader", {}, Speciality::Radio, {Talker, ClearVoice}},
-        {"Iryna Sydorenko", "paramedic", {}, Speciality::Medic, {Tourniquet, DragHim}},
-        {"Bohdan Kravchuk", "bricklayer", {}, Speciality::MachineGun, {Ox, CalmUnderFire}},
-        {"Taras Melnyk", "wedding photographer", {}, Speciality::Rockets, {QuickHands, Superstitious}},
-        {"Nadia Kravets", "electrician", PlaceId::KolisnyiDvir, Speciality::Drones, {LegendOnTheSticks, LoneWolf}},
-        {"Petro Hnatiuk", "student", PlaceId::TryDorohy, Speciality::Rifle, {Runner, Jumpy}},
-        {"Oksana Bondar", "air traffic controller", {}, Speciality::Radio, {CalmCaller, EarForDrones}},
-        {"Yurii Tkachenko", "forest warden", PlaceId::SovynyiHai, Speciality::Drones, {EagleEyes, NightOwl}},
-        {"Stepan Moroz", "farmer", PlaceId::DovhiSady, Speciality::Driver, {MapReader, BadKnees}},
-        {"Larysa Panchenko", "maths teacher", PlaceId::SovynyiHai, Speciality::Rifle, {BigBrother, RangeStar}},
-        {"Vasyl Rudenko", "miner", PlaceId::ChornyiTerykon, Speciality::Engineer, {MineNose, HeavySmoker}},
-        {"Kateryna Lytvyn", "nurse", PlaceId::LypovaHreblia, Speciality::Medic, {MedicsHands, Homesick}},
-        {"Mykola Shapoval", "railwayman", PlaceId::VilkhovaStantsiia, Speciality::MachineGun, {IronStomach, Hothead}},
-        {"Sofiia Yarema", "physics student", {}, Speciality::Drones, {DroneKid, ThermalEye}},
-        {"Hryhorii Pavlenko", "mechanic", PlaceId::KolisnyiDvir, Speciality::Driver, {GreaseMonkey, EscapeArtist}},
-        {"Nazar Oliinyk", "beekeeper", PlaceId::MedovaBalka, Speciality::Rifle, {Hunter, GunShy}},
-        {"Halyna Zinchenko", "shopkeeper", PlaceId::HirkaKrynytsia, Speciality::Radio, {Scrounger, LooseLips}},
-        {"Denys Havryliuk", "demolition worker", {}, Speciality::Engineer, {SteadyHands, RangeWashout}},
-        {"Ryan Novak", "carpenter from Canada", {}, Speciality::Rockets, {ForeignVolunteer, SteadyHands}},
+        {"sergeant", "Andrii Stetsenko", "crane driver", {}, false, Speciality::Rifle, {}},
+        {"zakhar", "Zakhar Perevoznyk", "minibus driver", {}, false, Speciality::Radio, {Talker, ClearVoice}},
+        {"iryna", "Iryna Sydorenko", "paramedic", {}, true, Speciality::Medic, {Tourniquet, Hothead}},
+        {"bohdan", "Bohdan Kravchuk", "bricklayer", {}, false, Speciality::MachineGun, {CalmUnderFire, LoneWolf}},
+        {"taras", "Taras Melnyk", "wedding photographer", {}, false, Speciality::Rockets, {QuickHands, Superstitious}},
+        {"nadia", "Nadia Kravets", "electrician", PlaceId::KolisnyiDvir, true, Speciality::Drones, {SticksLegend, LoneWolf}},
+        {"petro", "Petro Hnatiuk", "student", PlaceId::TryDorohy, false, Speciality::Rifle, {Runner, Jumpy}},
+        {"oksana", "Oksana Bondar", "air traffic controller", {}, true, Speciality::Radio, {CalmCaller}},
+        {"yurii", "Yurii Tkachenko", "forest warden", PlaceId::SovynyiHai, false, Speciality::Drones, {EagleEyes, TunnelVision}},
+        {"stepan", "Stepan Moroz", "farmer", PlaceId::DovhiSady, false, Speciality::Driver, {MapReader, BadKnees}},
+        {"larysa", "Larysa Panchenko", "maths teacher", PlaceId::SovynyiHai, true, Speciality::Rifle, {BigBrother, RangeStar}},
+        {"vasyl", "Vasyl Rudenko", "miner", PlaceId::ChornyiTerykon, false, Speciality::Engineer, {MineNose, HeavySmoker}},
+        {"kateryna", "Kateryna Lytvyn", "nurse", PlaceId::LypovaHreblia, true, Speciality::Medic, {MedicsHands, Homesick}},
+        {"mykola", "Mykola Shapoval", "railwayman", PlaceId::VilkhovaStantsiia, false, Speciality::MachineGun, {IronStomach, Hothead}},
+        {"sofiia", "Sofiia Yarema", "physics student", {}, true, Speciality::Drones, {DroneKid, ThermalEye}},
+        {"hryhorii", "Hryhorii Pavlenko", "mechanic", PlaceId::KolisnyiDvir, false, Speciality::Driver, {GreaseMonkey, EscapeArtist}},
+        {"nazar", "Nazar Oliinyk", "beekeeper", PlaceId::MedovaBalka, false, Speciality::Rifle, {Hunter, GunShy}},
+        {"halyna", "Halyna Zinchenko", "shopkeeper", PlaceId::HirkaKrynytsia, true, Speciality::Radio, {Scrounger, LooseLips}},
+        {"denys", "Denys Havryliuk", "demolition worker", {}, false, Speciality::Engineer, {SteadyHands, RangeWashout}},
+        {"ryan", "Ryan Novak", "carpenter", {}, false, Speciality::Rockets, {ForeignVolunteer, SteadyHands}},
     };
     return ALL;
 }
 constexpr std::size_t FIRST_MORNING = 4;
 
+// Names to put together, from pc/words/names.json. Nobody known to the public may come out.
+constexpr std::string_view MEN[] = {
+    "Anton", "Arsen", "Artem", "Borys", "Danylo", "Denys", "Fedir", "Hlib", "Ihor", "Illia", "Ivan", "Kyrylo", "Leonid", "Luka", "Marko", "Matvii", "Mykhailo", "Mykyta",
+    "Oleh", "Oleksii", "Orest", "Ostap", "Pavlo", "Roman", "Ruslan", "Serhii", "Tymofii", "Vadym", "Valentyn", "Viktor", "Vitalii", "Volodymyr", "Yaroslav", "Yevhen",
+    "Zinovii"};
+constexpr std::string_view WOMEN[] = {
+    "Alina", "Alla", "Antonina", "Daryna", "Hanna", "Khrystyna", "Lesia", "Lidiia", "Liubov", "Liudmyla", "Mariia", "Maryna", "Myroslava", "Nadiia", "Nataliia", "Nina",
+    "Olena", "Olha", "Polina", "Raisa", "Solomiia", "Svitlana", "Tamara", "Tetiana", "Uliana", "Valentyna", "Vira", "Viktoriia", "Yana", "Yevheniia", "Yuliia", "Zlata",
+    "Zoia"};
+constexpr std::string_view SURNAMES[] = {
+    "Babiichuk", "Barabash", "Bezruchko", "Bilokin", "Boichenko", "Borsuk", "Chumak", "Demchuk", "Dibrova", "Fedorchuk", "Harbuz", "Harmash", "Hlushko", "Holub", "Honchar",
+    "Horobets", "Ivanchenko", "Katrych", "Kolisnyk", "Korniienko", "Kryvonis", "Kulyk", "Kushch", "Lavrynenko", "Makarenko", "Mazur", "Melnychuk", "Nahirniak", "Nechyporenko",
+    "Ostapchuk", "Palamar", "Pasichnyk", "Perepelytsia", "Pryimak", "Pylypenko", "Reshetnyk", "Skliar", "Slobodian", "Stelmakh", "Sulyma", "Teslenko", "Tkach", "Tsymbal",
+    "Vakulenko", "Vovk", "Yermolenko", "Zhuk", "Zozulia"};
+constexpr std::string_view TAKEN[] = {
+    "Serhii Marchenko", "Maksym Didenko", "Mykhailo Tkach", "Oleh Kulyk", "Roman Zozulia", "Viktor Pylypenko", "Denys Harmash", "Serhii Harmash", "Andrei Fomin"};
+
 constexpr std::string_view TRADES[] = {"baker", "bus driver", "cook", "gardener", "goalkeeper", "locksmith", "plumber", "postman", "roofer", "tailor", "tram driver", "vet", "waiter", "welder"};
 constexpr TraitName RECRUIT_SKILLS[] = {CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EarForDrones, LightSleeper, SteadyHands, Hunter, Scrounger, NightOwl, SharpEar, IronStomach, DroneKid};
 constexpr TraitName RECRUIT_FLAWS[] = {Jumpy, Talker, GlassJaw, Hothead, HeavySmoker, Superstitious, GunShy, TunnelVision, BadKnees, Homesick};
-constexpr int HAS_FLAW = 50, IS_LOCAL = 40;         // percent
+constexpr int HAS_FLAW = 50, IS_LOCAL = 40, IS_WOMAN = 25;         // percent
 constexpr int FOLLOWER = 5, BORN_LEADER = 30;       // the leadership somebody arrives with is between these
 constexpr std::size_t MOST_TRAITS = 3;
 
 Person personFrom(const Written& written) {
     Person person;
+    person.key = written.key;
     person.name = written.name;
     person.trade = written.trade;
     person.home = written.home;
+    person.isWoman = written.isWoman;
     person.speciality = written.speciality;
     person.traits = written.traits;
     return person;
 }
 
 Person stranger(std::uint32_t& rng, std::span<const Person> known) {
-    const NameLists& names = namesOf(Faction::UA);
-    const auto isTaken = [&](std::string_view name) {
-        return std::ranges::any_of(known, [&](const Person& other) { return other.name == name; });
+    const auto isTaken = [&](const std::string& name) {
+        return std::ranges::find(TAKEN, name) != std::end(TAKEN) || std::ranges::any_of(known, [&](const Person& other) { return other.name == name; });
     };
     Person person;
+    person.isWoman = happens(rng, IS_WOMAN);
     do {
-        person.name = std::string(pick(rng, names.first)) + ' ' + std::string(pick(rng, names.last));
+        person.name = std::string(person.isWoman ? pick(rng, WOMEN) : pick(rng, MEN)) + ' ' + std::string(pick(rng, SURNAMES));
     } while (isTaken(person.name));
     person.trade = pick(rng, TRADES);
     if (happens(rng, IS_LOCAL)) person.home = pick(rng, allPlaces());

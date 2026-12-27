@@ -1,0 +1,98 @@
+// What the files of the campaign use of each other and a view has no business with, by the file it is in.
+#pragma once
+
+#include "Dice.h"
+#include "Kombat/District/Campaign.h"
+#include "Kombat/District/Climate.h"
+#include "Recruits.h"
+
+namespace kombat::district {
+
+inline int within(int low, int value, int high) { return std::clamp(value, low, high); }
+/** Share of a whole number, in percent. */
+inline int percentOf(int share, int value) { return value * share / 100; }
+
+// ── Company.cpp ──
+
+Person& personIn(Picture& picture, int id);
+void cheer(Person& person, int by);
+void tire(Person& person, int by);
+/** Everybody who is ready, in a team or not. */
+std::vector<int> readyPeople(const Picture& picture);
+/** How many belong to the company, wherever they are. */
+std::size_t strengthOf(const Picture& picture);
+/** Who leads these people. They are not nobody. */
+int leaderAmong(const Picture& picture, std::span<const int> people);
+/** He is out of his team from today on. */
+void send(Picture& picture, Person& person, Whereabouts to, std::optional<PlaceId> lastSeen = {});
+void sendToHospital(Campaign& campaign, Person& person, PlaceId from);
+/** Somebody has died, or it has become known. His friends take it hard. */
+void bury(Picture& picture, Person& person, std::optional<PlaceId> place);
+void enlist(Campaign& campaign);
+/** People heal, rest and tire, and come back. */
+void passNight(Campaign& campaign);
+/** The nearest place of ours with a way to headquarters. */
+PlaceId refugeFrom(const Holders& holders, PlaceId from);
+/** Headquarters packs up. The less time there is, the more stays behind: this share of the stores, in percent. */
+void moveHeadquarters(Campaign& campaign, PlaceId to, int left);
+/** Headquarters has to move if its place is lost or cut off. */
+void checkHeadquarters(Campaign& campaign);
+/** Every team at a place that is lost gets out to the nearest safe one. */
+void fallBack(Campaign& campaign, PlaceId from);
+
+// ── Enemy.cpp ──
+
+Force freshForce(std::uint32_t& rng, Phase phase, PlaceId place);
+/** How much fight there is in it. An ordinary soldier in the open counts 10. */
+int mightOf(const Force& force);
+/** The place is ours now. What is left of the enemy there gets away, if there is a way. */
+void take(Campaign& campaign, PlaceId place);
+/** The place is his now. */
+void lose(Campaign& campaign, PlaceId place, Force attackers);
+/** We have beaten off his attack: what is left of it goes home. */
+void repel(Campaign& campaign);
+/** He digs in, brings up troops, and plans. */
+void plotAtNight(Campaign& campaign);
+/** Everything he has nearby comes together to take this place on that day. */
+void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day);
+void beginAttack(Campaign& campaign);
+/** He gives up what he was planning, and leaves us alone for a while. */
+void giveUpAttack(Campaign& campaign);
+/** All he can spare comes together against one place of ours. Returns the place. */
+PlaceId planLastAttack(Campaign& campaign, int day);
+/** He pushes on from a place he has just taken, while we are still running. */
+void pushOn(Campaign& campaign, PlaceId from);
+/** Nobody of ours has answered his attack today. True if brigade's soldiers held the place alone. */
+bool settleWithoutUs(Campaign& campaign);
+
+// ── Intelligence.cpp ──
+
+/** Somebody tells the player about a place. The report is right with this chance in percent, and says how it was on that day. */
+void reportOn(Campaign& campaign, PlaceId place, Source source, int right, int day);
+/** Somebody has noticed something about the coming attack. The more often, the more is known. */
+void warn(Campaign& campaign, Source source, int steps = 1);
+void listenAtDawn(Campaign& campaign);
+/** What a prisoner says at brigade, true or not. False if it is nothing. */
+bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature);
+
+// ── Operations.cpp ──
+
+void offerOperations(Campaign& campaign);
+
+// ── Brigade.cpp ──
+
+void impress(Picture& picture, int by);
+/** We did not do what brigade had ordered, and could have. For a while it does not want to hear what we need. */
+void disobey(Campaign& campaign);
+/** What a prisoner is worth in an exchange. */
+int exchangeValueOf(PrisonerRank rank);
+void answerRequests(Campaign& campaign);
+void supplyAtNight(Campaign& campaign);
+void seekTheMissing(Campaign& campaign);
+
+// ── Epilogue.cpp ──
+
+/** The last operation is over, and with it the campaign. The war goes on. */
+void conclude(Campaign& campaign, bool isWon);
+
+} // namespace kombat::district

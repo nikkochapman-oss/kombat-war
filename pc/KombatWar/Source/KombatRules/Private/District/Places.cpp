@@ -8,7 +8,7 @@ namespace {
 using enum PlaceId;
 
 constexpr EnumArray<PlaceId, Place> PLACES = {{{
-    {"Stara Varta", PlaceUse::Headquarters, Region::Centre, MapId::Village, Holder::Us, 6},
+    {"Stara Varta", PlaceUse::Depot, Region::Centre, MapId::Village, Holder::Us, 6},
     {"Lypova Hreblia", PlaceUse::Hospital, Region::North, MapId::River, Holder::Us, 5},
     {"Kolisnyi Dvir", PlaceUse::RepairYard, Region::South, MapId::Town, Holder::Us, 4},
     {"Try Dorohy", PlaceUse::Crossroads, Region::Centre, MapId::Treelines, Holder::Us, 5},

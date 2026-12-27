@@ -13,7 +13,7 @@
 namespace kombat::district {
 
 /** What a place is good for. */
-enum class PlaceUse : std::uint8_t { Headquarters, Hospital, RepairYard, DroneWorkshop, RailStop, Crossroads, HighGround, Bridge, Village, CommandPost, Railhead };
+enum class PlaceUse : std::uint8_t { Depot, Hospital, RepairYard, DroneWorkshop, RailStop, Crossroads, HighGround, Bridge, Village, CommandPost, Railhead };
 
 struct Place {
     std::string_view name;
@@ -28,7 +28,7 @@ KOMBATRULES_API std::span<const PlaceId> allPlaces();
 KOMBATRULES_API std::span<const PlaceId> neighboursOf(PlaceId id);
 KOMBATRULES_API bool areNeighbours(PlaceId a, PlaceId b);
 
-/** Where a side's supplies come from. */
+/** Where a side's supplies come from: brigade's depot and the enemy's railhead. */
 constexpr PlaceId sourceOf(Holder side) { return side == Holder::Us ? PlaceId::StaraVarta : PlaceId::SkhidnyiVuzol; }
 constexpr bool isSource(PlaceId id) { return id == sourceOf(Holder::Us) || id == sourceOf(Holder::Them); }
 

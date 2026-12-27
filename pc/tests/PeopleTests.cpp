@@ -40,5 +40,5 @@ TEST("people who join are never the same twice, and those written by hand come f
     while (people.size() < 200) people.push_back(newcomer(rng, people));
     std::set<std::string> names;
     for (std::size_t i = 0; i < people.size(); i++) CHECK(names.insert(people[i].name).second && people[i].id == static_cast<int>(i) + 1);
-    CHECK(std::ranges::find(people, "Ryan Novak", &Person::name) < people.begin() + 20);
+    CHECK(std::ranges::find(people, "ryan", &Person::key) < people.begin() + 20);
 }
