@@ -5,6 +5,7 @@ A wing is a block with its own walls and roof. Wings stand against each other or
 a neighbour has None for its row and is only a bare skin, of which no more than what shows above the neighbour is kept.
 """
 import math
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from materials import tile_of
 from mesh import Mesh, move, spin
 from walls import THICK, Look, Opening, beam, build_wall, corner, fill, glazed_wall, heap, loose, plinth, ragged, read_row, scars, steps
 
+ROOF = 'roof'                                                            # the layer that is lifted off first, see layers.py
 SIDES = {'front': 0, 'right': 1, 'back': 2, 'left': 3}                  # quarter turns
 
 
@@ -29,6 +31,7 @@ class Wing:
     def __init__(self, rect, tall, look, cover=''):
         self.x0, self.y0, self.x1, self.y1 = rect
         self.tall, self.look, self.cover, self.roof = tall, look, cover, None
+        self.over, self.storeys = ROOF, 1                                    # the layer its roof belongs to
         self.openings, self.breaches = {}, {}
         self.tops = {}                                                       # of walls that have come down in part: (along, height) points
         self.open = False                                                    # a roof on posts, which hides nothing
@@ -67,6 +70,8 @@ class House:
     def __init__(self, name, size, seed, look=Look(), cover='Shifer', known=()):
         self.mesh, self.size, self.look, self.cover = Mesh(name, seed), size, look, cover
         self.wings, self.known = [], known
+
+    def on(self, layer=None, lods=None): return nullcontext()               # a plain house is one piece
 
     # ── Wings ──
 
@@ -360,7 +365,8 @@ class House:
         frame = at @ move(0, -deep / 2) @ spin(math.pi / 2)
         roof = roofs.gable(frame, deep / 2, wide / 2, tall + .05, wide * .28, .15, .20, reach=(0, .35))
         self._small_roof(roof, cover or self.cover, look.trim)
-        m.polygon(look.trim, [(-wide / 2, tall), (wide / 2, tall), (0, tall + .05 + wide * .28)], (), at @ move(0, -deep + .04))
+        with self.on(ROOF):
+            self.mesh.polygon(look.trim, [(-wide / 2, tall), (wide / 2, tall), (0, tall + .05 + wide * .28)], (), at @ move(0, -deep + .04))
 
     def canopy(self, w, side, along, wide=1.6, slot='Metal_Green'):
         """A sheet on two struts over a door."""

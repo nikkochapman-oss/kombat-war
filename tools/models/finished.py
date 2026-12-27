@@ -52,9 +52,9 @@ def khata(h):
     h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', filled='wood', back=('right',), cover='Shifer_Dark')
     _khata_rooms(h, main, back, pantry)
     h.ceiling((.7, 1.6, 13.1, 8.4), 2.8); h.ceiling((1.3, 8.6, 7.9, 15.3), 2.7)
-    with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8)
+    with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8); h.aerial(12.4, 6, 7.2)
     with h.on(lods=NEAR):
-        h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.aerial(12.4, 6, 7.2); h.scars(main, 'front', 11, 1.5, 1, 9)
+        h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.scars(main, 'front', 11, 1.5, 1, 9)
         wear.mains(h, main, 'front', 9.7, to=(20.6, -12.2, 8.0))
     with h.on(ROOF, NEAR):
         wear.gutter(h, main, 'front', (0,), .06, reach=(0, .38)); wear.gutter(h, main, 'front', (1,), .05, reach=(.62, 1) )
@@ -223,8 +223,9 @@ def _ruin_rooms(h, main, side, rear, byre):
         h.put(f.cupboard, garage.at('back', .35), 1.4, .5, 1.7, slot='WoodGrey'); h.put(f.canister, garage.middle(.3, .7) )
         h.put(f.bag_wall, kitchen.at('front', .60), 1.5, .9, stops='earth', plain='Burlap_Grey')
         for x in (.62, .74): h.tyres(garage.middle(x, .86), 3)
-    with h.on(ROOF): h.chimney(6.28, 7.14, 5.9, 'BrickRed_Dark', cap=False)
-    with h.on(0): h.mesh.box('BrickRed_Dark', (6.28, 7.14, 2.9), (.50, .44, 3.4))
+    h.mesh.box('BrickRed_Dark', (6.28, 7.14, 2.05), (.50, .44, 1.7))
+    with h.on(ROOF):
+        h.chimney(6.28, 7.14, 5.9, 'BrickRed_Dark', cap=False); h.mesh.box('BrickRed_Dark', (6.28, 7.14, 3.75), (.50, .44, 1.7))
 
 
 def _reclaimed(h):
@@ -236,6 +237,7 @@ def _reclaimed(h):
             if not (1.4 < x < 6.2 and 2.4 < y < 9): continue
             on_heap = 1.05 * (1 - math.hypot((x - 3.7) / 2.7, (y - 5.2) / 3.2) ** 1.4)
             wear.clump(h, x, y, .35 + max(0, on_heap), rng.choice((0, 2, 3, 4, 5)))
+    with h.on(ROOF, NEAR):                                                              # they would hide whoever stands below
         for x, y, tall in ((2.2, 6.4, 3.4), (4.5, 7.6, 2.4), (13.1, 1.6, 2.7), (23.7, 1.6, 3.2), (.2, 9.0, 2.6)):
             wear.sapling(h, x, y, .7 if 1 < x < 6 else 0, tall)
 
@@ -254,7 +256,7 @@ def school(h):
     main = h.wing((.8, 2.6, 25.2, 13.4), EAVE, 'hip', 'x', 2.5, storeys=2, sizes=CLASS_WINDOWS, front='XWWwDwWWX/XWWw.wWXW', left='..../w...',
                   back='wdwwwww../wwwwwww.w', right='.......d./.......d.', sag=.10)
     annex = h.wing((25.2, 3.6, 35.2, 12.4), 3.75, 'flat', front='.w.w.', left=None, right='.s.G', back='.s.s.',
-                   look=BRICK.but(floor=.3, wall='BrickRed'), sizes={'w': (1.3, 1.3, 1.1), 'G': (2.3, 2.5, 0)})
+                   look=BRICK.but(floor=.3, wall='BrickRed'), sizes={'w': (1.3, 1.3, 1.1), 'G': (2.3, 2.5, 0)}, over=1)
     h.upper_floor(main, 1, 2, holes=[[(1.15, 9.6), (5.6, 9.6), (5.6, 13.05), (1.15, 13.05)]])
     _stairwell(h)
     _school_rooms(h, main, annex)
@@ -272,7 +274,7 @@ def school(h):
 
 def _stairwell(h):
     """Up along the back wall, round on a landing, and back over the first flight."""
-    h.stairs(move(5.6, 12.2, .75) @ spin(math.pi / 2), 1.6, 1.65, 11); h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11)
+    h.stairs(move(5.6, 12.2, .75) @ spin(math.pi / 2), 1.6, 1.65, 11); h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11, rail=1)
     h.mesh.box('Concrete', (1.84, 11.3, 2.32), (1.36, 3.46, .16))
     with h.on(1, NEAR):
         h.mesh.boxes('Metal_Black', [((5.62, 11.32 + s * .28, 4.50), (.02, .02, .90)) for s in range(6)])
@@ -295,6 +297,7 @@ def _school_rooms(h, main, annex):
     sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, 2, paint='Plaster_White', dado='Plaster_Grey')
     staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, 2, paint='PlasterInside_Ochre')
     works = h.room('workshop', (25.2, 3.96, 34.84, 12.04), annex, paint='PlasterFlaked_White', floor='Concrete', skirting='WoodGrey')
+    h.terrace('flat roof', (25.45, 3.85, 34.95, 12.15), 1, 3.95)
     with h.on(0):
         h.put(f.picture, hall.at('left', .5), 'notices', 1.6, .8, 1.2)
         h.put(f.bag_wall, hall.middle(.5, .42), 1.7, 1.0, stops='earth', plain='Burlap_Grey'); h.put(f.ammunition, hall.at('right', .3), 4)
@@ -347,21 +350,22 @@ def _school_front(h, main):
     m.box('Concrete', (x, 1.75, .37), (5.6, 1.7, .75))
     m.boxes('Concrete', [((x, .90 - .15 * (3 - i), .15 * (i + .5)), (4.6, .3 * (4 - i), .15)) for i in range(4)])
     m.boxes('BrickRed', [((x + k * 2.35, 1.25, 2.10), (.52, .52, 2.70)) for k in (-1, 1)])
-    m.box('Concrete', (x, 1.65, 3.56), (6.0, 2.2, .22)); m.box('Roofing', (x, 1.65, 3.68), (5.7, 1.9, .02))
     between = 3.52, 8.94, 17.06, 22.48
     m.boxes('BrickRed', [((px, 2.56, 2.40), (.42, .12, 3.3)) for px in between] + [((12.9, 2.59, 3.87), (24.2, .06, .24))])
     with h.on(1):
         m = h.mesh
+        m.box('Concrete', (x, 1.65, 3.56), (6.0, 2.2, .22)); m.box('Roofing', (x, 1.65, 3.68), (5.7, 1.9, .02))
         m.boxes('BrickRed', [((px, 2.56, 5.70), (.42, .12, 3.3)) for px in between] + [((13.0, 2.59, EAVE - .14), (24.3, .07, .26))])
         m.box('Concrete', (x, 2.57, 5.95), (2.55, .07, 2.55))
         m.film('Mosaic', (0, 0, 1, 1), [(x - 1.2, 4.75, x + 1.2, 7.15, (0, 0, 1, 1))], move(y=2.53))
-    with h.on(lods=NEAR):
+    with h.on(1, NEAR):
         m = h.mesh
         m.box('Metal_Grey', (x, .52, 3.86), (3.3, .05, .62))
         m.film('Papers', PAPERS['sign'], [(x - 1.2, 3.58, x + 1.2, 4.15, (0, 0, 1, 1))], move(y=.47))
         m.boxes('Metal_Black', [((x + k * 1.2, .75, 3.75), (.03, .5, .03)) for k in (-1, 1)])
-        for k in (-1, 1): m.tube('Metal_Grey', [(x + k * 2.9, .1, .0), (x + k * 2.9, .1, 1.05), (x + k * 2.9, 2.5, 1.75)], .025, 6)
         m.tube('Metal_White', [(17.2, .2, 0), (17.2, .2, 7.6)], (.05, .03), 8)
+    with h.on(lods=NEAR):
+        for k in (-1, 1): h.mesh.tube('Metal_Grey', [(x + k * 2.9, .1, .0), (x + k * 2.9, .1, 1.05), (x + k * 2.9, 2.5, 1.75)], .025, 6)
         wear.poster(h, main, 'front', 10.35, 2.35, 'notices', 1.0, .5)
 
 
@@ -375,13 +379,12 @@ def _school_post(h, main, annex):
         h.put(f.bag_wall, move(13.4, -1.25) @ spin(.06), 3.4, 1.1, 3, stops='earth', plain='Burlap_Grey')
         h.put(f.ammunition, move(11.0, 1.9, .75), 2)
         h.put(f.canister, move(15.3, 1.9, .75)); wear.lamp(h, main, 'front', 12.2, 3.36)
-        wear.net(h, annex, 'front', 1.0, 6.2, 2.9, 1.2, 3.6)
     with h.on(1, NEAR):
         wear.bagged(h, main, 'front', upper[0], .62); wear.bagged(h, main, 'front', upper[-2], .62)
         wear.taped(h, main, 'front', upper[1:3] + upper[4:5])
         wear.boarded(h, main, 'front', upper[3])
-        wear.mains(h, main, 'front', 20.0)
-    with h.on(ROOF, NEAR):
+        wear.mains(h, main, 'front', 20.0); wear.net(h, annex, 'front', 1.0, 6.2, 2.9, 1.2, 3.6)
+        h.mesh.box('BrickRed', (33.6, 10.6, 4.4), (.94, .94, 1.0))                       # the stump that stays when the chimney is lifted off
         for x, y, turn, long in ((30.6, 4.35, 0, 4.2), (34.3, 6.4, math.pi / 2, 3.0)):
             h.put(f.bag_wall, move(x, y, 3.94) @ spin(turn), long, .95, stops='earth', plain='Burlap_Grey')
         h.put(f.ammunition, move(29.2, 5.6, 3.94), 3)

@@ -27,6 +27,7 @@ LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is
 CELL = .25                                      # metres of one cell in the plans drawn from above
 # what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
 FLOOR = .30
+HEADROOM = .55                                 # what may stand up above the walls of a storey, such as rafters fallen across them
 KNEE, HEAD = .40, 2.0                           # solid is what stands between these heights; steps are lower, eaves and gutters higher
 
 listed = json.loads((ART / 'materials.json').read_text())
@@ -189,9 +190,21 @@ def check_finished():
         assert cover >= LEAST_COVER, f'{name} covers only {cover:.0%} of its footprint'
         far = plan(corners['far2'], entry['footprint'], .8), plan(whole, entry['footprint'], .8)
         assert np.abs(far[0] - far[1]).mean() < .45, f'{name}: from far away it is another building'
-        check_floor_plan(name, entry, json.loads((ART / entry['plan']).read_text()))
+        laid = json.loads((ART / entry['plan']).read_text())
+        check_floor_plan(name, entry, laid)
+        check_lifting(name, entry['storeys'], laid['rooms'], corners)
         costs[name] = (*found, memory)
     return costs
+
+
+def check_lifting(name, storeys, rooms, corners):
+    """Somebody on one floor is seen from above once the layers over him are gone: nothing of his own storey may rise above its walls."""
+    for level in range(storeys):
+        above = [r['floor'] for r in rooms if r['level'] == level + 1]
+        ceiling = min(above) if above else max(r['floor'] + r['high'] for r in rooms if r['level'] == level and r['high'] < 6)
+        for layer in (f'storey{level}', f'storey{level}_marks'):
+            top = corners[layer][..., 1].max() if layer in corners else 0
+            assert top < ceiling + HEADROOM, f'{name}: something in {layer} reaches up to {top:.2f} m, its walls end at {ceiling:.2f} m'
 
 
 def inside(room, x, z, margin=.0):

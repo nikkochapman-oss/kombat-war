@@ -11,12 +11,11 @@ from dataclasses import dataclass, field
 import numpy as np
 
 import roofs
-from house import SIDES, House
+from house import ROOF, SIDES, House
 from materials import BLENDED, SLOTS
 from mesh import HERE, Mesh, move, spin
 from walls import DOORS, THICK, Opening, bare_bricks, build_wall, corner, crumbling, plinth
 
-ROOF = 'roof'
 CLOSE, NEAR, ALWAYS, DISTANT, FARTHEST = (0,), (0, 1), (0, 1, 2), (1, 2), (2,)       # levels of detail a part is drawn in, 0 the finest
 SLAB = .24                                                                          # thickness of a floor with its beams
 LEVEL_UP = spin(-math.pi / 2, 'x')                                                  # lays a flat shape down so that it looks up
@@ -70,7 +69,7 @@ class Layers(House):
     def __init__(self, *facts, lean=.018, **manner):
         super().__init__(*facts, **manner)
         self.walls, self.rooms, self.cover_boxes, self.sags = [], [], [], []
-        self.lean, self._broken, self._fallen, self._sag = lean, {}, None, 0
+        self.lean, self._broken, self._fallen, self._sag, self._over = lean, {}, None, 0, ROOF
 
     # ── Layers and levels of detail ──
 
@@ -97,10 +96,22 @@ class Layers(House):
 
     # ── Walls and roofs ──
 
-    def wing(self, rect, *rest, broken=None, fallen=None, sag=.09, **more):
+    def layer_at(self, w, z):
+        """The layer that has to go when somebody is to be seen below height `z` of a wing: its storey, or what lies over the wing."""
+        return w.over if z > w.tall else min(w.storeys - 1, max(0, int((z - w.look.floor) / self._storey(w))))
+
+    def storey_top(self, w, z):
+        """Where the storey ends in which height `z` lies."""
+        return w.tall if self.layer_at(w, z) == w.over else w.look.floor + (self.layer_at(w, z) + 1) * self._storey(w)
+
+    @staticmethod
+    def _storey(w): return (w.tall - w.look.floor) / w.storeys
+
+    def wing(self, rect, *rest, broken=None, fallen=None, sag=.09, over=ROOF, **more):
         """As in house.py. `broken` gives the tops of walls that have come down in part: {side: [(along, height), ...]}. `fallen` = (left, right)
-        keeps the roof only between these two places along x. `sag` is how far the ridge hangs through."""
-        self._broken, self._fallen, self._sag = broken or {}, fallen, sag
+        keeps the roof only between these two places along x. `sag` is how far the ridge hangs through. `over` is the layer of the roof: a flat
+        one that people walk on belongs to the storey they step out of."""
+        self._broken, self._fallen, self._sag, self._over = broken or {}, fallen, sag, over
         return super().wing(rect, *rest, **more)
 
     def _covered(self, w, side, x, z): return False
@@ -112,7 +123,7 @@ class Layers(House):
         height = (w.tall - look.floor) / storeys
         slope = w.roof.wall_top(*w.ends(side)) if w.roof else [(0, w.tall), (long, w.tall)]
         pointed, broken = max(z for _, z in slope) > w.tall + .05, self._broken.get(side)
-        w.openings[side], w.breaches[side], w.storeys = [], [], storeys
+        w.openings[side], w.breaches[side], w.storeys, w.over = [], [], storeys, self._over
         w.tops[side] = broken
         for level, letters in enumerate(row.split('/')):
             base = look.floor + level * height
@@ -120,7 +131,7 @@ class Layers(House):
             top = slope if last and pointed and not gable else [(0, base + height), (long, base + height)]
             with self.on(level): self._storey_wall(w, side, at, long, letters, base, low, top, sizes, level, broken)
         if pointed and gable and not broken:
-            with self.on(ROOF): self._gable(w, side, slope, gable, attic)
+            with self.on(w.over): self._gable(w, side, slope, gable, attic)
         if look.floor > .1: plinth(self.mesh, at, long, look, w.openings[side])
         if look.corners and not broken: corner(self.mesh, at, w.tall, look)
         if look.cornice and not pointed and not broken:
@@ -156,7 +167,7 @@ class Layers(House):
         """The roof, with a floor of boards under it that is the ceiling of the rooms below."""
         cut = self._fallen
         shown = roofs.between(w.roof, *cut, self.rng) if cut else w.roof
-        with self.on(ROOF):
+        with self.on(self._over):
             with self.on(lods=CLOSE): roofs.finish(self.mesh, shown, cover, trim)
             with self.on(lods=DISTANT): roofs.finish(self.mesh, shown, cover, trim, plain=True)
         if self._sag and w.roof.caps: self.sags.append((w, self._sag))
@@ -167,7 +178,7 @@ class Layers(House):
         with self.on(ROOF, DISTANT): roofs.finish(self.mesh, roof, cover, trim, plain=True)
 
     def _flat_top(self, w, cover):
-        with self.on(ROOF): super()._flat_top(w, cover)
+        with self.on(w.over): super()._flat_top(w, cover)
 
     def ceiling(self, rect, z, below='Plaster_White', above='WoodGrey', holes=()):
         """Boards of a loft, plastered below. Lifts off with the roof."""
@@ -204,6 +215,10 @@ class Layers(House):
                     dict(paint=paint, dado=dado, floor=floor, skirting=skirting, wrecked=wrecked))
         self.rooms.append(made)
         return made
+
+    def terrace(self, name, rect, level, z, floor='Roofing'):
+        """A flat roof that people step out on."""
+        self.rooms.append(Room(name, *rect, level, z, 9.0, dict(floor=floor, wrecked=True)))
 
     def partition(self, start, end, w, doors=(), level=0, storeys=1, thick=.14, high=None, trim='Wood_White', leaf='Wood_White'):
         """A wall between rooms from `start` to `end`. `doors` are (metres along, width, state), state being open, shut, or bare without a leaf."""
@@ -278,12 +293,14 @@ class Layers(House):
                 left, right, foot = max(.03, x - o.w / 2), min(long - .03, x + o.w / 2), max(0, o.z - r.z)
                 yield (left + right) / 2, foot, right - left, min(o.h, r.high - .05 - foot)
 
-    def stairs(self, at, wide, rise, steps, tread=.28, slot='Concrete', level=0):
-        """A straight flight that climbs along +y from its place, with an iron handrail on its left."""
+    def stairs(self, at, wide, rise, steps, tread=.28, slot='Concrete', level=0, rail=0):
+        """A straight flight that climbs along +y from its place, with an iron handrail on its left. `rail` is the storey the handrail goes
+        with: that of a flight which comes out on the next floor stands up above the walls below."""
         with self.on(level, NEAR):
             high = rise / steps
             self.mesh.boxes(slot, [((0, (i + .5) * tread, (i + .5) * high - .06), (wide, tread + .02, high + .12)) for i in range(steps)], at)
             slope = [((-wide / 2 + .05, (i + .5) * tread, (i + 1) * high + .45), (.02, .02, .90)) for i in range(0, steps, 2)]
+        with self.on(rail, NEAR):
             self.mesh.boxes('Metal_Black', slope, at)
             self.mesh.tube('Wood_Brown', [(-wide / 2 + .05, 0, high + .9), (-wide / 2 + .05, steps * tread, rise + .9 + high * .2)], .028, 6, at)
 
@@ -356,7 +373,8 @@ class Layers(House):
         walls, posts = [], []
         for number, wall in enumerate(self.walls):
             walls.append({'level': wall.level, 'from': to_file(wall.at), 'to': to_file(wall.at, wall.long), 'thick': wall.thick,
-                          'material': wall.material, 'outside': wall.outside, 'foot': round(wall.foot, 2), 'openings': [_opening(o, wall.foot) for o in wall.openings],
+                          'material': wall.material, 'outside': wall.outside, 'foot': round(wall.foot, 2),
+                          'openings': [_opening(o, wall.foot) for o in wall.openings],
                           'sections': _sections(wall)})
             if not wall.outside: continue
             for o in wall.openings:

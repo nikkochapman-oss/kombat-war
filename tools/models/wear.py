@@ -44,12 +44,11 @@ def second_pass(h, past=Past(), vines=(), keep_clear=()):
         for side in w.openings:
             with h.on(0, NEAR):
                 splashes(h, w, side, past.damp); drips(h, w, side, past.damp)
-                cracks(h, w, side, past.cracks)
+                cracks(h, w, side, past.cracks); weeds(h, w, side, past.growth, clear)
             with h.on(w.storeys - 1, NEAR): streaks(h, w, side, past.damp)
-            with h.on(0, NEAR): weeds(h, w, side, past.growth, clear)
             with h.on(0, CLOSE): crumbs(h, w, side, past.litter, clear)
         if w.roof:
-            with h.on(ROOF, CLOSE): moss(h, w, past.damp); roof_leaves(h, w, past.litter); mend(h, w, past.mended)
+            with h.on(w.over, CLOSE): moss(h, w, past.damp); roof_leaves(h, w, past.litter); mend(h, w, past.mended)
     for w, side, start, end, tall in vines: vine(h, w, side, start, end, tall)
 
 
@@ -119,7 +118,9 @@ def drips(h, w, side, much):
             wide, long = h.rng.uniform(.22, .45), min(o.z - .05, h.rng.uniform(.4, 1.1))
             x, z = o.x + end * (o.w / 2 + .02), o.z - .05
             out = .007 if z - long > w.look.floor + .08 else .054
-            h.mesh.film('Stains', STAINS['drip'], [(x - wide / 2, z - long, x + wide / 2, z, (0, 0, 1, 1))], w.place(side), out, h.rng.random() < .5)
+            with h.on(h.layer_at(w, o.z)):
+                shape = x - wide / 2, z - long, x + wide / 2, z, (0, 0, 1, 1)
+                h.mesh.film('Stains', STAINS['drip'], [shape], w.place(side), out, h.rng.random() < .5)
 
 
 def cracks(h, w, side, much):
@@ -131,8 +132,8 @@ def cracks(h, w, side, much):
     for x, z, lean in spots:
         if h.rng.random() > much or not free(w, side, x, z, .5, .9, -.12) or not .5 < z < w.tall - .4: continue
         wide, high = h.rng.uniform(.5, .8), h.rng.uniform(.8, 1.3)
-        h.mesh.film('Stains', STAINS['crack'], [(-wide / 2, -high / 2, wide / 2, high / 2, (0, 0, 1, 1))],
-                    w.place(side, x, z) @ spin(lean, 'y'), .009, h.rng.random() < .5)
+        at, shape = w.place(side, x, z) @ spin(lean, 'y'), (-wide / 2, -high / 2, wide / 2, high / 2, (0, 0, 1, 1))
+        with h.on(h.layer_at(w, z + high / 2)): h.mesh.film('Stains', STAINS['crack'], [shape], at, .009, h.rng.random() < .5)
 
 
 def soot(h, w, side, x, z, wide=1.4, high=2.0):
@@ -300,10 +301,19 @@ def vine(h, w, side, start, end, tall, over=1.6, thick=1.0, slot='LeavesVine'):
                 hang = spin(rng.normal(0, .5)) @ spin(rng.normal(0, 1.0), 'y') @ spin(rng.uniform(.0, .5), 'x')
                 place = at @ move(a, -rng.uniform(.03, .20) * thick, b) @ hang @ move(z=-size * .45)
                 area = TWIGS[rng.choice(4, p=(.42, .32, .10, .16) if thin < .7 else (.2, .3, .2, .3))]
-                spray(h.mesh, slot, area, (size, size), place, out + (0, 0, .45), rng.random() < .5)
-        if len(path) < 3: continue
-        with h.on(lods=NEAR): h.mesh.tube('Bark', path[::2] + [path[-1]] * (len(path) % 2 == 0),
-                  np.linspace(.028, .007, len(path[::2]) + (len(path) % 2 == 0)), 5, at)
+                with h.on(h.layer_at(w, b + size * .5)): spray(h.mesh, slot, area, (size, size), place, out + (0, 0, .45), rng.random() < .5)
+        _runner(h, w, at, path)
+
+
+def _runner(h, w, at, path):
+    """The woody stem of a vine, cut where one storey ends and the next begins."""
+    path, layers = np.array(path), [h.layer_at(w, z) for _, _, z in path]
+    thick = np.linspace(.028, .007, len(path))
+    for layer in dict.fromkeys(layers):
+        first, last = layers.index(layer), min(len(path) - 1, len(layers) - layers[::-1].index(layer))
+        points = sorted({*range(first, last, 2), last})                     # up to the first point of the next piece
+        if len(points) < 2: continue
+        with h.on(layer, NEAR): h.mesh.tube('Bark', path[points], thick[points], 5, at)
 
 
 def _on_roof(h, w, plane, at, x, reach, slot):
@@ -314,7 +324,8 @@ def _on_roof(h, w, plane, at, x, reach, slot):
         up, size = rng.uniform(-.1, reach), rng.uniform(.4, .7)
         place = plane.place @ move(spot + rng.normal(0, .30), -rng.uniform(.06, .16), up) @ spin(rng.normal(0, .9),
                                    'y') @ spin(rng.uniform(0, .5), 'x') @ move(z=-size * .3)
-        spray(h.mesh, slot, TWIGS[rng.choice(4, p=(.4, .3, .1, .2))], (size, size), place, -plane.place[:3, 1] + (0, 0, .5), rng.random() < .5)
+        with h.on(w.over):
+            spray(h.mesh, slot, TWIGS[rng.choice(4, p=(.4, .3, .1, .2))], (size, size), place, -plane.place[:3, 1] + (0, 0, .5), rng.random() < .5)
 
 
 WEEDS = (('Weeds', NETTLES, (.55, .95)), ('Weeds', NETTLES, (.45, .8)), ('Weeds', DRY_STALKS, (.7, 1.2)), ('Weeds', BURDOCK, (.35, .60)),
@@ -338,14 +349,14 @@ def weeds(h, w, side, much, clear=()):
     """What comes up along the foot of a wall, in patches, tallest right against it."""
     rng, long, at = h.rng, w.long(side), w.place(side)
     phase, kind = rng.uniform(0, 6.3), rng.integers(len(WEEDS))
-    for _ in range(round(long * much * 9)):
+    for number in range(round(long * much * 9)):
         x, away = rng.uniform(0, long), abs(rng.normal(0, .42)) + .12
         dense = .5 + .5 * math.sin(x * 1.1 + phase) + .3 * math.sin(x * 2.9 + phase * 2)
         if rng.random() > dense + .15: continue
         px, py = (at @ (x, -away, 0, 1))[:2]
         if built_over(h, px, py, .05) or any(math.hypot(px - a, py - b) < r for a, b, r in clear): continue
         if rng.random() < .25: kind = rng.integers(len(WEEDS))
-        clump(h, px, py, 0, kind if away < .6 or kind > 4 else 5 + rng.integers(3))
+        with h.on(lods=NEAR if number % 2 else CLOSE): clump(h, px, py, 0, kind if away < .6 or kind > 4 else 5 + rng.integers(3))
 
 
 def crumbs(h, w, side, much, clear=()):
@@ -372,7 +383,7 @@ def lamp(h, w, side, x, z):
     m.tube('Metal_Black', [(0, -.03, .02), (0, -.16, .14), (0, -.34, .16), (0, -.40, .10)], .013, 6, at)
     m.turned('Metal_Green', [(.17, 0), (.15, .035), (.05, .075), (.03, .11)], at @ move(0, -.40, -.01), 14)
     m.turned('Metal_White', [(.02, -.045), (.04, -.02), (.03, .02)], at @ move(0, -.40, .0), 8)
-    m.tube('Metal_Black', [(0, -.012, .06), (.05, -.012, w.tall - z - .1)], .006, 4, at)
+    m.tube('Metal_Black', [(0, -.012, .06), (.05, -.012, h.storey_top(w, z) - z - .1)], .006, 4, at)
 
 
 def wire(m, start, end, sag=.5, slot='Metal_Black', thick=.009):
@@ -388,7 +399,8 @@ def mains(h, w, side, x, to=None, sag=.7):
     for k in (-1, 1):
         m.tube('Metal_Black', [(x + k * .2, -.05, z), (x + k * .2, -.17, z), (x + k * .2, -.17, z + .05)], .009, 5, at)
         m.turned('Metal_White', [(.032, 0), (.036, .03), (.024, .05), (.034, .07), (.01, .10)], at @ move(x + k * .2, -.17, z + .04), 9)
-        if to is not None: wire(m, (at @ (x + k * .2, -.17, z + .10, 1))[:3], np.add(to, (0, k * .12, 0)), sag)
+        if to is None: continue
+        with h.on(ROOF): wire(h.mesh, (at @ (x + k * .2, -.17, z + .10, 1))[:3], np.add(to, (0, k * .12, 0)), sag)
     m.boxes('Metal_Grey', [((x + .1, -.09, 1.55), (.30, .17, .42)), ((x + .1, -.18, 1.58), (.16, .012, .14))], at)
     m.tube('Metal_Black', [(x, -.03, z), (x + .08, -.03, z - .25), (x + .1, -.03, 1.75)], .009, 5, at)
 
