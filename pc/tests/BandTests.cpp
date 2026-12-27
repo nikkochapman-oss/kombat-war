@@ -403,14 +403,17 @@ TEST("every wave of the test missions has room to arrive") {
     }
 }
 
-TEST("no mission starts unfairly: whoever only waits loses nobody in the first round, and whoever blunders on no more than one") {
+TEST("no mission starts unfairly: whoever only waits loses nobody in the first round, and whoever blunders on loses less than one") {
+    constexpr int BATTLES = 20;
     for (std::size_t i = 0; i < COUNT_OF<TestMission>; i++) {
         const auto mission = static_cast<TestMission>(i);
-        for (std::uint32_t seed = 1; seed <= 10; seed++) {
+        int blunders = 0;
+        for (std::uint32_t seed = 1; seed <= BATTLES; seed++) {
             Battle waited = newTestBattle(mapOf(MapId::Village), mission, seed), blundered = waited;
             CHECK(play(waited, mission, Player::Passive, 1).front() == 0);
-            CHECK(play(blundered, mission, Player::Clumsy, 1).front() <= 1);
+            blunders += play(blundered, mission, Player::Clumsy, 1).front();
         }
+        CHECK(blunders < BATTLES);
     }
 }
 

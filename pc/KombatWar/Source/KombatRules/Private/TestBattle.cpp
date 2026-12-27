@@ -104,10 +104,10 @@ Plan holdTheSquare() {
     addEnemies(first.units, CONSCRIPT, 1, {{{412, 530}, RuRifle}, {{424, 528}, RuRifle}, {{434, 532}, RuRifle}, {{556, 543}, RuRifle}, {{566, 541}, RuRifle}, {{576, 545}, RuRifle}, {{622, 548}, RuRifle}, {{360, 526}, RuRifle}});
     addEnemies(second.units, CONSCRIPT, 2, {{{418, 530}, RuRifle}, {{430, 528}, RuRifle}, {{552, 536}, RuGunner}, {{572, 542}, RuRifle}, {{626, 546}, RuRifle}});
     addEnemies(second.units, REGULAR, 3, {{{500, 526}, Btr}});
-    addEnemies(third.units, SEASONED, 4, {{{356, 526}, RuGunner}, {{366, 524}, RuRocket}});
+    addEnemies(third.units, SEASONED, 4, {{{356, 526}, RuGunner}, {{366, 524}, RuRocket}, {{376, 526}, RuRifle}});
     addEnemies(third.units, SEASONED, 5, {{{636, 548}, RuGunner}, {{626, 546}, RuRocket}, {{646, 552}, RuRifle}});
     addEnemies(fourth.units, REGULAR, 6, {{{505, 526}, T90}});
-    addEnemies(fourth.units, RESERVIST, 6, {{{420, 530}, RuRifle}, {{430, 528}, RuRifle}, {{564, 541}, RuRifle}, {{574, 543}, RuRocket}});
+    addEnemies(fourth.units, REGULAR, 6, {{{420, 530}, RuRifle}, {{430, 528}, RuRifle}, {{564, 541}, RuRifle}, {{574, 543}, RuRocket}});
     plan.waves = {first, second, third, fourth};
     return plan;
 }
@@ -154,7 +154,7 @@ Plan raidTheGun() {
     guards.back().veteran = PlannedUnit::Veteran{0, kindOf(Msta).hp, {}, std::nullopt, 0}; // nobody is in it
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
     addEnemies(guards, RESERVIST, 1, {{{602, 704}, RuGunner}, {{641, 697}, RuRifle}});
-    addEnemies(guards, CONSCRIPT, 1, {{{598, 676}, RuRifle}, {{608, 744}, RuRifle}, {{645, 762}, RuRifle}});
+    addEnemies(guards, CONSCRIPT, 1, {{{598, 676}, RuRifle}, {{608, 744}, RuRifle}});
     for (PlannedUnit& guard : guards) guard.isGuard = true;
 
     Wave near{9, {}}, far{12, {}};
