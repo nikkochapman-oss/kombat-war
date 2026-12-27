@@ -21,6 +21,9 @@ SAMPLER = {
 }
 CUT_AT = .4  # leaves are solid where the opacity picture is above this
 DUST = (.33, .31, .27)  # what lies on every leaf at the end of a dry summer
+DRY = {'Faded': .3, 'Dust': .22, 'Light': 1}  # a leaf: how far its colour has gone, how much of it is under dust, how light it is
+DRY_GRASS = {'Faded': 0, 'Dust': .1, 'Light': .8}  # grass is drawn dull already, and is a little darker than the ground it stands on
+UPWARD = {'Grasses'}  # slots of plants that are lit like the ground they stand on: tools/models/plants.py turns their normals up
 
 edit = unreal.MaterialEditingLibrary
 
@@ -102,10 +105,12 @@ def fill_parent(material, example, two_sided, cut_out):
     tinted = nodes.multiply((colour, 'RGB'), paint)
     roughness = nodes.multiply((orm, 'G'), nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name='RoughnessScale', default_value=1))
 
+    normal = picture(nodes, 'Normal', example['normal']), 'RGB'
     if cut_out:
         tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'])
+        normal = same_on_both_sides(nodes, normal)
     nodes.result(tinted, unreal.MaterialProperty.MP_BASE_COLOR)
-    nodes.result(picture(nodes, 'Normal', example['normal']), unreal.MaterialProperty.MP_NORMAL, 'RGB')
+    nodes.result(normal[0], unreal.MaterialProperty.MP_NORMAL, *normal[1:])
     nodes.result(orm, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, 'R')
     nodes.result(orm, unreal.MaterialProperty.MP_METALLIC, 'B')
     nodes.result(roughness, unreal.MaterialProperty.MP_ROUGHNESS)
@@ -123,9 +128,10 @@ def make_leafy(material, nodes, colour, roughness, opacity):
     material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     material.set_editor_property('opacity_mask_clip_value', CUT_AT)
     nodes.result(picture(nodes, 'Opacity', opacity), unreal.MaterialProperty.MP_OPACITY_MASK, 'R')
-    faded = nodes.add(unreal.MaterialExpressionDesaturation, [('', colour), ('Fraction', nodes.number(.3))])
+    dry = {name: nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=value) for name, value in DRY.items()}
+    faded = nodes.add(unreal.MaterialExpressionDesaturation, [('', colour), ('Fraction', dry['Faded'])])
     dust = nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*DUST, 1))
-    dusty = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', faded), ('B', dust)], const_alpha=.22)
+    dusty = nodes.multiply(nodes.mix(faded, dust, dry['Dust']), dry['Light'])
     dull = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', roughness)], const_b=1, const_alpha=.7)
     nodes.result(nodes.multiply(dusty, nodes.number(.12)), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     nodes.result(nodes.number(.2), unreal.MaterialProperty.MP_SPECULAR)
@@ -133,6 +139,17 @@ def make_leafy(material, nodes, colour, roughness, opacity):
     sway = nodes.custom('Wind', WIND, unreal.CustomMaterialOutputType.CMOT_FLOAT3, Place=(place, 'XYZ'), Time=time)
     nodes.result(sway, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     return dusty, dull
+
+
+def same_on_both_sides(nodes, normal):
+    """The normal of a leaf, with a switch for plants that are lit like the ground: a wire.
+
+    Unreal turns the normal round on the back of a two-sided card, so that every card is lit as a wall seen from the front.
+    A tuft of grass is lit from above whichever side is seen, so where the switch is on, the turn is taken back.
+    """
+    turned_back = nodes.multiply(normal, nodes.add(unreal.MaterialExpressionTwoSidedSign))
+    return nodes.add(unreal.MaterialExpressionStaticSwitchParameter, [('True', turned_back), ('False', *normal)],
+                     parameter_name='SameNormalOnBothSides', default_value=False),
 
 
 # Slow gusts that cross the map, and a quick flutter that differs from leaf to leaf. In cm.
@@ -157,6 +174,10 @@ def build_instance(slot, values, parent, textures):
         edit.set_material_instance_texture_parameter_value(instance, parameter, texture)
     edit.set_material_instance_vector_parameter_value(instance, 'Tint', unreal.LinearColor(*values['tint'], 1))
     edit.set_material_instance_scalar_parameter_value(instance, 'RoughnessScale', values['roughnessScale'])
+    if slot in UPWARD:
+        edit.set_material_instance_static_switch_parameter_value(instance, 'SameNormalOnBothSides', True, update_material_instance=False)
+        for name, value in DRY_GRASS.items():
+            edit.set_material_instance_scalar_parameter_value(instance, name, value)
     edit.update_material_instance(instance)
     return instance
 
