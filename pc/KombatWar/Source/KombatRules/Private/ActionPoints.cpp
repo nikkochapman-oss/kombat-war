@@ -31,7 +31,8 @@ const FireModeText& detailsOf(FireMode mode) {
 
 bool hasMode(const Weapon& weapon, FireMode mode) {
     const std::optional<SmallArm> bullet = smallArmOf(weapon);
-    return mode == FireMode::Burst || (weapon.points && bullet && (mode == FireMode::Snap || bullet == SmallArm::Rifle));
+    if (weapon.points <= SNAP_POINTS) return mode == FireMode::Burst; // nothing is quicker than that, so nobody would choose it
+    return mode == FireMode::Burst || (bullet && (mode == FireMode::Snap || bullet == SmallArm::Rifle));
 }
 
 Weapon inMode(const Weapon& weapon, FireMode mode) {
