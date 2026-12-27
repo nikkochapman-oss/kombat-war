@@ -29,6 +29,8 @@ constexpr int AHEAD = 9;                           // places held, the depot lef
 constexpr int LAST_WAITS_LOW = 1, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
 constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
+/** What is still worth telling when months have gone by. Who was shelled last night, or what was promised, is not. */
+constexpr NewsKind STILL_NEWS[] = {NewsKind::PlaceLost, NewsKind::HeadquartersMoved, NewsKind::Joined, NewsKind::FoundDead, NewsKind::FoundCaptured, NewsKind::Exchanged, NewsKind::HeardRival};
 constexpr Stores START_STORES = {{{12, 3, 2, 1, 3, 2, 0, 1, 6, 0}}};
 
 int firstDayOf(std::uint32_t& rng, Phase phase) { return between(rng, dayOf(CHAPTERS[phase].earliest), dayOf(CHAPTERS[phase].latest)); }
@@ -199,6 +201,7 @@ void letMonthsPass(Campaign& campaign) {
 void beginPhase(Campaign& campaign, Phase phase) {
     Picture& picture = campaign.picture;
     Truth& truth = campaign.truth;
+    std::erase_if(picture.news, [](const News& news) { return std::ranges::find(STILL_NEWS, news.kind) == std::end(STILL_NEWS); });
     straightenFront(campaign);
     truth.attack.reset();
     truth.deliveries.clear();

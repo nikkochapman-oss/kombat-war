@@ -153,6 +153,20 @@ TEST("the war changes after a few fights for ground, months pass, and what was c
     for (const Person& person : campaign.picture.people) CHECK(person.whereabouts != Whereabouts::InHospital && person.tiredness == 0);
 }
 
+TEST("after months have gone by nobody speaks of what was shelled or promised the night before") {
+    int phases = 0;
+    for (const Player player : {Player::Careful, Player::Passive}) {
+        for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
+            play(player, seed, [&](const Campaign& now) {
+                if (!isInNews(now, NewsKind::PhaseBegan)) return;
+                phases++;
+                CHECK(!isInNews(now, NewsKind::AlliesShelled) && !isInNews(now, NewsKind::Delivered) && !isInNews(now, NewsKind::ReporterCame));
+            });
+        }
+    }
+    CHECK(phases == 2 * 2 * CAMPAIGNS);
+}
+
 TEST("a phase ends by itself if nobody fights for anything") {
     Campaign campaign = quietCampaign();
     campaign.picture.phaseBegan = campaign.picture.day;
