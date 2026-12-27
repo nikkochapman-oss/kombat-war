@@ -7,25 +7,13 @@
 #include <vector>
 
 #include "Kombat/Api.h"
+#include "Kombat/District/Ids.h"
 #include "Kombat/Generated/Ids.h"
 
-namespace kombat {
-
-enum class PlaceId : std::uint8_t {
-    StaraVarta, LypovaHreblia, KolisnyiDvir, TryDorohy, MedovaBalka, VilkhovaStantsiia, SovynyiHai, KovalskyiBrid, DovhiSady,
-    OrlynaMohyla, HirkaKrynytsia, ChornyiTerykon, NoviKuchuhury, TsehelnyiZavod, StepovaBrama, SkhidnyiVuzol
-};
-template <> inline constexpr std::array<std::string_view, 16> KEYS<PlaceId> = {"staraVarta", "lypovaHreblia", "kolisnyiDvir", "tryDorohy", "medovaBalka", "vilkhovaStantsiia", "sovynyiHai", "kovalskyiBrid", "dovhiSady",
-    "orlynaMohyla", "hirkaKrynytsia", "chornyiTerykon", "noviKuchuhury", "tsehelnyiZavod", "stepovaBrama", "skhidnyiVuzol"};
-
-enum class Holder : std::uint8_t { Us, Them };
-template <> inline constexpr std::array<std::string_view, 2> KEYS<Holder> = {"us", "them"};
+namespace kombat::district {
 
 /** What a place is good for. */
 enum class PlaceUse : std::uint8_t { Headquarters, Hospital, RepairYard, DroneWorkshop, RailStop, Crossroads, HighGround, Bridge, Village, CommandPost, Railhead };
-
-enum class Region : std::uint8_t { North, Centre, South };
-template <> inline constexpr std::array<std::string_view, 3> KEYS<Region> = {"north", "centre", "south"};
 
 struct Place {
     std::string_view name;
@@ -56,4 +44,4 @@ KOMBATRULES_API bool hasUseOf(const Holders& holders, Holder side, PlaceUse use)
 /** Does a place touch ground that the other side holds? */
 KOMBATRULES_API bool isAtFront(const Holders& holders, PlaceId id);
 
-} // namespace kombat
+} // namespace kombat::district

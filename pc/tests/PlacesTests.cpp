@@ -4,7 +4,7 @@
 #include "Kombat/District/Places.h"
 #include "Testing.h"
 
-using namespace kombat;
+using namespace kombat::district;
 using enum PlaceId;
 
 TEST("every place can be reached in more than one way, and each side begins with ground of its own and no pockets") {

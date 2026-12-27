@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace kombat {
+namespace kombat::district {
 namespace {
 
 using enum PlaceId;
@@ -100,4 +100,4 @@ bool isAtFront(const Holders& holders, PlaceId id) {
     return std::ranges::any_of(neighboursOf(id), [&](PlaceId other) { return holders[other] != holders[id]; });
 }
 
-} // namespace kombat
+} // namespace kombat::district

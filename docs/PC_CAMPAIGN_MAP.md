@@ -12,13 +12,13 @@ One district, one company, days that pass. Each day the player looks at what he 
 | --- | --- |
 | Place | One of 16 invented places. It has a holder, a use (hospital, repair yard, drone workshop, rail stop, crossroads, high ground) and a map to fight on |
 | Road | Joins two places. A place is **supplied** if own ground connects it to the side's source: headquarters for us, the railhead for him. Anything else is a **pocket** |
-| Person | Name, trade, home, speciality, traits, experience, grade, morale, tiredness, and where he is now: ready, in hospital, on leave, missing, gone home, transferred or dead |
+| Person | Name, trade, home, speciality, traits, experience, grade, morale, tiredness, and where he is now: ready, in hospital, on leave, missing, captured, gone home, transferred or dead |
 | Team | Three of them, up to six people each. A team stands at one place and does one thing a day. The commander travels with one and leads all |
 | Force | What the enemy really has at a place: soldiers, skill, vehicles, drones, guns, how well dug in |
 | Report | What the player was told about a force: day, source, a rough strength. Can be old or wrong |
 | Warning | What he was told about an attack to come. It starts as "something in the north" and sharpens with every source that finds out more |
 | Brigade | Its opinion of us (standing), requests on their way, and the allied soldiers it has put into places |
-| Operation | A fight on offer: assault, hold, raid, snatch, reconnaissance, break out or rescue. Some have a neighbour nearby with a task of his own |
+| Operation | A fight on offer: assault, hold, raid, snatch, reconnaissance, kill or capture, break out or rescue. Some have a neighbour nearby with a task of his own |
 
 ## What he knows and what is true
 
@@ -41,6 +41,10 @@ There is no clock. The player hears "soon" or "in a few days", and that can be w
 - **Wounds.** Light ones heal at once, serious ones take days in hospital, crippled people go home. If the hospital is lost, healing takes longer and some never come back.
 - **Morale** sinks with losses, no rest and pockets. Very low, and somebody refuses a risky operation. Leave, rest, a memorial and kept promises lift it.
 - **Brigade** is asked for a capability, never for a model. It sends what is on the shelf, sooner if the crossroads and the rail stop are ours. It can be asked to hold a place, and comes only where there is a way.
+- **Prisoners** we bring out can be handed to brigade at no cost. Every one of them counts towards an exchange, whether he talks or not. What he says is a separate gain: a conscript knows nothing about the district, an officer may know the plan, a specialist knows his own trade, and some lie.
+- **Kill or capture.** Somebody names an important man and a place, and it can be old or wrong, so the bed may be empty. Alive he is worth most, and what he says can lead to the next one.
+- **Vehicles.** One of ours can come along on an operation. A vehicle taken from the enemy comes home and is ours, as worn as it is.
+- **Left behind.** Whoever is left on the field is missing. Only the truth knows whether he is dead or a prisoner, and brigade may find out in time. It can get a prisoner back in an exchange, and those we handed over help.
 - **Neighbours.** Brigade judges only what the player chose. A call for help that could not be answered never counts against him.
 
 ## Three phases and one last operation
@@ -53,4 +57,4 @@ The **epilogue** is facts, not text: how the front ended, which places are held,
 
 ## Where it meets the battle
 
-`BattleContract.h` is the only place. **In:** operation, map, phase, day or night, weather, mud, the people who go, stores, a vehicle, the enemy's force, allied soldiers, the neighbour, the dice. **Out:** was the aim reached, how each person fared and who saved whom, what the enemy lost, what was used up, and for each call for help whether it could be answered and whether it was.
+`BattleContract.h` is the only place. **In:** operation, map, phase, day or night, weather, mud, the people who go, stores, a vehicle, the enemy's force, allied soldiers, the neighbour, the dice. **Out:** was the aim reached, how each person fared and who saved whom, what the enemy lost, what was used up, the prisoners with rank, role and nature, and for each call for help whether it could be answered and whether it was.
