@@ -1,6 +1,7 @@
 """The landscape: its shape, its ground, and what grows by the hundred thousand on it."""
 import unreal
 
+from . import roads
 from .files import ART, new_asset, read_json
 from .materials import Nodes, as_wire, edit
 
@@ -18,12 +19,13 @@ GROWS = {
     'Grass': ('SM_grass', 260, (.6, 1.3), 300, False),
 }
 WORN = 'Mud'  # what shows where the grass is worn away
+ASPHALT = (.13, .13, .135)  # the grey of an old road
 
 
 def build(map_name, world, meshes):
     shape, folder = world['landscape'], f'{FOLDER}/{map_name}'
     unreal.EditorAssetLibrary.delete_directory(folder)
-    material = build_material(folder, shape['layers'], meshes)
+    material = build_material(folder, world, meshes)
     editor = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     land = editor.create_landscape(unreal.Vector(*shape['centre_cm']), unreal.Rotator(0, 0, 0), unreal.Vector(*shape['scale']),
                                    unreal.IntPoint(*shape['components']), 1, shape['quads'], material)
@@ -39,19 +41,26 @@ def build(map_name, world, meshes):
     return land
 
 
-def build_material(folder, layers, meshes):
-    """Blends the ground layers by their painted weight, breaks up the repetition, and lets plants grow."""
-    sets = read_json('materials.json')['sets']
+def build_material(folder, world, meshes):
+    """Blends the ground layers by their painted weight, breaks up the repetition, lays the roads on top, and lets plants grow."""
+    sets, layers = read_json('materials.json')['sets'], world['landscape']['layers']
     material = new_asset(f'{folder}/M_Land', unreal.Material, unreal.MaterialFactoryNew())
     nodes = Nodes(material)
     place = nodes.add(unreal.MaterialExpressionWorldPosition), 'XY'
     flat = nodes.add(unreal.MaterialExpressionAppendVector, [('A', *place), ('B', nodes.number(0))])
     samples = {layer: sample_ground(nodes, place, sets, layer) for layer in layers}
     worn = worn_away(nodes, flat)
-    samples['Grass'] = tuple(nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', *as_wire(grass)), ('B', *as_wire(bare)), ('Alpha', worn)])
-                             for grass, bare in zip(samples['Grass'], samples[WORN]))
+    samples['Grass'] = tuple(nodes.mix(grass, bare, worn) for grass, bare in zip(samples['Grass'], samples[WORN]))
 
-    colour, normal, orm = (blend(nodes, layers, {layer: sample[kind] for layer, sample in samples.items()}) for kind in range(3))
+    # The paved road gets an edge of its own below. Under it, and beside it where its paint has run, lies the dirt of its shoulder.
+    under = {**samples, 'Asphalt': samples['Dirt']}
+    colour, normal, orm = (blend(nodes, layers, {layer: sample[kind] for layer, sample in under.items()}) for kind in range(3))
+    paved, asphalt_shade, lane_shade, middle = road_marks(nodes, place, folder, world, sets['Asphalt'])
+    colour = nodes.mix(nodes.multiply(colour, lane_shade), samples['Grass'][0], middle)
+    # Seen from above, the light and dark stains of the asphalt picture hide the marks of the road. Half of them are taken out.
+    even = nodes.mix(samples['Asphalt'][0], nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*ASPHALT, 1)), nodes.number(.5))
+    colour, normal, orm = (nodes.mix(ground, road, paved)
+                           for ground, road in zip((colour, normal, orm), (nodes.multiply(even, asphalt_shade), *samples['Asphalt'][1:])))
     nodes.result(nodes.multiply(colour, patches(nodes, flat)), unreal.MaterialProperty.MP_BASE_COLOR)
     nodes.result(normal, unreal.MaterialProperty.MP_NORMAL)
     nodes.result(channel(nodes, orm, 'r'), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
@@ -66,15 +75,33 @@ def sample_ground(nodes, place, sets, layer):
     name, tint = GROUND[layer]
     values = sets[name]
     spread = nodes.add(unreal.MaterialExpressionDivide, [('A', *place)], const_b=values['tile'] * 100)
-
-    def sample(kind, sampler):
-        texture = unreal.load_asset(f"/Game/Textures/{values[kind].rsplit('/', 1)[-1].rsplit('.', 1)[0]}")
-        return nodes.add(unreal.MaterialExpressionTextureSample, [('UVs', spread)], texture=texture, sampler_type=sampler,
-                         sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
-
     paint = nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*tint, 1))
-    colour = nodes.multiply((sample('baseColour', unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), 'RGB'), paint)
-    return colour, (sample('normal', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), 'RGB'), (sample('orm', unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), 'RGB')
+    colour = nodes.multiply((sample(nodes, spread, values['baseColour'], unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), 'RGB'), paint)
+    return (colour, (sample(nodes, spread, values['normal'], unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), 'RGB'),
+            (sample(nodes, spread, values['orm'], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), 'RGB'))
+
+
+def sample(nodes, spread, file, sampler):
+    """One of our pictures, repeated over the land."""
+    texture = unreal.load_asset(f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}")
+    return nodes.add(unreal.MaterialExpressionTextureSample, [('UVs', spread)], texture=texture, sampler_type=sampler,
+                     sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+
+
+def road_marks(nodes, place, folder, world, asphalt):
+    """Four wires, see roads.MARKS: where the paved road lies, how dark it is, how dark a dirt road is, and the grass in its middle."""
+    texture, start_cm, size_cm = roads.build(folder, world)
+    corner = nodes.add(unreal.MaterialExpressionConstant2Vector, r=start_cm[0], g=start_cm[1])
+    size = nodes.add(unreal.MaterialExpressionConstant2Vector, r=size_cm[0], g=size_cm[1])
+    spot = nodes.add(unreal.MaterialExpressionDivide, [('A', nodes.add(unreal.MaterialExpressionSubtract, [('A', *place), ('B', corner)])), ('B', size)])
+    far = nodes.add(unreal.MaterialExpressionTextureSample, [('UVs', spot)], texture=texture, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    reach = nodes.number(roads.REACH_M)
+    # The cracks of the asphalt picture are too fine to be seen from above. Laid out three times as large, the same picture gives cracks that are.
+    large = sample(nodes, nodes.add(unreal.MaterialExpressionDivide, [('A', *place)], const_b=asphalt['tile'] * 300), asphalt['baseColour'],
+                   unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    marks = nodes.custom('Roads', roads.MARKS, unreal.CustomMaterialOutputType.CMOT_FLOAT4, Paved=nodes.multiply((far, 'R'), reach),
+                         Lane=nodes.multiply((far, 'G'), reach), Large=(large, 'G'))
+    return [channel(nodes, marks, letter) for letter in 'rgba']
 
 
 def blend(nodes, layers, sources):
