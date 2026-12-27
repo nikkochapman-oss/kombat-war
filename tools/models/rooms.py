@@ -15,7 +15,7 @@ from mesh import move, spin
 from walls import THICK, beam, heap, loose, strew
 
 DOOR_ROOM, WINDOW_FREE = .95, .85                    # metres kept free in front of a door; what is taller than this does not go before a window
-KEPT = {'lived': 1, 'left': .8, 'looted': .45, 'held': .55}                                         # share of the furniture still there
+KEPT = {'lived': 1, 'left': .95, 'looted': .65, 'held': .65}                                         # share of the furniture still there
 CARPETS = 'carpet', 'carpet_blue', 'carpet_flowers'
 COVERS = 'Cloth_Red', 'Cloth_Blue', 'Cloth_Green', 'Cloth_White'
 
@@ -293,9 +293,9 @@ def _doors(h, w, made, level, thick, bounds, always):
     state = lambda: always or ('open', 'open', 'ajar', 'shut', 'bare')[rng.integers(5)]
     for i, (right, column) in enumerate(made):
         for a, b in zip(column, column[1:]):                                                       # walls across the column
-            y, long = (a.y1 + b.y0) / 2, a.x1 - a.x0
+            y = (a.y1 + b.y0) / 2
             gaps = [(_door_place(h, level, 0, a.x0, a.x1, y), .85, state())] if joined(a, b) else []
-            h.partition((a.x0, y), (a.x0 + long, y), w, [(x - a.x0, *rest) for x, *rest in gaps], level, thick)
+            h.partition((a.x0, y), (a.x1, y), w, [(x - a.x0, *rest) for x, *rest in gaps], level, thick)
         if i + 1 < len(made):
             gaps = []
             for a in column:

@@ -811,9 +811,9 @@
    "set": "FloorBoards",
    "tile": 1.8,
    "tint": [
-    0.3231,
-    0.1651,
-    0.1274
+    0.2747,
+    0.162,
+    0.1221
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
@@ -837,9 +837,9 @@
    "set": "FloorBoards",
    "tile": 1.8,
    "tint": [
-    0.2664,
-    0.1779,
-    0.1301
+    0.2159,
+    0.1714,
+    0.107
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
@@ -1279,9 +1279,9 @@
    "set": "Straw",
    "tile": 1.2,
    "tint": [
-    1.0,
-    1.0,
-    1.0
+    0.6105,
+    0.5711,
+    0.4793
    ],
    "roughnessScale": 1.0,
    "twoSided": true,

@@ -2112,17 +2112,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_brick_storey0.glb",
-     "triangles": 25003,
+     "triangles": 28469,
      "bounds": {
       "min": [
        -8.6,
-       -0.203,
-       -8.509
+       -0.241,
+       -8.266
       ],
       "max": [
-       10.102,
+       9.999,
        3.012,
-       8.681
+       8.731
       ]
      },
      "slots": [
@@ -2141,6 +2141,7 @@
       "GrassDry",
       "GrassesDull",
       "LeavesVine",
+      "Linoleum_Brown",
       "Linoleum_Green",
       "Litter",
       "Metal_Black",
@@ -2175,15 +2176,15 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_brick_storey0_marks.glb",
-     "triangles": 982,
+     "triangles": 980,
      "bounds": {
       "min": [
-       -5.084,
-       -0.164,
-       -6.86
+       -5.174,
+       -0.14,
+       -6.856
       ],
       "max": [
-       8.458,
+       8.465,
        3.002,
        7.468
       ]
@@ -2195,15 +2196,15 @@
     },
     "roof": {
      "file": "models/finished/SM_brick_roof.glb",
-     "triangles": 13898,
+     "triangles": 13926,
      "bounds": {
       "min": [
-       -8.961,
+       -8.616,
        0.184,
-       -7.406
+       -7.397
       ],
       "max": [
-       8.922,
+       8.982,
        6.344,
        7.796
       ]
@@ -2211,7 +2212,6 @@
      "slots": [
       "BrickRed",
       "Concrete",
-      "LeavesVine",
       "Litter",
       "Metal_Black",
       "Metal_Grey",
@@ -2221,6 +2221,7 @@
       "RustySheet",
       "Shifer",
       "Shifer_Dark",
+      "Shifer_Red",
       "WoodBrown",
       "WoodDark",
       "WoodGrey",
@@ -2229,17 +2230,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_brick_roof_marks.glb",
-     "triangles": 1339,
+     "triangles": 1509,
      "bounds": {
       "min": [
-       -7.98,
-       2.103,
-       -7.277
+       -6.032,
+       2.024,
+       -7.099
       ],
       "max": [
-       8.824,
-       5.553,
-       7.333
+       8.447,
+       5.619,
+       7.619
       ]
      },
      "slots": [
@@ -2249,17 +2250,17 @@
     },
     "far1": {
      "file": "models/finished/SM_brick_far1.glb",
-     "triangles": 8151,
+     "triangles": 8625,
      "bounds": {
       "min": [
        -8.605,
-       -0.203,
-       -8.419
+       -0.172,
+       -8.188
       ],
       "max": [
-       10.102,
+       9.703,
        6.344,
-       8.681
+       8.29
       ]
      },
      "slots": [
@@ -2294,11 +2295,11 @@
     },
     "far2": {
      "file": "models/finished/SM_brick_far2.glb",
-     "triangles": 3135,
+     "triangles": 3171,
      "bounds": {
       "min": [
        -8.605,
-       -0.203,
+       -0.172,
        -7.658
       ],
       "max": [
@@ -2347,17 +2348,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_ochre_storey0.glb",
-     "triangles": 25797,
+     "triangles": 27521,
      "bounds": {
       "min": [
-       -9.873,
-       -0.29,
-       -8.733
+       -9.808,
+       -0.341,
+       -9.064
       ],
       "max": [
-       9.721,
-       2.912,
-       8.604
+       9.641,
+       2.988,
+       8.817
       ]
      },
      "slots": [
@@ -2375,11 +2376,14 @@
       "GrassesDull",
       "LeavesVine",
       "Linoleum",
+      "Linoleum_Brown",
       "Litter",
       "LogEnd",
       "Metal_Black",
+      "Metal_Green",
       "Metal_Grey",
       "Metal_Olive",
+      "Metal_Red",
       "Metal_White",
       "Papers",
       "PlasterInside",
@@ -2402,17 +2406,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_ochre_storey0_marks.glb",
-     "triangles": 1138,
+     "triangles": 1136,
      "bounds": {
       "min": [
-       -8.456,
-       -0.054,
+       -8.466,
+       -0.143,
        -7.428
       ],
       "max": [
-       8.349,
+       8.27,
        2.902,
-       7.317
+       7.259
       ]
      },
      "slots": [
@@ -2422,12 +2426,12 @@
     },
     "roof": {
      "file": "models/finished/SM_ochre_roof.glb",
-     "triangles": 10714,
+     "triangles": 10758,
      "bounds": {
       "min": [
-       -8.826,
+       -8.896,
        0.185,
-       -7.786
+       -8.215
       ],
       "max": [
        8.594,
@@ -2456,16 +2460,16 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_ochre_roof_marks.glb",
-     "triangles": 350,
+     "triangles": 390,
      "bounds": {
       "min": [
-       -8.387,
-       1.965,
-       -7.384
+       -8.323,
+       2.004,
+       -7.188
       ],
       "max": [
        8.093,
-       5.334,
+       5.093,
        7.109
       ]
      },
@@ -2476,17 +2480,17 @@
     },
     "far1": {
      "file": "models/finished/SM_ochre_far1.glb",
-     "triangles": 9936,
+     "triangles": 10222,
      "bounds": {
       "min": [
-       -9.628,
-       -0.29,
-       -8.733
+       -9.808,
+       -0.341,
+       -8.835
       ],
       "max": [
-       9.564,
+       9.641,
        7.372,
-       8.022
+       8.319
       ]
      },
      "slots": [
@@ -2517,15 +2521,15 @@
     },
     "far2": {
      "file": "models/finished/SM_ochre_far2.glb",
-     "triangles": 2210,
+     "triangles": 2142,
      "bounds": {
       "min": [
        -8.9,
-       -0.29,
+       -0.341,
        -7.776
       ],
       "max": [
-       8.707,
+       8.794,
        7.372,
        7.7
       ]
@@ -2567,17 +2571,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_timber_storey0.glb",
-     "triangles": 30365,
+     "triangles": 33087,
      "bounds": {
       "min": [
-       -12.722,
-       -0.31,
-       -9.911
+       -12.783,
+       -0.338,
+       -9.586
       ],
       "max": [
-       12.772,
-       3.089,
-       9.541
+       13.085,
+       3.031,
+       9.622
       ]
      },
      "slots": [
@@ -2597,18 +2601,17 @@
       "Linoleum_Brown",
       "Litter",
       "Metal_Black",
-      "Metal_Green",
       "Metal_Grey",
       "Metal_Olive",
       "Metal_Red",
       "Metal_White",
-      "Papers",
       "PlasterInside",
       "PlasterInside_Blue",
       "PlasterInside_Green",
       "PlasterInside_Ochre",
       "PlasterInside_Rose",
       "Plaster_White",
+      "Rust",
       "Straw",
       "Weeds",
       "WoodBrown",
@@ -2621,10 +2624,10 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_timber_storey0_marks.glb",
-     "triangles": 1535,
+     "triangles": 1533,
      "bounds": {
       "min": [
-       -11.261,
+       -11.268,
        0.0,
        -8.234
       ],
@@ -2641,17 +2644,17 @@
     },
     "roof": {
      "file": "models/finished/SM_timber_roof.glb",
-     "triangles": 18349,
+     "triangles": 18257,
      "bounds": {
       "min": [
-       -11.796,
+       -11.841,
        1.903,
-       -8.8
+       -8.808
       ],
       "max": [
-       12.083,
+       12.12,
        6.814,
-       8.44
+       8.738
       ]
      },
      "slots": [
@@ -2679,14 +2682,14 @@
      "triangles": 1340,
      "bounds": {
       "min": [
-       -11.379,
-       2.139,
-       -8.347
+       -11.281,
+       2.12,
+       -8.398
       ],
       "max": [
-       11.488,
-       5.311,
-       8.005
+       11.192,
+       5.379,
+       8.084
       ]
      },
      "slots": [
@@ -2696,17 +2699,17 @@
     },
     "far1": {
      "file": "models/finished/SM_timber_far1.glb",
-     "triangles": 12553,
+     "triangles": 13389,
      "bounds": {
       "min": [
-       -12.498,
-       -0.31,
-       -9.564
+       -12.774,
+       -0.338,
+       -9.365
       ],
       "max": [
-       12.445,
+       12.634,
        6.814,
-       9.179
+       9.489
       ]
      },
      "slots": [
@@ -2737,17 +2740,17 @@
     },
     "far2": {
      "file": "models/finished/SM_timber_far2.glb",
-     "triangles": 3384,
+     "triangles": 3528,
      "bounds": {
       "min": [
-       -11.796,
-       -0.31,
+       -11.841,
+       -0.338,
        -8.579
       ],
       "max": [
-       12.083,
+       12.12,
        6.814,
-       8.616
+       8.738
       ]
      },
      "slots": [
@@ -2787,17 +2790,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_shop_storey0.glb",
-     "triangles": 47457,
+     "triangles": 46893,
      "bounds": {
       "min": [
-       -12.908,
-       -0.26,
+       -12.876,
+       -0.293,
        -10.08
       ],
       "max": [
-       13.033,
+       12.755,
        3.412,
-       9.762
+       9.863
       ]
      },
      "slots": [
@@ -2812,11 +2815,11 @@
       "Concrete",
       "Concrete_Dark",
       "FloorBoards_Grey",
-      "Glass",
       "GrassDry",
       "GrassesDull",
       "LeavesVine",
       "Linoleum",
+      "Linoleum_Brown",
       "Litter",
       "Metal_Black",
       "Metal_Green",
@@ -2852,15 +2855,15 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_shop_storey0_marks.glb",
-     "triangles": 1231,
+     "triangles": 1235,
      "bounds": {
       "min": [
        -11.321,
-       -0.115,
-       -8.063
+       -0.132,
+       -8.068
       ],
       "max": [
-       11.364,
+       11.365,
        3.402,
        8.258
       ]
@@ -2872,7 +2875,7 @@
     },
     "roof": {
      "file": "models/finished/SM_shop_roof.glb",
-     "triangles": 14712,
+     "triangles": 14756,
      "bounds": {
       "min": [
        -11.692,
@@ -2880,7 +2883,7 @@
        -8.594
       ],
       "max": [
-       11.826,
+       11.815,
        7.259,
        8.596
       ]
@@ -2909,17 +2912,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_shop_roof_marks.glb",
-     "triangles": 1104,
+     "triangles": 1098,
      "bounds": {
       "min": [
-       -11.743,
-       2.331,
-       -8.447
+       -11.602,
+       2.237,
+       -7.848
       ],
       "max": [
-       11.653,
-       5.782,
-       6.989
+       11.556,
+       5.738,
+       8.452
       ]
      },
      "slots": [
@@ -2928,17 +2931,17 @@
     },
     "far1": {
      "file": "models/finished/SM_shop_far1.glb",
-     "triangles": 11082,
+     "triangles": 10748,
      "bounds": {
       "min": [
-       -12.188,
-       -0.26,
+       -12.278,
+       -0.293,
        -10.046
       ],
       "max": [
-       12.653,
+       12.755,
        7.259,
-       9.275
+       9.68
       ]
      },
      "slots": [
@@ -2974,15 +2977,15 @@
     },
     "far2": {
      "file": "models/finished/SM_shop_far2.glb",
-     "triangles": 2928,
+     "triangles": 3020,
      "bounds": {
       "min": [
        -11.67,
-       -0.26,
+       -0.293,
        -10.046
       ],
       "max": [
-       11.826,
+       11.815,
        7.259,
        8.701
       ]
@@ -3236,17 +3239,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_homestead_storey0.glb",
-     "triangles": 42457,
+     "triangles": 41157,
      "bounds": {
       "min": [
-       -12.726,
-       -0.264,
-       -9.757
+       -12.959,
+       -0.286,
+       -9.895
       ],
       "max": [
-       12.934,
+       13.078,
        3.009,
-       9.227
+       9.137
       ]
      },
      "slots": [
@@ -3294,17 +3297,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_homestead_storey0_marks.glb",
-     "triangles": 1132,
+     "triangles": 1128,
      "bounds": {
       "min": [
        -11.365,
-       -0.148,
+       -0.169,
        -8.233
       ],
       "max": [
        11.229,
        2.999,
-       7.658
+       7.655
       ]
      },
      "slots": [
@@ -3314,17 +3317,17 @@
     },
     "roof": {
      "file": "models/finished/SM_homestead_roof.glb",
-     "triangles": 15744,
+     "triangles": 15712,
      "bounds": {
       "min": [
-       -12.0,
+       -12.027,
        0.186,
-       -8.805
+       -8.728
       ],
       "max": [
-       12.039,
+       12.133,
        7.069,
-       8.197
+       8.269
       ]
      },
      "slots": [
@@ -3350,17 +3353,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_homestead_roof_marks.glb",
-     "triangles": 1446,
+     "triangles": 1340,
      "bounds": {
       "min": [
-       -11.44,
-       1.996,
-       -8.608
+       -11.544,
+       1.998,
+       -8.605
       ],
       "max": [
-       10.988,
-       5.631,
-       7.949
+       10.843,
+       5.683,
+       7.314
       ]
      },
      "slots": [
@@ -3369,17 +3372,17 @@
     },
     "far1": {
      "file": "models/finished/SM_homestead_far1.glb",
-     "triangles": 14500,
+     "triangles": 13452,
      "bounds": {
       "min": [
-       -12.696,
-       -0.264,
-       -9.757
+       -12.518,
+       -0.286,
+       -9.738
       ],
       "max": [
-       12.577,
+       12.329,
        7.069,
-       8.68
+       8.709
       ]
      },
      "slots": [
@@ -3411,15 +3414,15 @@
     },
     "far2": {
      "file": "models/finished/SM_homestead_far2.glb",
-     "triangles": 2905,
+     "triangles": 2809,
      "bounds": {
       "min": [
-       -12.0,
-       -0.264,
+       -12.027,
+       -0.286,
        -8.728
       ],
       "max": [
-       12.039,
+       12.133,
        7.069,
        8.341
       ]
@@ -3461,15 +3464,15 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_culture_storey0.glb",
-     "triangles": 33227,
+     "triangles": 32439,
      "bounds": {
       "min": [
-       -12.865,
-       -0.352,
-       -9.963
+       -12.545,
+       -0.25,
+       -9.687
       ],
       "max": [
-       12.786,
+       12.882,
        3.81,
        9.211
       ]
@@ -3512,17 +3515,17 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_culture_storey0_marks.glb",
-     "triangles": 1071,
+     "triangles": 1081,
      "bounds": {
       "min": [
-       -11.26,
+       -11.266,
        0.0,
-       -8.372
+       -8.358
       ],
       "max": [
-       11.402,
-       3.876,
-       6.468
+       11.425,
+       3.799,
+       6.47
       ]
      },
      "slots": [
@@ -3532,15 +3535,15 @@
     },
     "storey1": {
      "file": "models/finished/SM_culture_storey1.glb",
-     "triangles": 33992,
+     "triangles": 35592,
      "bounds": {
       "min": [
        -11.389,
        0.597,
-       -8.817
+       -9.149
       ],
       "max": [
-       12.01,
+       11.737,
        6.212,
        8.277
       ]
@@ -3556,10 +3559,10 @@
       "Concrete",
       "Concrete_Dark",
       "FloorBoards_Grey",
-      "LeavesVine",
       "Litter",
       "Metal_Black",
       "Metal_Grey",
+      "Metal_Olive",
       "PlasterFlaked_Blue",
       "PlasterInside",
       "PlasterInside_Blue",
@@ -3569,6 +3572,7 @@
       "RustySheet",
       "Shifer",
       "Shifer_Dark",
+      "Shifer_Red",
       "Tarp_Olive",
       "WoodBrown",
       "WoodDark",
@@ -3580,15 +3584,15 @@
     },
     "storey1_marks": {
      "file": "models/finished/SM_culture_storey1_marks.glb",
-     "triangles": 908,
+     "triangles": 850,
      "bounds": {
       "min": [
-       -11.236,
-       2.4,
-       -8.586
+       -11.237,
+       2.413,
+       -8.614
       ],
       "max": [
-       11.376,
+       9.746,
        6.201,
        6.435
       ]
@@ -3600,7 +3604,7 @@
     },
     "roof": {
      "file": "models/finished/SM_culture_roof.glb",
-     "triangles": 7162,
+     "triangles": 6982,
      "bounds": {
       "min": [
        -11.708,
@@ -3622,25 +3626,23 @@
       "Plaster_White",
       "Rust",
       "RustySheet",
-      "Shifer",
-      "Shifer_Red",
       "WoodBrown",
       "WoodGrey"
      ]
     },
     "roof_marks": {
      "file": "models/finished/SM_culture_roof_marks.glb",
-     "triangles": 372,
+     "triangles": 314,
      "bounds": {
       "min": [
-       -11.621,
-       6.018,
-       -2.358
+       -10.648,
+       5.937,
+       -2.471
       ],
       "max": [
-       5.638,
-       8.3,
-       5.996
+       5.606,
+       8.475,
+       6.57
       ]
      },
      "slots": [
@@ -3649,15 +3651,15 @@
     },
     "far1": {
      "file": "models/finished/SM_culture_far1.glb",
-     "triangles": 19293,
+     "triangles": 18233,
      "bounds": {
       "min": [
-       -12.321,
-       -0.352,
-       -9.963
+       -12.447,
+       -0.25,
+       -9.314
       ],
       "max": [
-       12.323,
+       12.168,
        9.485,
        9.211
       ]
@@ -3690,15 +3692,15 @@
     },
     "far2": {
      "file": "models/finished/SM_culture_far2.glb",
-     "triangles": 3611,
+     "triangles": 3523,
      "bounds": {
       "min": [
        -11.708,
-       -0.352,
-       -8.896
+       -0.25,
+       -8.873
       ],
       "max": [
-       12.01,
+       11.832,
        9.485,
        9.211
       ]
@@ -3742,17 +3744,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_flats_storey0.glb",
-     "triangles": 32016,
+     "triangles": 34434,
      "bounds": {
       "min": [
-       -12.572,
-       -0.317,
-       -8.803
+       -12.774,
+       -0.358,
+       -8.923
       ],
       "max": [
-       12.78,
-       3.637,
-       10.041
+       12.658,
+       3.61,
+       9.709
       ]
      },
      "slots": [
@@ -3790,6 +3792,7 @@
       "Tarp_Olive",
       "Weeds",
       "WoodBrown",
+      "WoodDark",
       "WoodGrey",
       "Wood_Brown",
       "Wood_Green",
@@ -3798,16 +3801,16 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_flats_storey0_marks.glb",
-     "triangles": 1143,
+     "triangles": 1159,
      "bounds": {
       "min": [
-       -11.266,
-       -0.162,
-       -7.263
+       -11.258,
+       -0.137,
+       -7.264
       ],
       "max": [
-       11.268,
-       3.463,
+       11.267,
+       3.534,
        8.335
       ]
      },
@@ -3818,7 +3821,7 @@
     },
     "storey1": {
      "file": "models/finished/SM_flats_storey1.glb",
-     "triangles": 19884,
+     "triangles": 20128,
      "bounds": {
       "min": [
        -11.405,
@@ -3826,9 +3829,9 @@
        -8.436
       ],
       "max": [
-       11.678,
+       11.669,
        6.611,
-       8.709
+       8.684
       ]
      },
      "slots": [
@@ -3852,6 +3855,7 @@
       "Metal_Blue",
       "Metal_Green",
       "Metal_Grey",
+      "Metal_Olive",
       "Metal_White",
       "PlasterFlaked_Green",
       "PlasterInside",
@@ -3863,6 +3867,7 @@
       "Rubble",
       "Shifer",
       "WoodBrown",
+      "WoodDark",
       "WoodGrey",
       "Wood_Brown",
       "Wood_White"
@@ -3870,17 +3875,17 @@
     },
     "storey1_marks": {
      "file": "models/finished/SM_flats_storey1_marks.glb",
-     "triangles": 647,
+     "triangles": 623,
      "bounds": {
       "min": [
-       -4.435,
-       1.789,
-       -7.233
+       -4.436,
+       2.147,
+       -7.234
       ],
       "max": [
-       11.232,
-       6.651,
-       8.305
+       11.465,
+       6.655,
+       8.232
       ]
      },
      "slots": [
@@ -3900,7 +3905,7 @@
       "max": [
        11.407,
        8.995,
-       8.596
+       8.529
       ]
      },
      "slots": [
@@ -3919,17 +3924,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_flats_roof_marks.glb",
-     "triangles": 82,
+     "triangles": 80,
      "bounds": {
       "min": [
-       -8.819,
-       2.865,
-       3.725
+       -10.239,
+       2.668,
+       0.395
       ],
       "max": [
-       -4.981,
-       3.114,
-       6.148
+       -2.136,
+       6.676,
+       8.215
       ]
      },
      "slots": [
@@ -3938,17 +3943,17 @@
     },
     "far1": {
      "file": "models/finished/SM_flats_far1.glb",
-     "triangles": 13722,
+     "triangles": 13574,
      "bounds": {
       "min": [
-       -12.156,
-       -0.317,
+       -12.174,
+       -0.358,
        -8.436
       ],
       "max": [
-       12.361,
+       12.173,
        8.995,
-       9.217
+       9.332
       ]
      },
      "slots": [
@@ -3985,15 +3990,15 @@
     },
     "far2": {
      "file": "models/finished/SM_flats_far2.glb",
-     "triangles": 4313,
+     "triangles": 4361,
      "bounds": {
       "min": [
        -11.701,
-       -0.317,
+       -0.358,
        -8.145
       ],
       "max": [
-       11.854,
+       11.775,
        8.995,
        8.68
       ]
