@@ -127,6 +127,7 @@
             return weapon.arc ? 'Choose where it should land.' : 'Choose a target. The numbers are your chances to hit.';
         }
         if (mode.kind === 'move' && unit.uid && unit.points < 1) return `${firstName(unit.name)} is done for this turn.`;
+        if (mode.kind === 'move' && !book.kinds[unit.kind].weapons.length) return 'Choose a spot to fly to.';
         return HINTS[mode.kind];
     }
 

@@ -418,7 +418,7 @@ void writeFireForecast(Json& json, const Unit& unit, BatteryId id, bool isSmoke,
     const Weapon& shell = isSmoke ? battery.smoke : battery.he;
     const Unit* observer = observerFor(battle, unit, id, at);
     json.open('{').pair("why", describe(whyNoFireCall(battle, unit, id, isSmoke, at))).pair("min", battery.min).pair("range", battery.range).pair("cloud", shell.cloudR);
-    json.pair("observer", observer ? std::string_view(observer->crew[0]) : "").pair("error", observer ? errorOf(battle, *observer, at) : 0.0).pair("corrects", isCorrection(battle, unit, id, at)).key("rings").open('[');
+    json.pair("observer", observer ? std::string_view(observer->crew[0]) : "").pair("byAlly", observer && observer->isAllied).pair("error", observer ? errorOf(battle, *observer, at) : 0.0).pair("corrects", isCorrection(battle, unit, id, at)).key("rings").open('[');
     if (shell.blast) json.value(shell.blast->lethal).value(shell.blast->severe).value(shell.blast->light);
     json.close(']').pair("own", isSmoke ? 0 : dangerClose(battle, unit, id, at).size()).close('}');
 }
@@ -496,6 +496,9 @@ void writeKits(Json& json, TestMission goal) {
             if (weapon->points > poolOf(unit)) json.value(weapon->shortName);
         }
         if (unit.drones && costOf(unit, Deed::Launch) > poolOf(unit)) json.value("a drone");
+        Battle alone;
+        alone.units = {unit}; // with nobody beside him who hands him the rounds
+        if (weaponOf(unit, WeaponId::Mortar60) && fireCallCost(alone, unit, BatteryId::Mortar60, false) > poolOf(unit)) json.value("the mortar without a helper");
         json.close(']').close('}');
     }
     json.close(']');
