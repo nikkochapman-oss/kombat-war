@@ -653,6 +653,16 @@ def _without_small(m, smallest):
     return kept
 
 
+def _take_over(m, slot, mesh):
+    """Adds the triangles of a Blender mesh, with one corner wherever place, normal and spot on the picture are the same."""
+    loops = np.array([t.loops for t in mesh.loop_triangles]).ravel()
+    places = np.array([v.co for v in mesh.vertices])[[mesh.loops[i].vertex_index for i in loops]]
+    normals = np.array([mesh.corner_normals[i].vector for i in loops])
+    spots = np.array([mesh.uv_layers[0].data[i].uv for i in loops])
+    rows, number = np.unique(np.hstack([places, normals, spots]).round(6), axis=0, return_inverse=True)
+    m.raw(slot, rows[:, :3], rows[:, 3:6], rows[:, 6:], number.reshape(-1, 3))
+
+
 def _simplified(m, share, crease=math.radians(38)):
     """The model with about this share of its triangles, slot by slot."""
     small = Mesh(m.name)
@@ -672,13 +682,7 @@ def _simplified(m, share, crease=math.radians(38)):
         done = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         done.set_sharp_from_angle(angle=crease)
         done.calc_loop_triangles()
-        if not done.loop_triangles: continue
-        loops = np.array([t.loops for t in done.loop_triangles]).ravel()
-        places = np.array([v.co for v in done.vertices])[[done.loops[i].vertex_index for i in loops]]
-        normals = np.array([done.corner_normals[i].vector for i in loops])
-        spots = np.array([done.uv_layers[0].data[i].uv for i in loops])
-        rows, number = np.unique(np.hstack([places, normals, spots]).round(6), axis=0, return_inverse=True)
-        small.raw(slot, rows[:, :3], rows[:, 3:6], rows[:, 6:], number.reshape(-1, 3))
+        if done.loop_triangles: _take_over(small, slot, done)
         bpy.data.objects.remove(body)
         for used in (mesh, done): bpy.data.meshes.remove(used)
     return small
