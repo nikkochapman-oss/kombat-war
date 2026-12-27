@@ -20,6 +20,9 @@ SHOUT_WORDS = 14        # words that somebody shouts in a fight
 BATTLE_LINES = 150      # so that nothing is heard again too soon
 EVENT_LINES = 4         # different lines for each thing that happens in a battle
 HISTORY_SENTENCES = 3
+NUMBER_WORDS = {word: number for number, word in enumerate(
+    'two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(), 2)}
+NUMBER_WORDS |= {'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90, 'half': 0.5}
 NOT_SHOWN = ('kind', 'explains', 'sources', 'neverTogether')    # ids and names from other files, never shown to the player
 FORBIDDEN = {
     'a dash': re.compile('[\u2013\u2014]'),
@@ -92,6 +95,28 @@ def facts(equipment):
                 yield f'{id}/{part}', row
 
 
+def numbers(text):
+    """Every number in a text, in digits or in words. Names such as T-72 or 2A46 are no numbers, and neither is the word one."""
+    found = {float(digits.replace(',', '')) for digits in re.findall(r'(?<![\w.,-])\d+(?:,\d{3})*(?:\.\d+)?(?![\w-])', text)}
+    for word, hundred in re.findall(r'\b([a-z]+)( hundred)?\b', text.lower()):
+        number = 1 if word == 'a' and hundred else NUMBER_WORDS.get(word)
+        if number:
+            found.add(float(number * (100 if hundred else 1)))
+    return found
+
+
+def check_manual(id, entry):
+    """What the manual says in numbers has to stand on the card, where every fact has a source. Units are not compared."""
+    on_card = set()
+    for rows in entry['card'].values():
+        for row in rows:
+            on_card |= numbers(row.get('value') or row['text'])
+    for step, lines in entry['manual'].items():
+        for line in lines:
+            missing = numbers(line) - on_card
+            expect(not missing, f'{id}/{step} states {sorted(missing)}, which is not on its card: {line}')
+
+
 def check_equipment(equipment, sources):
     used = set()
     for where, row in facts(equipment):
@@ -111,6 +136,7 @@ def check_equipment(equipment, sources):
             expect(entry['card'][part], f'{id} has nothing under {part}')
         for step in ('first', 'some', 'known'):
             expect(entry['manual'][step], f'{id} reveals nothing at the step {step}')
+        check_manual(id, entry)
 
     kinds = rule_kinds()
     with_card = [entry['kind'] for entry in equipment.values() if 'kind' in entry]
