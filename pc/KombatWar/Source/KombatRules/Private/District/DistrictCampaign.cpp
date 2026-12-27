@@ -4,18 +4,16 @@
 namespace kombat::district {
 namespace {
 
-using namespace std::chrono;
-
 /** When a phase begins, and how long it lasts. */
 struct Chapter {
-    year_month_day earliest, latest;
+    Date earliest, latest;
     int decisive = 0;                              // fights for ground that end it, whoever wins them
     int longest = 0;                               // days after which it ends anyway
 };
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
-    {2022y / April / 10d, 2022y / July / 1d, 3, 4},
-    {2023y / June / 1d, 2024y / January / 15d, 2, 3},
-    {2025y / October / 1d, 2026y / August / 1d, 4, 6},
+    {{2022, 4, 10}, {2022, 7, 1}, 3, 4},
+    {{2023, 6, 1}, {2024, 1, 15}, 2, 3},
+    {{2025, 10, 1}, {2026, 8, 1}, 4, 6},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with

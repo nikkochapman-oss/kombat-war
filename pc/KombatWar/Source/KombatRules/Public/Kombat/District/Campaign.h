@@ -114,7 +114,7 @@ struct News {
     NewsKind kind{};
     std::optional<PlaceId> place{};
     std::optional<int> person{};
-    std::optional<Item> item{};
+    std::optional<Supply> item{};
     std::optional<TraitName> trait{};
     std::optional<Capability> request{}; // that brigade refused or could not keep its promise about
     int count = 0;

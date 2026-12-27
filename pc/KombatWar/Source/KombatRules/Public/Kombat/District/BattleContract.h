@@ -21,7 +21,7 @@ struct Force {
 /** What so many days of work come to. */
 constexpr Works worksOf(int dug) { return dug >= 100 ? Works::Dugouts : dug >= 40 ? Works::Trench : dug >= 10 ? Works::Scrapes : Works::None; }
 
-using Stores = EnumArray<Item, int>;
+using Stores = EnumArray<Supply, int>;
 
 /** What brigade spares for one operation. */
 struct FireSupport {

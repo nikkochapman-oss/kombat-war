@@ -17,17 +17,17 @@ constexpr int MOST_ROCKETS = 3, MOST_DRONES = 4;   // used in one battle
 /** Share of the enemy's strength that has to be beaten for each kind of operation, in percent. */
 constexpr EnumArray<OperationKind, int> IN_THE_WAY = {{{100, 85, 60, 50, 25, 55, 80, 80}}};
 
-int rocketsIn(const Stores& stores) { return stores[Item::Rpg7] + stores[Item::M72] + stores[Item::Javelin]; }
-int dronesIn(const Stores& stores) { return stores[Item::HomeMadeFpv] + stores[Item::RadioFpv] + stores[Item::FibreFpv]; }
+int rocketsIn(const Stores& stores) { return stores[Supply::Rpg7] + stores[Supply::M72] + stores[Supply::Javelin]; }
+int dronesIn(const Stores& stores) { return stores[Supply::HomeMadeFpv] + stores[Supply::RadioFpv] + stores[Supply::FibreFpv]; }
 
 int ourMight(const BattleOrder& order) {
     int might = 0;
     for (const Person& person : order.people) might += (PLAYER_IS_CLEVER + 5 * skillFor(person.xp)) * (70 + person.morale * 60 / 100) / 100 * (110 - person.tiredness / 2) / 100;
     might = might * (100 + order.people.front().leadership / 3) / 100;
-    if (order.stores[Item::Ammunition] == 0) might = percentOf(60, might);
+    if (order.stores[Supply::Ammunition] == 0) might = percentOf(60, might);
     might += std::min(rocketsIn(order.stores), MOST_ROCKETS) * 6;
     might += std::min(dronesIn(order.stores), MOST_DRONES) * (isFlyingWeather(order.weather) ? 10 : 3);
-    if (order.stores[Item::Mortar60] && order.stores[Item::Mortar60Rounds]) might += 10;
+    if (order.stores[Supply::Mortar60] && order.stores[Supply::Mortar60Rounds]) might += 10;
     if (order.fireSupport) might += order.fireSupport->calls * (order.fireSupport->guns == Guns::Artillery ? 20 : 8);
     if (order.vehicle) might += 30;
     return (might + order.allies * 8) * (10 + static_cast<int>(order.works)) / 10;
@@ -61,8 +61,8 @@ std::vector<Fared> casualtiesOf(const BattleOrder& order, std::uint32_t& rng, in
 }
 
 /** Takes from the first that there is. */
-void use(Stores& used, const Stores& stores, std::initializer_list<Item> items, int number) {
-    for (const Item item : items) {
+void use(Stores& used, const Stores& stores, std::initializer_list<Supply> items, int number) {
+    for (const Supply item : items) {
         const int taken = std::min(number, stores[item]);
         used[item] += taken;
         number -= taken;
@@ -93,10 +93,10 @@ BattleResult fightOnPaper(const BattleOrder& order) {
     result.vehiclesLost = isBeaten && isBig(order.kind) ? order.enemy.vehicles : 0;
     result.dronesLost = isBeaten && isBig(order.kind) ? order.enemy.drones : 0;
     result.alliesLost = percentOf(danger, order.allies) / 2;
-    use(result.used, order.stores, {Item::Ammunition}, 2);
-    use(result.used, order.stores, {Item::M72, Item::Rpg7, Item::Javelin}, between(rng, 0, MOST_ROCKETS));
-    use(result.used, order.stores, {Item::HomeMadeFpv, Item::RadioFpv, Item::FibreFpv}, between(rng, 1, MOST_DRONES));
-    use(result.used, order.stores, {Item::Mortar60Rounds}, 3);
+    use(result.used, order.stores, {Supply::Ammunition}, 2);
+    use(result.used, order.stores, {Supply::M72, Supply::Rpg7, Supply::Javelin}, between(rng, 0, MOST_ROCKETS));
+    use(result.used, order.stores, {Supply::HomeMadeFpv, Supply::RadioFpv, Supply::FibreFpv}, between(rng, 1, MOST_DRONES));
+    use(result.used, order.stores, {Supply::Mortar60Rounds}, 3);
     if (order.vehicle && !happens(rng, danger)) result.vehicleCondition = std::max(0, order.vehicle->condition - between(rng, 5, 30));
     if (result.vehiclesLost && happens(rng, 15)) result.taken.push_back({0, KindId::Btr, between(rng, 20, 70)});
 

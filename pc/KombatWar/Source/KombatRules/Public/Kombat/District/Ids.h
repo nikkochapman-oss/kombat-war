@@ -34,7 +34,7 @@ enum class HoldOrder : std::uint8_t { None, AtAnyCost, ThenLeave };
 /** Friendly units with a task of their own, moved by the computer. */
 enum class NeighbourKind : std::uint8_t { DroneTeam, Platoon, Vehicles };
 /** What the company keeps in store. Drones are frames for the pilots to fly. */
-enum class Item : std::uint8_t { Ammunition, Rpg7, M72, Javelin, HomeMadeFpv, RadioFpv, FibreFpv, Mortar60, Mortar60Rounds, Jammer };
+enum class Supply : std::uint8_t { Ammunition, Rpg7, M72, Javelin, HomeMadeFpv, RadioFpv, FibreFpv, Mortar60, Mortar60Rounds, Jammer };
 /** Guns behind the map that fire when the player calls: 82 mm mortars or artillery. The company's own 60 mm mortar is kit. */
 enum class Guns : std::uint8_t { Mortars82, Artillery };
 /** What brigade can be asked for. It decides itself what to send. */
@@ -80,7 +80,7 @@ template <> inline constexpr std::array<std::string_view, 8> KEYS<district::Oper
 template <> inline constexpr std::array<std::string_view, 4> KEYS<district::Works> = {"none", "scrapes", "trench", "dugouts"};
 template <> inline constexpr std::array<std::string_view, 3> KEYS<district::HoldOrder> = {"none", "atAnyCost", "thenLeave"};
 template <> inline constexpr std::array<std::string_view, 3> KEYS<district::NeighbourKind> = {"droneTeam", "platoon", "vehicles"};
-template <> inline constexpr std::array<std::string_view, 10> KEYS<district::Item> = {"ammunition", "rpg7", "m72", "javelin", "homeMadeFpv", "radioFpv", "fibreFpv", "mortar60", "mortar60Rounds", "jammer"};
+template <> inline constexpr std::array<std::string_view, 10> KEYS<district::Supply> = {"ammunition", "rpg7", "m72", "javelin", "homeMadeFpv", "radioFpv", "fibreFpv", "mortar60", "mortar60Rounds", "jammer"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::Guns> = {"mortars82", "artillery"};
 template <> inline constexpr std::array<std::string_view, 9> KEYS<district::Capability> = {"ammunition", "rockets", "drones", "mortarRounds", "fireSupport", "jamming", "vehicle", "people", "holdGround"};
 template <> inline constexpr std::array<std::string_view, 2> KEYS<district::RequestState> = {"waiting", "onItsWay"};
