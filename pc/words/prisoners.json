@@ -1,0 +1,425 @@
+{
+  "rules": [
+    "He is searched, given water, treated if he is hurt, and brought away from the fire. He keeps his personal things.",
+    "He never has to say more than name, rank, number and birthday. Words only: no threats, no violence, no pictures.",
+    "The player is never told that somebody lies. A liar uses the same answers as everybody else.",
+    "A questioning is put together: rights, a meeting for his nature and our questioner, then what somebody of his kind knows, or refusal."
+  ],
+  "placeholders": {
+    "count": "a number in words",
+    "place": "the nearest named thing",
+    "town": "a place of the district",
+    "when": "such as in three days or on Sunday",
+    "name": "first name of one of our people",
+    "prisoner": "first name of the prisoner",
+    "he": "he or she, with a capital as {He}",
+    "him": "him or her",
+    "his": "his or her"
+  },
+  "ours": {
+    "theyGiveUp": {
+      "when": "an enemy raises his hands",
+      "lines": ["Hands. I see hands.", "He is giving up. Do not shoot.", "Hold fire. Hold fire, he has thrown it away.", "One coming out. Slowly."]
+    },
+    "callOut": {
+      "when": "we call on somebody to give up",
+      "lines": [
+        "Come out. Nobody will hurt you.",
+        "It is over for you. Put it down and walk.",
+        "You are alone in there. Come out while it is quiet.",
+        "We have water. We have a medic. Come out."
+      ]
+    },
+    "capture": {
+      "when": "one of our people takes him",
+      "lines": [
+        "Turn round. Kneel. I am going to search you. That is all.",
+        "Knife. Papers. Photograph. The photograph you keep.",
+        "Sit there. Your part is finished.",
+        "Can you walk? Then we walk. In front of me.",
+        "He is wounded. Medic first, questions later."
+      ]
+    },
+    "medicWithPrisoner": {
+      "when": "our medic treats a wounded prisoner",
+      "lines": [
+        "He is next. He bleeds like everybody else.",
+        "Hold still. I am not your enemy at the moment.",
+        "Where does it hurt? Show me. Show me with your hand."
+      ]
+    },
+    "guarding": {
+      "when": "somebody guards him",
+      "lines": [
+        "Head down when I say so. I would like us both to arrive.",
+        "Here. Drink.",
+        "Stay on my left. If it whistles, you lie down, and I lie down.",
+        "No, I do not hate you. I am tired. Keep walking.",
+        "If you run, your own drone will find you before I do."
+      ]
+    },
+    "atThePoint": {
+      "when": "he reaches a collection point",
+      "lines": ["Put him next to the stove. He is shaking.", "He gets soup when the wounded have had theirs.", "No photographs. Put that telephone away."]
+    },
+    "somethingIsWrong": {
+      "when": "a jumpy one of ours smells a false surrender",
+      "lines": [
+        "Wait. Why does he keep looking at the trees?",
+        "Too quick. He gave up too quickly.",
+        "Only one hand. Where is the other hand?",
+        "I do not like it. I know I never like it. Nobody goes out there."
+      ]
+    },
+    "itWasATrap": {"when": "the surrender was a trick", "lines": ["Treeline. There is another one in the treeline.", "Down. It was a trap.", "Get away from him."]},
+    "handOver": {
+      "when": "he is handed to brigade",
+      "lines": [
+        "Sign here, that he is alive and well. Thank you. It matters.",
+        "He will be on a list tonight. Lists bring people home.",
+        "One more for the exchange. That is one of ours, sooner or later.",
+        "He told us nothing? That does not matter. He counts the same."
+      ]
+    }
+  },
+  "givingUp": {
+    "frightened": ["Do not shoot. Please. Please.", "I have not fired. Look, look at it, it is full.", "I want to go home."],
+    "tired": ["Enough. I have had enough.", "I am coming out. I am old, I am slow. Do not shoot because I am slow.", "Finally."],
+    "silent": ["All right.", "You can lower that."],
+    "liar": ["I give up. I give up, there is nobody else here.", "Friends. Friends, all right?", "Do not shoot. I will tell you everything."],
+    "wounded": ["I cannot raise the other one.", "My leg. Have you got somebody for my leg?"]
+  },
+  "rights": [
+    "You do not have to tell me more than your name, your rank, your number and your birthday.",
+    "Nobody here will touch you. Nobody will film you."
+  ],
+  "meetings": [
+    {
+      "prisoner": "frightened",
+      "questioner": "calm",
+      "result": "talks",
+      "note": "Being asked instead of ordered is new to him.",
+      "lines": [
+        {"who": "questioner", "text": "Sit. Have you had water?"},
+        {"who": "prisoner", "text": "Are you going to shoot me?"},
+        {"who": "questioner", "text": "No. Not I, and nobody here. What is your name?"},
+        {"who": "prisoner", "text": "{prisoner}."},
+        {"who": "questioner", "text": "How old are you, {prisoner}?"},
+        {"who": "prisoner", "text": "Nineteen."},
+        {"who": "questioner", "text": "Your war is over. You will go home in an exchange. I would like to ask you something, and you may say no."},
+        {"who": "prisoner", "text": "My friends are still out there."},
+        {"who": "questioner", "text": "That is why I am asking. If I know where they are, I can call them out before somebody shoots."}
+      ]
+    },
+    {
+      "prisoner": "frightened",
+      "questioner": "talker",
+      "result": "talks",
+      "note": "The talking calms him, not the question.",
+      "lines": [
+        {"who": "questioner", "text": "Move up, I am sitting here as well. Tea? One cup, we share."},
+        {"who": "prisoner", "text": "I do not know anything."},
+        {"who": "questioner", "text": "Nobody knows anything. Where do you come from?"},
+        {"who": "prisoner", "text": "From a village. You would not know it."},
+        {"who": "questioner", "text": "Has it got a bus?"},
+        {"who": "prisoner", "text": "Twice a day."},
+        {"who": "questioner", "text": "Twice. Then it is a town. And how did you get here, to us?"},
+        {"who": "prisoner", "text": "In a lorry. They let us out at night."}
+      ]
+    },
+    {
+      "prisoner": "frightened",
+      "questioner": "hothead",
+      "result": "shutsUp",
+      "note": "He has been shouted at for months.",
+      "lines": [
+        {"who": "questioner", "text": "How many of you are there?"},
+        {"who": "prisoner", "text": "I"},
+        {"who": "questioner", "text": "It is a simple question. How many?"},
+        {"who": "prisoner", "text": "Please."},
+        {"who": "questioner", "text": "Look at me when I am"},
+        {"who": "questioner", "text": "Damn it. He is a child. Somebody give him some water."}
+      ]
+    },
+    {
+      "prisoner": "tired",
+      "questioner": "calm",
+      "result": "talks",
+      "note": "He signed for the money and has buried too many.",
+      "lines": [
+        {"who": "prisoner", "text": "Is that real tea?"},
+        {"who": "questioner", "text": "It is."},
+        {"who": "prisoner", "text": "Since autumn I have been drinking snow. My wife thinks I drive a lorry in Rostov."},
+        {"who": "questioner", "text": "Why did you sign?"},
+        {"who": "prisoner", "text": "The roof. We needed a roof. Twelve of us came in one lorry. I am the one who is drinking your tea."},
+        {"who": "prisoner", "text": "Ask. I am tired of it."}
+      ]
+    },
+    {
+      "prisoner": "tired",
+      "questioner": "hothead",
+      "result": "talksALittle",
+      "note": "Nothing shocks him any more.",
+      "lines": [
+        {"who": "questioner", "text": "You came here to shoot at us, and now you want tea?"},
+        {"who": "prisoner", "text": "Yes."},
+        {"who": "questioner", "text": "Just like that?"},
+        {"who": "prisoner", "text": "Shout, if it helps you. My sergeant shouts too. He is dead."},
+        {"who": "questioner", "text": "Then talk."},
+        {"who": "prisoner", "text": "A little. Then I want to sleep."}
+      ]
+    },
+    {
+      "prisoner": "silent",
+      "questioner": "calm",
+      "result": "saysNothing",
+      "note": "Name, rank, number. He is within his rights and knows it.",
+      "lines": [
+        {"who": "questioner", "text": "Will you tell me your name?"},
+        {"who": "prisoner", "text": "Name, rank and number are in the book you took from me."},
+        {"who": "questioner", "text": "Is there anything you need?"},
+        {"who": "prisoner", "text": "No."},
+        {"who": "questioner", "text": "Were you alone out there?"},
+        {"who": "prisoner", "text": "You have got my book."},
+        {"who": "questioner", "text": "Yes. I have got your book."}
+      ]
+    },
+    {
+      "prisoner": "silent",
+      "questioner": "hothead",
+      "result": "letsSomethingSlip",
+      "note": "His pride answers before he does. No threat, only a man who has lost his temper.",
+      "lines": [
+        {"who": "questioner", "text": "Good boots."},
+        {"who": "questioner", "text": "The boys out there had wet cardboard in theirs. I took one of them off. And you have got good boots."},
+        {"who": "prisoner", "text": "Name, rank and number."},
+        {
+          "who": "questioner",
+          "text": "They went first, did they not? They always do. And somebody with good boots sits at the back in the warm and tells them which way."
+        },
+        {"who": "prisoner", "text": "I was never at the back."},
+        {"who": "questioner", "text": "No, of course not. None of you ever was."},
+        {"who": "prisoner", "text": "I was with them. At the {place}, in front, the whole night, with my own"},
+        {"who": "questioner", "text": "At the {place}."},
+        {"who": "prisoner", "text": "Go to hell."},
+        {"who": "questioner", "text": "Probably. Give him some tea."}
+      ]
+    },
+    {
+      "prisoner": "liar",
+      "questioner": "calm",
+      "result": "seemsToTalk",
+      "note": "The player is never told that he lies. He sounds like the tired one.",
+      "lines": [
+        {"who": "prisoner", "text": "I will tell you. What do you want to know? I will tell you all of it."},
+        {"who": "questioner", "text": "Slowly. Who were you with?"},
+        {"who": "prisoner", "text": "With the others. We were just sent. I did not want to come."},
+        {"who": "questioner", "text": "And where are they now?"}
+      ]
+    },
+    {
+      "prisoner": "liar",
+      "questioner": "hothead",
+      "result": "seemsToTalk",
+      "note": "Pressed, he adds too much.",
+      "lines": [
+        {"who": "questioner", "text": "Where are they?"},
+        {"who": "prisoner", "text": "I told you. I told him."},
+        {"who": "questioner", "text": "Tell me."},
+        {"who": "prisoner", "text": "All right, all right. Do not get angry. I am helping you."}
+      ]
+    },
+    {
+      "prisoner": "officer",
+      "questioner": "hothead",
+      "result": "shutsUp",
+      "note": "For any officer, whatever his nature, unless he is the silent, proud kind.",
+      "lines": [
+        {"who": "questioner", "text": "You sent them across that field."},
+        {"who": "prisoner", "text": "I have nothing to say to somebody who shouts."},
+        {"who": "questioner", "text": "I am not shouting."},
+        {"who": "prisoner", "text": "You are. Send me somebody of my own rank."}
+      ]
+    },
+    {
+      "prisoner": "officer",
+      "questioner": "calm",
+      "result": "depends",
+      "note": "He weighs up what it is worth to him. Often nothing, sometimes a great deal.",
+      "lines": [
+        {"who": "questioner", "text": "Sit down, please. You stopped when you could have gone on."},
+        {"who": "prisoner", "text": "There was no point any more."},
+        {"who": "questioner", "text": "Some people are alive because of that. It will be written down."},
+        {"who": "prisoner", "text": "Is that a compliment or a question?"},
+        {"who": "questioner", "text": "Both."}
+      ]
+    }
+  ],
+  "knows": {
+    "conscript": {
+      "note": "Only the men he came with, now and here.",
+      "tells": [
+        "There were {count} of us. Two are in the cellar at the {place}. They have no water left.",
+        "One is behind the {place}. He is wounded. Will you fetch him?",
+        "They sit upstairs at the {place} and take turns to sleep."
+      ],
+      "doesNotKnow": [
+        "Next week? They do not even tell us what is for supper.",
+        "The next town? What is this one called?",
+        "I do not know. We walk where the one in front walks."
+      ]
+    },
+    "sergeant": {
+      "note": "How his group works, who leads it, what it is here for.",
+      "tells": [
+        "We are {count}. They listen to the one with the beard. Without him they sit still.",
+        "We were to take the {place} and wait. More are coming in the night, in twos.",
+        "The machine gun is at the {place}. The others only make noise."
+      ],
+      "doesNotKnow": ["Where the guns are? They do not tell me. I ask for them, and sometimes they come.", "I know what I was told on Monday. That is all."]
+    },
+    "pilot": {
+      "note": "His own trade: places to launch from, times, what is left.",
+      "tells": [
+        "We fly from the {place}. Two of us. The aerial is on the roof, under a sheet.",
+        "{count} are left, and the batteries are cold. After that they need a day.",
+        "Early and late, when the light is flat. At noon we sleep."
+      ],
+      "doesNotKnow": ["The infantry? I see them from above. I do not know their names.", "I know frequencies. I do not know plans."]
+    },
+    "gunner": {
+      "note": "His gun, how it moves, what it has left.",
+      "tells": [
+        "We fire three, then we move. From the {place} to the wood and back.",
+        "There are {count} shells beside the gun. The lorry has not come for two days."
+      ],
+      "doesNotKnow": ["Somebody gives us numbers. I never see what is there."]
+    },
+    "officer": {
+      "note": "What is planned in the district.",
+      "tells": [
+        "{when}, towards {town}. I drew the map myself.",
+        "You are looking at the wrong bank. {town} is what they want.",
+        "There is not much behind us. They have moved it to {town}. We were here to make noise."
+      ],
+      "doesNotKnow": ["That was the plan until I did not come back. They will have changed it.", "Above me they do not explain anything either."]
+    }
+  },
+  "refuses": {
+    "when": "he says nothing more",
+    "lines": ["That is all. I do not have to say more.", "I want to sleep now.", "Ask somebody else.", "No."]
+  },
+  "secondQuestioner": {
+    "when": "the first questioner has got nothing and another of our people is brought in",
+    "handingOver": [
+      [
+        {"who": "first", "text": "I am getting nowhere with him."},
+        {"who": "questioner", "text": "And what am I supposed to do? I will only get angry."},
+        {"who": "first", "text": "I know. Try it."}
+      ],
+      [{"who": "first", "text": "He is afraid of me."}, {"who": "questioner", "text": "Everybody is afraid of you. Go and get some air."}],
+      [{"who": "first", "text": "He knows his rights better than I do."}, {"who": "questioner", "text": "Then we will talk about something else."}]
+    ],
+    "calmAfterHothead": [
+      {"who": "questioner", "text": "That one shouts. He shouts at the kettle as well."},
+      {"who": "prisoner", "text": "He frightened me."},
+      {"who": "questioner", "text": "He frightened himself. Here, drink. Nobody is in a hurry."}
+    ],
+    "hotheadAfterCalm": [
+      {"who": "prisoner", "text": "You sent another one."},
+      {"who": "questioner", "text": "I sent myself. I have been listening at the door for ten minutes, and I have had enough of your number."}
+    ],
+    "storiesDiffer": [
+      {"who": "questioner", "text": "You told the other one they were behind the {place}."},
+      {"who": "prisoner", "text": "In front of it."},
+      {"who": "questioner", "text": "You said behind."},
+      {"who": "prisoner", "text": "Then behind."}
+    ],
+    "worse": [
+      {"who": "prisoner", "text": "First the nice one, then the other one. I have seen films too."},
+      {"who": "prisoner", "text": "I have finished talking."}
+    ],
+    "outsideAfterwards": [
+      [
+        {"who": "questioner", "text": "I never touched him."},
+        {"who": "first", "text": "I know."},
+        {"who": "questioner", "text": "I would have liked to."},
+        {"who": "first", "text": "I know that too. You did not."}
+      ],
+      [{"who": "questioner", "text": "He has got a daughter. He has got the same photograph as I have."}, {"who": "first", "text": "They all have."}]
+    ]
+  },
+  "doubts": {
+    "when": "one of ours has a feeling about what he said, right or wrong",
+    "lines": [
+      "He looked at the door when he said that.",
+      "He said it exactly the same way twice. Nobody does that.",
+      "I believe him. I do not know why.",
+      "That was true this morning. I would not swear to tonight.",
+      "He was not looking for words. He had them ready."
+    ]
+  },
+  "ourOwnMissing": {
+    "leftBehind": {
+      "when": "we had to leave somebody behind",
+      "lines": [
+        "We could not reach {him}. We could not.",
+        "{name} was alive when we left. I heard {him}.",
+        "Do not write dead. Write missing.",
+        "I am leaving {his} bed as it is."
+      ]
+    },
+    "noNews": {
+      "when": "days pass without news",
+      "lines": ["Nothing?", "{His} mother has rung again. I said we are looking.", "I would rather know. No. I would not."]
+    },
+    "onAList": {
+      "when": "brigade finds out that the missing person is a prisoner",
+      "lines": [
+        "{name} is on a list. Alive. That is all it says. Alive.",
+        "They have got {him}. That is the good news, and it is the bad news.",
+        "Ring {his} mother. No, let me."
+      ]
+    },
+    "found": {
+      "when": "brigade finds out that the missing person is dead",
+      "lines": ["They have found {name}. {He} was not far from where we were.", "Now we can write it down.", "Bring {his} things here. Gently."]
+    },
+    "exchangeAgreed": {
+      "when": "an exchange has been agreed",
+      "lines": [
+        "Thursday, perhaps. Do not tell anybody that it is Thursday.",
+        "They want one of theirs for {him}. We gave them one. You remember him, he asked for tea.",
+        "Take a warm jacket for {him}. And socks."
+      ]
+    },
+    "exchangeFails": {"when": "the exchange falls through", "lines": ["Not this time. {name} was not on the bus.", "They say next month. They said that last month."]},
+    "home": {
+      "when": "the person comes home",
+      "lines": [
+        "{name} is on the bus. I can see {him}. {He} is so thin.",
+        "Do not everybody hug {him} at once.",
+        "Somebody has kept your cup.",
+        "You do not have to tell us anything. There is soup."
+      ]
+    },
+    "homeSelf": {
+      "when": "the one who came home speaks",
+      "lines": [
+        "Is that my bed?",
+        "I counted the days on a wall. Then I counted them again, because I had time.",
+        "One of them gave me his gloves. I do not know his name.",
+        "I would like to sit by the window. For a while.",
+        "Who is left? No. Tell me tomorrow."
+      ]
+    },
+    "backToWork": {
+      "when": "the one who came home wants to fight again",
+      "lines": [
+        "I am not going to sit here and be brave on a sofa.",
+        "Slowly. But I want to come along.",
+        "If I shout in the night, wake me up. That is all you have to do."
+      ]
+    }
+  }
+}
