@@ -7,46 +7,54 @@ Everything in Content that this script makes can be thrown away and made again. 
 the script or the files in pc/art instead.
 """
 import sys
+import traceback
 
 import unreal
 
 from kombat import battlefield, land, materials, models
 from kombat.files import read_json
 
-STEPS = ('Empty level', 'Textures and materials', 'Models', 'Land', 'Buildings and things', 'Trees and bushes', 'Light and air')
+STEPS = 7
 
 
 def build(map_name):
+    """A step that fails does not stop the others, so that one run shows everything that is wrong. The build still counts as failed."""
     world = read_json(f'terrain/{map_name}/map.json')
-    steps = iter(STEPS)
-    with unreal.ScopedSlowTask(len(STEPS), f"Building {world['name']}") as progress:
+    failed = []
+    with unreal.ScopedSlowTask(STEPS, f"Building {world['name']}") as progress:
         progress.make_dialog(True)
 
-        def next_step():
-            title = next(steps)
+        def step(title, work, otherwise=None):
             if progress.should_cancel():
                 sys.exit('Cancelled')
             progress.enter_progress_frame(1, title)
             unreal.log(f'Kombat-War: {title}')
+            try:
+                return work()
+            except Exception:
+                failed.append(title)
+                unreal.log_error(f'Kombat-War: {title} failed\n{traceback.format_exc()}')
+                return otherwise
 
-        next_step()
+        def place_everything():
+            battlefield.place_buildings(world, meshes)
+            battlefield.place_things(world, meshes)
+            battlefield.place_fences(world, meshes)
+
+        def finish():
+            battlefield.light(world)
+            battlefield.place_player(world)
+
         battlefield.open_empty(map_name)
-        next_step()
-        surfaces = materials.build_all()
-        next_step()
-        meshes = models.import_all(map_name, surfaces)
-        next_step()
-        land.build(map_name, world, meshes)
-        next_step()
-        battlefield.place_buildings(world, meshes)
-        battlefield.place_things(world, meshes)
-        battlefield.place_fences(world, meshes)
-        next_step()
-        battlefield.plant(world, meshes)
-        next_step()
-        battlefield.light(world)
-        battlefield.place_player(world)
-        battlefield.save()
+        surfaces = step('Textures and materials', materials.build_all, {})
+        meshes = step('Models', lambda: models.import_all(map_name, surfaces), {})
+        step('Land', lambda: land.build(map_name, world, meshes))
+        step('Buildings and things', place_everything)
+        step('Trees and bushes', lambda: battlefield.plant(world, meshes))
+        step('Light and air', finish)
+        step('Saving', battlefield.save)
+    if failed:
+        raise RuntimeError(f"{world['name']} is there, but not complete. Failed: {', '.join(failed)}")
     unreal.log(f"Kombat-War: {world['name']} is ready")
 
 
