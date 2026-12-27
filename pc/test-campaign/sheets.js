@@ -33,6 +33,8 @@ window.createSheets = ({ teller, faultOf }) => {
     /** Traits that his people could speak of. The player makes his commander out of those. */
     const speakable = kind => Object.keys(told.whatTheySay[kind]);
 
+    const sergeant = { name: '', isWoman: told.people.sergeant.gender === 'f' };
+
     function commanderForm(onReady) {
         const plan = { zakhar: 'saved', school: book.schools[0], traits: new Set(), flaws: new Set() };
         const fault = element('p', { class: 'known', role: 'status' });
@@ -57,7 +59,7 @@ window.createSheets = ({ teller, faultOf }) => {
                             draw();
                             redraw();
                         };
-                        return button([`${traitOf(key).name}${weight}`, element('small', {}, traitOf(key).tip)], toggle, chosen.has(key) ? 'on' : '');
+                        return button([`${traitOf(key).name}${weight}`, element('small', {}, about(traitOf(key).tip, sergeant))], toggle, chosen.has(key) ? 'on' : '');
                     })
                 );
             draw();
@@ -155,6 +157,11 @@ window.createSheets = ({ teller, faultOf }) => {
         );
     }
 
+    /** What a prisoner has told one of us, or somebody at brigade. */
+    function showTold(texts, onClose) {
+        open(element('h1', {}, say('whatHeSaid')), texts.map(text => paragraph(text)), element('div', { class: 'go' }, button(say('back'), onClose, 'main')));
+    }
+
     /** He attacks today, and the player is about to end the day. */
     function askBeforeNight(place, onEnd) {
         open(paragraph(say('endDayAsk', { place: placeName(place) })), element('div', { class: 'go' }, button(say('back'), close, 'main'), button(say('endAnyway'), onEnd)));
@@ -162,39 +169,51 @@ window.createSheets = ({ teller, faultOf }) => {
 
     // ── The end ──
 
-    function showEnd(picture, onAgain) {
-        const { front, last, won, lost, heart, opinion, commander, isFirstCommander, knownFor, dead, friends, mementoes, isWrittenUp } = picture.epilogue;
+    /** What became of the campaign: the last fight, the ground, and the name they have made for themselves. */
+    function chapterOf({ front, last, wereThere, won, lost, heart, opinion, isFirstCommander, knownFor, isWrittenUp }) {
         const { ending } = words;
-        const name = id => firstName(personOf(id));
         const places = list => listed(list.map(placeName));
-        const chapter = [
-            teller.fill(ending.last[last.kind], { place: placeName(last.target) }),
-            ending.front[front],
-            won.length ? teller.fill(ending.won, { what: places(won) }) : '',
-            lost.length ? teller.fill(ending.lost, { what: places(lost) }) : '',
-            heart ? teller.fill(ending.heart, { place: placeName(heart) }) : '',
-            ...knownFor.map(fame => ending.fame[fame]),
-            ending.opinion[opinion],
-            isFirstCommander ? '' : ending.commanders,
-            isWrittenUp ? ending.writtenUp : '',
-        ].filter(Boolean);
-        const people = picture.people.filter(person => !['met', 'wentAway', 'dead'].includes(person.whereabouts));
-        const roles = person => (person.id === commander ? `${say('commander')}. ` : '');
+        return [
+            [teller.fill(ending.last[wereThere ? last.kind : 'withoutUs'][front], { place: placeName(last.target) }), ending.front[front]],
+            [won.length && teller.fill(ending.won, { what: places(won) }), lost.length && teller.fill(ending.lost, { what: places(lost) }), heart && teller.fill(ending.heart, { place: placeName(heart) })],
+            [...knownFor.map(fame => ending.fame[fame]), ending.opinion[opinion], !isFirstCommander && ending.commanders, isWrittenUp && ending.writtenUp],
+        ].map(sentences => sentences.filter(Boolean).join(' '));
+    }
+
+    /** One line for the commander, and one for all who are in the same place. The dead have their own list. */
+    function whereTheyAre(people, commanderId) {
+        const { commander, commanderFell, commanderAway, person: becameOf } = words.ending;
+        const leader = personOf(commanderId);
+        const isInCommand = leader.whereabouts === 'ready';
+        const lines = Object.entries(becameOf).map(([whereabouts, { one, many }]) => {
+            const those = people.filter(person => person.whereabouts === whereabouts && !(isInCommand && person === leader));
+            if (!those.length) return '';
+            return those.length > 1 ? teller.fill(many, { names: listed(those.map(({ name }) => name)) }) : about(one, those[0], { name: those[0].name });
+        });
+        const ofLeader = isInCommand ? commander : leader.whereabouts === 'dead' ? commanderFell : commanderAway;
+        return [about(ofLeader, leader, { name: leader.name }), ...lines.filter(Boolean)];
+    }
+
+    function showEnd(picture, onAgain) {
+        const { epilogue } = picture;
+        const { friends, memento, fell } = words.ending;
+        const pairText = (texts, [a, b], i) => paragraph(teller.fill(texts[i % texts.length], { name: firstName(personOf(a)), other: firstName(personOf(b)) }));
+        const fallen = epilogue.dead.map(personOf);
         open(
             element('h1', {}, say('end')),
             paragraph(dateText(picture.date), 'soft'),
-            chapter.map(text => paragraph(text)),
+            chapterOf(epilogue).map(text => paragraph(text)),
             heading(say('peopleEnd')),
-            element('ul', {}, people.map(person => element('li', {}, `${roles(person)}${about(ending.person[person.whereabouts], person, { name: person.name })}`))),
-            friends.map(([a, b]) => paragraph(teller.fill(ending.friends, { name: name(a), other: name(b) }))),
-            mementoes.map(([carrier, of]) => paragraph(teller.fill(ending.memento, { name: name(carrier), other: name(of) }))),
+            whereTheyAre(picture.people, epilogue.commander).map(text => paragraph(text)),
+            epilogue.friends.map((pair, i) => pairText(friends, pair, i)),
+            epilogue.mementoes.map((pair, i) => pairText(memento, pair, i)),
             heading(say('deadEnd')),
-            dead.length ? element('ul', { class: 'names' }, dead.map(id => element('li', {}, teller.fill(ending.fell, { name: personOf(id).name, date: dateText(personOf(id).since), place: placeOfDeath(personOf(id)) })))) : paragraph(say('nobodyDied')),
+            fallen.length ? element('ul', { class: 'names' }, fallen.map(person => element('li', {}, teller.fill(fell, { name: person.name, date: dateText(person.since), place: placeOfDeath(person) })))) : paragraph(say('nobodyDied')),
             paragraph(say('onPaper'), 'known'),
             element('div', { class: 'go' }, button(say('again'), onAgain, 'main'))
         );
     }
     const placeOfDeath = person => (person.lastSeen ? placeName(person.lastSeen) : told.firstMorningTown);
 
-    return { close, showStart, showArrival, showPhase, showRival, showAppointment, showOutcome, askBeforeNight, showEnd };
+    return { close, showStart, showArrival, showPhase, showRival, showAppointment, showOutcome, showTold, askBeforeNight, showEnd };
 };

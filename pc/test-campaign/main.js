@@ -17,7 +17,7 @@
     const { ask } = rules;
     const teller = window.createTeller({ words: window.WORDS, book: ask('book') });
     const { say, words } = teller;
-    const panels = window.createPanels({ teller, can: line => ask(`can ${line}`), decide, launch, tell });
+    const panels = window.createPanels({ teller, can: line => ask(`can ${line}`), whoGoes: line => ask(`whoGoes ${line}`), decide, launch, tell });
     const map = window.createMap({ teller, onChoose: choose });
     const sheets = window.createSheets({ teller, faultOf: line => ask(`fault ${line}`) });
     let picture = null;
@@ -87,10 +87,13 @@
 
     function decide(line) {
         const before = picture.news.length;
+        const known = teller.toldByPrisoners();
         const why = ask(`do ${line}`);
         show();
         const news = picture.news.slice(before).map(teller.newsText);
-        if (why || news.length) tell(why || news.join(' '));
+        const told = teller.toldByPrisoners().filter(text => !known.includes(text));
+        if (told.length) sheets.showTold([...news, ...told], sheets.close);
+        else if (why || news.length) tell(why || news.join(' '));
         else if (line.startsWith('handOver')) tell(teller.told.handOver[picture.people.length % teller.told.handOver.length]);
     }
 

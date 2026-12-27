@@ -47,6 +47,16 @@ window.createTeller = ({ words, book }) => {
         return picture.reports.filter(report => report.place === place).reduce((best, report) => (!best || report.daysOld <= best.daysOld ? report : best), null);
     }
 
+    /** Everything that prisoners have told us so far. */
+    function toldByPrisoners() {
+        const isTheirs = ({ source }) => source === 'prisoner';
+        return [
+            ...picture.reports.filter(isTheirs).map(report => say('toldAbout', { place: placeName(report.place), what: reportText(report) })),
+            ...picture.warnings.filter(isTheirs).map(warningText),
+            ...(picture.tipFrom === 'prisoner' ? [say('toldOfMan', { place: placeName(picture.tip) })] : []),
+        ];
+    }
+
     function warningText(warning) {
         const source = campaign.source[warning.source];
         const parts = [warning.target ? say('warnedPlace', { source, place: placeName(warning.target) }) : say('warnedRegion', { source, region: campaign.region[warning.region] })];
@@ -77,7 +87,7 @@ window.createTeller = ({ words, book }) => {
     /** One of the things that somebody written by hand says at such a moment, or nothing. */
     function lineOf(person, moment) {
         const lines = written[person.key]?.lines[moment];
-        return lines ? lines[person.id % lines.length] : null;
+        return lines ? lines[(person.id + picture.date[2]) % lines.length] : null; // another one tomorrow
     }
 
     return {
@@ -87,6 +97,6 @@ window.createTeller = ({ words, book }) => {
         look(newPicture) {
             picture = newPicture;
         },
-        say, fill, about, capital, number, listed, dateText, supplyText, placeName, personOf, firstName, traitOf, reportText, newestReport, warningText, newsText, lineOf,
+        say, fill, about, capital, number, listed, dateText, supplyText, placeName, personOf, firstName, traitOf, reportText, newestReport, toldByPrisoners, warningText, newsText, lineOf,
     };
 };

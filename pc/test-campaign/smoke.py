@@ -128,8 +128,10 @@ def main():
                 open_card(prisoner)
                 look(f'day-{day}-prisoner', True)
                 prisoner.locator('text=Talk to him').click()
-                look(f'day-{day}-prisoner-asked')
+                look(f'day-{day}-prisoner-asked', True)
+                close_sheets()
                 prisoner.locator('text=Hand over to brigade').click()
+                close_sheets()
             page.click('#endDay')
             anyway = page.locator('text=End the day anyway')
             if anyway.is_visible():

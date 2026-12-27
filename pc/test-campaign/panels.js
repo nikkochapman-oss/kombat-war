@@ -1,6 +1,6 @@
 // The panels beside the map: a place, what can be done today, the people, and brigade.
 /* global Client */
-window.createPanels = ({ teller, can, decide, launch, tell }) => {
+window.createPanels = ({ teller, can, whoGoes, decide, launch, tell }) => {
     const { byId, element } = Client;
     const { words, book, say, about, capital, number, listed, placeName, personOf, firstName, traitOf } = teller;
     let picture = null;
@@ -95,19 +95,27 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
             options.map(({ value, text, why }) => element('button', { type: 'button', class: value === current ? 'on' : '', 'aria-pressed': String(value === current), 'aria-disabled': why ? 'true' : null, title: why || null, onclick: () => (why ? tell(why) : onPick(value)) }, text))
         );
 
-    function peopleRow(operation, plan, teams, redraw) {
-        const goes = person => !plan.staying.has(person.id) && !(operation.isRisky && person.refuses);
+    /** Whoever goes stands out. A second team may bring more people than there is room for. */
+    function peopleRow(operation, plan, line, teams, redraw) {
+        const going = whoGoes(line);
         return element(
             'div',
             { class: 'row' },
             teams.flatMap(readyIn).map(person => {
                 const isUnwilling = operation.isRisky && person.refuses;
-                const text = isUnwilling ? `${firstName(person)} ${say('refuses')}` : firstName(person);
+                const isGoing = going.includes(person.id);
+                const hasNoRoom = !isGoing && !plan.staying.has(person.id);
                 const toggle = () => {
+                    if (hasNoRoom) return tell(say('groupFull', { count: number(going.length) }));
                     if (!plan.staying.delete(person.id)) plan.staying.add(person.id);
-                    redraw();
+                    return redraw();
                 };
-                return element('button', { type: 'button', class: goes(person) ? 'on' : '', 'aria-pressed': String(goes(person)), 'aria-disabled': isUnwilling ? 'true' : null, onclick: () => !isUnwilling && toggle() }, text);
+                return element(
+                    'button',
+                    { type: 'button', class: isGoing ? 'on' : '', 'aria-pressed': String(isGoing), 'aria-disabled': isUnwilling ? 'true' : null, onclick: () => !isUnwilling && toggle() },
+                    firstName(person),
+                    element('small', {}, isUnwilling ? say('refuses') : words.rest[person.rest])
+                );
             })
         );
     }
@@ -127,11 +135,11 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
             if (plan.team !== null) {
                 const supports = teams.filter(support => support !== plan.team && !can(lineFor(index, { ...plan, support })));
                 const vehicles = picture.vehicles.filter(({ id }) => !can(lineFor(index, { ...plan, vehicle: id })));
-                rows.push(choiceRow([{ value: false, text: say('byDay') }, { value: true, text: say('atNight') }], plan.isNight, isNight => set({ isNight })));
+                rows.push(choiceRow([{ value: false, text: say('byDay') }, { value: true, text: say('atNight') }], plan.isNight, isNight => set({ isNight })), paragraph(say(plan.isNight ? 'atNightMeans' : 'byDayMeans'), 'soft'));
                 if (supports.length) rows.push(choiceRow([{ value: null, text: say('alone') }, ...supports.map(value => ({ value, text: say('withTeam', { team: number(value + 1) }) }))], plan.support, support => set({ support })));
                 if (vehicles.length) rows.push(choiceRow([{ value: null, text: say('onFoot') }, ...vehicles.map(({ id, name }) => ({ value: id, text: `${say('with')} ${name}` }))], plan.vehicle, vehicle => set({ vehicle })));
                 if (picture.hasReporter) rows.push(paragraph(say('reporter'), 'soft'), choiceRow([{ value: null, text: say('staysHere') }, ...book.closeness.map(value => ({ value, text: words.closeness[value] }))], plan.reporter, reporter => set({ reporter })));
-                rows.push(paragraph(say('whoGoes'), 'soft'), peopleRow(operation, plan, [plan.team, plan.support].filter(team => team !== null), draw));
+                rows.push(paragraph(say('whoGoes'), 'soft'), peopleRow(operation, plan, lineFor(index, plan), [plan.team, plan.support].filter(team => team !== null), draw));
             }
             const line = lineFor(index, plan);
             const why = plan.team === null ? ofTeams[0]?.why || say('needsCommanderText') : can(line);
@@ -165,11 +173,14 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
 
     function showToday() {
         const news = [...picture.news.map(teller.newsText), ...picture.warnings.map(teller.warningText)];
+        const idle = picture.people.filter(person => isReady(person) && person.team === undefined).map(firstName);
+        if (idle.length) news.push(say(idle.length > 1 ? 'withoutTeamMany' : 'withoutTeamOne', { names: listed(idle) }));
         const guns = picture.guns ? [paragraph(say('promisedGuns', { what: words.guns[picture.guns.kind], count: number(picture.guns.calls) }))] : [];
         byId('today').replaceChildren(
             heading(say('thisMorning')),
             ...(news.length ? [element('ul', {}, news.map(text => element('li', {}, text)))] : [paragraph(say('nothingNew'), 'soft')]),
             heading(say('lookToday')),
+            ...(picture.hasFought ? [] : [paragraph(say('oneADay'), 'soft')]),
             ...guns,
             ...picture.operations.map(operationCard)
         );
@@ -198,7 +209,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
 
     function traitsOf(person) {
         if (!person.traits.length) return paragraph(about(words.page.nobodyKnows, person), 'soft');
-        return traitList(person.traits.map(key => ({ ...traitOf(key), isFlaw: Boolean(book.flaws[key]) })));
+        return traitList(person.traits.map(key => ({ name: traitOf(key).name, tip: about(traitOf(key).tip, person), isFlaw: Boolean(book.flaws[key]) })));
     }
 
     const warningsOf = person => [person.wantsOut && about(words.page.wantsOut, person), !person.wantsOut && person.refuses && about(words.page.refusesRisk, person)].filter(Boolean);
@@ -290,11 +301,13 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
     function captiveCard(captive) {
         const title = `${words.prisonerRank[captive.rank]}, ${words.prisonerRole[captive.role]}`;
         const askers = picture.people.filter(isReady).map(person => ({ text: firstName(person), line: `question ${captive.id} ${person.id}` }));
+        const canBeAsked = askers.some(({ line }) => !can(line));
+        const next = captive.isDone ? 'saysNoMore' : !canBeAsked ? 'askedEnough' : captive.seems ? 'askSecond' : 'askFirst';
         return card(`captive ${captive.id}`, element('b', {}, title), () => [
             paragraph(say('prisonerFrom', { place: placeName(captive.takenAt) })),
-            captive.isDone ? paragraph(say('saysNoMore'), 'soft') : null,
+            captive.seems && paragraph(words.prisonerNature[captive.seems]),
+            paragraph(say(next), 'soft'),
             element('div', { class: 'orders' }, orderWithChoice(say('question'), askers), orderButton(say('handOver'), `handOver ${captive.id}`)),
-            paragraph(say('handOverText'), 'soft'),
         ]);
     }
 
@@ -314,7 +327,7 @@ window.createPanels = ({ teller, can, decide, launch, tell }) => {
         byId('brigade').replaceChildren(
             heading(say('opinionTitle')),
             paragraph(words.opinion[picture.opinion]),
-            ...(picture.captives.length ? [heading(say('prisoners')), ...picture.captives.map(captiveCard)] : []),
+            ...(picture.captives.length ? [heading(say('prisoners')), paragraph(say('handOverText'), 'soft'), ...picture.captives.map(captiveCard)] : []),
             ...(picture.requests.length ? [heading(say('askedFor')), element('ul', {}, picture.requests.map(requestLine))] : []),
             heading(say('askFor')),
             element('ul', { class: 'asks' }, book.capabilities.map(askRow)),

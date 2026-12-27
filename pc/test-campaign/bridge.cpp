@@ -81,7 +81,7 @@ void writeDate(Json& json, std::string_view name, int day) {
 }
 
 void write(Json& json, const Picture& picture, const Person& person) {
-    json.open('{').pair("id", person.id).pair("key", person.key).pair("name", person.name).pair("trade", person.trade).pair("age", person.age).pair("isWoman", person.isWoman);
+    json.open('{').pair("id", person.id).pair("key", person.key).pair("name", person.name).pair("trade", person.trade).pair("age", yearsOf(person, picture.day)).pair("isWoman", person.isWoman);
     pairIf(json, "home", person.home);
     json.pair("speciality", keyOf(person.speciality)).pair("grade", keyOf(person.grade)).pair("whereabouts", keyOf(person.whereabouts)).pair("isWithUs", isWithUs(person));
     json.pair("mood", keyOf(moodOf(person))).pair("rest", keyOf(restOf(person))).pair("experience", keyOf(experienceOf(person))).pair("leading", keyOf(leadingOf(person)));
@@ -145,6 +145,7 @@ void write(Json& json, const Epilogue& epilogue) {
     const auto places = [&](std::string_view name, const std::vector<PlaceId>& list) { writeList(json, name, list, [&](PlaceId id) { json.value(keyOf(id)); }); };
     json.open('{').pair("front", keyOf(epilogue.front)).key("last");
     write(json, epilogue.last);
+    json.pair("wereThere", epilogue.wereThere);
     places("won", epilogue.won);
     places("lost", epilogue.lost);
     pairIf(json, "heart", epilogue.heart);
@@ -192,8 +193,11 @@ void write(Json& json, const Campaign& now) {
         json.close('}');
     });
     writeList(json, "captives", picture.captives, [&](const Captive& captive) {
-        json.open('{').pair("id", captive.id).pair("rank", keyOf(captive.rank)).pair("role", keyOf(captive.role)).pair("takenAt", keyOf(captive.takenAt)).pair("isDone", captive.isDone).pair("timesAsked", captive.askedBy.size()).close('}');
+        json.open('{').pair("id", captive.id).pair("rank", keyOf(captive.rank)).pair("role", keyOf(captive.role)).pair("takenAt", keyOf(captive.takenAt)).pair("isDone", captive.isDone);
+        pairIf(json, "seems", captive.seems);
+        json.close('}');
     });
+    if (picture.tip) json.pair("tip", keyOf(picture.tip->place)).pair("tipFrom", keyOf(picture.tip->source));
     json.key("rival").open('{').pair("meetings", picture.rival.meetings).pair("expects", keyOf(picture.rival.expects)).close('}');
     writeList(json, "news", picture.news, [&](const News& news) { write(json, news); });
     if (now.epilogue) write(json.key("epilogue"), *now.epilogue);
@@ -236,6 +240,13 @@ std::vector<int> numbersIn(Words& words) {
     return numbers;
 }
 
+decision::Launch launchFrom(Words& words) {
+    decision::Launch launch{.operation = teamIn(words), .team = teamIn(words), .support = maybeTeamIn(words), .isNight = words.word() == "night", .vehicle = maybeNumberIn(words)};
+    launch.reporter = fromKey<Closeness>(words.word());
+    launch.staying = numbersIn(words);
+    return launch;
+}
+
 std::optional<Decision> decisionFrom(Words& words) {
     const std::string_view what = words.word();
     if (what == "memorial") return decision::HoldMemorial{};
@@ -247,12 +258,7 @@ std::optional<Decision> decisionFrom(Words& words) {
         const std::optional<Capability> capability = fromKey<Capability>(words.word());
         return capability ? std::optional<Decision>(decision::Ask{*capability, placeIn(words)}) : std::nullopt;
     }
-    if (what == "launch") {
-        decision::Launch launch{.operation = teamIn(words), .team = teamIn(words), .support = maybeTeamIn(words), .isNight = words.word() == "night", .vehicle = maybeNumberIn(words)};
-        launch.reporter = fromKey<Closeness>(words.word());
-        launch.staying = numbersIn(words);
-        return launch;
-    }
+    if (what == "launch") return launchFrom(words);
     if (what == "march") {
         const std::size_t team = teamIn(words);
         const std::optional<PlaceId> to = placeIn(words);
@@ -329,6 +335,11 @@ void command(std::string_view line, Json& json) {
         const Objection objection = decision ? whyNot(campaign->picture, *decision) : Objection::NoSuchThing;
         if (what == "do" && objection == Objection::None) decide(*campaign, *decision);
         json.value(describe(objection));
+    } else if (what == "whoGoes") { // the line of a launch follows
+        words.word();
+        json.open('[');
+        for (const int id : whoGoes(campaign->picture, launchFrom(words))) json.value(id);
+        json.close(']');
     } else if (what == "fight") {
         const std::optional<BattleOrder> order = battleOrderOf(*campaign);
         if (!order) {

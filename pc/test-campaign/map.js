@@ -96,7 +96,8 @@ window.createMap = ({ teller, onChoose }) => {
         group.append(markOf(holder));
         if (picture.headquarters === place) group.append(shape('path', { class: 'flag', d: 'M0 -7V-27H15V-17H0' }));
         if (!isOurs) group.append(strengthMark(report));
-        teams.forEach((team, i) => group.append(shape('g', { class: 'team', transform: `translate(${14 + i * 17} -13)` }, shape('rect', { x: -7.5, y: -8, width: 15, height: 15, rx: 2 }), shape('text', { y: 4 }, String(team)))));
+        const besideFlag = picture.headquarters === place ? 10 : 0;
+        teams.forEach((team, i) => group.append(shape('g', { class: 'team', transform: `translate(${14 + besideFlag + i * 17} -13)` }, shape('rect', { x: -7.5, y: -8, width: 15, height: 15, rx: 2 }), shape('text', { y: 4 }, String(team)))));
         placeName(place).split(' ').forEach((word, i) => group.append(shape('text', { class: 'name', y: 23 + i * 12 }, word)));
         group.addEventListener('click', () => onChoose(place));
         group.addEventListener('keydown', event => (event.key === 'Enter' || event.key === ' ') && onChoose(place));
@@ -117,6 +118,8 @@ window.createMap = ({ teller, onChoose }) => {
             entry(small(mark('us')), say('ourSide')),
             entry(small(mark('them')), say('theirSide')),
             entry(small(mark('them', 'guess')), say('guessed')),
+            entry(small(shape('g', { class: 'strength' }, shape('path', { d: 'M-6 -4v8' }), shape('path', { d: 'M0 -4v8' }), shape('path', { d: 'M6 -4v8' }))), say('howStrong')),
+            entry(small(shape('g', { class: 'team' }, shape('rect', { x: -8, y: -8, width: 16, height: 16, rx: 2 }))), say('ourTeam')),
             entry(small(shape('path', { class: 'front', d: 'M-13 5L13 -5' })), say('frontLine')),
             entry(small(shape('circle', { class: 'chance', r: 11 })), say('chance')),
             entry(small(shape('circle', { class: 'threat', r: 11 })), say('threatened')),
