@@ -283,6 +283,7 @@ void addLines(const Battle& battle, Lines& lines) {
         Words& words = lines["service" + std::to_string(record.uid)].add(record.shots).add(record.kills).add(record.killsNear).add(record.killsFar).add(record.droneKills).add(record.dronesDowned);
         words.add(record.roundsUnderFire).add(record.roundsPinned).add(record.answers).add(record.wounds).add(record.treated).add(record.firesCalled).add(record.broughtIn).real(record.metres);
     }
+    for (const Shared& shared : battle.shared) lines["shared"].add(static_cast<int>(shared.what)).add(shared.by).add(shared.to);
     Words& units = lines["units"];
     for (const Unit& unit : battle.units) units.add(unit.id);
     for (const Unit& unit : battle.units) addLines(unit, lines);

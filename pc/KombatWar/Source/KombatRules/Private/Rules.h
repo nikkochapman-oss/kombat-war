@@ -217,6 +217,19 @@ void climbOut(Battle& battle, Unit& vehicle, Action& action);
 /** At the start of a round: the hit that the plan lays down, if this is the one. */
 void strikeAsWritten(Battle& battle, Outcome& outcome);
 
+// ── Pairs.cpp ──
+
+/** What the people beside somebody do for him, or to him. */
+Effects comfortFor(const Battle& battle, const Unit& unit);
+/** Factor on the metres that an enemy gets in front of him before he reacts. */
+double delayFor(const Battle& battle, const Unit& unit);
+/** `by`, `to`: uids. */
+void remember(Battle& battle, Shared::What what, int by, int to);
+/** This unit has put an enemy out of the fight. Whose life may that have saved? */
+void rememberCover(Battle& battle, const Unit& unit, const Unit& foe);
+/** Whom of ours have the blasts nearly hit that this unit has caused? They are the events from number `since` on. */
+void rememberScares(Battle& battle, const Unit& unit, const Action& action, std::size_t since);
+
 // ── Traits.cpp ──
 
 std::vector<SoldierTrait> traitsIn(const Traits& traits);

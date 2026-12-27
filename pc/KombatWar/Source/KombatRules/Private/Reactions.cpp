@@ -95,7 +95,7 @@ std::optional<Reaction> reactionTo(const Battle& battle, const Unit& unit, const
     }
     const Rank& rank = rankAt(unit.skill);
     const bool isJumpy = isAtMercyOf(unit, SoldierTrait::Jumpy);
-    const double late = isJumpy ? 0 : rank.late + DAZED * troubleAt(unit, Station::Command);
+    const double late = isJumpy ? 0 : rank.late * delayFor(battle, unit) + DAZED * troubleAt(unit, Station::Command);
     const bool isOverlooked = isAtMercyOf(unit, SoldierTrait::EagleEyes) && gap(unit, mover) < OVERLOOKED;
     if (!mightSnap(battle, unit) || !isAcrossFront(unit, mover) || isOverlooked || inView < late) return std::nullopt;
     const Weapon* weapon = snapWeapon(battle, unit, mover);

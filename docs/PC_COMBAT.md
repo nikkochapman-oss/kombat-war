@@ -10,7 +10,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
 | What the computer does | `Tactics.cpp`, `Commanding.h` |
-| Weather, prisoners, parked vehicles | `Weather.h`, `Prisoners.h`, `ParkedVehicles.h` |
+| Weather, prisoners, parked vehicles, pairs | `Weather.h`, `Prisoners.h`, `ParkedVehicles.h`, `Pairs.h` |
 
 ## Fire in the enemy's turn
 
@@ -173,6 +173,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
 - **Prisoners.** `order::Capture` takes somebody who has given up from right beside him, for 4 points. From then on he walks where his guard walks, and the guard goes at 70% of his pace. The guard has his eyes on him: no snap shots, no sector, no drone and no casualty, but he can still fire in his own turn. One man watches two at most. `order::PassOn` hands a prisoner to somebody beside him, `order::LeaveBe` lets him stand where he is. At a collection point somebody else looks after him and the guard is free. Whoever leaves the map takes his prisoners along. If nobody looks after one and the nearest armed man within 30 m is one of his own, he is gone at the end of the round. `prisonersOf()` lists whom the player has for certain.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
+- **Pairs.** `Pairs.h`. The campaign says who trusts whom and who does not get on (`PlannedUnit::friends`, `grudges`). It counts only within 15 m. Beside a friend somebody reacts after half the usual distance to an enemy who crosses his front, and forgets 30% more pressure before his turn. Beside the other one it is half as far again, and 20% less. With both beside him nothing changes. `Battle::shared` notes for the campaign what they did for each other: treated him, brought him in, covered him (put an enemy out of the fight who was within 60 m of somebody pinned or with his hands full), or nearly hit him with a blast.
 
 | Trait | Gives | Costs |
 | --- | --- | --- |

@@ -24,6 +24,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.traits = planned.traits;
     unit.leads |= planned.leads;
     unit.friends = planned.friends;
+    unit.grudges = planned.grudges;
     unit.drives = planned.drives;
     unit.guns = planned.guns;
     if (planned.kit) equip(unit, *planned.kit);

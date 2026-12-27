@@ -63,6 +63,7 @@ void guide(Battle& battle) {
             if (!best.leader || guidance.grip > best.grip) best = guidance;
         }
         unit.guidance = best;
+        unit.guidance.help = best.help * comfortFor(battle, unit);
         settle(unit); // some walk faster with him beside them
     }
 }

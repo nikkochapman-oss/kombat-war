@@ -52,7 +52,11 @@ void letOut(Battle& battle) {
     for (const Unit& unit : battle.units) {
         if (isLeaving(unit) || isLedOut(unit)) leaving.push_back(&unit);
     }
-    for (const Unit* unit : leaving) transfer(battle.units, *unit, battle.away);
+    for (const Unit* unit : leaving) {
+        const Casualty* casualty = findCasualty(battle, unit->carrying);
+        if (casualty) remember(battle, Shared::BroughtIn, unit->uid.value_or(0), casualty->uid);
+        transfer(battle.units, *unit, battle.away);
+    }
 }
 
 bool haveLeft(const Battle& battle) { return !battle.away.empty() && std::ranges::none_of(battle.units, isOwnPerson); }

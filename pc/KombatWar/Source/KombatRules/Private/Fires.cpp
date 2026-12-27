@@ -136,6 +136,7 @@ void fall(Battle& battle, BatteryId id, bool isSmoke, const Laying& laying, int 
         duck(battle, 1 - side, at, DUCKING, action);
     }
     Unit* credited = findUnit(battle, by);
+    if (credited) rememberScares(battle, *credited, action, 0);
     for (const Unit& lost : action.gone) {
         if (credited && lost.side != side) noteKill(battle, *credited, lost);
     }

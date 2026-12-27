@@ -494,6 +494,7 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
 
 void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action) {
     note(battle, unit, &ServiceRecord::shots);
+    const std::size_t before = action.events.size();
     std::vector<const Unit*> foes;
     for (const Unit& other : battle.units) {
         if (other.side != unit.side) foes.push_back(&other);
@@ -507,6 +508,7 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
     surrender(battle, action);
+    rememberScares(battle, unit, action, before);
 
     for (const Unit* foe : foes) {
         if (!isOnField(battle, *foe)) noteKill(battle, unit, *foe);

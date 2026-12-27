@@ -132,6 +132,7 @@ struct Unit : Point {
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
     std::vector<int> friends;          // uids of the people who are closest to him
+    std::vector<int> grudges;          // and of those with whom he does not get on, see Pairs.h
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
@@ -214,6 +215,14 @@ struct Casualty : Point {
     int carrier = 0;                   // id of the unit that carries him, or of the vehicle that he lies in
 };
 
+/** Something that one of the player's people has done for another, or to him. Each thing is noted once for each pair. See Pairs.h. */
+struct Shared {
+    enum What : std::uint8_t { Treated, BroughtIn, Covered, NearlyHit }; // Covered: put an enemy out of the fight who was close to him while he could not defend himself
+    What what{};
+    int by = 0, to = 0;                // uids
+    bool operator==(const Shared&) const = default;
+};
+
 /** Where casualties are brought. */
 struct CollectionPoint : Point {
     bool isRear = false;               // the commander's, by the friendly lines: whoever gets there is safe for good
@@ -249,7 +258,7 @@ struct PlannedUnit : Point {
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
-    std::vector<int> friends{};
+    std::vector<int> friends{}, grudges{};
     bool drives = false, guns = false; // see Unit
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
     bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
@@ -334,6 +343,7 @@ struct Battle {
     std::list<Unit> away;              // the player's people who have left, see Leaving.h
     std::vector<CollectionPoint> collectionPoints;
     std::vector<ServiceRecord> service; // what each of the player's own soldiers has done
+    std::vector<Shared> shared;        // and what they have done for each other
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 
