@@ -1,4 +1,5 @@
-"""Pictures that are laid over walls and roofs, and those that hang on them. Each function returns a finished Surface, those with holes or see-through parts with their opacity.
+"""Pictures that are laid over walls and roofs, and those that hang on them. Each function returns a finished Surface, those
+with holes or see-through parts with their opacity.
 
 Stains and panes are see-through by degrees: their opacity is blended, not cut. The wall sheet of stains is wrapped from left to
 right in its two upper quarters, so that a band of dirt can run along a whole house. `STAINS` says what lies where, as
@@ -46,7 +47,8 @@ def stains(size=2048):
     part, across, down = _window(size, EAVES)
     starts = step(noise(size, 811, 60, .5, (1, .5)), .5, 2.4) + .55 * step(noise(size, 812, 14, .7), .1, 2)
     streaks = blur(run_down(np.roll(starts, part[0].start - size // 6, 0) * (np.arange(size)[:, None] < size * .32), .42, 4.0), 1.3)[part]
-    put(EAVES, ramp(noise(size, 813, 40, .5)[part], (-2, '#40392f'), (2, '#5f5749')), streaks * step(1 - down, 0, .75) * .72 + .30 * step(.22 - down, 0, .22))
+    put(EAVES, ramp(noise(size, 813, 40, .5)[part], (-2, '#40392f'), (2, '#5f5749')),
+        streaks * step(1 - down, 0, .75) * .72 + .30 * step(.22 - down, 0, .22))
 
     part, across, down = _window(size, STAINS['drip'])
     strands = sum(h * np.exp(-((across - x - .015 * np.sin(down * 9 + x * 40)) / w) ** 2) * step(long - down, 0, .5)
@@ -56,7 +58,8 @@ def stains(size=2048):
 
     part, across, down = _window(size, STAINS['soot'])
     tongue = np.exp(-((across - .5 - .06 * np.sin(down * 7)) / (.13 + .17 * down)) ** 2) * step(down, 0, .75) + .22 * noise(size, 831, 9, .6)[part]
-    put(STAINS['soot'], ramp(noise(size, 832, 40, .5)[part], (-2, '#171412'), (2, '#2f2a25')), step(tongue, .12, .85) * _faded(across, down, .12, .02) * .94)
+    put(STAINS['soot'], ramp(noise(size, 832, 40, .5)[part], (-2, '#171412'), (2, '#2f2a25')),
+        step(tongue, .12, .85) * _faded(across, down, .12, .02) * .94)
 
     part, across, down = _window(size, STAINS['crack'])
     net = cracks(size, 841, 150, 3.2, 1.6)[part] * step(.42 - np.hypot((across - .5) * .85, (down - .5) * .55), 0, .10)
@@ -107,7 +110,8 @@ def mosaic(size=1024):
     picture = Image.new('L', (size, size), 0)
     pen = ImageDraw.Draw(picture)
     for cx, cy, k, flip in ((.27, .34, .24, 1), (.75, .25, .20, -1)):              # a crane: long neck, two wings, legs behind
-        bird = [(-1.1, -.10), (-.42, .02), (-.15, -.62), (.12, -.66), (.06, -.04), (.42, .06), (.98, .16), (.42, .16), (.10, .16), (-.02, .55), (-.22, .50), (-.25, .12), (-.5, .08)]
+        bird = [(-1.1, -.10), (-.42, .02), (-.15, -.62), (.12, -.66), (.06, -.04), (.42, .06),
+                 (.98, .16), (.42, .16), (.10, .16), (-.02, .55), (-.22, .50), (-.25, .12), (-.5, .08)]
         pen.polygon([((cx + flip * a * k) * size, (cy + b * k) * size) for a, b in bird], fill=255)
     birds = np.array(picture) > 0
     ears = (y > .66 + .05 * np.sin(x * 40)) & (np.abs((x * 17) % 1 - .5) < .30 - .25 * np.abs(((y * 9) % 1) - .5))
@@ -132,7 +136,8 @@ def papers(size=1024):
 
     def text(name, words, colour, size_, at=(.5, .5), anchor='mm'):
         x0, y0, x1, y1 = box(name)
-        pen.multiline_text((x0 + (x1 - x0) * at[0], y0 + (y1 - y0) * at[1]), words, colour, ImageFont.truetype(FONT, size_), anchor, align='center', spacing=10)
+        pen.multiline_text((x0 + (x1 - x0) * at[0], y0 + (y1 - y0) * at[1]), words, colour,
+                           ImageFont.truetype(FONT, size_), anchor, align='center', spacing=10)
 
     pen.rectangle(box('sign'), '#35506b')
     x0, y0, x1, y1 = box('sign')
@@ -145,7 +150,8 @@ def papers(size=1024):
     for k in range(35): pen.rectangle((x0 + 20 + k % 7 * 32, y0 + 110 + k // 7 * 28, x0 + 40 + k % 7 * 32, y0 + 124 + k // 7 * 28), '#7a7468')
     _school_map(pen, box('map'), rng)
     pen.rectangle(box('board'), '#2f4238')
-    text('board', 'Двадцять четверте\nлютого', '#c9d0c4', 62, (.40, .30)); text('board', '3x + 7 = 28', '#b9c2b6', 54, (.72, .74))
+    text('board', 'Двадцять четверте\nлютого', '#c9d0c4', 62, (.40, .30))
+    text('board', '3x + 7 = 28', '#b9c2b6', 54, (.72, .74))
     pen.rectangle(box('icon'), '#8d6a2c'); x0, y0, x1, y1 = box('icon')
     pen.rectangle((x0 + 26, y0 + 26, x1 - 26, y1 - 26), '#b98f3f')
     pen.ellipse((x0 + 70, y0 + 40, x1 - 70, y0 + 160), '#d8b45c'); pen.ellipse((x0 + 98, y0 + 62, x1 - 98, y0 + 142), '#9a6b46')
@@ -180,7 +186,8 @@ def _school_map(pen, area, rng):
         a, b, r = x0 + w * rng.uniform(.12, .85), y0 + h * rng.uniform(.12, .58), h * rng.uniform(.02, .10)
         pen.ellipse((a - r * 1.7, b - r, a + r * 1.7, b + r), ('#c4b684', '#b89d6c', '#9db07f')[rng.integers(3)])
     for start in (.3, .55, .7):
-        pen.line([(x0 + w * (start + (.52 - start) * t + .02 * np.sin(t * 13)), y0 + h * (.12 + .66 * t)) for t in np.linspace(0, 1, 20)], '#54829a', 6)
+        pen.line([(x0 + w * (start + (.52 - start) * t + .02 * np.sin(t * 13)), y0 + h * (.12 + .66 * t))
+                 for t in np.linspace(0, 1, 20)], '#54829a', 6)
 
 
 def _scribble(pen, rng, x, y, w, h, coloured):

@@ -6,6 +6,7 @@ import math
 import os
 import random
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import bpy
@@ -22,6 +23,17 @@ WIDTH, SAMPLES = int(os.environ.get('WIDTH', 1920)), int(os.environ.get('SAMPLES
 # middle of each building, y to the north, and its turn, clockwise from above. The street runs along y = 0
 PLACES = {'khata': (-26, 15.8, .03), 'ruin': (3.5, 16.4, -.04), 'school': (47, 17, math.pi / 2 - .10)}
 ROAD_HALF, LANE_X = 2.9, 27.5
+WEEDS = 'weed_nettles', 'weed_stalks', 'weed_burdock', 'weed_suckers'
+PUDDLES = ((-22, 1.2, 2.2, -.030), (-6, -1.4, 2.6, -.030), (10, .9, 2.0, -.028), (31.5, 11.5, 2.4, -.045), (-14, 4.2, 1.6, -.075),
+           (19, 4.0, 1.9, -.07), (-33, -.6, 2.4, -.03))                       # x, y, size, level of the water
+TREES = (('tree_old', -41.5, 14, .95), ('tree_old', -13.5, 22, 1.0), ('tree_walnut', -36, 27, .95), ('tree_birch_b', 18.5, 11.5, .85),
+         ('tree_birch_a', 20.5, 24, .95), ('tree_birch_b', -11.0, 13.5, .62), ('tree_old', 32, 38, 1.05), ('tree_birch_a', -46, 5, .9),
+         ('bush_a', -14.6, 6.6, 1.0), ('bush_b', 17.0, 6.6, 1.1), ('bush_a', -10.3, 9.5, .9), ('bush_a', 19.6, 17, 1.2),
+         ('bush_b', -43.6, 9, 1.2), ('bush_a', -38.5, 25, 1.1), ('tree_old', -20, -13, 1.0), ('tree_walnut', 14, -15.5, .9),
+         ('bush_a', -8, -8.4, 1.1), ('bush_b', 6, -8, 1.2), ('tree_birch_a', 36, -10, .9), ('tree_old', 61, -6, 1), ('bush_a', 37, 39, 1.1))
+LEFT_LYING = (('car_shot', -4.5, 2.3, 1.45), ('car_burnt', 21.5, 6.8, .5), ('crater_b', 7.6, -1.6, 0), ('concrete_blocks', 24.5, .4, 1.45),
+              ('sandbags_nest', 25.8, 7.4, -1.2), ('tank_trap_wired', 22.8, -2.0, .3), ('tank_trap', 25.2, 3.2, 1.2), ('barrels', 33.6, 31, .4),
+              ('log_pile', -39, 20, 1.6), ('well', -20.5, 7.3, .2), ('crates', 38.0, 6.8, 1.7), ('rubble', -11.5, 17.5, 1.4))
 
 
 class Yard:
@@ -54,7 +66,8 @@ class Yard:
 
     def trodden(self, x, y):
         """Where people and wheels go: from the gates to the doors, round the school, along the verge. 0 to 1."""
-        spots = ((-25.6, 5, 2.4), (-25.6, 2.8, 2.2), (-19, 5, 2.2), (4.7, 5, 2.0), (12, 6, 2.6), (33, 16, 4.5), (33, 21, 4.0), (32, 8, 4.0), (30, 27, 3.5), (-30, 4.2, 1.6), (22, 4, 3.0))
+        spots = ((-25.6, 5, 2.4), (-25.6, 2.8, 2.2), (-19, 5, 2.2), (4.7, 5, 2.0), (12, 6, 2.6),
+                 (33, 16, 4.5), (33, 21, 4.0), (32, 8, 4.0), (30, 27, 3.5), (-30, 4.2, 1.6), (22, 4, 3.0))
         near = max(math.exp(-((x - a) ** 2 + (y - b) ** 2) / (r * r)) for a, b, r in spots)
         return min(1, near + .75 * math.exp(-(max(0, self.off_road(x, y)) / 1.1) ** 2))
 
@@ -62,7 +75,8 @@ class Yard:
         far = self.off_road(x, y)
         rough = .05 * noise.noise((x * .35, y * .35, 0)) + .02 * noise.noise((x * 1.7, y * 1.7, 3))
         ditch = -.16 * math.exp(-((far - 1.9) / .7) ** 2) if y < 0 or x < 20 else 0
-        return (0 if self.in_house(x, y, -.2) else rough) + ditch - (.05 * self.trodden(x, y) if far > 0 else .02 * (noise.noise((x * .5, y * .5, 7)) > .25))
+        return (0 if self.in_house(x, y, -.2) else rough) + ditch - (.05 * self.trodden(x, y)
+                if far > 0 else .02 * (noise.noise((x * .5, y * .5, 7)) > .25))
 
     # ── Ground ──
 
@@ -77,59 +91,77 @@ class Yard:
         flat = np.array(points)[:, :2]
         loops = np.empty(len(mesh.loops), int); mesh.loops.foreach_get('vertex_index', loops)
         uv.data.foreach_set('uv', flat[loops].ravel())
-        shares = [(min(1, max(0, .5 - self.off_road(x, y) * 1.1 + .6 * noise.noise((x * .8, y * .8, 4)) + .35 * noise.noise((x * .23, y * .23, 14)))), self.trodden(x, y) * .85 + .35 * noise.noise((x * .25, y * .25, 9)), 0, 1) for x, y, _ in points]
+        shares = [self._shares(x, y) for x, y, _ in points]
         colour = mesh.color_attributes.new('share', 'FLOAT_COLOR', 'POINT')
         colour.data.foreach_set('color', np.clip(np.array(shares), 0, 1).ravel())
-        mesh.shade_smooth(); mesh.materials.append(_land(('Turf', 'Mud', 'Asphalt_Dark')))
+        mesh.shade_smooth(); mesh.materials.append(_land(('Turf', 'Asphalt_Dark', 'Mud')))
         self._show(bpy.data.objects.new('ground', mesh))
         self.puddles()
+
+    def _shares(self, x, y):
+        """How much street and how much mud lies at a place."""
+        rough = lambda metres, seed: noise.noise((x / metres, y / metres, seed))
+        street = .5 - self.off_road(x, y) * 1.1 + .6 * rough(1.25, 4) + .35 * rough(4.3, 14)
+        mud = self.trodden(x, y) * .8 - .1 * (self.off_road(x, y) < 0) + .5 * rough(4.8, 9) + .2 * rough(1.1, 12)
+        return street, mud, 0, 1
 
     @staticmethod
     def _show(o): bpy.context.scene.collection.objects.link(o); return o
 
     def puddles(self):
         """Water stands level, so it shows only where the ground dips below it."""
-        for x, y, r, level in ((-22, 1.2, 2.2, -.030), (-6, -1.4, 2.6, -.030), (10, .9, 2.0, -.028), (31.5, 11.5, 2.4, -.045), (-14, 4.2, 1.6, -.075), (19, 4.0, 1.9, -.07), (-33, -.6, 2.4, -.03)):
+        for x, y, r, level in PUDDLES:
             angle = np.linspace(0, math.tau, 26)[:-1]
             mesh = bpy.data.meshes.new('puddle')
-            mesh.from_pydata([(x + r * math.cos(a) * (1 + .15 * math.sin(3 * a)), y + r * .7 * math.sin(a), level) for a in angle], [], [tuple(range(25))])
+            mesh.from_pydata([(x + r * math.cos(a) * (1 + .15 * math.sin(3 * a)), y + r * .7 * math.sin(a), level)
+                             for a in angle], [], [tuple(range(25))])
             mesh.materials.append(_water())
             self._show(bpy.data.objects.new('puddle', mesh))
 
     # ── What grows ──
 
-    def grass(self, count=470000, x0=-60, x1=100, y0=-30, y1=75):
-        spots = {name: [] for name in ('grass_dull', 'grass_dull_low', 'grass_dull_dry', 'grass_dull_tall', 'weed_nettles', 'weed_stalks', 'weed_burdock', 'weed_suckers', 'litter_thick', 'litter_thin')}
+    def grass(self, count=600000, x0=-60, x1=100, y0=-30, y1=75):
+        spots = defaultdict(list)
         for _ in range(count):
             x, y = self.rng.uniform(x0, x1), self.rng.uniform(y0, y1)
             if self.in_house(x, y): continue
             far, trod, patch = self.off_road(x, y), self.trodden(x, y), noise.noise((x * .16, y * .16, 2))
             if far < .5 * self.rng.random() - .35 and self.rng.random() > .012 + .10 * (abs(noise.noise((x * .55, y * .55, 21))) < .035): continue
             if self.rng.random() < trod * 1.25 or self.rng.random() > .75 + .6 * patch: continue
-            wild = noise.noise((x * .11, y * .11, 30)) + .012 * max(0, y - 20) + (.25 if -12 < x < 20 and y > 6 else 0)
-            pick = self.rng.random()
-            name = ('weed_nettles' if pick < .30 else 'weed_stalks' if pick < .37 else 'weed_burdock' if pick < .65 else 'weed_suckers' if pick < .72 else 'grass_dull_tall') if wild > .22 and pick < .9 and self.rng.random() < .35 \
-                else 'grass_dull_tall' if wild > .02 and pick < .5 else 'grass_dull_dry' if noise.noise((x * .3, y * .3, 60)) > .18 else 'grass_dull' if pick < .7 else 'grass_dull_low'
-            spots[name].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.55, 1.15)))
+            if -41 < x < -16 and 5.4 < y < 24:                                                  # the garden of people who still live there
+                if self.rng.random() < .75: spots['grass_dull_low'].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.4, .8)))
+                continue
+            name = self._weed(x, y)
+            spots[name].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.45, .95 if name.startswith('grass') else 1.15)))
         for _ in range(2600):
             x, y = self.rng.uniform(x0, x1), self.rng.uniform(y0, y1)
-            if not self.in_house(x, y): spots['litter_thick' if self.rng.random() < .3 else 'litter_thin'].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.7, 1.3)))
+            name = 'litter_thick' if self.rng.random() < .3 else 'litter_thin'
+            if not self.in_house(x, y): spots[name].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.7, 1.3)))
         for name, places in spots.items(): _scatter(name, places)
+
+    def _weed(self, x, y):
+        """What grows at a place: weeds where nobody goes, thickest round the ruin and towards the wood, grass elsewhere."""
+        wild = noise.noise((x * .11, y * .11, 30)) + .012 * max(0, y - 20) + (.25 if -12 < x < 20 and y > 6 else 0)
+        if wild > .22 and self.rng.random() < .32: return self.rng.choices(WEEDS, (30, 7, 28, 7))[0]
+        if wild > .02 and self.rng.random() < .5: return 'grass_dull_tall'
+        if noise.noise((x * .3, y * .3, 60)) > .18: return 'grass_dull_dry'
+        return 'grass_dull' if self.rng.random() < .7 else 'grass_dull_low'
 
     def trees(self):
         """Fruit trees gone wild in the gardens, birches and bushes coming in behind, a wall of poplars at the back."""
-        for name, x, y, size in (('tree_old', -41.5, 14, .95), ('tree_old', -13.5, 22, 1.0), ('tree_walnut', -36, 27, .95), ('tree_birch_b', 18.5, 11.5, .85), ('tree_birch_a', 20.5, 24, .95), ('tree_birch_b', -11.0, 13.5, .62),
-                                 ('tree_old', 32, 38, 1.05), ('tree_birch_a', -46, 5, .9), ('bush_a', -14.6, 6.6, 1.0), ('bush_b', 17.0, 6.6, 1.1), ('bush_a', -10.3, 9.5, .9), ('bush_a', 19.6, 17, 1.2),
-                                 ('bush_b', -43.6, 9, 1.2), ('bush_a', -38.5, 25, 1.1), ('tree_old', -20, -13, 1.0), ('tree_walnut', 14, -15.5, .9), ('bush_a', -8, -8.4, 1.1), ('bush_b', 6, -8, 1.2),
-                                 ('tree_birch_a', 36, -10, .9), ('tree_old', 61, -6, 1), ('bush_a', 37, 39, 1.1)):
+        for name, x, y, size in TREES:
             self.prop(name, x, y, self.rng.uniform(0, 6), size)
         for _ in range(420):
             x, y = self.rng.uniform(-75, 94), self.rng.uniform(36, 93)
             if x > 26 and y < 46 or self.rng.random() > (y - 24) / 50 or self.off_road(x, y) < 4 or self.in_house(x, y, 4): continue
             kind = self.rng.choice(('tree_birch_a', 'tree_birch_b', 'bush_a', 'bush_a', 'bush_b', 'tree_old', 'tree_poplar_b', 'tree_walnut'))
             self.prop(kind, x, y, self.rng.uniform(0, 6), self.rng.uniform(.7, 1.15))
-        for k in range(30): self.prop(self.rng.choice(('tree_poplar_a', 'tree_poplar_b', 'tree_walnut')), 104 + self.rng.uniform(0, 24), -45 + k * 4.6, k, self.rng.uniform(.8, 1.2))
-        for k in range(24): self.prop('tree_poplar_a' if k % 2 else 'tree_poplar_b', -74 + k * 7 + self.rng.uniform(-1, 1), 90 + self.rng.uniform(-2, 2), k, self.rng.uniform(.8, 1.1))
+        for k in range(30):
+            kind = self.rng.choice(('tree_poplar_a', 'tree_poplar_b', 'tree_walnut'))
+            self.prop(kind, 104 + self.rng.uniform(0, 24), -45 + k * 4.6, k, self.rng.uniform(.8, 1.2))
+        for k in range(24):
+            x, y = -74 + k * 7 + self.rng.uniform(-1, 1), 90 + self.rng.uniform(-2, 2)
+            self.prop('tree_poplar_a' if k % 2 else 'tree_poplar_b', x, y, k, self.rng.uniform(.8, 1.1))
 
     # ── What people have put there ──
 
@@ -140,21 +172,22 @@ class Yard:
             share = k * 2 / long
             x, y = start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share
             if any(a <= k < b for a, b in gaps) or self.rng.random() < missing: continue
-            o = self.prop(name + '_broken' if name.endswith('faded') and self.rng.random() < .18 else name, x, y, turn + self.rng.gauss(0, .02), z=-.04)
+            o = self.prop(name + '_broken' if name.endswith('faded') and self.rng.random()
+                          < .18 else name, x, y, turn + self.rng.gauss(0, .02), z=-.04)
             o.matrix_world = o.matrix_world @ Matrix.Rotation(self.rng.gauss(0, .015 + tilt), 4, 'X')
 
     def street_things(self):
         self.fence('fence_pickets_faded', (-41, 5.4), (-14.8, 5.6), gaps=((6, 8),)); self.prop('gate', -29, 5.5, -.01)
-        self.fence('fence_boards', (-15.2, 5.8), (-15.6, 30), missing=.12, tilt=.03); self.fence('fence_pickets_faded', (-41, 5.4), (-41.4, 27), missing=.1)
+        self.fence('fence_boards', (-15.2, 5.8), (-15.6, 30), missing=.12, tilt=.03)
+        self.fence('fence_pickets_faded', (-41, 5.4), (-41.4, 27), missing=.1)
         self.fence('fence_boards', (-3.4, 5.9), (17, 6.1), gaps=((3, 6), (8, 10)), missing=.18, tilt=.10)
-        self.fence('fence_concrete', (31, 36.5), (31, 40), tilt=.01); self.fence('fence_concrete', (31.2, 4.6), (58, 3.9), gaps=((6, 8),), tilt=.02); self.fence('fence_concrete', (-48, -6.2), (40, -6.4), gaps=((9, 11), (24, 27)), tilt=.03)
+        self.fence('fence_concrete', (31, 36.5), (31, 40), tilt=.01); self.fence('fence_concrete', (31.2, 4.6), (58, 3.9), gaps=((6, 8),), tilt=.02)
+        self.fence('fence_concrete', (-48, -6.2), (40, -6.4), gaps=((9, 11), (24, 27)), tilt=.03)
         poles = [(-41, 4.5), (-14.4, 4.2), (13.5, 4.5), (33.5, 3.7), (66, 3.8)]
         for x, y in poles: self.prop('utility_pole', x, y, math.pi / 2 + .05)
         for a, b in zip(poles, poles[1:]):
             for k in (-.6, -.2, .3, .7): self.wire((a[0], a[1] + k, 8.05), (b[0], b[1] + k, 8.05), .7)
-        for name, x, y, turn in (('car_shot', -4.5, 2.3, 1.45), ('car_burnt', 21.5, 6.8, .5), ('crater_b', 7.6, -1.6, 0), ('concrete_blocks', 24.5, .4, 1.45), ('sandbags_nest', 25.8, 7.4, -1.2),
-                                 ('tank_trap_wired', 22.8, -2.0, .3), ('tank_trap', 25.2, 3.2, 1.2), ('barrels', 33.6, 31, .4), ('log_pile', -39, 20, 1.6), ('well', -20.5, 7.3, .2), ('crates', 38.0, 6.8, 1.7),
-                                 ('rubble', -7.4, 8.3, .4)):
+        for name, x, y, turn in LEFT_LYING:
             self.prop(name, x, y, turn, z=.02)
 
     def wire(self, a, b, sag):
@@ -175,7 +208,7 @@ def _water():
     m = bpy.data.materials.get('water') or bpy.data.materials.new('water')
     m.use_nodes = True
     shader = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value, shader.inputs['Alpha'].default_value = (.055, .05, .04, 1), .04, .86
+    for name, value in (('Base Color', (.055, .05, .04, 1)), ('Roughness', .04), ('Alpha', .86)): shader.inputs[name].default_value = value
     return m
 
 
@@ -195,7 +228,7 @@ def _land(slots):
     link(speckle.outputs[0], fine.inputs[0])
     shaders = [_copied(material(slot).node_tree, m.node_tree, place, _list()['slots'][slot]['tile']) for slot in slots]
     below = shaders[0]
-    for shader, channel in zip(shaders[1:], (1, 0)):
+    for shader, channel in zip(shaders[1:], (0, 1)):
         rough, edge, mix = nodes.new('ShaderNodeMath'), nodes.new('ShaderNodeMapRange'), nodes.new('ShaderNodeMixShader')
         rough.operation, rough.inputs[1].default_value = 'MULTIPLY_ADD', 1.5
         link(fine.outputs[0], rough.inputs[0]); link(split.outputs[channel], rough.inputs[2])
@@ -212,10 +245,12 @@ def _land(slots):
 
 PICTURES = {
     'khata_above': ((-41, -6.5, 15), (-26.6, 13.0, .9), 34, {}), 'khata_eye': ((-39.6, 6.4, 1.65), (-28.5, 11.4, 2.0), 25, {}),
+    'khata_rooms': ((-34, .5, 24), (-26.0, 15.4, .3), 42, {'khata': ('storey0',)}),
     'ruin_above': ((-11.5, -4.5, 15), (1.8, 14.2, .9), 34, {}), 'ruin_eye': ((-9.6, 3.6, 1.7), (-1.0, 11.6, 2.1), 25, {}),
     'school_above': ((20.5, -8.0, 26), (43.5, 16.5, 1.0), 34, {}), 'school_eye': ((28.0, 6.4, 1.7), (40.5, 20.5, 3.6), 24, {}),
-    'khata_rooms': ((-34, .5, 24), (-26.0, 15.4, .3), 42, {'khata': ('storey0',)}), 'school_rooms': ((26.5, 4.5, 34), (45.8, 18.0, 1.0), 40, {'school': ('storey0',)}),
-    'school_upstairs': ((26.5, 4.5, 34), (45.8, 18.0, 3.0), 40, {'school': ('storey0', 'storey1')}), 'all_three': ((-49, -24, 30), (3.5, 10.5, 0), 34, {}),
+    'school_rooms': ((26.5, 4.5, 34), (45.8, 18.0, 1.0), 40, {'school': ('storey0',)}),
+    'school_upstairs': ((26.5, 4.5, 34), (45.8, 18.0, 3.0), 40, {'school': ('storey0', 'storey1')}),
+    'all_three': ((-49, -24, 30), (3.5, 10.5, 0), 34, {}),
 }
 
 
@@ -229,7 +264,7 @@ def main(folder, *names):
         at, target, lens, lifted = PICTURES[name]
         for house in PLACES: yard.show(house, *lifted.get(house, ()))
         camera(at, target, lens)
-        render(folder / f'{name}.png', WIDTH, SAMPLES, .95, leaves=64)
+        render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, leaves=64)
         haze(folder / f'{name}.png')
         print(name, flush=True)
 

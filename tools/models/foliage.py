@@ -243,13 +243,13 @@ def grasses(size=1024):
 def dull_grasses(size=1024):
     """Autumn grass, grey-green and thin: low, half dry, green, and tall with seed heads."""
     sheet = Sheet(size, 665)
-    green, dry = ('#66704a', '#737b55', '#59633f', '#838763'), ('#978d69', '#a69a76', '#857a57')
+    green, dry = ('#626d48', '#6c7650', '#57623f', '#757b57'), ('#857c5b', '#8f8464', '#766c4d')
     _grass(sheet, WHEAT, 170, green + dry[:1], (.25, .62), .010)
     _grass(sheet, GRASSES[0], 190, dry + green[:2], (.35, .85), .010)
-    _grass(sheet, GRASSES[1], 200, green + dry[:2], (.30, .85), .011)
-    _grass(sheet, GRASSES[2], 150, green + dry, (.35, .97), .010, 34)
+    _grass(sheet, GRASSES[1], 200, green + dry[2:], (.30, .85), .011)
+    _grass(sheet, GRASSES[2], 150, green + dry[2:], (.35, .97), .010, 34)
     surface, opacity = sheet.finished(.8, .9)
-    return surface.brighten(1.38), opacity
+    return surface.brighten(1.2), opacity
 
 
 # ── What grows on and against old walls ──
@@ -319,14 +319,14 @@ def weeds(size=1024):
             for side in (-1, 1):
                 sheet.leaf(root, side * rng.uniform(1.2, 2.1), long, long * .50, [rgb(c) * (.6 + .4 * n / 9) for c in greens], pointed, 8, .3)
     for n in range(8):                                                              # dock and wild carrot, dead since summer
-        line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.6, .95), '#7a6748', .014)
+        line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.6, .95), '#776a50', .014)
         for k in range(26 if n % 2 else 11):
             root = np.array([np.interp(.60 + .40 * k / 26, t, line[:, i]) for i in (0, 1)]) if n % 2 else line[-1]
             lean = rng.normal(0, .9) if n % 2 else (k - 5) * .17
             reach = wide * (rng.uniform(.03, .08) if n % 2 else .13)
             tip = root + reach * np.array([np.sin(lean), -np.cos(lean)])
-            sheet.stalk([root, (root + tip) / 2, tip], wide * (.022 if n % 2 else .008), ('#6e4a33', '#83603f')[k % 2])
-            if not n % 2: sheet.leaf(tip, lean, wide * .035, wide * .04, ('#8a7450', '#6f5b3f'), pointed, 2, .2)
+            sheet.stalk([root, (root + tip) / 2, tip], wide * (.022 if n % 2 else .008), ('#665240', '#79664c')[k % 2])
+            if not n % 2: sheet.leaf(tip, lean, wide * .035, wide * .04, ('#857656', '#6d5f47'), pointed, 2, .2)
     x0, _, x1, y1 = BURDOCK
     for n in range(17):
         wide, lean = x1 - x0, (n % 9 - 4) * .30 + rng.normal(0, .1)

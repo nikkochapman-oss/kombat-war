@@ -208,7 +208,8 @@ def haze(path, start=30, full=260, most=.55, colour=(.72, .75, .77), colourful=.
     far, share, glow = (nodes.new('ShaderNode' + n) for n in ('CameraData', 'MapRange', 'Emission'))
     share.inputs['From Min'].default_value, share.inputs['From Max'].default_value = start, full
     link(far.outputs['View Distance'], share.inputs['Value']); link(share.outputs[0], glow.inputs[0]); link(glow.outputs[0], out.inputs['Surface'])
-    world, before = scene.world, (scene.cycles.samples, scene.cycles.use_denoising, scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure)
+    world, before = scene.world, (scene.cycles.samples, scene.cycles.use_denoising, scene.view_settings.view_transform,
+                                  scene.view_settings.look, scene.view_settings.exposure)
     view.material_override, scene.world = fog, None
     scene.cycles.samples, scene.cycles.use_denoising = 4, False
     scene.view_settings.view_transform, scene.view_settings.exposure = 'Raw', 0

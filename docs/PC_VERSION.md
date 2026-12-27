@@ -64,3 +64,28 @@ Models that cannot be licensed are built in Blender by script, so every one can 
 **Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. The 44 of the village are done, each with its own design; the other four maps follow.
 
 Still to do: walls that break during play (each side of a house is one surface now), better vehicles and poplars, furnished rooms. Nothing has been loaded into Unreal yet.
+
+## Finished buildings
+
+A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Three are done to set the bar: `khata` (the house at place 0 of the village), `ruin` (place 29) and `school` (new, for the first morning). They are drawn in `finished.py`; `layers.py` holds storeys, rooms and levels of detail, `wear.py` the second pass, `furniture.py` what stands inside. The village map keeps its plain versions until the three are approved.
+
+- `python3 tools/models/yard.py <folder>` takes the pictures. `WIDTH=900 SAMPLES=16` in front of it gives quick ones.
+- `wear.second_pass(house, Past(damp, cracks, growth, mended, litter), vines)` works on any building drawn as `Layers`. All chance comes from the seed of the building.
+
+Each building is several files in `pc/art/models/finished`, listed in `index.json` under `finished`:
+
+| File | What |
+| --- | --- |
+| `storey0`, `storey1`, `roof` | Seen from near by. Hide the roof and the upper storeys to look in |
+| `..._marks` | Dirt, cracks and window glass of that layer. See-through, so without Nanite |
+| `far1`, `far2` | The whole building from about 60 m and 150 m |
+| `<name>_plan.json` | The floor plan for the rules |
+
+The plan uses the frame of the model file: metres, x right, z towards the front, turns clockwise from above, like the boxes and wall posts of the map.
+
+- `rooms`: name, level, height of the floor, height of the room, outline.
+- `walls`: from, to, thickness, material, level, whether outside, `openings` (door or window, state, place along the wall, width, sill, height) and `sections` of about two metres, each `whole`, `holed` or `low`. A section is what a tank round takes out.
+- `posts`: where to stand at a window, and which way it looks. The same as a wall post of the map, with a level and the opening it belongs to.
+- `cover`: boxes for stoves, sandbags, cupboards and the like, with height and material.
+
+The rules still need: the strength of each material, sight and fire through openings, the stairs as a way between levels, and a map place that points to a plan instead of a solid block. The models still need walls that can lose one section: each storey is one mesh today.

@@ -83,7 +83,9 @@ def bush(seed, tall=1.9, wide=1.3, slot='LeavesDull'):
         a, lean = k * 2.4, rng.uniform(.2, .9)
         path = _branch(m, 'Bark', (0, 0, -.1), (math.cos(a) * wide * lean, math.sin(a) * wide * lean, tall * rng.uniform(.6, 1)), .022, .006, 4)
         for p in path[2:]:
-            for _ in range(5): spots.append((p + rng.normal(0, .20, 3), _unit(np.array([math.cos(a) * .6, math.sin(a) * .6, .7]) + rng.normal(0, .6, 3))))
+            for _ in range(5):
+                out = np.array([math.cos(a) * .6, math.sin(a) * .6, .7]) + rng.normal(0, .6, 3)
+                spots.append((p + rng.normal(0, .20, 3), _unit(out)))
     _crown(m, slot, spots, .62, np.array([0, 0, tall * .3]), .9)
     return m
 

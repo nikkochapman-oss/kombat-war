@@ -476,7 +476,7 @@ def debris(size=2048):
         colour = ramp(tone / share, (0, '#7c4536'), (.22, '#94604c'), (.30, '#8e867a'), (.62, '#a8a092'), (.80, '#beb6a6'), (1, '#6d655a'))
         s.lay(piece, colour, height=.03 * (40 / count) ** .5)
         s.height += piece * (tone / share - .5) * .10 * (40 / count) ** .5
-    s.lay(step(noise(size, 333, 5, .6), .2, 1.6) * .55, '#90887b')                                  # dust that has settled
+    s.lay(step(noise(size, 333, 5, .6), .3, 2.2) * .35, '#90887b')                                  # dust that has settled
     _dirt(s, 334, .10)
     return s.half()
 

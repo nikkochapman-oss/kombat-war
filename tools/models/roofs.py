@@ -342,7 +342,8 @@ def between(roof, left, right, rng):
             inward = np.sign(np.mean(outline, 0)[0] - a[0])
             teeth = [tuple(at(share) + (inward * rng.uniform(.02, .75), 0)) for share in np.linspace(.03, .97, 15)]
             first = outline.index(a)
-            part.torn = outline[:first + 1] + teeth + outline[first + 1:] if outline[(first + 1) % len(outline)] == b else outline[:first] + teeth[::-1] + outline[first:]
+            part.torn = outline[:first + 1] + teeth + outline[first + \
+                1:] if outline[(first + 1) % len(outline)] == b else outline[:first] + teeth[::-1] + outline[first:]
         planes.append(part)
     low, high = -1e9 if left is None else left, 1e9 if right is None else right
     caps = [(_clipped(a, b, low, high)) for a, b in roof.caps if max(a[0], b[0]) > low and min(a[0], b[0]) < high]

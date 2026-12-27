@@ -3,6 +3,7 @@
 Run:  python3 tests/models.py        after python3 tools/models/build.py; needs numpy, opencv and bpy, no rendering
 """
 import json
+import math
 import sys
 from itertools import combinations
 from pathlib import Path
@@ -13,10 +14,15 @@ import cv2
 import numpy as np
 
 from build import VILLAGE, front_of, village_map
-from materials import ART, SETS, SHEETS, SLOTS
+from finished import FINISHED
+from materials import ART, ATLASES, BLENDED, SETS, SHEETS, SLOTS
 from mesh import read_glb
 
-MOST_MEGABYTES = 90
+MOST_MEGABYTES = 115
+# What one finished building may cost, for a house of one storey and for a large one: triangles from near by, from about 60 m and from about
+# 150 m, materials in one file, and megabytes of graphics memory for all the pictures it uses, most of which other buildings share.
+TRIANGLES = {1: (75_000, 30_000, 10_000), 2: (130_000, 30_000, 10_000)}
+MATERIALS, FAR_MATERIALS, PICTURE_MEGABYTES = 45, 35, 260
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
 CELL = .25                                      # metres of one cell in the plans drawn from above
 # what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
@@ -39,7 +45,7 @@ def seam(picture):
 def check_textures():
     worst = 0
     for name, entry in listed['sets'].items():
-        kinds = {'baseColour', 'normal', 'orm'} | ({'opacity'} if name in SHEETS else set())
+        kinds = {'baseColour', 'normal', 'orm'} | ({'opacity'} if name in SHEETS + BLENDED else set())
         assert kinds <= entry.keys(), f'{name}: {kinds - entry.keys()} missing'
         assert entry['tile'] == SETS[name][1], name
         for kind in entry.keys() - {'tile'}:
@@ -48,8 +54,9 @@ def check_textures():
             assert high == wide and high in (512, 1024, 2048), (name, kind, picture.shape)
             if kind == 'normal':
                 x, y, z = (picture[..., k].astype(np.float32).mean() for k in (2, 1, 0))
-                assert abs(x - 127.5) < 10 and abs(y - 127.5) < 10 and z > 150, f'{name}: the normal picture leans or is flat, {x:.0f} {y:.0f} {z:.0f}'
-            if name in SHEETS: continue
+                assert abs(x - 127.5) < 10 and abs(y - \
+                           127.5) < 10 and z > 150, f'{name}: the normal picture leans or is flat, {x:.0f} {y:.0f} {z:.0f}'
+            if name in SHEETS + ATLASES: continue
             found = seam(picture)
             assert found < 1.15, f'{name} {kind} shows a seam: {found:.2f}'
             worst = max(worst, found)
@@ -79,7 +86,7 @@ def load(entry):
         if not listed['slots'][slot]['cutOut']:
             agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-7
             assert agree.mean() > .97, f'{name} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
-            check_scale(name, slot, points, uvs, triangles)
+            if listed['slots'][slot]['set'] not in ATLASES: check_scale(name, slot, points, uvs, triangles)
         corners.append(np.stack([a, b, c], 1))
     corners = np.concatenate(corners)
     low, high = corners.min((0, 1)), corners.max((0, 1))
@@ -148,6 +155,79 @@ def check_different(plans):
     return nearest
 
 
+def picture_megabytes(slots):
+    """Graphics memory of all pictures behind some slots, packed four or eight bits to a pixel as engines do, with their smaller copies."""
+    total = 0
+    for name in {listed['slots'][slot]['set'] for slot in slots}:
+        for kind, bytes_ in (('baseColour', .5), ('normal', 1), ('orm', .5), ('tintMask', .5), ('opacity', .5)):
+            if kind in listed['sets'][name]: total += cv2.imread(str(ART / listed['sets'][name][kind]), cv2.IMREAD_GRAYSCALE).size * bytes_ * 4 / 3
+    return total / 1e6
+
+
+def check_finished():
+    """The buildings with rooms: whole, within their budgets, lifted apart in the right places, and with a floor plan that hangs together."""
+    assert [e['name'] for e in index['finished']] == list(FINISHED)
+    costs = {}
+    for entry in index['finished']:
+        name, layers = entry['name'], entry['layers']
+        near = [layer for layer in layers if not layer.startswith('far')]
+        assert {'roof', 'far1', 'far2', *(f'storey{i}' for i in range(entry['storeys']))} <= layers.keys(), name
+        corners = {layer: load(e) for layer, e in layers.items()}
+        for layer, e in layers.items():
+            blended = [listed['slots'][slot]['blend'] for slot in e['slots']]
+            assert all(blended) if layer.endswith('_marks') else not any(blended), f'{name} {layer}: see-through and solid materials in one file'
+            assert len(e['slots']) <= (FAR_MATERIALS if layer.startswith('far') else MATERIALS), f"{name} {layer}: {len(e['slots'])} materials"
+        found = sum(layers[layer]['triangles'] for layer in near), layers['far1']['triangles'], layers['far2']['triangles']
+        assert all(a <= b for a, b in zip(found, TRIANGLES[entry['storeys']])), f'{name}: {found} triangles'
+        memory = picture_megabytes({slot for e in layers.values() for slot in e['slots']})
+        assert memory <= PICTURE_MEGABYTES, f'{name}: {memory:.0f} MB of pictures'
+        whole = np.concatenate([corners[layer] for layer in near])
+        cover = (plan(whole, entry['footprint'], FLOOR) > 0).mean()
+        assert cover >= LEAST_COVER, f'{name} covers only {cover:.0%} of its footprint'
+        far = plan(corners['far2'], entry['footprint'], .8), plan(whole, entry['footprint'], .8)
+        assert np.abs(far[0] - far[1]).mean() < .45, f'{name}: from far away it is another building'
+        check_floor_plan(name, entry, json.loads((ART / entry['plan']).read_text()))
+        costs[name] = (*found, memory)
+    return costs
+
+
+def inside(room, x, z, margin=.0):
+    xs, zs = zip(*room['outline'])
+    return min(xs) - margin < x < max(xs) + margin and min(zs) - margin < z < max(zs) + margin
+
+
+def check_floor_plan(name, entry, laid):
+    rooms, walls = laid['rooms'], laid['walls']
+    wide, deep = (v / 2 for v in entry['footprint'])
+    joined = {i: set() for i in range(-1, len(rooms))}                              # -1 is the open air
+    for wall in walls:
+        (x0, z0), (x1, z1) = wall['from'], wall['to']
+        long = math.dist((x0, z0), (x1, z1))
+        assert abs(wall['sections'][-1]['to'] - long) < .05 and wall['sections'][0]['from'] == 0, f'{name}: sections do not add up to their wall'
+        assert all(s['to'] - s['from'] < 3.1 for s in wall['sections']), f'{name}: a section of wall is too long to break as one piece'
+        for o in wall['openings']:
+            assert o['wide'] / 2 <= o['at'] <= long - o['wide'] / 2, f'{name}: an opening leaves its wall'
+            if o['kind'] != 'door': continue
+            x, z = (a + (b - a) * o['at'] / long for a, b in ((x0, x1), (z0, z1)))
+            nx, nz = (z1 - z0) / long, (x0 - x1) / long                              # across the wall
+            sides = {next((i for i, r in enumerate(rooms) if r['level'] == wall['level']
+                          and inside(r, x + nx * d, z + nz * d)), -1) for d in (-.55, .55)}
+            for a in sides: joined[a] |= sides
+    for a, b in combinations(range(len(rooms)), 2):                                 # stairs join what lies over each other
+        if rooms[a]['name'] == rooms[b]['name'] == 'corridor': joined[a].add(b); joined[b].add(a)
+    reached, open_ = {-1}, [-1]
+    while open_:
+        for next_ in joined[open_.pop()] - reached: reached.add(next_); open_.append(next_)
+    shut = [r['name'] for i, r in enumerate(rooms) if i not in reached]
+    assert not shut, f'{name}: nobody can get into {shut}'
+    assert laid['posts'], f'{name} has no window to shoot from'
+    for post in laid['posts']:
+        assert any(r['level'] == post['level'] and inside(r, post['x'], post['z']) for r in rooms), f'{name}: a post at {post} stands in no room'
+        assert abs(math.hypot(post['outX'], post['outZ']) - 1) < .01
+    for thing in laid['cover']:
+        assert abs(thing['x']) < wide + 1.5 and abs(thing['z']) < deep + 1.5 and .4 <= thing['height'] < 3.5, f'{name}: {thing}'
+
+
 def check_props():
     kinds = {}
     for entry in index['props']:
@@ -167,16 +247,23 @@ def main():
     check_slots()
     worst = check_textures()
     covers, reaches, nearest = check_village()
+    costs = check_finished()
     props = check_props()
     first, again = (VILLAGE[0]().finished('+z').corners() for _ in range(2))
     assert np.array_equal(first, again), 'the same drawing must give the same building'
+    first, again = (FINISHED['khata']().models('+z') for _ in range(2))
+    assert all(np.array_equal(first[layer].corners(), again[layer].corners()) for layer in first), 'the same seed must give the same second pass'
     files = [f for f in ART.rglob('*') if f.is_file()]
     total = sum(f.stat().st_size for f in files) / 1e6
     assert total < MOST_MEGABYTES, f'pc/art holds {total:.1f} MB'
     named = {ART / e['file'] for part in ('village', 'props') for e in index[part]}
+    named |= {ART / layer['file'] for e in index['finished'] for layer in e['layers'].values()}
     assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
-    print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, nearest two differ by {nearest:.2f} m on average")
+    print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, "
+          f"nearest two differ by {nearest:.2f} m on average")
+    for name, (near, middle, far, memory) in costs.items():
+        print(f'{name}: {near} triangles near by, {middle} and {far} from afar, {memory:.0f} MB of pictures')
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")
 
 

@@ -29,7 +29,8 @@ def _cloth(m, slot, at, wide, deep, z, drop=.0, crease=.02):
 # ── A home ──
 
 def table(m, at, wide=1.3, deep=.8, tall=.75, cloth='Cloth_White', slot='WoodBrown'):
-    m.boxes(slot, _legs(wide, deep, tall, .07) + [((0, -deep / 2, tall - .02), (wide, deep, .04)), ((0, -deep / 2, tall - .09), (wide - .1, deep - .1, .09))], at, grain=True)
+    m.boxes(slot, _legs(wide, deep, tall, .07) + [((0, -deep / 2, tall - .02), (wide, deep, .04)),
+            ((0, -deep / 2, tall - .09), (wide - .1, deep - .1, .09))], at, grain=True)
     if cloth: _cloth(m, cloth, at, wide + .16, deep + .16, tall + .012, .16, .006)
 
 
@@ -43,11 +44,13 @@ def stool(m, at): m.boxes('Wood_White', _legs(.34, .34, .44, .04) + [((0, -.17, 
 
 def bed(m, at, long=1.95, wide=.95, cover='Cloth_Red', messy=False):
     """An iron bedstead, a mattress, a blanket and two square pillows. It stands along the wall."""
-    m.boxes('Metal_Grey', [((k * long / 2, -wide / 2 + s * (wide / 2 - .02), .45 if k < 0 else .38), (.035, .035, .90 if k < 0 else .76)) for k in (-1, 1) for s in (-1, 1)]
-            + [((k * long / 2, -wide / 2, z), (.03, wide, .03)) for k in (-1, 1) for z in (.35, .74)] + [((0, -wide / 2, .34), (long, wide - .04, .05))], at)
+    posts = [((k * long / 2, -wide / 2 + s * (wide / 2 - .02), tall / 2), (.035, .035, tall)) for k, tall in ((-1, .90), (1, .76)) for s in (-1, 1)]
+    m.boxes('Metal_Grey', posts + [((k * long / 2, -wide / 2, z), (.03, wide, .03)) for k in (-1, 1) for z in (.35, .74)]
+            + [((0, -wide / 2, .34), (long, wide - .04, .05))], at)
     m.box('Cloth_White', (0, -wide / 2, .43), (long - .06, wide - .06, .15), at)
     _cloth(m, cover, at @ move(.22), long - .5, wide + .04, .53, .17, .045 if messy else .014)
-    for k in range(1 if messy else 2): _pillow(m, at @ move(-long / 2 + .30 + k * .05, -wide / 2 + .02 * k, .53 + k * .13) @ spin(m.rng.normal(0, .1)))
+    for k in range(1 if messy else 2):
+        _pillow(m, at @ move(-long / 2 + .30 + k * .05, -wide / 2 + .02 * k, .53 + k * .13) @ spin(m.rng.normal(0, .1)))
 
 
 def _pillow(m, at, size=.58):
@@ -65,30 +68,36 @@ def sofa(m, at, wide=1.9, slot='Cloth_Green'):
 
 def cupboard(m, at, wide=1.0, deep=.45, tall=1.9, slot='Wood_Brown', open_=False):
     """A wardrobe or a tall cupboard, one door perhaps ajar."""
-    m.boxes(slot, [((0, -deep / 2 + .01, tall / 2), (wide, deep - .02, tall)), ((0, -deep / 2, tall + .02), (wide + .06, deep + .05, .05))], at, grain=True)
+    m.boxes(slot, [((0, -deep / 2 + .01, tall / 2), (wide, deep - .02, tall)),
+            ((0, -deep / 2, tall + .02), (wide + .06, deep + .05, .05))], at, grain=True)
     for k in (-1, 1):
         hinge = at @ move(k * wide / 2, -deep, 0) @ spin(k * (1.2 if open_ and k > 0 else 0))
-        m.boxes(slot, [((-k * wide / 4, -.012, tall / 2 + .03), (wide / 2 - .012, .022, tall - .12))] + [((-k * wide / 4, -.028, tall * s), (wide / 2 - .14, .012, tall * .36)) for s in (.29, .73)], hinge, grain=True)
+        m.boxes(slot, [((-k * wide / 4, -.012, tall / 2 + .03), (wide / 2 - .012, .022, tall - .12))] + \
+                [((-k * wide / 4, -.028, tall * s), (wide / 2 - .14, .012, tall * .36)) for s in (.29, .73)], hinge, grain=True)
         m.box('Metal_Grey', (-k * (wide / 2 - .05), -.04, tall * .5), (.02, .03, .10), hinge)
 
 
 def sideboard(m, at, wide=1.3, slot='WoodBrown'):
     """A low cupboard with a television or a radio on it."""
-    m.boxes(slot, [((0, -.22, .42), (wide, .44, .78)), ((0, -.22, .83), (wide + .05, .48, .04))] + [(((i - 1) * wide / 3, -.45, .42), (wide / 3 - .02, .02, .70)) for i in range(3)], at, grain=True)
+    m.boxes(slot, [((0, -.22, .42), (wide, .44, .78)), ((0, -.22, .83), (wide + .05, .48, .04))] + \
+            [(((i - 1) * wide / 3, -.45, .42), (wide / 3 - .02, .02, .70)) for i in range(3)], at, grain=True)
     m.box('Metal_Black', (-.1, -.20, 1.09), (.62, .34, .46), at)
     m.box('Glass', (-.1, -.376, 1.10), (.54, .012, .38), at)
 
 
 def kitchen(m, at, wide=2.2):
     """A row of white cupboards with a sink, a gas cooker at its end, and shelves above."""
-    m.boxes('Wood_White', [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44), (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27), grain=True)
+    m.boxes('Wood_White', [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44),
+            (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27), grain=True)
     m.box('FloorBoards', (-.27, -.29, .865), (wide - .53, .60, .04), at)
     m.boxes('Metal_White', [((wide / 2 - .27, -.29, .43), (.52, .56, .86))], at)
-    m.boxes('Metal_Black', [((wide / 2 - .27, -.58, .40), (.42, .012, .36))] + [((wide / 2 - .27 + a * .12, -.30 + b * .13, .87), (.17, .17, .02)) for a in (-1, 1) for b in (-1, 1)], at)
+    m.boxes('Metal_Black', [((wide / 2 - .27, -.58, .40), (.42, .012, .36))] + \
+            [((wide / 2 - .27 + a * .12, -.30 + b * .13, .87), (.17, .17, .02)) for a in (-1, 1) for b in (-1, 1)], at)
     m.box('Metal_Grey', (-.55, -.28, .885), (.46, .40, .012), at)
     m.tube('Metal_Grey', [(-.55, -.06, .88), (-.55, -.06, 1.12), (-.55, -.20, 1.14)], .013, 6, at)
     m.boxes('Wood_White', [((-.27, -.16, 1.68), (wide - .7, .32, .60))], at, grain=True)
-    for x, r in ((-.95, .09), (.62, .11)): m.turned('Metal_Green' if x > 0 else 'Metal_White', [(.01, 0), (r, 0), (r, .13), (r * .95, .14)], at @ move(x, -.3, .885), 12)
+    for x, r in ((-.95, .09), (.62, .11)):
+        m.turned('Metal_Green' if x > 0 else 'Metal_White', [(.01, 0), (r, 0), (r, .13), (r * .95, .14)], at @ move(x, -.3, .885), 12)
 
 
 def stove(m, at, wide=1.5, deep=.95, tall=1.15, chimney=None, slot='Plaster_White'):
@@ -145,12 +154,14 @@ def curtains(m, at, wide, high, drawn=.35, slot='Cloth_White'):
 def desk(m, at, tipped=False):
     """A desk for two, with its two chairs."""
     if tipped: at = at @ move(0, -.3, .30) @ spin(1.5, 'x')
-    m.boxes('Metal_Green', [((k * .52, -.30 + s * .2, .36), (.03, .03, .72)) for k in (-1, 1) for s in (-1, 1)] + [((k * .52, -.30, .05), (.03, .46, .03)) for k in (-1, 1)] + [((0, -.14, .30), (1.04, .02, .03))], at)
+    m.boxes('Metal_Green', [((k * .52, -.30 + s * .2, .36), (.03, .03, .72)) for k in (-1, 1) for s in (-1, 1)] + \
+            [((k * .52, -.30, .05), (.03, .46, .03)) for k in (-1, 1)] + [((0, -.14, .30), (1.04, .02, .03))], at)
     m.box('LogEnd', (0, -.30, .735), (1.2, .52, .025), at, grain=True)
 
 
 def school_chair(m, at):
-    m.boxes('Metal_Green', [((k * .17, -.19 + s * .16, .22), (.022, .022, .44)) for k in (-1, 1) for s in (-1, 1)] + [((k * .17, -.02, .62), (.022, .022, .40)) for k in (-1, 1)], at)
+    m.boxes('Metal_Green', [((k * .17, -.19 + s * .16, .22), (.022, .022, .44)) for k in (-1, 1)
+            for s in (-1, 1)] + [((k * .17, -.02, .62), (.022, .022, .40)) for k in (-1, 1)], at)
     m.boxes('LogEnd', [((0, -.19, .45), (.38, .37, .014)), ((0, -.035, .74), (.38, .014, .17))], at, grain=True)
 
 
@@ -167,21 +178,25 @@ def radiator(m, at, ribs=12):
 
 def bookcase(m, at, wide=1.1, tall=2.0, full=.8):
     """Open shelves with books, some fallen over, some gone."""
-    m.boxes('WoodBrown', [((k * wide / 2, -.16, tall / 2), (.03, .32, tall)) for k in (-1, 1)] + [((0, -.16, z), (wide, .32, .025)) for z in np.linspace(.06, tall - .01, 6)] + [((0, -.008, tall / 2), (wide, .012, tall))], at, grain=True)
+    m.boxes('WoodBrown', [((k * wide / 2, -.16, tall / 2), (.03, .32, tall)) for k in (-1, 1)] + [((0, -.16, z), (wide, .32, .025))
+            for z in np.linspace(.06, tall - .01, 6)] + [((0, -.008, tall / 2), (wide, .012, tall))], at, grain=True)
     slots, step = ('Cloth_Red', 'Cloth_Blue', 'Cloth_Green', 'Cloth_White', 'Wood_Brown'), (tall - .07) / 5
     books = {s: [] for s in slots}
     for shelf in range(5):
         x = -wide / 2 + .04
         while x < wide / 2 - .06:
             thick, high = m.rng.uniform(.03, .11), m.rng.uniform(.19, .27)
-            if m.rng.random() < full: books[slots[m.rng.integers(5)]].append(((x + thick / 2, -.14, .075 + shelf * step + high / 2), (thick - .004, .20, high), spin(m.rng.normal(0, .05), 'y')))
+            if m.rng.random() < full:
+                book = (x + thick / 2, -.14, .075 + shelf * step + high / 2), (thick - .004, .20, high), spin(m.rng.normal(0, .05), 'y')
+                books[slots[m.rng.integers(5)]].append(book)
             x += thick
     for slot, items in books.items(): m.boxes(slot, items, at)
 
 
 def coat_hooks(m, at, wide=1.6):
     """A rail with hooks, a bench below it, one coat left."""
-    m.boxes('WoodBrown', [((0, -.02, 1.55), (wide, .03, .12)), ((0, -.20, .36), (wide, .28, .035))] + [((k * wide * .42, -.20, .17), (.05, .26, .34)) for k in (-1, 1)], at, grain=True)
+    m.boxes('WoodBrown', [((0, -.02, 1.55), (wide, .03, .12)), ((0, -.20, .36), (wide, .28, .035))] + \
+            [((k * wide * .42, -.20, .17), (.05, .26, .34)) for k in (-1, 1)], at, grain=True)
     m.boxes('Metal_Black', [(((i + .5) / 6 * wide - wide / 2, -.07, 1.53), (.02, .09, .02)) for i in range(6)], at)
     m.box('Cloth_Blue', (wide * .25, -.10, 1.12), (.42, .12, .80), at)
 
@@ -196,7 +211,8 @@ def bag_wall(m, at, long=1.8, high=.95, deep=2):
             for i in range(count):
                 x = -long / 2 + (i + .5 + (.35 if row % 2 else 0)) * long / count
                 if row > 3 and m.rng.random() < .10: continue
-                bag(m, at @ move(min(x, long / 2 - .1), -.18 - layer * .32 + m.rng.normal(0, .02), row * .145) @ spin(m.rng.normal(0, .08)), .60, .33, m.rng.uniform(.155, .18), 'Burlap_Grey', 8, 5)
+                bag(m, at @ move(min(x, long / 2 - .1), -.18 - layer * .32 + m.rng.normal(0, .02), row * .145)
+                    @ spin(m.rng.normal(0, .08)), .60, .33, m.rng.uniform(.155, .18), 'Burlap_Grey', 8, 5)
 
 
 def ammunition(m, at, count=3):

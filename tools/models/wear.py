@@ -72,7 +72,7 @@ def built_over(h, x, y, margin=0): return any(w.x0 - margin < x < w.x1 + margin 
 
 def _around(w, side, x0, x1, z0, z1):
     """A stretch of wall cut into rectangles that leave out the openings."""
-    long, holes = w.long(side), [(o.x - o.w / 2 - .1, o.z - .02, o.x + o.w / 2 + .1, o.z + o.h + .12) for o in w.openings.get(side, ())]
+    holes = [(o.x - o.w / 2 - .1, o.z - .02, o.x + o.w / 2 + .1, o.z + o.h + .12) for o in w.openings.get(side, ())]
     holes += [(x - 1.1, z - 1.1, x + 1.1, z + 1.1) for x, z in w.breaches.get(side, ())]
     holes = [q for q in holes if q[0] < x1 and q[2] > x0 and q[1] < z1 and q[3] > z0]
     xs = sorted({x0, x1, *(np.arange(x0 + .4, x1, .4) if w.tops.get(side) else ()), *(np.clip(v, x0, x1) for q in holes for v in (q[0], q[2]))})
@@ -80,7 +80,8 @@ def _around(w, side, x0, x1, z0, z1):
     for a, b in zip(xs, xs[1:]):
         for low, high in zip(zs, zs[1:]):
             x, z = (a + b) / 2, (low + high) / 2
-            if b - a > .01 and high - low > .01 and not any(q[0] < x < q[2] and q[1] < z < q[3] for q in holes) and high < standing(w, side, a, b): yield a, low, b, high
+            if b - a < .01 or high - low < .01 or high > standing(w, side, a, b): continue
+            if not any(q[0] < x < q[2] and q[1] < z < q[3] for q in holes): yield a, low, b, high
 
 
 # ── Dirt ──
@@ -123,12 +124,14 @@ def drips(h, w, side, much):
 def cracks(h, w, side, much):
     """Cracks from the corners of windows, where every old wall gives first."""
     if w.look.wooden: return
-    spots = [(o.x + e * (o.w / 2 + .10), z, e * lean) for o in w.openings[side] for e in (-1, 1) for z, lean in ((o.z - .55, .45), (o.z + o.h + .45, -.4))]
+    spots = [(o.x + e * (o.w / 2 + .10), z, e * lean) for o in w.openings[side]
+              for e in (-1, 1) for z, lean in ((o.z - .55, .45), (o.z + o.h + .45, -.4))]
     spots += [(h.rng.uniform(.5, w.long(side) - .5), h.rng.uniform(1.1, w.tall - .8), h.rng.normal(0, .3)) for _ in range(int(w.long(side) / 4))]
     for x, z, lean in spots:
         if h.rng.random() > much or not free(w, side, x, z, .5, .9, -.12) or not .5 < z < w.tall - .4: continue
         wide, high = h.rng.uniform(.5, .8), h.rng.uniform(.8, 1.3)
-        h.mesh.film('Stains', STAINS['crack'], [(-wide / 2, -high / 2, wide / 2, high / 2, (0, 0, 1, 1))], w.place(side, x, z) @ spin(lean, 'y'), .009, h.rng.random() < .5)
+        h.mesh.film('Stains', STAINS['crack'], [(-wide / 2, -high / 2, wide / 2, high / 2, (0, 0, 1, 1))],
+                    w.place(side, x, z) @ spin(lean, 'y'), .009, h.rng.random() < .5)
 
 
 def soot(h, w, side, x, z, wide=1.4, high=2.0):
@@ -169,7 +172,8 @@ def moss(h, w, much):
             zs = np.array([0, high])
             if z + high > top - .2: continue
             wave = roofs.WAVE_HIGH * np.cos((xs + x) * 2 * np.pi / roofs.WAVE) * waves
-            points = np.stack([np.broadcast_to(xs + x, (2, len(xs))), np.broadcast_to(-wave - .066, (2, len(xs))), np.repeat(zs[:, None] + z, len(xs), 1)], -1)
+            points = np.stack([np.broadcast_to(xs + x, (2, len(xs))), np.broadcast_to(-wave - .066,
+                              (2, len(xs))), np.repeat(zs[:, None] + z, len(xs), 1)], -1)
             x0, y0, x1, y1 = STAINS['moss']
             u, v = x0 + (x1 - x0) * (xs / wide + .5), y1 + (y0 - y1) * zs / high
             h.mesh.grid('Stains', points, np.stack(np.meshgrid(u, v), -1), plane.place)
@@ -188,7 +192,8 @@ def roof_leaves(h, w, much):
             if not found: continue
             x, z, _ = found
             size = h.rng.uniform(.5, .9)
-            h.mesh.card('Litter', (*SCATTERED, FALLEN[0])[h.rng.integers(3)], (size, size), plane.place @ move(x, -.075, z * .7) @ spin(h.rng.uniform(0, 6.3), 'y') @ move(z=-size / 2))
+            h.mesh.card('Litter', (*SCATTERED, FALLEN[0])[h.rng.integers(3)], (size, size), plane.place @
+                        move(x, -.075, z * .7) @ spin(h.rng.uniform(0, 6.3), 'y') @ move(z=-size / 2))
 
 
 def mend(h, w, much):
@@ -203,7 +208,9 @@ def mend(h, w, much):
             xs = np.round((x - .45) / roofs.WAVE) * roofs.WAVE + np.arange(19) * roofs.WAVE / 3
             slip = h.rng.random() < .3
             place = plane.place @ move(0, -.022, 0)
-            if slip: place = place @ move(xs[9], 0, course * roofs.COURSE) @ spin(h.rng.normal(0, .07), 'y') @ move(-xs[9], -.012, -course * roofs.COURSE - h.rng.uniform(.1, .3))
+            if slip:                                                        # turned a little about its upper nail, and slid down
+                turned = move(xs[9], 0, course * roofs.COURSE) @ spin(h.rng.normal(0, .07), 'y')
+                place = place @ turned @ move(-xs[9], -.012, -course * roofs.COURSE - h.rng.uniform(.1, .3))
             low = np.full(19, course * roofs.COURSE + .01)
             slot = h.rng.choice(('Shifer', 'Shifer', 'RustySheet', 'Shifer_Red')) if not slip else 'Shifer'
             roofs._sheet(h.mesh, place, slot, xs, low, low + roofs.COURSE + .10, course, .004, tile_of(slot))
@@ -257,7 +264,8 @@ def spray(m, slot, area, size, at, normal, flip=False):
     x0, y0, x1, y1 = area
     if flip: x0, x1 = x1, x0
     w, high = size
-    rows = [(-w / 2, 0, 0, x0, y1), (0, -w * .14, 0, (x0 + x1) / 2, y1), (w / 2, 0, 0, x1, y1), (-w / 2, 0, high, x0, y0), (0, -w * .14, high, (x0 + x1) / 2, y0), (w / 2, 0, high, x1, y0)]
+    rows = [(-w / 2, 0, 0, x0, y1), (0, -w * .14, 0, (x0 + x1) / 2, y1), (w / 2, 0, 0, x1, y1),
+             (-w / 2, 0, high, x0, y0), (0, -w * .14, high, (x0 + x1) / 2, y0), (w / 2, 0, high, x1, y0)]
     normal = at[:3, :3].T @ np.asarray(normal, float)
     normals = [normal + m.rng.normal(0, .22, 3) for _ in rows]
     m.raw(slot, [r[:3] for r in rows], normals, [r[3:] for r in rows], [(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)], at)
@@ -288,11 +296,13 @@ def vine(h, w, side, start, end, tall, over=1.6, thick=1.0, slot='LeavesVine'):
                 a, b = x + rng.normal(0, .24), z + rng.normal(0, .15)
                 if not free(w, side, a, b, 0, 0, -.10) and rng.random() < .9 or b < .12 or b > w.tall: continue
                 size = rng.uniform(.42, .78) * (1.05 - .35 * thin)
-                place = at @ move(a, -rng.uniform(.03, .20) * thick, b) @ spin(rng.normal(0, .5)) @ spin(rng.normal(0, 1.0), 'y') @ spin(rng.uniform(.0, .5), 'x') @ move(z=-size * .45)
+                hang = spin(rng.normal(0, .5)) @ spin(rng.normal(0, 1.0), 'y') @ spin(rng.uniform(.0, .5), 'x')
+                place = at @ move(a, -rng.uniform(.03, .20) * thick, b) @ hang @ move(z=-size * .45)
                 area = TWIGS[rng.choice(4, p=(.42, .32, .10, .16) if thin < .7 else (.2, .3, .2, .3))]
                 spray(h.mesh, slot, area, (size, size), place, out + (0, 0, .45), rng.random() < .5)
         if len(path) < 3: continue
-        with h.on(lods=NEAR): h.mesh.tube('Bark', path[::2] + [path[-1]] * (len(path) % 2 == 0), np.linspace(.028, .007, len(path[::2]) + (len(path) % 2 == 0)), 5, at)
+        with h.on(lods=NEAR): h.mesh.tube('Bark', path[::2] + [path[-1]] * (len(path) % 2 == 0),
+                  np.linspace(.028, .007, len(path[::2]) + (len(path) % 2 == 0)), 5, at)
 
 
 def _on_roof(h, w, plane, at, x, reach, slot):
@@ -301,11 +311,13 @@ def _on_roof(h, w, plane, at, x, reach, slot):
     rng, spot = h.rng, (np.linalg.inv(plane.place) @ at @ (x, 0, w.tall, 1))[0]
     for _ in range(round(5 + 9 * reach)):
         up, size = rng.uniform(-.1, reach), rng.uniform(.4, .7)
-        place = plane.place @ move(spot + rng.normal(0, .30), -rng.uniform(.06, .16), up) @ spin(rng.normal(0, .9), 'y') @ spin(rng.uniform(0, .5), 'x') @ move(z=-size * .3)
+        place = plane.place @ move(spot + rng.normal(0, .30), -rng.uniform(.06, .16), up) @ spin(rng.normal(0, .9),
+                                   'y') @ spin(rng.uniform(0, .5), 'x') @ move(z=-size * .3)
         spray(h.mesh, slot, TWIGS[rng.choice(4, p=(.4, .3, .1, .2))], (size, size), place, -plane.place[:3, 1] + (0, 0, .5), rng.random() < .5)
 
 
-WEEDS = (NETTLES, (.55, .95)), (NETTLES, (.45, .8)), (DRY_STALKS, (.7, 1.2)), (BURDOCK, (.45, .75)), (SUCKERS, (.6, 1.1)), (GRASSES[2], (.45, .8)), (GRASSES[1], (.3, .5)), (GRASSES[0], (.3, .5))
+WEEDS = ((NETTLES, (.55, .95)), (NETTLES, (.45, .8)), (DRY_STALKS, (.7, 1.2)), (BURDOCK, (.45, .75)), (SUCKERS, (.6, 1.1)),
+         (GRASSES[2], (.45, .8)), (GRASSES[1], (.3, .5)), (GRASSES[0], (.3, .5)))              # the picture, and the least and greatest size
 
 
 def clump(h, x, y, z=0, kind=None, size=None, cards=2):
@@ -316,7 +328,8 @@ def clump(h, x, y, z=0, kind=None, size=None, cards=2):
     size, turn = size or rng.uniform(*sizes), rng.uniform(0, 6.3)
     slot = 'Weeds' if number < 5 else 'GrassesDull'
     for k in range(cards):
-        spray(h.mesh, slot, area, (size, size), move(x, y, z - .02) @ spin(turn + k * math.pi / cards) @ spin(rng.normal(0, .12), 'x'), (0, 0, 1), rng.random() < .5)
+        spray(h.mesh, slot, area, (size, size), move(x, y, z - .02) @ spin(turn + k * math.pi / cards)
+              @ spin(rng.normal(0, .12), 'x'), (0, 0, 1), rng.random() < .5)
 
 
 def weeds(h, w, side, much, clear=()):
@@ -341,7 +354,8 @@ def crumbs(h, w, side, much, clear=()):
         px, py = (at @ (x, -away, 0, 1))[:2]
         if built_over(h, px, py, .2): continue
         size = rng.uniform(.6, 1.1)
-        m.card('Litter', (*FALLEN, *SCATTERED)[rng.integers(4)], (size, size), move(px, py, .062 + rng.uniform(0, .01)) @ spin(rng.uniform(0, 6.3)) @ LEVEL_UP @ move(z=-size / 2))
+        m.card('Litter', (*FALLEN, *SCATTERED)[rng.integers(4)], (size, size), move(px, py, .062 + \
+               rng.uniform(0, .01)) @ spin(rng.uniform(0, 6.3)) @ LEVEL_UP @ move(z=-size / 2))
         if any(math.hypot(px - a, py - b) < r for a, b, r in clear): continue
         slot, piece = ((w.look.wall, (.13, .10, .015)), (w.look.core, (.13, .11, .065)), ('Shifer_Dark', (.22, .16, .012)))[rng.integers(3)]
         if not w.look.wooden: loose(m, move(px, py, .03), slot, rng.integers(2, 6), piece, .35, .01)
@@ -411,15 +425,16 @@ def _stack(h, at, o, rows, foot):
                 x = o.x - o.w / 2 + (i + (.5 if row % 2 == 0 else 0)) * o.w / count
                 x = min(max(x, o.x - o.w / 2 + .26), o.x + o.w / 2 - .26)
                 if row == rows - 1 and abs(x - o.x) < .3 and deep == 0: continue
-                bag(h.mesh, at @ move(x, .12 + deep * .30 + h.rng.normal(0, .015), o.z + foot + row * .145) @ spin(h.rng.normal(0, .08)), .60, .33, h.rng.uniform(.155, .18), *SACK)
+                bag(h.mesh, at @ move(x, .12 + deep * .30 + h.rng.normal(0, .015), o.z + foot + row * .145)
+                    @ spin(h.rng.normal(0, .08)), .60, .33, h.rng.uniform(.155, .18), *SACK)
 
 
 def boarded(h, w, side, o, share=1.0):
     """Planks nailed up from the inside, leaving a slot at the height of a kneeling man's eye."""
     m, at = h.mesh, w.place(side, 0, 0)
     count = math.ceil(o.h * share / .17)
-    m.boxes('WoodBrown', [((o.x + h.rng.normal(0, .03), THICK + .03, o.z + (i + .5) * .17), (o.w + h.rng.uniform(.15, .4), .028, .15), spin(h.rng.normal(0, .03), 'y'))
-                          for i in range(count) if not .30 < i * .17 < .50], at, grain=True)
+    m.boxes('WoodBrown', [((o.x + h.rng.normal(0, .03), THICK + .03, o.z + (i + .5) * .17), (o.w + h.rng.uniform(.15, .4), .028, .15),
+            spin(h.rng.normal(0, .03), 'y')) for i in range(count) if not .30 < i * .17 < .50], at, grain=True)
 
 
 def net(h, w, side, start, end, reach=2.4, foot=1.2, up=None):
@@ -429,10 +444,13 @@ def net(h, w, side, start, end, reach=2.4, foot=1.2, up=None):
     u, v = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 8))
     x = start + (end - start) * u + .05 * np.sin(v * 9)
     y = -.10 - reach * v
-    z = top + (foot + .8 - top) * v - .42 * np.sin(np.pi * u * 2) ** 2 * np.sin(np.pi * v * .9) - .10 * np.sin(np.pi * v) + .05 * np.sin(u * 17 + v * 5)
+    z = top + (foot + .8 - top) * v - .42 * np.sin(np.pi * u * 2) ** 2 * \
+               np.sin(np.pi * v * .9) - .10 * np.sin(np.pi * v) + .05 * np.sin(u * 17 + v * 5)
     m.grid('Netting', np.stack([x, y, z], -1), np.stack([x, y + z], -1) / tile_of('Netting'), at)
-    for k in (.04, .52, .97): m.tube('Bark', [(start + (end - start) * k, -reach - .02, -.1), (start + (end - start) * k + .05, -reach + .05, foot + .85)], .028, 6, at)
-    drape = np.stack([x[-3:], y[-1] - .03 - np.array([0, .10, .22])[:, None] * np.abs(np.sin(u[:3] * 11)), z[-1] - np.array([0, .30, .62])[:, None] * (1 + .5 * np.sin(u[:3] * 23))], -1)
+    for x_ in (start + (end - start) * k for k in (.04, .52, .97)):
+        m.tube('Bark', [(x_, -reach - .02, -.1), (x_ + .05, -reach + .05, foot + .85)], .028, 6, at)
+    drape = np.stack([x[-3:], y[-1] - .03 - np.array([0, .10, .22])[:, None] * np.abs(np.sin(u[:3] * 11)),
+                     z[-1] - np.array([0, .30, .62])[:, None] * (1 + .5 * np.sin(u[:3] * 23))], -1)
     m.grid('Netting', drape, np.stack([drape[..., 0], drape[..., 2]], -1) / tile_of('Netting'), at)
 
 
@@ -462,4 +480,5 @@ def sapling(h, x, y, z=0, tall=2.8, slot='LeavesDull'):
         for _ in range(round(high * 7)):
             at, size, a = rng.uniform(.3, 1), rng.uniform(.38, .62), rng.uniform(0, 6.3)
             spot = [np.interp(at, t, path[:, i]) for i in range(3)]
-            spray(m, slot, TWIGS[rng.integers(4)], (size, size), move(*spot) @ spin(a) @ spin(rng.uniform(.3, 1.3), 'x') @ move(z=-.05), (math.sin(a) * .6, -math.cos(a) * .6, .8), rng.random() < .5)
+            spray(m, slot, TWIGS[rng.integers(4)], (size, size), move(*spot) @ spin(a) @ spin(rng.uniform(.3, 1.3), 'x')
+                  @ move(z=-.05), (math.sin(a) * .6, -math.cos(a) * .6, .8), rng.random() < .5)

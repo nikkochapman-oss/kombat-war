@@ -11,7 +11,7 @@ from foliage import BURDOCK, DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SU
 from materials import tile_of
 from mesh import HERE, Mesh, move, spin
 from vehicles import bus, car, tractor
-from walls import beam, heap, loose
+from walls import beam, heap, loose, strew
 
 
 # ── Cover ──
@@ -169,7 +169,8 @@ def _crate(m, at, w, d, h, slot):
 def rubble(seed):
     """What is left of a wall: bricks in lumps and singly, a slab, beams, roofing, 6 m across."""
     m = Mesh('rubble', seed)
-    heap(m, HERE, 2.9, 2.3, .85, 'Rubble', 8, 22); heap(m, move(1.1, .5), 1.3, 1.1, 1.05, 'Rubble', 6, 16)
+    heap(m, HERE, 2.9, 2.3, .85, 'Debris', 8, 22); heap(m, move(1.1, .5), 1.3, 1.1, 1.05, 'Debris', 6, 16)
+    for slot, count in (('BrickRed', 90), ('Concrete', 60)): strew(m, HERE, 2.9, 2.3, .85, slot, count, (.12, .10, .06))
     loose(m, HERE, 'BrickRed', 150, (.24, .115, .065), 2.1, .84); loose(m, move(.8, .3), 'BrickRed', 60, (.24, .115, .065), 1.3, 1.0)
     loose(m, HERE, 'Plaster_White', 40, (.30, .24, .025), 2.0, .84); loose(m, HERE, 'WoodBrown', 9, (2.2, .12, .10), 1.6, .9, grain=True)
     for x, y, z, turn, lean in ((-1.2, .2, .55, .4, .35), (1.3, .8, .85, 2.2, -.5)):          # pieces of wall that fell whole
@@ -325,7 +326,6 @@ ALL = {
             crater, 19, 2.2, .6),
     'fence_pickets_blue': _of('fence', (2, 1.2, .1), picket_fence, 20), 'fence_pickets_green': _of('fence', (2, 1.2, .1), picket_fence, 21,
             'Wood_Green'),
-    'fence_pickets_faded': _of('fence', (2, 1.2, .1), picket_fence, 52, 'Wood_Faded'), 'fence_pickets_faded_broken': _of('fence', (2, 1.2, .1), picket_fence, 53, 'Wood_Faded', True),
     'fence_pickets_broken': _of('fence', (2, 1.2, .1), picket_fence, 22, broken=True), 'fence_boards': _of('fence', (2, 1.9, .1), board_fence,
             23), 'fence_wattle': _of('fence', (2, 1.4, .1), wattle_fence, 24),
     'gate': _of('gate', (4, 2.1, .5), gate, 25), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
@@ -335,13 +335,22 @@ ALL = {
     'grass_dry': _of('grass', (.6, .4, .6), plants.tuft, 31, GRASSES[0], (.62, .42), 4, .07), 'grass_green': _of('grass', (.6, .35, .6), plants.tuft,
             32, GRASSES[1], (.58, .36), 4, .07), 'grass_tall': _of('grass', (.7, .75, .7), plants.tuft, 33, GRASSES[2], (.72, .78), 4, .08),
     'tree_poplar_a': _of('tree', (5.4, 15, 5.4), plants.poplar, 34), 'tree_poplar_b': _of('tree', (5.4, 12.5, 5.4), plants.poplar, 35, 12.0, 1.5),
-    'fence_concrete': _of('fence', (2, 1.9, .34), concrete_fence, 38), 'tree_birch_a': _of('tree', (4.6, 11, 4.6), plants.birch, 39), 'tree_birch_b': _of('tree', (4, 8, 4), plants.birch, 40, 8.0, 1.7),
+    'fence_concrete': _of('fence', (2, 1.9, .34), concrete_fence, 38),
+    'fence_pickets_faded': _of('fence', (2, 1.2, .1), picket_fence, 52, 'Wood_Faded'),
+    'fence_pickets_faded_broken': _of('fence', (2, 1.2, .1), picket_fence, 53, 'Wood_Faded', True),
+    'tree_birch_a': _of('tree', (4.6, 11, 4.6), plants.birch, 39), 'tree_birch_b': _of('tree', (4, 8, 4), plants.birch, 40, 8.0, 1.7),
     'tree_old': _of('tree', (6.4, 6, 6.4), plants.orchard_tree, 41, 6.0, 2.9, 'LeavesDull'),
     'bush_a': _of('bush', (2.8, 2, 2.8), plants.bush, 42), 'bush_b': _of('bush', (2.2, 1.5, 2.2), plants.bush, 43, 1.4, 1.0),
-    'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85), 'weed_stalks': _of('weed', (1.1, 1.1, 1.1), plants.weed, 45, 'Weeds', DRY_STALKS, 1.1),
-    'weed_burdock': _of('weed', (.8, .6, .8), plants.weed, 46, 'Weeds', BURDOCK, .75), 'weed_suckers': _of('weed', (1, 1, 1), plants.weed, 47, 'Weeds', SUCKERS, 1.0),
-    'grass_dull': _of('weed', (.6, .4, .6), plants.weed, 48, 'GrassesDull', GRASSES[1], .46, 3), 'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'GrassesDull', GRASSES[2], .70, 3), 'grass_dull_low': _of('weed', (.6, .4, .6), plants.weed, 54, 'GrassesDull', WHEAT, .50, 3), 'grass_dull_dry': _of('weed', (.6, .5, .6), plants.weed, 55, 'GrassesDull', GRASSES[0], .50, 3),
-    'litter_thick': _of('litter', (1.1, 0, 1.1), plants.litter, 50, FALLEN[0]), 'litter_thin': _of('litter', (1.1, 0, 1.1), plants.litter, 51, SCATTERED[0]),
+    'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85),
+    'weed_stalks': _of('weed', (1.1, 1.1, 1.1), plants.weed, 45, 'Weeds', DRY_STALKS, 1.1),
+    'weed_burdock': _of('weed', (.8, .75, .8), plants.weed, 46, 'Weeds', BURDOCK, .75),
+    'weed_suckers': _of('weed', (1, 1, 1), plants.weed, 47, 'Weeds', SUCKERS, 1.0),
+    'grass_dull': _of('weed', (.6, .45, .6), plants.weed, 48, 'GrassesDull', GRASSES[1], .46, 3),
+    'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'GrassesDull', GRASSES[2], .70, 3),
+    'grass_dull_low': _of('weed', (.6, .5, .6), plants.weed, 54, 'GrassesDull', WHEAT, .50, 3),
+    'grass_dull_dry': _of('weed', (.6, .5, .6), plants.weed, 55, 'GrassesDull', GRASSES[0], .50, 3),
+    'litter_thick': _of('litter', (1.1, 0, 1.1), plants.litter, 50, FALLEN[0]),
+    'litter_thin': _of('litter', (1.1, 0, 1.1), plants.litter, 51, SCATTERED[0]),
     'tree_apple': _of('tree', (6, 5.4, 6), plants.orchard_tree, 36, 5.4, 2.6), 'tree_walnut': _of('tree', (8, 8, 8), plants.orchard_tree, 37, 8.2,
             3.7),
 }
