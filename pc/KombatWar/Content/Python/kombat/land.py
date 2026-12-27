@@ -21,7 +21,7 @@ GROWS = {
     'Grass': ('SM_grass', 260, (.6, 1.3), 350, False),
 }
 WORN = 'Mud'  # what shows where the grass is worn away
-ASPHALT = (.13, .13, .135)  # the grey of an old road
+ASPHALT = (.15, .15, .09)  # an old road, as it has to be painted to be a plain and slightly warm grey under a grey sky, which adds red and blue
 
 
 def build(map_name, world, meshes):
@@ -57,13 +57,16 @@ def build_material(folder, world, meshes):
     # The paved road gets an edge of its own below. Under it, and beside it where its paint has run, lies the dirt of its shoulder.
     under = {**samples, 'Asphalt': samples['Dirt']}
     colour, normal, orm = (blend(nodes, layers, {layer: sample[kind] for layer, sample in under.items()}) for kind in range(3))
-    paved, asphalt_shade, lane_shade, middle = road_marks(nodes, place, folder, world, sets['Asphalt'])
+    light_and_dark = patches(nodes, flat)
+    paved, asphalt_shade, lane_shade, middle = road_marks(nodes, place, folder, world, sets['Asphalt'], light_and_dark)
     colour = nodes.mix(nodes.multiply(colour, lane_shade), samples['Grass'][0], middle)
-    # Seen from above, the light and dark stains of the asphalt picture hide the marks of the road. Half of them are taken out.
-    even = nodes.mix(samples['Asphalt'][0], nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*ASPHALT, 1)), nodes.number(.5))
+    # Seen from above, the light and dark stains of the asphalt picture hide the marks of the road, and its colour turns purple under a grey sky.
+    # Half of the stains are taken out, and all of the colour.
+    stains = nodes.add(unreal.MaterialExpressionDesaturation, [('', *samples['Asphalt'][0:1])])
+    even = nodes.mix(stains, nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*ASPHALT, 1)), nodes.number(.5))
     colour, normal, orm = (nodes.mix(ground, road, paved)
                            for ground, road in zip((colour, normal, orm), (nodes.multiply(even, asphalt_shade), *samples['Asphalt'][1:])))
-    nodes.result(nodes.multiply(colour, patches(nodes, flat)), unreal.MaterialProperty.MP_BASE_COLOR)
+    nodes.result(nodes.multiply(colour, light_and_dark), unreal.MaterialProperty.MP_BASE_COLOR)
     nodes.result(normal, unreal.MaterialProperty.MP_NORMAL)
     nodes.result(channel(nodes, orm, 'r'), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     nodes.result(channel(nodes, orm, 'g'), unreal.MaterialProperty.MP_ROUGHNESS)
@@ -90,7 +93,7 @@ def sample(nodes, spread, file, sampler):
                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
 
 
-def road_marks(nodes, place, folder, world, asphalt):
+def road_marks(nodes, place, folder, world, asphalt, light_and_dark):
     """Four wires, see roads.MARKS: where the paved road lies, how dark it is, how dark a dirt road is, and the grass in its middle."""
     texture, start_cm, size_cm = roads.build(folder, world)
     corner = nodes.add(unreal.MaterialExpressionConstant2Vector, r=start_cm[0], g=start_cm[1])
@@ -102,7 +105,7 @@ def road_marks(nodes, place, folder, world, asphalt):
     large = sample(nodes, nodes.add(unreal.MaterialExpressionDivide, [('A', *place)], const_b=asphalt['tile'] * 300), asphalt['baseColour'],
                    unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     marks = nodes.custom('Roads', roads.MARKS, unreal.CustomMaterialOutputType.CMOT_FLOAT4, Paved=nodes.multiply((far, 'R'), reach),
-                         Lane=nodes.multiply((far, 'G'), reach), Large=(large, 'G'))
+                         Lane=nodes.multiply((far, 'G'), reach), Large=(large, 'G'), Patches=light_and_dark)
     return [channel(nodes, marks, letter) for letter in 'rgba']
 
 
