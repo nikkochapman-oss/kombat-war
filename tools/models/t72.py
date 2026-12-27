@@ -7,8 +7,10 @@ Measurements in metres and where they come from
   2.20 across the hull, 1.73 from belly to turret roof, 2.162 turret ring, .70 cupola ...... Tankograd, "T-72: Soviet Progeny"
   front plate 68 degrees from upright, turret cheeks .38 high, .06 above the hull roof ..... Tankograd, "T-72: Part 2"
   9.5 long, 3.6 wide, 2.2 high, six wheels a side, 125 mm 2A46M-5 .......................... Deagel by way of ARMSNET, as a cross-check
-What no source gives was scaled from walkaround photographs of one tank of this type (Wikimedia Commons, "T-72B3mod2016-01" to "-70"):
-  wheels .75, twelve sprocket teeth at a pitch of .164, and the places of armour boxes, bins, sights, bars and hatches.
+What no source gives was measured on photographs from Wikimedia Commons with the 4.27 between the first and the last axle as the scale:
+  track pitch .171, from 24.9 links between those axles on both "Alabino05042017-45" and "T-72 B3 (41072272335)"; wheels .75 to .76 on the same two
+The rest was placed by eye after a walkaround of one tank of this type, "T-72B3mod2016-01" to "-70": armour boxes, bins, sights, bars, hatches,
+the eight smoke tubes, and the wheels with their six dimples.
 """
 import math
 
@@ -30,7 +32,7 @@ NOSE_HIGH = ROOF - (GLACIS - NOSE) / math.tan(math.radians(68))
 FENDER, FENDER_OUT = 1.10, 1.74
 FRONT, BACK = -3.43, 3.43                                           # ends of the mudguards
 
-TRACK_X, TRACK_WIDE, PITCH = 1.395, .58, .164
+TRACK_X, TRACK_WIDE, PITCH = 1.395, .58, .171
 WHEEL, TYRE, HALF_LINK = .375, .062, .045
 LOW = WHEEL + 2 * HALF_LINK                                         # height of the axles above the ground
 WHEELS_AT = tuple(np.linspace(-2.19, 2.08, 6))
@@ -87,22 +89,25 @@ def running_gear(tank, look):
         tank.fit(f'track_{name}', move(side * TRACK_X, z=TYRE if look.burnt else 0), 'hull', 'track')
 
 
-def road_wheel(m, at, radius, wide, gap, ribs=8):
-    """Two cast discs with thick rubber tyres. The outer face is hollow, with ribs from the hub to the rim."""
+def road_wheel(m, at, radius, wide, gap, dimples=6):
+    """Two cast discs with thick rubber tyres. The outer face lies deep inside the rim and has six oval dimples round a domed hub."""
     disc, face, r = (wide - gap) / 2, wide / 2, radius - TYRE
     for low in (-wide / 2, gap / 2):
         lathe(m, 'TrackRubber', [(r, low), (radius - .012, low), (radius, low + .012), (radius, low + disc - .012), (radius - .012, low + disc),
                                  (r, low + disc)], at, 28)
-    lathe(m, 'Armour', [(r + .002, face - .004), (r - .020, face + .004), (r - .034, face - .012), (r - .055, face - .085), (r * .50, face - .070),
-                        (r * .44, face - .030), (r * .28, face - .022)], at, 28)
-    lathe(m, 'Armour', [(r * .29, face - .022), (r * .27, face + .030), (r * .21, face + .046), (.001, face + .048)], at, 16)
+    lathe(m, 'Armour', [(r + .002, face - .004), (r - .020, face + .004), (r - .034, face - .012), (r * .87, face - .094),
+                        (r * .85, face - .076)], at, 28)
+    ring = lambda far, count: [(far * math.cos(a), far * math.sin(a)) for a in np.linspace(0, math.tau, count, endpoint=False)]
+    holes = [[(math.cos(a) * u - math.sin(a) * v, math.sin(a) * u + math.cos(a) * v)
+              for u, v in ((r * (.645 + .165 * math.cos(b)), r * .150 * math.sin(b)) for b in np.linspace(0, math.tau, 10, endpoint=False))]
+             for a in np.arange(dimples) * math.tau / dimples]
+    m.plate('Armour', ring(r * .85, 28), .034, holes, at @ move(z=face - .076) @ spin(-QUARTER, 'x'), back=False)
+    m.turned('ArmourInside', [(r * .84, face - .108), (r * .36, face - .108)], at, 20)
+    bolts(m, 'BareSteel', ring_of(dimples, r * .645), .016, at @ move(z=face - .108))
+    lathe(m, 'Armour', [(r * .42, face - .078), (r * .42, face - .058), (r * .32, face - .055), (r * .31, face - .005), (r * .24, face + .022),
+                        (.001, face + .034)], at, 18)
+    bolts(m, 'BareSteel', ring_of(6, r * .37, math.pi / 6), .012, at @ move(z=face - .057))
     m.turned('Armour', [(r - .03, -face + .06), (.05, -face + .03)][::-1], at, 16)
-    for a in np.arange(ribs) * math.tau / ribs:
-        rib = [(r * .40, -.022, face - .080), (r * .40, .022, face - .080), (r * .42, -.016, face - .026), (r * .42, .016, face - .026),
-               (r - .046, -.040, face - .085), (r - .046, .040, face - .085), (r - .046, -.026, face - .034), (r - .046, .026, face - .034)]
-        forged(m, 'Armour', rib, at @ spin(a), .008)
-    bolts(m, 'BareSteel', ring_of(6, r * .355), .016, at @ move(z=face - .024))
-    bolts(m, 'BareSteel', ring_of(5, r * .14), .009, at @ move(z=face + .046))
 
 
 def idler(m, at, radius, wide):
@@ -125,15 +130,15 @@ def sprocket(m, at, radius, wide, teeth=12):
         lathe(m, 'BareSteel', [(radius * .74, -.022), (radius * .92, -.022), (radius * .92, .022), (radius * .74, .022), (radius * .74, -.022)],
               level, 24)
         for a in np.arange(teeth) * math.tau / teeth:
-            tooth = [(radius * .88, y, z) for y in (-.052, .052) for z in (-.022,
-                                                                            .022)] + [(radius * 1.10, y, z) for y in (-.020, .020) for z in (-.018, .018)]
+            foot = [(radius * .88, y, z) for y in (-.052, .052) for z in (-.022, .022)]
+            tooth = foot + [(radius * 1.10, y, z) for y in (-.020, .020) for z in (-.018, .018)]
             forged(m, 'BareSteel', tooth, level @ spin(a), .005)
         bolts(m, 'BareSteel', ring_of(teeth, radius * .83, .13), .013, level @ move(z=.022))
     lathe(m, 'Armour', [(radius * .44, -face * .9), (radius * .44, face * .5), (radius * .38, face * .92), (radius * .30, face), (.001, face + .015)],
           at, 20)
     for a in np.arange(6) * math.tau / 6 + .26:
-        spoke = [(radius * .36, y, face * z) for y in (-.05, .05) for z in (.45,
-                                                                             .85)] + [(radius * .78, y, face * z) for y in (-.075, .075) for z in (.62, .84)]
+        inner = [(radius * .36, y, face * z) for y in (-.05, .05) for z in (.45, .85)]
+        spoke = inner + [(radius * .78, y, face * z) for y in (-.075, .075) for z in (.62, .84)]
         forged(m, 'Armour', spoke, at @ spin(a), .010)
     lathe(m, 'ArmourInside', [(radius * .72, -face * .7), (.05, -face * .6)][::-1], at, 14)
 

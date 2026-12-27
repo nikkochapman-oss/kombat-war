@@ -1,10 +1,13 @@
 """The turtle tank: an old T-72 under a shed of welded scrap, in three looks.
 
 The tank is the one in t72.py, with its measurements and their sources. The shed is home-made and no two are alike, so there are no real
-measurements of it. It was scaled from a photograph of a captured one against the men in front of it (Wikimedia Commons, 'Ukrainian soldiers
-captured Russian "turtle" tank'): about 3.1 to the roof, a front of heavy sheet above a grating, sides that lean inwards, lamps and a gun wrapped in
-strips of cloth. The roof of corrugated sheet and the netting are on 'Russian "Turtle" Tank'. Eight aerials in a ring and a mine plough
-on some of them: The War Zone, 16 April 2024. Chains along the edges and brushes of frayed steel rope came later.
+measurements of it. It was scaled by eye from a photograph of a captured one against the men in front of it (Wikimedia Commons, 'Ukrainian
+soldiers captured Russian "turtle" tank'): about 3.1 to the roof, a front of heavy sheet above a grating, sides that lean inwards, lamps and a
+gun wrapped in strips of cloth. The roof of corrugated sheet and the netting are on 'Russian "Turtle" Tank'.
+Eight aerials in a ring, and a mine plough on the first of them: The War Zone, 16 April 2024.
+Bundles of stiff wire welded to the cages: Trench Art, "First the Russians Invented Turtle Tanks", 31 May 2025.
+Steel cable cut and frayed into "daisies" and welded on, and chains to snag drones: RFE/RL, photographs of "hedgehog armor", January 2026.
+How far apart they sit and how long they are is our own guess.
 """
 import math
 

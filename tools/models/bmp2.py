@@ -2,11 +2,12 @@
 
 Measurements in metres and where they come from
   6.735 long, 3.15 wide, 2.45 to the lamp and 2.25 to the sights, .42 under the belly,
-  3.60 from the first wheel to the last, 2.55 between the middles of the tracks ........... ru.wikipedia.org, БМП-2; the same in swt.center, BMP-2.pdf
+  3.60 from the first wheel to the last, 2.55 between the middles of the tracks ........... ru.wikipedia.org, БМП-2; swt.center, BMP-2.pdf
   6.74 long, 3.15 wide, 2.45 high ......................................................... ODIN Worldwide Equipment Guide, BMP-2
   1.74 turret ring, 2.155 across the turret, 2.416 barrel, 3.027 gun without its receiver .. Tankograd, "BMP-2"
-What no source gives was scaled with these from a photograph taken square to the side (Wikimedia Commons, "RWS2017-25") and compared with
-"RWS2017-19" to "-28", "BMP-2 (1)" and "(2)": wheels .63, their uneven spacing, a track .30 wide, the floats along the sides, the shape of the turret.
+What no source gives was measured on a photograph taken square to the side (Wikimedia Commons, "RWS2017-25") with the 3.60 between the axles as
+the scale: wheels .63, their uneven spacing, a track pitch of .15 from two rows of twelve links. The track's width of .30 comes from the 2.55
+and the photographs from behind. The rest was placed by eye after "RWS2017-19" to "-28" and "BMP-2 (1)" and "(2)": floats, turret, hatches, doors.
 """
 import math
 
@@ -25,7 +26,7 @@ TOP, BODY, TUB = 1.10, 1.30, 1.09                                   # half its w
 NOSE, STERN, GLACIS = (-3.30, 1.29), 3.04, -1.30                    # the nose as (y, z), the stern, and where the front plate meets the roof
 FLOAT_OUT = 1.558                                                   # the grooves and hinges on them make up the full width
 
-TRACK_X, TRACK_WIDE, PITCH = 1.275, .30, .14
+TRACK_X, TRACK_WIDE, PITCH = 1.275, .30, .15
 WHEEL, TYRE, HALF_LINK = .315, .045, .036
 LOW = WHEEL + 2 * HALF_LINK
 WHEELS_AT = -1.66, -.985, -.31, .38, 1.17, 1.94
@@ -77,16 +78,19 @@ def running_gear(vehicle, look):
 
 
 def track_link(wide, pitch):
-    """A cast link with two ribs across its outer face, open at the edges for the sprocket's teeth, and two horns inside. z points outwards."""
+    """A cast link with two ribs across its outer face, a pair of pins held by a clamp at each end, and a horn on each side of the wheel.
+    z points outwards."""
     m = Mesh('link')
     m.box('TrackSteel', (0, 0, .000), (wide * .82, pitch * .74, .022))
-    for y in (-pitch * .20, pitch * .24): forged(m, 'TrackSteel', [(x, y + dy, z) for x, z, dy in
-                                                 [(k * wide * .48, .006, d) for k in SIDES
-                                                  for d in (-.016, .016)] + [(k * wide * .44, .036, d) for k in SIDES
-                                                                             for d in (-.007, .007)]], edge=.003)
-    for x in np.linspace(-wide * .40, wide * .40, 4): m.box('TrackSteel', (x, pitch * .5, 0), (wide * .13, pitch * .34, .034))
-    m.tube('BareSteel', [(-wide * .50, pitch * .5, 0), (wide * .50, pitch * .5, 0)], .012, 6)
-    for x in (-.034, .034): taper(m, 'TrackSteel', (.018, .062), (.010, .026), .060, move(x, 0, -.008) @ spin(math.pi, 'x'))
+    for y in (-pitch * .20, pitch * .24):
+        foot = [(k * wide * .44, y + d, .006) for k in SIDES for d in (-.016, .016)]
+        forged(m, 'TrackSteel', foot + [(k * wide * .41, y + d, .036) for k in SIDES for d in (-.007, .007)], edge=.003)
+    for x in np.linspace(-wide * .36, wide * .36, 4): m.box('TrackSteel', (x, pitch * .5, 0), (wide * .13, pitch * .34, .034))
+    for k in SIDES:
+        clamp = (-.045, 0), (-.030, .021), (.030, .021), (.045, 0), (.030, -.021), (-.030, -.021)
+        forged(m, 'BareSteel', [(k * x, pitch * .5 + y, z) for x in (wide * .45, wide * .50) for y, z in clamp], edge=.003)
+        for y in (-.022, .022): m.turned('TrackSteel', [(.010, 0), (.001, .003)], outward(k, wide * .501, pitch * .5 + y, 0), 6)
+        taper(m, 'TrackSteel', (.018, .060), (.012, .042), .088, move(k * .117, 0, -.008) @ spin(math.pi, 'x'))
     return m
 
 
@@ -101,8 +105,8 @@ def road_wheel(m, ribs=12):
                         (.001, face + .104)], sides=18)
     m.turned('Armour', [(r - .01, -face + .02), (.06, -face + .01)][::-1], sides=18)
     for a in np.arange(ribs) * math.tau / ribs:
-        rib = [(r * .40, k * .010, face - .014) for k in SIDES] + [(r * .40, k * .004, face + .010) for k in SIDES]
-        rib += [(r * .90, k * .016, face - .024) for k in SIDES] + [(r * .87, k * .008, face - .009) for k in SIDES]
+        rib = [(r * .40, k * .014, face - .014) for k in SIDES] + [(r * .40, k * .006, face + .008) for k in SIDES]
+        rib += [(r * .90, k * .026, face - .024) for k in SIDES] + [(r * .87, k * .013, face - .009) for k in SIDES]
         forged(m, 'Armour', rib, spin(a), .005)
     bolts(m, 'BareSteel', ring_of(8, r * .245), .010, move(z=face + .050))
 
@@ -116,7 +120,7 @@ def idler(m, radius):
 
 
 def sprocket(m, radius, teeth=13):
-    for z in (-.105, .105):
+    for z in (-.080, .080):                                                                                           # between the two rows of horns
         lathe(m, 'BareSteel', [(radius * .74, -.014), (radius * .94, -.014), (radius * .94, .014), (radius * .74, .014)], move(z=z), 26)
         for a in np.arange(teeth) * math.tau / teeth:
             forged(m, 'BareSteel', [(radius * .90, y, k * .014) for y in (-.036, .036) for k in SIDES]
@@ -356,11 +360,9 @@ def floats(m, look):
                 block(m, 'Armour', (side * (FLOAT_OUT + .002 + dent[1]), (a + b) / 2, z), (.016, b - a - .12, .020), edge=.006)
             if i: blocks(m, 'BareSteel', [((side * (FLOAT_OUT + .008), a, z), (.018, .09, .030)) for z in (1.30, 1.03)], edge=.008)
         tip = np.array((side * 1.50, NOSE[0] - .06, 1.16))
-        corners = dict(top=(side * 1.29, -2.72, WAIST + .015), shoulder=(side * 1.525, -2.72, WAIST - .035),
-                       high=(side * FLOAT_OUT, -2.72, WAIST - .10),
-                       low=(side * (FLOAT_OUT - .01), -2.72, .84), foot=(side * 1.52, -2.88,
-                                                                          .80), nose=(side * 1.17, NOSE[0] + .01, NOSE[1] - .02), inner=(side * 1.17, -2.95, .90))
-        forged(m, 'Armour', [tip, *corners.values(), (side * 1.29, -2.72, .90)], edge=.010)
+        front = [(1.29, -2.72, WAIST + .015), (1.525, -2.72, WAIST - .035), (FLOAT_OUT, -2.72, WAIST - .10), (FLOAT_OUT - .01, -2.72, .84),
+                 (1.52, -2.88, .80), (1.17, NOSE[0] + .01, NOSE[1] - .02), (1.17, -2.95, .90), (1.29, -2.72, .90)]
+        forged(m, 'Armour', [tip] + [(side * x, y, z) for x, y, z in front], edge=.010)
         forged(m, 'Armour', [(side * x, y, z) for x in (FLOAT_OUT - .012, FLOAT_OUT) for y,
                              z in ((-2.725, .84), (-2.725, 1.0), (-2.22, .975), (-2.22, .955))], edge=.004)
         low = [(3.02, WAIST - .005), (3.10, WAIST - .05), (3.36, 1.14), (3.28, 1.02), (3.02, .97)]
