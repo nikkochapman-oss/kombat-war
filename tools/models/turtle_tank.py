@@ -270,6 +270,10 @@ def burnt(tank):
     plough(tank.part('plough'))
     tank.burn()
     for part in ('roof', 'walls'): _sink(tank.part(part))
+    for start, towards, radius in (((4, -1.55, 2.35), (-1, 0, 0), .20), ((4, -.75, 2.65), (-1, .1, 0), .06),
+                                   ((4, .4, 1.5), (-1, 0, 0), .13), ((4, -.9, 1.5), (-1, 0, 0), .05),
+                                   ((-4, .2, 2.0), (1, 0, 0), .20), ((-4, 1.8, 1.7), (1, .1, 0), .06), ((1.0, -5, 2.5), (0, 1, 0), .05)):
+        armour.shot_hole(tank.part('walls'), start, towards, radius)
     tank.fit('turret', tank.where('turret') @ move(-.10, .06, .08) @ spin(-.10) @ spin(-.06, 'y'), 'hull')
     tank.joints['gun'].place = tank.joints['gun'].place @ spin(.10, 'x')
 

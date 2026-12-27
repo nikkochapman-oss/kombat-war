@@ -3,6 +3,7 @@
 Run:  python3 tools/models/vehicle_pictures.py                               every vehicle in every look, from four sides
       python3 tools/models/vehicle_pictures.py t72b3_regular front --draft   only what is named, smaller
       python3 tools/models/vehicle_pictures.py t72b3_regular back --bench    the bare vehicle on a grey floor, in seconds
+      python3 tools/models/vehicle_pictures.py t72b3_regular back --files    the same, drawn only from pc/art/vehicles
 
 Pictures go to /home/claude/teams/pictures/vehicles, or to the folder named in KOMBAT_PICTURES.
 """
@@ -18,11 +19,13 @@ import numpy as np
 import bmp2
 import t72
 from armour import SIDES
+from from_files import stand_from_files
 from mesh import Mesh, move, spin
-from motor_pool import build
+from motor_pool import build, finish_of
 from picture import camera, fresh, put, render, surface
 from scene import PROPS
-from showroom import SUNK, Finish, Nodes, Ruts, field_road, stand
+from paint import Nodes
+from showroom import SUNK, Ruts, field_road, stand
 
 OUT = Path(os.environ.get('KOMBAT_PICTURES', '/home/claude/teams/pictures/vehicles'))
 TALL = 1.8
@@ -30,8 +33,7 @@ TALL = 1.8
 
 @dataclass(frozen=True)
 class Exhibit:
-    """What covers a vehicle, what it presses into the ground, and how its joints are turned."""
-    finish: Finish
+    """What a vehicle presses into the ground, and how its joints are turned."""
     ruts: Ruts
     turned: dict = field(default_factory=dict)
     closer: float = 1.0                                             # smaller vehicles are looked at from less far
@@ -46,15 +48,15 @@ BMP2_RUTS = Ruts(bmp2.TRACK_X, bmp2.TRACK_WIDE, bmp2.PITCH)
 T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
-    't72b3_regular': Exhibit(Finish(('#3d4833',), '#3d4833', .40, .34, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
-    't72b3_worn': Exhibit(Finish(('#414a35',), '#6f6a4c', .90, .58, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
-    't72b3_burnt': Exhibit(Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
-    'bmp2_regular': Exhibit(Finish(('#4a5338', '#83856e', '#262829'), '#4a5338', .40, .36, .06, .62), BMP2_RUTS, aimed(.10, .10), 1.18),
-    'bmp2_worn': Exhibit(Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .58, .72, 1.75), BMP2_RUTS, aimed(-.14, .06), 1.10),
-    'bmp2_burnt': Exhibit(Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True), BMP2_RUTS, closer=1.18),
-    'turtle_shed': Exhibit(Finish(('#454d3b',), '#6f6a4c', .90, .58, .62, 1.60), T72_RUTS),
-    'turtle_brushes': Exhibit(Finish(('#454d3b',), '#6f6a4c', .95, .62, .75, 1.90), T72_RUTS),
-    'turtle_burnt': Exhibit(Finish(('#454d3b',), '#454d3b', 0, .10, .10, .30, True), T72_RUTS),
+    't72b3_regular': Exhibit(T72_RUTS, aimed(.10, .03, .12)),
+    't72b3_worn': Exhibit(T72_RUTS, aimed(-.12, .02, .05)),
+    't72b3_burnt': Exhibit(T72_RUTS),
+    'bmp2_regular': Exhibit(BMP2_RUTS, aimed(.10, .10), 1.18),
+    'bmp2_worn': Exhibit(BMP2_RUTS, aimed(-.14, .06), 1.10),
+    'bmp2_burnt': Exhibit(BMP2_RUTS, closer=1.18),
+    'turtle_shed': Exhibit(T72_RUTS),
+    'turtle_brushes': Exhibit(T72_RUTS),
+    'turtle_burnt': Exhibit(T72_RUTS),
 }
 
 
@@ -148,16 +150,16 @@ VIEWS = {                                                           # turn, heig
     'side': (90, 4, 30.0, (0, -.42, 1.40), 86), 'game': (-34, 44, 21.0, (0, -.9, .8), 58),
 }
 CHECKS = {                                                          # to look at single parts, not for show
-    'gear': (72, 6, 8.0, (1.4, .6, .55), 90),
+    'hits': (62, 14, 11.0, (1.0, .2, 1.1), 50), 'gear': (72, 6, 8.0, (1.4, .6, .55), 90),
     'top': (180, 80, 17.0, (0, -.6, 1.0), 50), 'low': (18, 3, 11.0, (0, -1.8, .9), 45), 'close': (47, 15, 8.0, (.1, -1.15, 1.45), 48),
 }
 
 
 def take(name, view, draft=False):
     exhibit = EXHIBITS[name]
-    field_road([0], exhibit.ruts, 42000, 30, scorched=exhibit.finish.burnt)
+    field_road([0], exhibit.ruts, 42000, 30, scorched=finish_of(name).burnt)
     _far_country()
-    stand(build(name), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
+    stand(build(name), finish_of(name), turned=exhibit.turned if view != 'side' else {})
     if view == 'side': _put_figure(1.6, 4.7 if exhibit.closer == 1 else 4.1)
     overcast()
     _haze()
@@ -169,26 +171,27 @@ def take(name, view, draft=False):
     print('picture', folder / f'{name}_{view}.png')
 
 
-def bench(name, view):
-    """The bare vehicle on a grey floor, in a few seconds, to look at its shape."""
+def bench(name, view, from_files=False):
+    """The bare vehicle on a grey floor, in a few seconds: as the scripts draw it, or as the files for the game hold it."""
     exhibit = EXHIBITS[name]
     fresh()
     surface('floor', 'Concrete', ((-60, -60), (60, 60)), SUNK)
-    stand(build(name), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
+    turned = exhibit.turned if view != 'side' else {}
+    if from_files: stand_from_files(name, SUNK, turned)
+    else: stand(build(name), finish_of(name), turned=turned)
     overcast()
     _look_from(*(VIEWS | CHECKS)[view], exhibit.closer)
-    (OUT / 'bench').mkdir(parents=True, exist_ok=True)
-    render(OUT / 'bench' / f'{name}_{view}.png', 900, 6, .75, (16, 10))
-    print('picture', OUT / 'bench' / f'{name}_{view}.png')
+    folder = OUT / ('files' if from_files else 'bench')
+    folder.mkdir(parents=True, exist_ok=True)
+    render(folder / f'{name}_{view}.png', 900, 6, .75, (16, 10))
+    print('picture', folder / f'{name}_{view}.png')
 
 
 def main(*wanted, how='full'):
     names = [name for name in EXHIBITS if name in wanted] or list(EXHIBITS)
     views = [view for view in VIEWS | CHECKS if view in wanted] or list(VIEWS)
     for name in names:
-        for view in views:
-            if how == 'bench': bench(name, view)
-            else: take(name, view, how == 'draft')
+        for view in views: bench(name, view, how == 'files') if how in ('bench', 'files') else take(name, view, how == 'draft')
 
 
 if __name__ == '__main__':
