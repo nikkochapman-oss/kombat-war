@@ -109,12 +109,12 @@ def fill_parent(material, example, two_sided, cut_out):
     tinted = nodes.multiply((colour, 'RGB'), paint)
     roughness = nodes.multiply((orm, 'G'), nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name='RoughnessScale', default_value=1))
 
-    normal = picture(nodes, 'Normal', example['normal']), 'RGB'
+    normal, output = picture(nodes, 'Normal', example['normal']), 'RGB'
     if cut_out:
         tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'], leaf)
-        normal = same_on_both_sides(nodes, normal)
+        normal, output = same_on_both_sides(nodes, (normal, output)), ''
     nodes.result(tinted, unreal.MaterialProperty.MP_BASE_COLOR)
-    nodes.result(normal[0], unreal.MaterialProperty.MP_NORMAL, *normal[1:])
+    nodes.result(normal, unreal.MaterialProperty.MP_NORMAL, output)
     nodes.result(orm, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, 'R')
     nodes.result(orm, unreal.MaterialProperty.MP_METALLIC, 'B')
     nodes.result(roughness, unreal.MaterialProperty.MP_ROUGHNESS)
@@ -145,14 +145,14 @@ def make_leafy(material, nodes, colour, roughness, opacity, leaf):
 
 
 def same_on_both_sides(nodes, normal):
-    """The normal of a leaf, with a switch for plants that are lit like the ground: a wire.
+    """The normal of a leaf, with a switch for plants that are lit like the ground: a node.
 
     Unreal turns the normal round on the back of a two-sided card, so that every card is lit as a wall seen from the front.
     A tuft of grass is lit from above whichever side is seen, so where the switch is on, the turn is taken back.
     """
     turned_back = nodes.multiply(normal, nodes.add(unreal.MaterialExpressionTwoSidedSign))
     return nodes.add(unreal.MaterialExpressionStaticSwitchParameter, [('True', turned_back), ('False', *normal)],
-                     parameter_name='SameNormalOnBothSides', default_value=False),
+                     parameter_name='SameNormalOnBothSides', default_value=False)
 
 
 # Slow gusts that cross the map, and a quick flutter that differs from leaf to leaf. In cm.
