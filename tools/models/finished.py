@@ -32,9 +32,10 @@ def khata(h):
                   left='.w.w.', back='.w...d..', right='.d...', gable='Wood_Faded', sag=.13)
     back = h.wing((1.2, 8.5, 8.0, 15.4), 2.7, 'gable', 'y', 2.2, reach=(3.4, 0), front=None,
                   left='.w..w', back='.w.', right='w.d', gable='Wood_Faded', attic='s', sag=.10)
-    pantry = h.wing((13.2, 2.4, 17.4, 9.6), 1.95, 'lean', low='right', rise=.75, front='d', right='.s.s.', back='.', left=None,
+    pantry = h.wing((13.2, 2.4, 17.4, 8.5), 1.95, 'lean', low='right', rise=.75, front='d', right='.s.s.', back='.', left=None,
                     look=KHATA.but(shutters=False, surround='flat', floor=.12, bare=2.2), cover='RustySheet')
-    h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', filled='wood', back=('right',), cover='Shifer_Dark')
+    h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', back=('right',), cover='Shifer_Dark')
+    h.firewood(move(17.0, 9.7) @ spin(math.pi), 3.6, 1.6, 1)
     _khata_rooms(h, main, back, pantry)
     h.ceiling(main); h.ceiling(back)
     with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8); h.aerial(12.4, 6, 7.2)
@@ -51,7 +52,7 @@ def khata(h):
         _yard_things(h)
     h.ladder(pantry, 'front', 3.6, 2.6, .8)
     wear.second_pass(h, Past(.62, .45, .42, .55, .45), vines=((main, 'left', .3, 4.6, 3.0), (back, 'left', 2.6, 6.6, 2.5),
-                     (pantry, 'right', 3.4, 6.8, 2.2)), keep_clear=((6.9, .2, 1.4), (2.7, .8, 1.0), (13.6, .8, 1.1)))
+                     (pantry, 'right', 2.6, 6.0, 2.2)), keep_clear=((6.9, .2, 1.4), (2.7, .8, 1.0), (13.6, .8, 1.1)))
 
 
 def _yard_things(h):
@@ -69,7 +70,7 @@ def _khata_rooms(h, main, back, pantry):
     bedroom = h.room('bedroom', (5.84, 5.34, 12.84, 8.14), main, paint='PlasterInside_Ochre', floor='FloorBoards_Ochre')
     second = h.room('back room', (1.56, 8.50, 7.64, 12.20), back, paint='PlasterInside_Blue', floor='WoodGrey')
     summer = h.room('summer kitchen', (1.56, 12.34, 7.64, 15.04), back, floor='Concrete', skirting='Wood_Grey')
-    store = h.room('store', (13.20, 2.76, 17.04, 9.24), pantry, floor='Concrete_Dark', skirting='WoodGrey')
+    store = h.room('store', (13.20, 2.76, 17.04, 8.14), pantry, floor='Concrete_Dark', skirting='WoodGrey')
     h.partition((5.77, 1.86), (5.77, 8.14), main, [(1.5, .85, 'open')])
     h.partition((8.07, 1.86), (8.07, 5.20), main, [(1.9, .85, 'ajar')])
     h.partition((5.84, 5.27), (12.84, 5.27), main, [(1.1, .85, 'open')])
@@ -85,7 +86,7 @@ def _khata_rooms(h, main, back, pantry):
         h.put(f.kitchen, kitchen.at('back', .60)); h.put(f.fridge, kitchen.at('right', .88) )
         h.put(f.table, kitchen.middle(.36, .30), 1.1, .75, cloth='Cloth_Blue')
         for x, turn in ((.16, 1.5), (.60, -1.6)): h.put(f.stool, kitchen.middle(x, .24, turn))
-        h.put(f.bed, bedroom.at('back', .74))
+        h.put(f.bed, bedroom.at('back', .22))
         h.put(f.cupboard, bedroom.at('right', .5), open_=True)
         h.put(f.bed, bedroom.at('front', .16), cover='Cloth_Blue', messy=True); h.put(f.picture, bedroom.at('left', .5), 'calendar', .30, .42, 1.3)
         h.put(f.sleeping_place, second.at('back', .28)); h.put(f.sleeping_place, second.at('left', .55))
@@ -94,7 +95,7 @@ def _khata_rooms(h, main, back, pantry):
         h.put(f.bottles, second.at('front', .66))
         h.put(f.stove, summer.at('left', .5), 1.3, .85, chimney=2.6, stops='brick'); h.put(f.table, summer.middle(.55, .75), cloth=None)
         h.put(f.sideboard, summer.at('back', .85))
-        h.put(f.cupboard, store.at('left', .3), 1.1, .5, 1.6, slot='WoodGrey'); h.put(f.generator, store.middle(.6, .75), stops='metal')
+        h.put(f.cupboard, store.at('left', .5), 1.1, .5, 1.6, slot='WoodGrey'); h.put(f.generator, store.middle(.6, .75), stops='metal')
         with h.on(lods=CLOSE):
             for side in ('front', 'left'):
                 for number, o in enumerate(main.openings[side]):
@@ -146,6 +147,7 @@ def _collapse(h, main):
     m, rng, floor = h.mesh, h.rng, main.look.floor
     heap(m, move(3.7, 5.2, floor), 2.7, 3.2, 1.15, 'Debris', 9, 26); heap(m, move(2.4, 7.6, floor), 1.4, 1.3, .9, 'Debris', 6, 16)
     heap(m, move(4.9, 3.0, floor), 1.4, .9, .55, 'Debris', 6, 16)
+    h.note_cover(move(3.7, 5.2, floor), (-1.7, -2.0, 0), (1.7, 2.0, .85), 'brick', 'rubble')
     with h.on(lods=NEAR):
         m = h.mesh
         with h.on(lods=CLOSE):
@@ -272,7 +274,7 @@ def _school_rooms(h, main, annex):
         for left, name in ((1.16, ('class 1', 'class 5')[level]), (17.10, ('class 2', 'class 9')[level])):
             boards = ('FloorBoards_Ochre', 'FloorBoards_Brown')[(left > 9) != level]
             made = h.room(name, (left, 2.96, left + 7.8, 9.36), **facts, **(green if level == 0 else blue), floor=boards)
-            _classroom(h, made, left > 9, level)
+            _classroom(h, made, level)
         h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'Linoleum_Brown')
     hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, **green, floor='Concrete')
     cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, **green)
@@ -303,22 +305,19 @@ def _school_rooms(h, main, annex):
         for x in (.2, .5, .8): h.put(f.sleeping_place, staff.at('front', x, .1))
 
 
-def _classroom(h, r, right, level):
-    """Blackboard at one end, desks in rows; upstairs the desks are pushed to the wall and soldiers sleep."""
+def _classroom(h, r, level):
+    """Desks in rows, the windows on their left as the rule was. Upstairs most are gone and soldiers sleep."""
     with h.on(level):
-        board = 'left' if right else 'right'
-        h.put(f.blackboard, r.at(board, .5))
-        h.put(f.picture, r.at('back', .30 if right else .55), 'map' if level else 'drawings', 1.5 if level else 2.4, 1.05 if level else .6, 1.45)
+        h.put(f.blackboard, r.at('left', .5))
+        h.put(f.picture, r.at('back', .55), 'map' if level else 'drawings', 1.5 if level else 2.4, 1.05 if level else .6, 1.45)
         for along in (.22, .56): h.put(f.radiator, r.at('front', along, .02), stops='metal')
-        way = math.pi / 2 if board == 'left' else -math.pi / 2
-        h.put(f.table, r.at(board, .5, 1.3), 1.4, .7, cloth=None)
+        h.put(f.table, r.at('left', .5, 1.3), 1.4, .7, cloth=None)
         for row in range(3):
             for line in range(3):
                 x, y = .38 + row * .20, .24 + line * .27
-                if not right: x = 1 - x
                 if level and line < 2 or h.rng.random() < .12: continue
                 shift = h.rng.normal(0, .12, 2)
-                at = r.middle(x, y, way + h.rng.normal(0, .09)) @ move(*shift)
+                at = r.middle(x, y, math.pi / 2 + h.rng.normal(0, .09)) @ move(*shift)
                 h.put(f.desk, at, tipped=not level and h.rng.random() < .10)
                 for k in (-1, 1): h.put(f.school_chair, at @ move(k * .3, .10 + h.rng.uniform(0, .2)) @ spin(h.rng.normal(0, .35)))
         if level:
@@ -367,6 +366,7 @@ def _school_post(h, main, annex):
         wear.boarded(h, main, 'front', upper[3])
         wear.mains(h, main, 'front', 20.0); wear.net(h, annex, 'front', 1.0, 6.2, 2.9, 1.2, 3.6)
         h.mesh.box('BrickRed', (33.6, 10.6, 4.4), (.94, .94, 1.0))                       # the stump that stays when the chimney is lifted off
+        h.note_cover(move(33.6, 10.6, 3.94), (-.47, -.47, 0), (.47, .47, .96), 'brick', 'chimney')
         for x, y, turn, long in ((30.6, 4.35, 0, 4.2), (34.3, 6.4, math.pi / 2, 3.0)):
             h.put(f.bag_wall, move(x, y, 3.94) @ spin(turn), long, .95, stops='earth', plain='Burlap_Grey')
         h.put(f.ammunition, move(29.2, 5.6, 3.94), 3)

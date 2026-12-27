@@ -22,6 +22,7 @@ LEVEL_UP = spin(-math.pi / 2, 'x')                                              
 SECTION = 2.0                                                                       # metres of wall that break as one piece
 GLASS_WALL = .06                                                                    # thickness of the panes and bars of a veranda
 KNEE = .40                                                                          # what is lower than this is no cover
+LONGEST = 2.2, 4, 6                                                                 # metres an edge may have in each level of detail, so that walls can bend
 
 
 @dataclass
@@ -65,9 +66,9 @@ class Room:
 
 
 class Layers(House):
-    """See above. `lean` is how far the walls may stand out of true, in metres."""
+    """See above. `lean` is about how far a wall stands out of true eight metres up."""
 
-    def __init__(self, *facts, lean=.018, **manner):
+    def __init__(self, *facts, lean=.035, **manner):
         super().__init__(*facts, **manner)
         self.walls, self.rooms, self.cover_boxes, self.sags, self.stairways = [], [], [], [], []
         self.floor_holes = []                                                       # (level, outline) where stairs come up
@@ -356,21 +357,36 @@ class Layers(House):
         low, high = thing.bounds()
         if plain:
             with self.on(level, DISTANT): self.mesh.box(plain, (low + high) / 2, (high - low) * (.95, .9, .95), at)
+        self.note_cover(at, low, high, stops, make.__name__, level)
+
+    def note_cover(self, at, low, high, stops, what, level=None):
+        """Tells the rules of a solid thing: a box from `low` to `high` at a place."""
         if high[2] < KNEE: return
         middle = at @ ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 0, 1)
-        self.cover_boxes.append(dict(at=at, x=middle[0], y=middle[1], foot=at[2, 3] + min(low[2], 0), half=(high - low)[:2] / 2,
-                                     tall=float(high[2]), stops=stops, level=self._layer if level is None else level, what=make.__name__))
+        self.cover_boxes.append(dict(at=at, x=middle[0], y=middle[1], foot=at[2, 3] + min(low[2], 0), half=np.subtract(high, low)[:2] / 2,
+                                     tall=float(high[2]), stops=stops, level=self._layer if level is None else level, what=what))
+
+    def firewood(self, at, long, tall, deep):
+        super().firewood(at, long, tall, deep)
+        self.note_cover(at, (0, 0, 0), (long, deep, tall), 'wood', 'firewood')
+
+    def cellar(self, rect, tall=1.5, *rest):
+        w = super().cellar(rect, tall, *rest)
+        x0, y0, x1, y1 = rect
+        self.note_cover(HERE, (x0 + .3, y0 + .3, 0), (x1 - .3, y1 - .3, tall), 'earth', 'cellar')
+        return w
 
     # ── Done ──
 
     def _out_of_true(self, points):
-        """Walls that lean a finger's breadth and ridges that hang through."""
+        """Walls that lean a finger's breadth and ridges that hang through. The waves are long on purpose: paint lies only six millimetres before
+        its wall and is cut into other triangles, so a tighter bend pushes the wall out through it."""
         x, y, z = points.T
         moved = points.copy()
-        a = self.lean
-        moved[:, 0] += a * (np.sin(y * .9 + z * .7 + 1) + .6 * np.sin(z * 2.1 + y * .3 + x * .2)) * np.clip(z / 2, 0, 1)
-        moved[:, 1] += a * (np.sin(x * .8 + z * .6) + .6 * np.sin(x * 1.9 + z * 1.3 + 2)) * np.clip(z / 2, 0, 1)
-        moved[:, 2] += a * .7 * np.sin(x * .7 + 1.3) * np.cos(y * .6) * np.clip(z / 2, 0, 1)
+        lean = self.lean * np.clip(z / 8, 0, 1)
+        moved[:, 0] += lean * (np.sin(.3 * (y + z) + 1) + .5)
+        moved[:, 1] += lean * (np.sin(.3 * (x + z)) + .5)
+        moved[:, 2] += lean * .5 * np.sin(.3 * x + 1.3) * np.cos(.3 * y)
         for w, deep in self.sags:
             ridge = max(p[2] for cap in w.roof.caps for p in cap)
             (ax, ay, _), (bx, by, _) = w.roof.caps[0]
@@ -386,7 +402,7 @@ class Layers(House):
         for (part, lods), mesh in self._meshes.items():
             if lod in lods and layer in (None, part): whole.add(mesh)
         whole.drop_slivers((0, .05, .07)[lod])
-        whole.divide((2.2, 4, 6)[lod])
+        whole.divide(LONGEST[lod])
         whole.bend(self._out_of_true)
         return whole
 

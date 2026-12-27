@@ -81,19 +81,23 @@ Each building is several files in `pc/art/models/finished`, listed in `index.jso
 | --- | --- |
 | `storey0`, `storey1`, `roof` | Seen from near by. Hide the roof and the upper storeys to look in |
 | `..._marks` | Dirt, cracks and window glass of that layer. See-through, so without Nanite |
-| `far1`, `far2` | The whole building from about 60 m and 150 m |
+| `far1`, `far2` | The whole building from about 60 m and 150 m, for a computer without Nanite. Unreal does not need them |
 | `<name>_plan.json` | The floor plan for the rules |
 
 ### Placing one in Unreal
 
-`Content/Python` does not know these files yet. What it has to do:
+None of this is in `Content/Python` or the game yet. It has been checked against those scripts and the headers of 5.9, and never been seen running. Do 1 to 4 for place 0 first, look at it, then take all.
 
-1. **Import** every file of `layers`. Nanite on for `storeyN`, `roof`, `far1` and `far2`, off for every file that ends in `_marks`: those hold only see-through materials.
-2. **Materials.** Slots with `"blend": true` in `materials.json` (`Stains`, `Pane`) need a third kind of parent: blend mode Translucent, lighting mode Surface TranslucencyVolume, the red channel of `opacity` into Opacity, the rest as in `M_Surface`. All other slots work as they are.
-3. **Place.** One actor for each building, with one static mesh component for each file, all of them at offset 0, turn 0 and size 1. The actor stands at the `x`, `y`, `z` and `turn` of `buildings[mapIndex]`, exactly as the plain model does now, and the plain model of that `mapIndex` is left out. The files are already turned to their street, so nothing is added to `turn`.
-4. **Collision.** `storeyN` and `roof` block with their own shape, as the plain models do. `_marks`, `far1` and `far2` have none.
-5. **Distance.** On a PC with Nanite show only the layers and leave `far1` and `far2` out: Nanite thins the layers by itself. `_marks` can go beyond 60 m. Without Nanite the actor shows exactly one of three: all layers up to 60 m from the camera, `far1` up to 150 m, `far2` beyond. Let the actor choose, not a draw distance on each component, because each file has another middle and gaps would open.
-6. **Looking in.** If one of the player's people is inside on level `n`, hide `roof`, `roof_marks` and every `storeyK` and `storeyK_marks` with `K > n`. With people on several levels take the one who is selected. Hidden layers must also stop answering the mouse. Leave `Hidden Shadow` off, so that daylight falls into the open room. Who is inside follows from `rooms` in the plan: `outline` and `level`.
+1. **Import** (`models.py`, `import_all`). From every entry of `index['finished']` that has a `mapIndex`, take the files of `layers` except `far1` and `far2`: Nanite thins the others by itself. That takes two calls of `import_files`, because one call has one set of options: the files ending in `_marks` with `build_nanite` off, since they are see-through, the others with it on. In both, `pipeline.common_meshes_properties` needs `recompute_normals = False`, or vines and weeds are lit like walls. Then `finish` as for every model.
+2. **Light.** A storey is one mesh with all its rooms, and Lumen covers a mesh with 12 cards unless told otherwise, too few for the inside. Set `max_lumen_mesh_cards` to 64 on every `storeyN`, the way `keep_own_normals` sets its value. If rooms stay black or blotchy, this is the first place to look.
+3. **Materials** (`materials.py`). Two things:
+   - Slots with `"blend": true` (`Stains`, `Pane`) get a third parent, `M_Film`. It is `M_Surface`, two-sided, with `blend_mode` `BLEND_TRANSLUCENT`, `translucency_lighting_mode` `TLM_SURFACE`, no Nanite usage, and the red channel of `opacity` into `MP_OPACITY`. `build_instance` skips the opacity picture of everything that is not `cutOut`: let `blend` through as well. Until then the slots become `M_Surface` and the walls look boarded up with brown sheets.
+   - `LeavesVine`, `LeavesDull`, `Weeds` and `GrassesDull` need the switch `SameNormalOnBothSides`, without the other numbers of `GRASS`. Otherwise every second leaf is dark.
+4. **Place** (`battlefield.py`, `place_buildings`). Write an actor `ABuilding` next to `AScatter`, with `Fill(const TMap<FString, UStaticMesh*>& Layers)`: one static mesh component for each layer, all attached to the root without any offset. Add each one with `AddInstanceComponent` before `RegisterComponent`, or it is gone when the level is loaded again. Where `mapIndex` is the number of the building, spawn it at `at(spot)`, `turned(spot['turn'])` instead of the plain model, and add nothing to the turn: the files already face their street.
+5. **Collision.** `storeyN` and `roof` block with their own shape, which `finish` sees to. `_marks` get `NoCollision` and `LDMaxDrawDistance` 8000. Unreal uses a coarser copy of a Nanite mesh for this: good enough for the mouse. What can be seen and hit is decided by the rules from the floor plan, never by a line through these meshes.
+6. **Looking in.** `ABuilding::LookInto(Level)`: if one of the player's people is inside on level `n`, `roof` and every `storeyK` with `K > n` go, each with its `_marks`. With people on several levels the one who is selected counts. To go means `SetVisibility(false)` and `NoCollision`, so that the mouse reaches the floor. `Hidden Shadow` stays off, so that daylight falls into the open room. Who is inside follows from `outline` and `level` of the `rooms` in the plan.
+
+What to look for the first time: the front door faces the street, no wall of the plain model shines through, dirt lies thinly on the walls, the panes let the room show, and with the roof gone every room has light, a floor and its walls.
 
 A flat roof that people can stand on is a room of its own in the plan, on the level of the storey that leads out to it, and its model belongs to that storey. `tests/models.py` checks that nothing of a storey stands up above its walls once the layers over it are gone.
 

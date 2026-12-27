@@ -307,7 +307,9 @@ class House:
         side = {'front': 'back', 'back': 'front', 'left': 'right', 'right': 'left'}[low]
         long, deep = w.long(side), (w.y1 - w.y0 if side in ('front', 'back') else w.x1 - w.x0)
         inward = w.place(side) @ move(0, .2)
-        if filled == 'wood': self.firewood(inward @ move(.3), long - .6, 1.7, min(deep - .5, 1.6))
+        if filled == 'wood':
+            pile = min(deep - .5, 1.0)
+            self.firewood(inward @ move(long - .3, pile) @ spin(math.pi), long - .6, 1.7, pile)           # the ends of the logs look out
         elif filled == 'hay':
             self.mesh.box('Straw', (long / 2, deep / 2 - .1, .75), (long - .7, deep - .9, 1.5), inward)
             loose(self.mesh, inward @ move(long / 2, deep / 2, 1.45), 'Straw', 24, (.8, .4, .3), min(long, deep) * .33, .35)
@@ -421,7 +423,7 @@ class House:
                 + [((x, y - .4 + i * .15, top - .12), (.75 - i * .07, .012, .012)) for i in range(7)])
 
     def firewood(self, at, long, tall, deep):
-        """Split logs stacked with their ends out."""
+        """Split logs stacked with their ends towards -y, the last ones laid on top."""
         m, rng, size = self.mesh, self.mesh.rng, .20
         m.box('Bark', (long / 2, deep / 2 + .04, tall / 2 - .03), (long - .06, deep - .10, tall - .08), at, ('z-', 'y+'))
         ends = []
@@ -433,6 +435,8 @@ class House:
                              spin(rng.uniform(0, 1.5), 'y')))
         ends = [e for e in ends if e[0][0] < long - .05]
         m.boxes('LogEnd', ends, at, ('y+', 'x-', 'x+', 'z-', 'z+'), grain=True)
+        top = [((x, deep / 2, tall - .03), (.15, deep - .06, .10), spin(rng.normal(0, .06))) for x in np.arange(.1, long, .17)]
+        m.boxes('WoodGrey', top, at, ('z-', 'y+'), grain=True)
 
     def barrel(self, at, slot=None):
         slot = slot or self.mesh.rng.choice(('RustySheet', 'Metal_Blue', 'Metal_Green'))
