@@ -897,7 +897,8 @@
     "whatHeSaid": "What he said",
     "toldAbout": "About {place}. {what}",
     "toldOfMan": "Somebody important is said to sleep at {place}.",
-    "askedEnough": "Two of us have tried. Brigade can ask him now."
+    "askedEnough": "Two of us have tried. Brigade can ask him now.",
+    "reporterMeans": "From the back there is no story. The closer she gets, the more she sees, and the easier she is hit."
   },
   "teamTrait": {
     "ownsTheNight": {

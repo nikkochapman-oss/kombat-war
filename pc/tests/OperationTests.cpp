@@ -29,6 +29,12 @@ TEST("a place that is taken is ours, the team stands in it, and what is left of 
     CHECK(campaign.truth.forces[HirkaKrynytsia].soldiers == 0 && soldiersIn(campaign) == before - 6);
 }
 
+TEST("at a place we have just taken there is nothing left to raid or to look at, but elsewhere there is") {
+    Campaign campaign = quietCampaign();
+    campaign.picture.operations = {{.kind = Raid, .target = HirkaKrynytsia}, {.kind = Reconnaissance, .target = SokolynaMohyla}};
+    CHECK(fight(campaign, TAKE_HIRKA, WON) && campaign.picture.operations.size() == 1 && campaign.picture.operations[0].target == SokolynaMohyla);
+}
+
 TEST("a lost assault costs him people but no ground, and the team is back where it set out") {
     Campaign campaign = quietCampaign();
     campaign.truth.forces[HirkaKrynytsia].soldiers = 10;

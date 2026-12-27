@@ -138,7 +138,7 @@ window.createPanels = ({ teller, can, whoGoes, decide, launch, tell }) => {
                 rows.push(choiceRow([{ value: false, text: say('byDay') }, { value: true, text: say('atNight') }], plan.isNight, isNight => set({ isNight })), paragraph(say(plan.isNight ? 'atNightMeans' : 'byDayMeans'), 'soft'));
                 if (supports.length) rows.push(choiceRow([{ value: null, text: say('alone') }, ...supports.map(value => ({ value, text: say('withTeam', { team: number(value + 1) }) }))], plan.support, support => set({ support })));
                 if (vehicles.length) rows.push(choiceRow([{ value: null, text: say('onFoot') }, ...vehicles.map(({ id, name }) => ({ value: id, text: `${say('with')} ${name}` }))], plan.vehicle, vehicle => set({ vehicle })));
-                if (picture.hasReporter) rows.push(paragraph(say('reporter'), 'soft'), choiceRow([{ value: null, text: say('staysHere') }, ...book.closeness.map(value => ({ value, text: words.closeness[value] }))], plan.reporter, reporter => set({ reporter })));
+                if (picture.hasReporter) rows.push(paragraph(say('reporter'), 'soft'), choiceRow([{ value: null, text: say('staysHere') }, ...book.closeness.map(value => ({ value, text: words.closeness[value] }))], plan.reporter, reporter => set({ reporter })), paragraph(say('reporterMeans'), 'soft'));
                 rows.push(paragraph(say('whoGoes'), 'soft'), peopleRow(operation, plan, lineFor(index, plan), [plan.team, plan.support].filter(team => team !== null), draw));
             }
             const line = lineFor(index, plan);

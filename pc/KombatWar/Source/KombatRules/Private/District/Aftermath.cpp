@@ -95,6 +95,7 @@ void succeed(Campaign& campaign, const Sortie& sortie, const BattleResult& resul
     switch (sortie.operation.kind) {
         case Assault:
             take(campaign, place);
+            std::erase_if(picture.operations, [&](const Operation& other) { return other.target == place; }); // nothing is left to do there
             for (const std::size_t team : sortie.teams) picture.teams[team].at = place;
             break;
         case Hold:
