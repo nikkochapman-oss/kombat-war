@@ -113,6 +113,7 @@ class Layers(House):
         slope = w.roof.wall_top(*w.ends(side)) if w.roof else [(0, w.tall), (long, w.tall)]
         pointed, broken = max(z for _, z in slope) > w.tall + .05, self._broken.get(side)
         w.openings[side], w.breaches[side], w.storeys = [], [], storeys
+        w.tops[side] = broken
         for level, letters in enumerate(row.split('/')):
             base = look.floor + level * height
             low, last = 0 if level == 0 else base, level == storeys - 1
@@ -135,8 +136,8 @@ class Layers(House):
             if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
             else:
                 for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):            # the top of the wall, seen when the roof is off
-                    self.mesh.raw(look.core, [(x0, 0, z0), (x1, 0, z1), (x1, THICK, z1), (x0, THICK, z0)], [(0, 0, 1)] * 4,
-                                  [(x0, 0), (x1, 0), (x1, THICK / 3), (x0, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
+                    self.mesh.raw(look.core, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
+                                  [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
         with self.on(lods=FARTHEST):
             m = self.mesh
             m.polygon(look.wall, outline, [_rounded(hole) for hole in breaches], at, quarter=look.level)
@@ -191,7 +192,7 @@ class Layers(House):
 
     # ── Rooms ──
 
-    def room(self, name, rect, w, level=0, storeys=1, paint='PlasterInside', dado=None, floor='FloorBoards', skirting='Wood_Brown', wrecked=False):
+    def room(self, name, rect, w, level=0, storeys=1, paint='PlasterInside', dado=None, floor='FloorBoards_Old', skirting='Wood_Brown', wrecked=False):
         """A room by the clear space between its walls. Its paint, floor and skirting boards are drawn when the building is finished."""
         height = (w.tall - w.look.floor) / storeys
         made = Room(name, *rect, level, w.look.floor + level * height, height - (SLAB if level < storeys - 1 else 0),
@@ -229,7 +230,7 @@ class Layers(House):
     def _paint_rooms(self):
         """Paint, skirting boards and floors, with the openings of whatever wall stands behind."""
         for r in self.rooms:
-            with self.on(r.level, NEAR):
+            with self.on(r.level, CLOSE):
                 m = self.mesh
                 x0, y0, x1, y1 = r.x0, r.y0, r.x1, r.y1
                 m.polygon(r.look['floor'], [(x0 - .08, y0 - .08), (x1 + .08, y0 - .08), (x1 + .08, y1 + .08), (x0 - .08, y1 + .08)], (), move(z=r.z + .012) @ LEVEL_UP)
@@ -280,12 +281,15 @@ class Layers(House):
 
     # ── Things that give cover ──
 
-    def put(self, make, at, *rest, stops='wood', level=None, lods=CLOSE, **more):
-        """Draws a thing with `make(mesh, place, ...)` and notes it as cover if it is high enough to hide behind. `stops` names what it is made of."""
+    def put(self, make, at, *rest, stops='wood', level=None, lods=CLOSE, plain=None, **more):
+        """Draws a thing with `make(mesh, place, ...)` and notes it as cover if it is high enough to hide behind. `stops` names what it is made of,
+        `plain` the slot of the box that stands for it from far away."""
         thing = Mesh('thing'); thing.rng = self.rng
         make(thing, HERE, *rest, **more)
         with self.on(level, lods): self.mesh.add(thing, at)
         low, high = thing.bounds()
+        if plain:
+            with self.on(level, DISTANT): self.mesh.box(plain, (low + high) / 2, (high - low) * (.95, .9, .95), at)
         if high[2] < KNEE: return
         middle = at @ ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 0, 1)
         self.cover_boxes.append(dict(at=at, x=middle[0], y=middle[1], foot=at[2, 3] + min(low[2], 0), half=(high - low)[:2] / 2, tall=float(high[2]), stops=stops,
@@ -314,7 +318,7 @@ class Layers(House):
         whole = Mesh(self.name)
         for (part, lods), mesh in self._meshes.items():
             if lod in lods and layer in (None, part): whole.add(mesh)
-        whole.divide(2.2 if lod < 2 else 6)
+        whole.divide((2.2, 4, 6)[lod])
         whole.bend(self._out_of_true)
         return whole
 

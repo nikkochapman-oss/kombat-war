@@ -465,6 +465,22 @@ def rubble(size=2048):
     return s.half()
 
 
+def debris(size=2048):
+    """The skin of a heap of rubble: sharp-edged bits of brick, mortar and plaster pressed into grey dust."""
+    s = Surface(size, 1.6, ramp(noise(size, 321, 6, .5), (-2, '#6f675c'), (0, '#8a8175'), (2, '#a29a8c')), 1)
+    s.height += noise(size, 322, 5, .8) * .012
+    for seed, count, gap, share in ((323, 900, 9, .30), (326, 5200, 4, .42), (329, 26000, 2, .5)):   # large pieces first, crumbs over them
+        away, tone = cells(size, seed, count)
+        away = warp(away, noise(size, seed + 1, 60, .5) * 3, noise(size, seed + 2, 60, .5) * 3)
+        piece = step(away, gap, gap + 1.5) * (tone < share)
+        colour = ramp(tone / share, (0, '#7c4536'), (.22, '#94604c'), (.30, '#8e867a'), (.62, '#a8a092'), (.80, '#beb6a6'), (1, '#6d655a'))
+        s.lay(piece, colour, height=.03 * (40 / count) ** .5)
+        s.height += piece * (tone / share - .5) * .10 * (40 / count) ** .5
+    s.lay(step(noise(size, 333, 5, .6), .2, 1.6) * .55, '#90887b')                                  # dust that has settled
+    _dirt(s, 334, .10)
+    return s.half()
+
+
 def straw(size=2048):
     """Pressed straw, for bales and stacks."""
     s = Surface(size, 1.2, '#6e5a30', 1)

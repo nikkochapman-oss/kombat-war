@@ -39,14 +39,14 @@ def _window(h, w, side, number):
 
 # ── The lived-in house ──
 
-KHATA = Look(surround='carved', shutters=True, glass='Pane', bare=1.1)
+KHATA = Look(surround='carved', shutters=True, trim='Wood_Faded', glass='Pane', bare=1.1)
 
 
 @finished('khata', (18, 16), '+z', 'house', 1, seed=4100, look=KHATA, cover='Shifer_Dark')
 def khata(h):
     """Whitewashed house under a half-hipped roof, still lived in: curtains, a warm stove, firewood in the lee, vine over one end."""
-    main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='w.wdw.w', left='.w.w.', back='.w...d..', right='.d...', gable='Wood_Blue', sag=.13)
-    back = h.wing((1.2, 8.5, 8.0, 15.4), 2.7, 'gable', 'y', 2.2, reach=(3.4, 0), front=None, left='.w..w', back='.w.', right='w.d', gable='Wood_Blue', attic='s', sag=.10)
+    main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='w.wdw.w', left='.w.w.', back='.w...d..', right='.d...', gable='Wood_Faded', sag=.13)
+    back = h.wing((1.2, 8.5, 8.0, 15.4), 2.7, 'gable', 'y', 2.2, reach=(3.4, 0), front=None, left='.w..w', back='.w.', right='w.d', gable='Wood_Faded', attic='s', sag=.10)
     pantry = h.wing((13.2, 2.4, 17.4, 9.6), 1.95, 'lean', low='right', rise=.75, front='d', right='.s.s.', back='.', left=None,
                     look=KHATA.but(shutters=False, surround='flat', floor=.12, bare=2.2), cover='RustySheet')
     h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', filled='wood', back=('right',), cover='Shifer_Dark')
@@ -57,7 +57,7 @@ def khata(h):
         h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.aerial(12.4, 6, 7.2); h.scars(main, 'front', 11, 1.5, 1, 9)
         wear.mains(h, main, 'front', 9.9, to=(26, -6.2, 8.0))
     with h.on(ROOF, NEAR):
-        wear.gutter(h, main, 'front', (0, 1), .06); wear.gutter(h, back, 'left', (1,), .05, broken=.35); wear.tin(h, main, 'front', .68, .52)
+        wear.gutter(h, main, 'front', (0,), .06, reach=(0, .38)); wear.gutter(h, main, 'front', (1,), .05, reach=(.62, 1)); wear.gutter(h, back, 'left', (1,), .05, broken=.35); wear.tin(h, main, 'front', .68, .52)
     with h.on(lods=CLOSE):
         wear.lamp(h, main, 'front', 5.35, 2.42); wear.poster(h, main, 'front', 7.35, 2.15, 'plate', .26, .26)
         wear.taped(h, main, 'front', main.openings['front'][:1] + main.openings['front'][-1:])
@@ -139,7 +139,9 @@ def ruin(h):
         wear.mains(h, side, 'front', 6.2)
     with h.on(ROOF, NEAR):
         wear.gutter(h, main, 'back', (), .05); wear.gutter(h, side, 'front', (1,), .07, broken=.42)
-    h.rubble(3.4, .95, 3.0, .75, .55, 'BrickRed', 70); h.rubble(.35, 6.5, .5, 2.3, .45, 'BrickRed', 40)
+    for x, y, rx, ry, tall, count in ((3.4, .95, 3.0, .75, .55, 90), (.35, 6.5, .5, 2.3, .45, 50)):                # a little has fallen outwards
+        heap(h.mesh, move(x, y), rx, ry, tall, 'Debris', 7, 20)
+        with h.on(lods=CLOSE): _shards(h, move(x, y), min(rx, ry), tall, count)
     wear.second_pass(h, Past(.9, .8, .85, .25, .8), vines=((side, 'front', 4.3, 9.1, 3.0), (side, 'right', .3, 6.2, 3.3), (byre, 'right', .3, 6.4, 2.7), (rear, 'back', 6.4, 10.6, 2.4)),
                      keep_clear=((8.2, .8, 1.2), (20.0, 1.2, 1.5)))
     _reclaimed(h)
@@ -149,10 +151,11 @@ def ruin(h):
 def _collapse(h, main):
     """The roof and two walls lie inside, on the floor of the living room; rafters lean on whatever still stands."""
     m, rng, floor = h.mesh, h.rng, main.look.floor
-    heap(m, move(3.7, 5.2, floor), 2.7, 3.2, 1.15, 'Rubble', 9, 26); heap(m, move(2.4, 7.6, floor), 1.4, 1.3, .9, 'Rubble', 6, 16); heap(m, move(4.9, 3.0, floor), 1.4, .9, .55, 'Rubble', 6, 16)
+    heap(m, move(3.7, 5.2, floor), 2.7, 3.2, 1.15, 'Debris', 9, 26); heap(m, move(2.4, 7.6, floor), 1.4, 1.3, .9, 'Debris', 6, 16); heap(m, move(4.9, 3.0, floor), 1.4, .9, .55, 'Debris', 6, 16)
     with h.on(lods=NEAR):
         m = h.mesh
-        loose(m, move(3.7, 5.2, floor), 'BrickRed', 170, (.25, .12, .065), 2.2, 1.10); loose(m, move(3.4, 5.0, floor), 'ClayTile_Dark', 190, (.24, .32, .018), 2.4, 1.18)
+        with h.on(lods=CLOSE): _shards(h, move(3.7, 5.2, floor) @ spin(1.5), 2.0, 1.05, 110)
+        loose(m, move(3.7, 5.2, floor), 'BrickRed', 120, (.25, .12, .065), 2.2, 1.10); loose(m, move(3.4, 5.0, floor), 'ClayTile_Dark', 190, (.24, .32, .018), 2.4, 1.18)
         loose(m, move(3.8, 5.4, floor), 'PlasterInside_Rose', 60, (.42, .30, .02), 2.2, 1.12)
         for x, y, turn, lean, wide in ((2.0, 4.0, .5, .55, 1.3), (4.4, 6.6, 2.0, -.45, 1.1), (2.9, 7.4, 2.9, .5, .9)):               # pieces of wall that fell whole
             at = move(x, y, floor + .75) @ spin(turn) @ spin(lean, 'x')
@@ -177,6 +180,12 @@ def _collapse(h, main):
             h.mesh.box('WoodGrey', (0, 0, 0), (rng.uniform(.7, 1.6), .16, .022), move(6.75, y, 2.86 - rng.uniform(0, .25)) @ spin(rng.uniform(-.35, .1), 'y'), grain=True)
 
 
+def _shards(h, at, spread, tall, count):
+    """Bricks, halves and crumbs of them, and plaster on a heap that is longer than it is deep."""
+    for slot, size, share in (('BrickRed', (.25, .12, .065), 1), ('BrickRed', (.12, .11, .06), 1.2), ('PlasterInside', (.20, .16, .02), .6), ('Concrete', (.10, .08, .05), .8)):
+        for part in (-1, 0, 1): loose(h.mesh, at @ move(part * spread * 1.1), slot, round(count * share / 3), size, spread, tall * (.9 - .3 * abs(part)))
+
+
 def _ruin_rooms(h, main, side, rear, byre):
     living = h.room('living room, open to the sky', (1.16, 2.16, 6.73, 9.24), main, wrecked=True)
     hall = h.room('hall', (6.87, 2.16, 8.86, 9.24), main, paint='PlasterInside')
@@ -193,10 +202,10 @@ def _ruin_rooms(h, main, side, rear, byre):
         h.put(f.kitchen, kitchen.at('right', .5)); h.put(f.table, kitchen.middle(.35, .5), cloth=None); h.put(f.stool, kitchen.middle(.3, .8)); h.put(f.fallen_plaster, kitchen.middle(.5, .5))
         h.put(f.bed, bedroom.at('back', .35), messy=True); h.put(f.cupboard, bedroom.at('right', .7), open_=True); h.put(f.fallen_plaster, bedroom.middle(.4, .4))
         h.put(f.coat_hooks, hall.at('left', .55), 1.1); h.put(f.fallen_plaster, hall.middle(.5, .3)); h.put(f.sideboard, garage.at('back', .8))
-        h.put(f.cupboard, garage.at('back', .35), 1.4, .5, 1.7, slot='WoodGrey'); h.put(f.canister, garage.middle(.3, .7)); h.put(f.bag_wall, kitchen.at('front', .60), 1.5, .9, stops='earth')
+        h.put(f.cupboard, garage.at('back', .35), 1.4, .5, 1.7, slot='WoodGrey'); h.put(f.canister, garage.middle(.3, .7)); h.put(f.bag_wall, kitchen.at('front', .60), 1.5, .9, stops='earth', plain='Burlap_Grey')
         for x in (.62, .74): h.tyres(garage.middle(x, .86), 3)
     with h.on(ROOF): h.chimney(6.28, 7.14, 5.9, 'BrickRed_Dark', cap=False)
-    with h.on(0): h.mesh.box('BrickRed_Dark', (6.28, 7.14, 1.7), (.50, .44, 2.8))
+    with h.on(0): h.mesh.box('BrickRed_Dark', (6.28, 7.14, 2.9), (.50, .44, 3.4))
 
 
 def _reclaimed(h):
@@ -211,7 +220,7 @@ def _reclaimed(h):
 
 # ── The school ──
 
-BRICK = Look('BrickSilicate', inside='PlasterInside', surround='plain', trim='Wood_White', frame='Wood_White', door='Metal_Blue', plinth='Concrete', floor=.75, glass='Pane')
+BRICK = Look('BrickSilicate_Old', inside='Plaster_White', surround='plain', trim='Wood_White', frame='Wood_White', door='Metal_Blue', plinth='Concrete', floor=.75, glass='Pane')
 CLASS_WINDOWS = {'W': (2.1, 1.75, .85), 'w': (1.25, 1.75, .85), 'D': (1.7, 2.35, 0), 'd': (1.0, 2.1, 0)}
 EAVE = 7.35
 
@@ -232,7 +241,7 @@ def school(h):
     with h.on(ROOF):
         h.chimney(7.2, 8.0, 10.4, 'BrickSilicate', .62); h.chimney(33.6, 10.6, 9.2, 'BrickRed', .95, cap=False)
         with h.on(lods=NEAR): wear.gutter(h, main, 'front', (0, 1), .04); wear.gutter(h, main, 'back', (0, .5), .06, broken=.7); wear.tin(h, main, 'front', .30, .35, 1.8, 1.3, 4)
-    wear.second_pass(h, Past(.55, .35, .45, .35, .5), vines=((main, 'left', 2.2, 9.6, 6.4), (annex, 'front', 6.6, 9.8, 3.4), (annex, 'right', .2, 3.0, 3.5)), keep_clear=((13, .6, 3.6), (30, 2.8, 1)))
+    wear.second_pass(h, Past(.55, .35, .45, .35, .5), vines=((main, 'left', 2.2, 9.6, 6.4), (main, 'front', .1, 2.4, 6.6), (main, 'front', 22.2, 24.3, 5.6), (annex, 'front', 6.6, 9.8, 3.4), (annex, 'right', .2, 3.0, 3.5)), keep_clear=((13, .6, 3.6), (30, 2.8, 1)))
 
 
 def _stairwell(h):
@@ -245,7 +254,7 @@ def _stairwell(h):
 
 
 def _school_rooms(h, main, annex):
-    green, blue = dict(paint='PlasterInside', dado='PlasterInside_Green'), dict(paint='PlasterInside', dado='PlasterInside_Blue')
+    green, blue = dict(paint='Plaster_White', dado='Plaster_Green'), dict(paint='Plaster_White', dado='Plaster_Blue')
     for level in (0, 1):
         facts = dict(w=main, level=level, storeys=2)
         doors = ((6.9, 9.14, 14.59, 17.04), (6.9, 10.6, 17.04))[level]
@@ -257,16 +266,20 @@ def _school_rooms(h, main, annex):
         h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'FloorBoards')
     hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, 2, **green, floor='Concrete')
     cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, 2, **green)
-    sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, 2, paint='PlasterInside', dado='Cloth_White')
+    sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, 2, paint='Plaster_White', dado='Plaster_Grey')
     staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, 2, paint='PlasterInside_Ochre')
-    works = h.room('workshop', (25.2, 3.96, 34.84, 12.04), annex, floor='Concrete', skirting='WoodGrey')
+    works = h.room('workshop', (25.2, 3.96, 34.84, 12.04), annex, paint='PlasterFlaked_White', floor='Concrete', skirting='WoodGrey')
     with h.on(0):
-        h.put(f.picture, hall.at('left', .5), 'notices', 1.6, .8, 1.2); h.put(f.bag_wall, hall.middle(.5, .42), 1.7, 1.0, stops='earth'); h.put(f.ammunition, hall.at('right', .3), 4)
+        h.put(f.picture, hall.at('left', .5), 'notices', 1.6, .8, 1.2); h.put(f.bag_wall, hall.middle(.5, .42), 1.7, 1.0, stops='earth', plain='Burlap_Grey'); h.put(f.ammunition, hall.at('right', .3), 4)
         h.put(f.coat_hooks, cloaks.at('left', .4), 2.6); h.put(f.coat_hooks, cloaks.at('right', .5), 2.6)
         h.put(f.bed, sick.at('right', .3), cover='Cloth_White'); h.put(f.bed, sick.at('right', .7), cover='Cloth_Green'); h.put(f.cupboard, sick.at('left', .75), .9, .4, 1.8, slot='Wood_White')
         h.put(f.table, works.middle(.35, .5), 2.2, .9, .85, cloth=None); h.put(f.table, works.middle(.7, .5), 2.2, .9, .85, cloth=None); h.put(f.generator, works.at('back', .8), stops='metal')
         h.put(f.cupboard, works.at('back', .3), 1.6, .5, 1.9, slot='WoodGrey')
-        for along, side in ((.42, 'back'), (.64, 'back')): h.put(f.radiator, h.rooms[2].at(side, along), stops='metal')
+        corridor = h.rooms[2]
+        for x in (.42, .64): h.put(f.radiator, corridor.at('back', x), stops='metal')
+        for x in (.33, .80): h.put(f.coat_hooks, corridor.at('front', x), 2.2)
+        h.put(f.ammunition, corridor.at('back', .53), 5); h.put(f.bag_wall, corridor.middle(.90, .5, math.pi / 2), 1.6, 1.0, stops='earth', plain='Burlap_Grey')
+        h.put(f.bottles, corridor.at('back', .71)); h.put(f.sleeping_place, corridor.at('back', .60)); h.put(f.table, corridor.at('back', .48, .1), 1.2, .6, cloth=None)
     with h.on(1):
         h.put(f.radio_table, staff.middle(.45, .45)); h.put(f.bookcase, staff.at('left', .3)); h.put(f.bookcase, staff.at('left', .55), full=.4); h.put(f.sofa, staff.at('right', .4)); h.put(f.sideboard, staff.at('back', .75))
         for x, y, turn in ((.35, .30, 3.0), (.55, .60, 0.2)): h.put(f.chair, staff.middle(x, y, turn))
@@ -324,8 +337,8 @@ def _school_post(h, main, annex):
     ground, upper = [o for o in front if o.z < 4], [o for o in front if o.z > 4]
     with h.on(0, NEAR):
         wear.bagged(h, main, 'front', ground[0], .62); wear.bagged(h, main, 'front', ground[-1], .62); wear.taped(h, main, 'front', ground[1:-1])
-        for x in (9.75, 16.25): h.put(f.bag_wall, move(x, 1.1), 1.7, 1.05, stops='earth', lods=NEAR)
-        h.put(f.bag_wall, move(13.4, -1.25) @ spin(.06), 3.4, 1.1, 3, stops='earth', lods=NEAR); h.put(f.ammunition, move(11.0, 1.9, .75), 2)
+        for x in (9.75, 16.25): h.put(f.bag_wall, move(x, 1.1), 1.7, 1.05, stops='earth', plain='Burlap_Grey')
+        h.put(f.bag_wall, move(13.4, -1.25) @ spin(.06), 3.4, 1.1, 3, stops='earth', plain='Burlap_Grey'); h.put(f.ammunition, move(11.0, 1.9, .75), 2)
         h.put(f.canister, move(15.3, 1.9, .75)); wear.lamp(h, main, 'front', 12.2, 3.36)
         wear.net(h, annex, 'front', 1.0, 6.2, 2.9, 1.2, 3.6)
     with h.on(1, NEAR):
@@ -333,5 +346,5 @@ def _school_post(h, main, annex):
         wear.boarded(h, main, 'front', upper[3])
         wear.mains(h, main, 'front', 20.0, to=(27, -7, 8.0), sag=.5)
     with h.on(ROOF, NEAR):
-        for x, y, turn, long in ((30.6, 4.35, 0, 4.2), (34.3, 6.4, math.pi / 2, 3.0)): h.put(f.bag_wall, move(x, y, 3.94) @ spin(turn), long, .95, stops='earth', lods=NEAR)
+        for x, y, turn, long in ((30.6, 4.35, 0, 4.2), (34.3, 6.4, math.pi / 2, 3.0)): h.put(f.bag_wall, move(x, y, 3.94) @ spin(turn), long, .95, stops='earth', plain='Burlap_Grey')
         h.put(f.ammunition, move(29.2, 5.6, 3.94), 3)

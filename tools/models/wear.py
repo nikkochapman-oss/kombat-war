@@ -10,13 +10,14 @@ import numpy as np
 
 import roofs
 from foliage import BURDOCK, DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SUCKERS, TWIGS
-from layers import ALWAYS, CLOSE, LEVEL_UP, NEAR, ROOF
+from layers import CLOSE, DISTANT, LEVEL_UP, NEAR, ROOF
 from marks import EAVES, PAPERS, SPLASH, STAINS
 from materials import tile_of
 from mesh import move, spin
 from props import bag
 from walls import DOORS, THICK, loose
 
+SACK = 'Burlap_Grey', 8, 5                                                  # slot and roundness of a sandbag
 BAND = 4.0                                                                  # metres of wall that one picture of splashed dirt covers
 
 
@@ -44,7 +45,7 @@ def second_pass(h, past=Past(), vines=(), keep_clear=()):
                 splashes(h, w, side, past.damp); drips(h, w, side, past.damp)
                 cracks(h, w, side, past.cracks)
             with h.on(w.storeys - 1, NEAR): streaks(h, w, side, past.damp)
-            with h.on(0, ALWAYS if past.growth > .6 else NEAR): weeds(h, w, side, past.growth, clear)
+            with h.on(0, NEAR): weeds(h, w, side, past.growth, clear)
             with h.on(0, CLOSE): crumbs(h, w, side, past.litter, clear)
         if w.roof:
             with h.on(ROOF, CLOSE): moss(h, w, past.damp); roof_leaves(h, w, past.litter); mend(h, w, past.mended)
@@ -55,9 +56,15 @@ def second_pass(h, past=Past(), vines=(), keep_clear=()):
 
 def free(w, side, x, z, wide=0, high=0, margin=.05):
     """Whether a rectangle round a point of a wall is clear of openings and shell holes."""
-    if not wide / 2 <= x <= w.long(side) - wide / 2: return False
+    if not wide / 2 <= x <= w.long(side) - wide / 2 or z + high / 2 > standing(w, side, x - wide / 2, x + wide / 2): return False
     near = [(o.x, o.z + o.h / 2, o.w, o.h) for o in w.openings.get(side, ())] + [(hx, hz, 2.2, 2.2) for hx, hz in w.breaches.get(side, ())]
     return not any(abs(x - a) < (wide + b) / 2 + margin and abs(z - c) < (high + d) / 2 + margin for a, c, b, d in near)
+
+
+def standing(w, side, a, b):
+    """How high the wall still stands between two places along it."""
+    top = w.tops.get(side)
+    return min(np.interp(np.linspace(a, b, 5), *zip(*top))) - .35 if top else math.inf
 
 
 def built_over(h, x, y, margin=0): return any(w.x0 - margin < x < w.x1 + margin and w.y0 - margin < y < w.y1 + margin for w in h.wings)
@@ -68,12 +75,12 @@ def _around(w, side, x0, x1, z0, z1):
     long, holes = w.long(side), [(o.x - o.w / 2 - .1, o.z - .02, o.x + o.w / 2 + .1, o.z + o.h + .12) for o in w.openings.get(side, ())]
     holes += [(x - 1.1, z - 1.1, x + 1.1, z + 1.1) for x, z in w.breaches.get(side, ())]
     holes = [q for q in holes if q[0] < x1 and q[2] > x0 and q[1] < z1 and q[3] > z0]
-    xs = sorted({x0, x1, *(np.clip(v, x0, x1) for q in holes for v in (q[0], q[2]))})
+    xs = sorted({x0, x1, *(np.arange(x0 + .4, x1, .4) if w.tops.get(side) else ()), *(np.clip(v, x0, x1) for q in holes for v in (q[0], q[2]))})
     zs = sorted({z0, z1, *(np.clip(v, z0, z1) for q in holes for v in (q[1], q[3]))})
     for a, b in zip(xs, xs[1:]):
         for low, high in zip(zs, zs[1:]):
             x, z = (a + b) / 2, (low + high) / 2
-            if b - a > .01 and high - low > .01 and not any(q[0] < x < q[2] and q[1] < z < q[3] for q in holes): yield a, low, b, high
+            if b - a > .01 and high - low > .01 and not any(q[0] < x < q[2] and q[1] < z < q[3] for q in holes) and high < standing(w, side, a, b): yield a, low, b, high
 
 
 # ── Dirt ──
@@ -151,8 +158,8 @@ def _shown(w):
 def moss(h, w, much):
     """Cushions of moss that lie along the waves of the sheets, thickest low down."""
     for plane in _shown(w):
-        area = _area(plane)
-        for _ in range(round(area * much * .30)):
+        waves = w.cover.startswith('Shifer')
+        for _ in range(round(_area(plane) * much * (.30 if waves else .12))):
             found = _slope(h, plane)
             if not found: continue
             x, z, top = found
@@ -161,7 +168,7 @@ def moss(h, w, much):
             xs = np.linspace(-wide / 2, wide / 2, max(4, round(wide / (roofs.WAVE / 2))) + 1)
             zs = np.array([0, high])
             if z + high > top - .2: continue
-            wave = roofs.WAVE_HIGH * np.cos((xs + x) * 2 * np.pi / roofs.WAVE)
+            wave = roofs.WAVE_HIGH * np.cos((xs + x) * 2 * np.pi / roofs.WAVE) * waves
             points = np.stack([np.broadcast_to(xs + x, (2, len(xs))), np.broadcast_to(-wave - .066, (2, len(xs))), np.repeat(zs[:, None] + z, len(xs), 1)], -1)
             x0, y0, x1, y1 = STAINS['moss']
             u, v = x0 + (x1 - x0) * (xs / wide + .5), y1 + (y0 - y1) * zs / high
@@ -214,13 +221,15 @@ def tin(h, w, side, along_, up, wide=1.3, high=1.1, weights=3):
     for _ in range(weights): h.mesh.box('BrickRed', (h.rng.uniform(-.4, .4) * wide, -.10, h.rng.uniform(-.4, .4) * high), (.25, .065, .12), at)
 
 
-def gutter(h, w, side, down=(1,), hang=.05, broken=None, slot='Metal_Grey'):
-    """A half-round gutter that has sagged between its hooks, with leaves in it. `broken` = share of its length where it has come apart."""
+def gutter(h, w, side, down=(1,), hang=.05, broken=None, reach=(0, 1), slot='Metal_Grey'):
+    """A half-round gutter that has sagged between its hooks. `broken` = share of its length where it has come apart, `reach` the part of the
+    eave it hangs on."""
     (ax, ay), (bx, by) = w.ends(side)
     out, plane = w.out(side), next(p for p in w.roof.planes if p.name == side)
     foot = plane.place[:3, 3]
     a, b = (np.array([x, y, 0]) for x, y in ((ax, ay), (bx, by)))
     a, b = (p + out * (foot @ out - p @ out + .06) + (0, 0, foot[2] - .03) for p in (a, b))
+    a, b = (a + (b - a) * share for share in reach)
     run, long = (b - a) / np.linalg.norm(b - a), np.linalg.norm(b - a)
     pieces = [(0, long)] if broken is None else [(0, long * broken), (long * broken + .05, long)]
     m, angle = h.mesh, np.linspace(-.25, math.pi + .25, 7)
@@ -282,7 +291,8 @@ def vine(h, w, side, start, end, tall, over=1.6, thick=1.0, slot='LeavesVine'):
                 place = at @ move(a, -rng.uniform(.03, .20) * thick, b) @ spin(rng.normal(0, .5)) @ spin(rng.normal(0, 1.0), 'y') @ spin(rng.uniform(.0, .5), 'x') @ move(z=-size * .45)
                 area = TWIGS[rng.choice(4, p=(.42, .32, .10, .16) if thin < .7 else (.2, .3, .2, .3))]
                 spray(h.mesh, slot, area, (size, size), place, out + (0, 0, .45), rng.random() < .5)
-        if len(path) > 2: h.mesh.tube('Bark', path[::2] + [path[-1]] * (len(path) % 2 == 0), np.linspace(.028, .007, len(path[::2]) + (len(path) % 2 == 0)), 5, at)
+        if len(path) < 3: continue
+        with h.on(lods=NEAR): h.mesh.tube('Bark', path[::2] + [path[-1]] * (len(path) % 2 == 0), np.linspace(.028, .007, len(path[::2]) + (len(path) % 2 == 0)), 5, at)
 
 
 def _on_roof(h, w, plane, at, x, reach, slot):
@@ -304,7 +314,7 @@ def clump(h, x, y, z=0, kind=None, size=None, cards=2):
     number = rng.integers(len(WEEDS)) if kind is None else kind
     area, sizes = WEEDS[number]
     size, turn = size or rng.uniform(*sizes), rng.uniform(0, 6.3)
-    slot = 'Weeds' if number < 5 else 'Grasses_Dull'
+    slot = 'Weeds' if number < 5 else 'GrassesDull'
     for k in range(cards):
         spray(h.mesh, slot, area, (size, size), move(x, y, z - .02) @ spin(turn + k * math.pi / cards) @ spin(rng.normal(0, .12), 'x'), (0, 0, 1), rng.random() < .5)
 
@@ -389,6 +399,11 @@ def taped(h, w, side, openings=None):
 def bagged(h, w, side, o, high=.55, foot=0.0):
     """Sandbags in an opening, with a gap above to shoot through."""
     at, rows = w.place(side), max(2, round(high / .15))
+    with h.on(lods=DISTANT): h.mesh.box('Burlap_Grey', (o.x, .27, o.z + foot + high / 2), (o.w - .02, .55, high), at)
+    with h.on(lods=CLOSE): _stack(h, at, o, rows, foot)
+
+
+def _stack(h, at, o, rows, foot):
     for row in range(rows):
         for deep in (0, 1):
             count = max(1, round(o.w / .56))
@@ -396,7 +411,7 @@ def bagged(h, w, side, o, high=.55, foot=0.0):
                 x = o.x - o.w / 2 + (i + (.5 if row % 2 == 0 else 0)) * o.w / count
                 x = min(max(x, o.x - o.w / 2 + .26), o.x + o.w / 2 - .26)
                 if row == rows - 1 and abs(x - o.x) < .3 and deep == 0: continue
-                bag(h.mesh, at @ move(x, .12 + deep * .30 + h.rng.normal(0, .015), o.z + foot + row * .145) @ spin(h.rng.normal(0, .08)), .60, .33, h.rng.uniform(.155, .18))
+                bag(h.mesh, at @ move(x, .12 + deep * .30 + h.rng.normal(0, .015), o.z + foot + row * .145) @ spin(h.rng.normal(0, .08)), .60, .33, h.rng.uniform(.155, .18), *SACK)
 
 
 def boarded(h, w, side, o, share=1.0):
@@ -414,16 +429,17 @@ def net(h, w, side, start, end, reach=2.4, foot=1.2, up=None):
     u, v = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 8))
     x = start + (end - start) * u + .05 * np.sin(v * 9)
     y = -.10 - reach * v
-    z = top + (foot + .8 - top) * v - .28 * np.sin(np.pi * u * 3) ** 2 * np.sin(np.pi * v) - .10 * np.sin(np.pi * v) + .05 * np.sin(u * 17 + v * 5)
+    z = top + (foot + .8 - top) * v - .42 * np.sin(np.pi * u * 2) ** 2 * np.sin(np.pi * v * .9) - .10 * np.sin(np.pi * v) + .05 * np.sin(u * 17 + v * 5)
     m.grid('Netting', np.stack([x, y, z], -1), np.stack([x, y + z], -1) / tile_of('Netting'), at)
-    for k in np.linspace(.04, .96, 3): m.tube('Bark', [(start + (end - start) * k, -reach - .02, -.1), (start + (end - start) * k + .05, -reach + .05, foot + .85)], .028, 6, at)
-    drape = np.stack([x[-3:], y[-1] - .03 - np.array([0, .10, .22])[:, None] * np.abs(np.sin(u[:3] * 11)), z[-1] - np.array([0, .45, foot + .45])[:, None] * .75], -1)
+    for k in (.04, .52, .97): m.tube('Bark', [(start + (end - start) * k, -reach - .02, -.1), (start + (end - start) * k + .05, -reach + .05, foot + .85)], .028, 6, at)
+    drape = np.stack([x[-3:], y[-1] - .03 - np.array([0, .10, .22])[:, None] * np.abs(np.sin(u[:3] * 11)), z[-1] - np.array([0, .30, .62])[:, None] * (1 + .5 * np.sin(u[:3] * 23))], -1)
     m.grid('Netting', drape, np.stack([drape[..., 0], drape[..., 2]], -1) / tile_of('Netting'), at)
 
 
 def barrier_tape(m, points, high=1.0):
     """Red and white tape from stake to stake, fluttering a little."""
     for (ax, ay), (bx, by) in zip(points, points[1:]):
+        out = np.array([by - ay, ax - bx, 0]) / math.dist((ax, ay), (bx, by))
         long, count = math.dist((ax, ay), (bx, by)), max(2, round(math.dist((ax, ay), (bx, by)) / .35))
         t = np.linspace(0, 1, count + 1)
         x, y = ax + (bx - ax) * t, ay + (by - ay) * t
@@ -431,7 +447,7 @@ def barrier_tape(m, points, high=1.0):
         for i in range(count):
             twist = m.rng.normal(0, .02, 2)
             low, top = [(x[j] + twist[0], y[j] + twist[1], z[j]) for j in (i, i + 1)], [(x[j], y[j], z[j] + .07) for j in (i + 1, i)]
-            m.raw('Metal_Red' if i % 2 else 'Metal_White', low + top, [(0, -1, .2)] * 4, [(0, 0), (.1, 0), (.1, .03), (0, .03)], [(0, 1, 2), (0, 2, 3)])
+            m.raw('Metal_Red' if i % 2 else 'Metal_White', low + top, [out] * 4, [(0, 0), (.1, 0), (.1, .03), (0, .03)], [(0, 1, 2), (0, 2, 3)])
     for x, y in points: m.box('WoodBrown', (x, y, high / 2 + .02), (.04, .04, high + .16), spin(0), grain=True)
 
 

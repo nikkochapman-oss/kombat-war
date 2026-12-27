@@ -67,7 +67,7 @@ def stains(size=2048):
 
     part, across, down = _window(size, STAINS['moss'])
     blot = 1.25 - 2.9 * np.hypot((across - .5), (down - .5) * .9) + .30 * noise(size, 851, 14, .5)[part] + .22 * noise(size, 852, 90, .3)[part]
-    put(STAINS['moss'], ramp(noise(size, 853, 70, .4)[part], (-2, '#3c4026'), (0, '#565a35'), (2, '#777646')), step(blot, .12, .55) * .94)
+    put(STAINS['moss'], ramp(noise(size, 853, 70, .4)[part], (-2, '#3b3d2b'), (0, '#53553a'), (2, '#6f6d4b')), step(blot, .10, .8) * .80)
     s.height[part] += step(blot, .2, .9) * .006
     s.gloom = .4
     return s, cover
@@ -84,15 +84,15 @@ def pane(size=512):
 
 def netting(size=1024):
     """Camouflage net: strips of dull cloth knotted into a mesh, with holes that show what is behind."""
-    s, cover = Surface(size, 1.6, '#5d5f42', .95), np.zeros((size, size), np.float32)
+    s, cover = Surface(size, 2.4, '#5d5f42', .95), np.zeros((size, size), np.float32)
     away, tone = cells(size, 881, 700)
     x, y = grid(size, 26, 26)
     cord = np.minimum(np.abs((x + y) % 1 - .5), np.abs((x - y) % 1 - .5))
-    cloth = step(noise(size, 882, 24, .5) + 1.1 * (tone - .5) + np.minimum(away, 10) * .05, .18, .45)
-    s.colour = ramp(tone, (0, '#3f4630'), (.35, '#5f6442'), (.6, '#7a7150'), (.8, '#54492f'), (1, '#6c7350'))
+    cloth = step(noise(size, 882, 24, .5) + 1.1 * (tone - .5) + np.minimum(away, 10) * .05, -.45, -.15)
+    s.colour = ramp(tone, (0, '#454c38'), (.35, '#676d50'), (.6, '#857d5f'), (.8, '#5f553e'), (1, '#757c5e'))
     s.tone(noise(size, 883, 80, .4), .12)
     s.height += cloth * .006 + noise(size, 884, 40, .5) * .002
-    cover = np.maximum(cloth, step(cord, .10, .05))
+    cover = np.maximum(cloth, step(cord, .07, .035))
     return s, cover
 
 

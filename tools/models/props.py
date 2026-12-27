@@ -16,9 +16,9 @@ from walls import beam, heap, loose
 
 # ── Cover ──
 
-def bag(m, at, long=.62, wide=.34, high=.17, slot='Burlap'):
+def bag(m, at, long=.62, wide=.34, high=.17, slot='Burlap', round_=10, rings=6):
     """One sandbag, slumped over what lies under it."""
-    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 10), np.linspace(-1, 1, 6))
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, round_), np.linspace(-1, 1, rings))
     full = np.clip(1 - np.abs(v) ** 3.5, .02, 1) ** .5
     lump = 1 + m.rng.uniform(-.05, .05, u.shape); lump[:, -1] = lump[:, 0]
     y = np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .75 * wide / 2 * full * lump
@@ -325,6 +325,7 @@ ALL = {
             crater, 19, 2.2, .6),
     'fence_pickets_blue': _of('fence', (2, 1.2, .1), picket_fence, 20), 'fence_pickets_green': _of('fence', (2, 1.2, .1), picket_fence, 21,
             'Wood_Green'),
+    'fence_pickets_faded': _of('fence', (2, 1.2, .1), picket_fence, 52, 'Wood_Faded'), 'fence_pickets_faded_broken': _of('fence', (2, 1.2, .1), picket_fence, 53, 'Wood_Faded', True),
     'fence_pickets_broken': _of('fence', (2, 1.2, .1), picket_fence, 22, broken=True), 'fence_boards': _of('fence', (2, 1.9, .1), board_fence,
             23), 'fence_wattle': _of('fence', (2, 1.4, .1), wattle_fence, 24),
     'gate': _of('gate', (4, 2.1, .5), gate, 25), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
@@ -339,7 +340,7 @@ ALL = {
     'bush_a': _of('bush', (2.8, 2, 2.8), plants.bush, 42), 'bush_b': _of('bush', (2.2, 1.5, 2.2), plants.bush, 43, 1.4, 1.0),
     'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85), 'weed_stalks': _of('weed', (1.1, 1.1, 1.1), plants.weed, 45, 'Weeds', DRY_STALKS, 1.1),
     'weed_burdock': _of('weed', (.8, .6, .8), plants.weed, 46, 'Weeds', BURDOCK, .75), 'weed_suckers': _of('weed', (1, 1, 1), plants.weed, 47, 'Weeds', SUCKERS, 1.0),
-    'grass_dull': _of('weed', (.6, .4, .6), plants.weed, 48, 'Grasses_Dull', GRASSES[1], .52, 3), 'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'Grasses_Dull', GRASSES[2], .72, 3),
+    'grass_dull': _of('weed', (.6, .4, .6), plants.weed, 48, 'GrassesDull', GRASSES[1], .46, 3), 'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'GrassesDull', GRASSES[2], .70, 3), 'grass_dull_low': _of('weed', (.6, .4, .6), plants.weed, 54, 'GrassesDull', WHEAT, .50, 3), 'grass_dull_dry': _of('weed', (.6, .5, .6), plants.weed, 55, 'GrassesDull', GRASSES[0], .50, 3),
     'litter_thick': _of('litter', (1.1, 0, 1.1), plants.litter, 50, FALLEN[0]), 'litter_thin': _of('litter', (1.1, 0, 1.1), plants.litter, 51, SCATTERED[0]),
     'tree_apple': _of('tree', (6, 5.4, 6), plants.orchard_tree, 36, 5.4, 2.6), 'tree_walnut': _of('tree', (8, 8, 8), plants.orchard_tree, 37, 8.2,
             3.7),

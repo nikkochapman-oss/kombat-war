@@ -196,7 +196,7 @@ def bag_wall(m, at, long=1.8, high=.95, deep=2):
             for i in range(count):
                 x = -long / 2 + (i + .5 + (.35 if row % 2 else 0)) * long / count
                 if row > 3 and m.rng.random() < .10: continue
-                bag(m, at @ move(min(x, long / 2 - .1), -.18 - layer * .32 + m.rng.normal(0, .02), row * .145) @ spin(m.rng.normal(0, .08)), .60, .33, m.rng.uniform(.155, .18))
+                bag(m, at @ move(min(x, long / 2 - .1), -.18 - layer * .32 + m.rng.normal(0, .02), row * .145) @ spin(m.rng.normal(0, .08)), .60, .33, m.rng.uniform(.155, .18), 'Burlap_Grey', 8, 5)
 
 
 def ammunition(m, at, count=3):

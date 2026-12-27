@@ -27,17 +27,18 @@ SETS = {                                                            # name: (mak
     'FloorBoards': (surfaces.floor_boards, 1.8), 'Shifer': (surfaces.cement_sheet, 4.5), 'RustySheet': (surfaces.rusty_sheet, 6.0),
     'MetalPainted': (surfaces.painted_metal, 3.0), 'ClayTile': (surfaces.clay_tiles, 2.4), 'Concrete': (surfaces.concrete, 4.0),
     'Glass': (surfaces.glass, 1.0), 'Gilt': (surfaces.gilding, 2.0), 'Burlap': (surfaces.burlap, 1.0), 'Bark': (surfaces.bark, 1.0),
-    'Rubble': (surfaces.rubble, 2.0), 'Straw': (surfaces.straw, 1.2),
+    'Rubble': (surfaces.rubble, 2.0), 'Debris': (surfaces.debris, 1.6), 'Straw': (surfaces.straw, 1.2),
     'GrassDry': (grounds.dry_grass, 4.0), 'DirtRoad': (grounds.dirt_road, 5.0), 'Asphalt': (grounds.asphalt, 5.0),
     'Ploughed': (grounds.ploughed, 4.0), 'Stubble': (grounds.stubble, 4.0), 'GardenSoil': (grounds.garden, 3.0),
     'LeavesPoplar': (foliage.poplar_leaves, 1.0), 'LeavesApple': (foliage.apple_leaves, 1.0),
     'Sunflower': (foliage.sunflower, 1.0), 'Grasses': (foliage.grasses, 1.0),
     'Mud': (grounds.mud, 5.0), 'LeavesVine': (foliage.vine_leaves, 1.0), 'Weeds': (foliage.weeds, 1.0), 'Litter': (foliage.leaf_litter, 1.0),
-    'Netting': (marks.netting, 1.6), 'Stains': (marks.stains, 1.0), 'Pane': (marks.pane, 1.0), 'Papers': (marks.papers, 1.0),
+    'GrassesDull': (foliage.dull_grasses, 1.0),
+    'Netting': (marks.netting, 2.4), 'Stains': (marks.stains, 1.0), 'Pane': (marks.pane, 1.0), 'Papers': (marks.papers, 1.0),
     'Mosaic': (marks.mosaic, 1.0),
 }
 # cut-out sheets: they do not tile, their UVs run from 0 to 1
-SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses', 'LeavesVine', 'Weeds', 'Litter', 'Netting'
+SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses', 'GrassesDull', 'LeavesVine', 'Weeds', 'Litter', 'Netting'
 BLENDED = 'Stains', 'Pane'                                          # see-through by degrees
 ATLASES = 'Papers', 'Mosaic', 'Stains'                              # many pictures on one sheet: parts are cut out by their UVs
 
@@ -55,7 +56,7 @@ def _tinted(prefix, base, colours, **more): return {f'{prefix}_{name}': Slot(bas
 
 LIME = {'White': '#fffdf6', 'Blue': '#b9d3df', 'Ochre': '#ecc98c', 'Green': '#c3d6b4', 'Rose': '#e8bfa6', 'Grey': '#d3d0c8'}
 PAINT = {'White': '#fbfaf5', 'Blue': '#4f8fb8', 'Green': '#5a8f63', 'Brown': '#75503c', 'Turquoise': '#58a49c', 'Red': '#a64432', 'Grey': '#9b9e9c',
-         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc'}
+         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc', 'Faded': '#7f9aa6'}
 METAL = {'Green': '#4c7a58', 'Red': '#98402f', 'Blue': '#44719b', 'Brown': '#6d4a38', 'Grey': '#a6a9a8', 'White': '#f0efe9', 'Yellow': '#d9a92e',
          'Olive': '#6c7048', 'Sand': '#b9a77c', 'Black': '#3a3a3a'}
 
@@ -83,8 +84,9 @@ SLOTS = {
     'GrassDry': Slot('GrassDry'), 'DirtRoad': Slot('DirtRoad'), 'Asphalt': Slot('Asphalt'), 'Ploughed': Slot('Ploughed'), 'Stubble': Slot('Stubble'), 'GardenSoil': Slot('GardenSoil'),
     **{name: Slot(name, two_sided=True) for name in SHEETS},
     'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
-    'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#b3bd9f'), 'Asphalt_Dark': Slot('Asphalt', '#a9a8a6'),
-    'Grasses_Dull': Slot('Grasses', '#b9c1a6', two_sided=True), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
+    'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
+    'Debris': Slot('Debris'), 'BrickSilicate_Old': Slot('BrickSilicate', '#fbf0dd'), 'FloorBoards_Old': Slot('FloorBoards', '#c2ad98'),
+    'Burlap_Grey': Slot('Burlap', '#b4bbbf'), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
     'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
     **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
     'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),

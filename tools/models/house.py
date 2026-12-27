@@ -26,10 +26,11 @@ def side_of(direction):
 class Wing:
     """A built wing: its rectangle, its roof, and the places of its walls."""
 
-    def __init__(self, rect, tall, look):
+    def __init__(self, rect, tall, look, cover=''):
         self.x0, self.y0, self.x1, self.y1 = rect
-        self.tall, self.look, self.roof = tall, look, None
+        self.tall, self.look, self.cover, self.roof = tall, look, cover, None
         self.openings, self.breaches = {}, {}
+        self.tops = {}                                                       # of walls that have come down in part: (along, height) points
         self.open = False                                                    # a roof on posts, which hides nothing
         self.built = None                                                    # marks in the mesh before and after it, if nobody can look in from above
 
@@ -82,7 +83,7 @@ class House:
         low      for a lean-to: the side of the eave
         """
         look, cover = look or self.look, cover or self.cover
-        w = Wing(rect, tall, look)
+        w = Wing(rect, tall, look, cover)
         w.roof = self._shape(w, roof, ridge, tall, rise, low, reach, share, top, eave)
         started = self.mesh.mark()
         rows = dict(front=front, right=right, back=back, left=left)
@@ -262,7 +263,7 @@ class House:
     def veranda(self, rect, tall=2.5, rise=.55, low='front', door=None, cover=None, look=None, closed=(), diamonds=False, floor=.3):
         """A glazed veranda under a lean-to roof. `door` = (side, place along it), `closed` = sides that lean on the house."""
         look, m = look or self.look, self.mesh
-        w = Wing(rect, tall, look)
+        w = Wing(rect, tall, look, cover or self.cover)
         w.roof = self._shape(w, 'lean', 'x', tall, rise, low, (0, 0), 0, 0.0, .28)
         for side in SIDES:
             if side in closed: continue
@@ -279,7 +280,7 @@ class House:
     def shelter(self, rect, tall=2.3, rise=.5, low='front', cover=None, back=(), posts='WoodBrown', filled=None, boards='WoodGrey'):
         """An open lean-to on posts, boarded up on the sides named in `back`, with firewood, hay or odds and ends under it."""
         m = self.mesh
-        w = Wing(rect, tall, self.look.but(wall=boards, floor=0, corners='', cornice=''))
+        w = Wing(rect, tall, self.look.but(wall=boards, floor=0, corners='', cornice=''), cover or self.cover)
         w.roof = self._shape(w, 'lean', 'x', tall, rise, low, (0, 0), 0, 0.0, .3)
         for side in SIDES:
             long, at, top = w.long(side), w.place(side), w.roof.wall_top(*w.ends(side))

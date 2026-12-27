@@ -240,6 +240,18 @@ def grasses(size=1024):
     return surface.brighten(1.28), opacity
 
 
+def dull_grasses(size=1024):
+    """Autumn grass, grey-green and thin: low, half dry, green, and tall with seed heads."""
+    sheet = Sheet(size, 665)
+    green, dry = ('#66704a', '#737b55', '#59633f', '#838763'), ('#978d69', '#a69a76', '#857a57')
+    _grass(sheet, WHEAT, 170, green + dry[:1], (.25, .62), .010)
+    _grass(sheet, GRASSES[0], 190, dry + green[:2], (.35, .85), .010)
+    _grass(sheet, GRASSES[1], 200, green + dry[:2], (.30, .85), .011)
+    _grass(sheet, GRASSES[2], 150, green + dry, (.35, .97), .010, 34)
+    surface, opacity = sheet.finished(.8, .9)
+    return surface.brighten(1.38), opacity
+
+
 # ── What grows on and against old walls ──
 
 def _lobed(sheet, middle, angle, size, colour, lobes=5):
