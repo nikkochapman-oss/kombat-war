@@ -14,6 +14,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+import bmp2
 import t72
 from armour import Look
 from mesh import Mesh, move, spin
@@ -42,12 +43,16 @@ def aimed(turret=0.0, gun=0.0, roof_gun=0.0):
     return {'turret': spin(turret), 'gun': spin(-gun, 'x'), 'roof_gun': spin(-roof_gun, 'x')}
 
 
+BMP2_RUTS = Ruts(bmp2.TRACK_X, bmp2.TRACK_WIDE, bmp2.PITCH)
 T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
     't72b3_regular': Exhibit(t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .45, .06, .62), T72_RUTS, aimed(.10, .03, .12)),
     't72b3_worn': Exhibit(t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .90, .80, .72, 1.75), T72_RUTS, aimed(-.12, .02, .05)),
     't72b3_burnt': Exhibit(t72.t72b3, t72.BURNT, Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
+    'bmp2_regular': Exhibit(bmp2.bmp2, bmp2.REGULAR, Finish(('#4a5338', '#83856e', '#262829'), '#4a5338', .40, .45, .06, .62), BMP2_RUTS, aimed(.10, .10)),
+    'bmp2_worn': Exhibit(bmp2.bmp2, bmp2.WORN, Finish(('#454c36', '#767862', '#2a2c2b'), '#6f6a4c', .90, .80, .72, 1.75), BMP2_RUTS, aimed(-.14, .06)),
+    'bmp2_burnt': Exhibit(bmp2.bmp2, bmp2.BURNT, Finish(('#4a5338',), '#4a5338', 0, .10, .10, .30, True), BMP2_RUTS),
 }
 
 

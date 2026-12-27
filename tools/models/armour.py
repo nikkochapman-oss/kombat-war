@@ -29,6 +29,7 @@ SLOTS.update({                                                      # to be move
     'Lens': Slot('Glass'), 'Net': Slot('Burlap', '#66703f', two_sided=True), 'WhitePaint': Slot('MetalPainted', '#e6e3da'),
     'Mud': Slot('GardenSoil', '#cdb79a'),
     'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),
+    'Canister': Slot('MetalPainted', '#59614a'),
 })
 
 SIDES = -1, 1
@@ -238,12 +239,12 @@ def track_path(wheels, sag=.03):
     return np.array(path)
 
 
-def lay_track(m, path, x, wide, pitch):
+def lay_track(m, path, x, wide, pitch, link=None):
     """Links set end to end along a closed path, a whole number of them."""
     loop = np.vstack([path, path[:1]])
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(loop, axis=0), axis=1))])
     count = round(far[-1] / pitch)
-    link, step = track_link(wide, far[-1] / count), far[-1] / count
+    link, step = link or track_link(wide, far[-1] / count), far[-1] / count
     where = lambda s: np.array([np.interp(s % far[-1], far, loop[:, k]) for k in (0, 1)])
     for i in range(count):
         a, b = where((i - .5) * step), where((i + .5) * step)                                               # a link spans the chord between its pins
@@ -460,6 +461,20 @@ def lattice(m, corners, step, radius=.005, slot='Cage', loss=0.0):
 
 def bars(m, lines, radius=.018, slot='Cage', sides=6):
     for start, end in lines: rod(m, slot, start, end, radius, sides)
+
+
+def square_tube(m, start, end, wide):
+    at, long = along(start, end)
+    block(m, 'Cage', (0, 0, long / 2), (wide, wide, long), at, .004)
+
+
+def dented_sheet(m, at, wide, deep, slot):
+    """A sheet of steel tied on top of the mesh, no longer flat."""
+    columns, rows = max(3, round(wide / .16)), max(3, round(deep / .16))
+    x, y = np.meshgrid(np.linspace(-wide / 2, wide / 2, columns), np.linspace(-deep / 2, deep / 2, rows))
+    shell(m, slot, np.stack([x, y, m.rng.uniform(0, .014, x.shape)], -1), .003, at)
+    for px, py in ((-.44, -.44), (.44, -.44), (.44, .44), (-.44, .44)):
+        m.tube('BareSteel', [(px * wide - .03, py * deep, -.03), (px * wide, py * deep, .02), (px * wide + .03, py * deep, -.03)], .003, 4, at)
 
 
 def ring_lines(corners): return list(zip(corners, corners[1:] + corners[:1]))

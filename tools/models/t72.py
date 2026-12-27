@@ -15,8 +15,8 @@ import math
 import numpy as np
 
 import armour
-from armour import (QUARTER, SIDES, Look, Vehicle, blocks, block, bolts, cable, casting, forged, grab_rail, lathe, lay_track,
-                    on_side, outward, prism, ring_of, rod, shell, slab, track_path, weld)
+from armour import (QUARTER, SIDES, Look, Vehicle, blocks, block, bolts, cable, casting, dented_sheet, forged, grab_rail, lathe, lay_track,
+                    on_side, outward, prism, ring_of, rod, shell, slab, square_tube, track_path, weld)
 from materials import tile_of
 from mesh import HERE, along, basis, move, spin
 
@@ -806,39 +806,25 @@ def cage(m):
     hem = [(-1.86, -1.30, .84), (1.84, -1.32, .84), (1.88, 2.16, .80), (-1.84, 2.14, .82)]
     feet = [(-1.18, -.82, .52), (1.18, -.40, .50), (.92, 1.18, .60), (-.88, 1.16, .60)]
     tubes = armour.ring_lines(roof) + list(zip(feet, roof)) + [((-1.48, .38, 1.525), (1.48, .38, 1.525)), ((0, -1.19, 1.51), (.02, 1.97, 1.54))]
-    for start, end in tubes: _square_tube(m, start, end, .040)
-    for start, end in list(zip(roof, hem)) + armour.ring_lines(hem)[1:]: _square_tube(m, start, end, .025)
+    for start, end in tubes: square_tube(m, start, end, .040)
+    for start, end in list(zip(roof, hem)) + armour.ring_lines(hem)[1:]: square_tube(m, start, end, .025)
     for k in SIDES:
-        _square_tube(m, (k * 1.30, .30, .55), (k * 1.48, .38, 1.52), .035)
+        square_tube(m, (k * 1.30, .30, .55), (k * 1.48, .38, 1.52), .035)
         rod(m, 'Cage', (k * 1.30, .30, .56), (k * 1.72, .42, 1.08), .010)
     armour.lattice(m, roof, .10, .0040)
     for a, b in ((1, 2), (2, 3), (3, 0)):
         armour.lattice(m, (roof[a], roof[b], hem[b], hem[a]), .10, .0040, loss=.07)
         middle = [np.add(p, q) / 2 for p, q in ((roof[a], roof[b]), (hem[a], hem[b]))]
-        _square_tube(m, *middle, .025)
+        square_tube(m, *middle, .025)
     visor = [(.32, -1.19, 1.505), (1.46, -1.20, 1.50), (1.70, -1.62, 1.18), (.32, -1.60, 1.18)]             # only beside the gun, which must rise
     for corners in (visor, [(-x, y, z) for x, y, z in visor[::-1]]):
         armour.lattice(m, corners, .10, .0040, loss=.07)
         armour.bars(m, armour.ring_lines(corners), .010)
     for x, y, wide, deep, turn, slot in ((-.74, 1.18, 1.18, 1.30, .02, 'RustySheet'), (.78, 1.12, 1.10, .86, -.05, 'Skirt'), (.66, -.40, 1.26, 1.02, .04, 'ArmourOther')):
-        _dented_sheet(m, move(x, y, 1.556) @ spin(turn), wide, deep, slot)
+        dented_sheet(m, move(x, y, 1.556) @ spin(turn), wide, deep, slot)
     armour.jammer(m, move(-.70, -.72, 1.56) @ spin(.1))
     m.tube('TrackRubber', [(-.45, -.62, 1.62), (-.1, -.2, 1.57), (-.2, .3, 1.56), (-.42, .42, 1.2), (-.46, .35, .95)], .012, 6)
     armour.drape(m, [m], ((-1.78, .45), (1.80, 2.32)), 'Net', .06, 2.0, .020, .86, .16)
-
-
-def _square_tube(m, start, end, wide):
-    at, long = along(start, end)
-    block(m, 'Cage', (0, 0, long / 2), (wide, wide, long), at, .004)
-
-
-def _dented_sheet(m, at, wide, deep, slot):
-    """A sheet of steel tied on top of the mesh, no longer flat."""
-    columns, rows = max(3, round(wide / .16)), max(3, round(deep / .16))
-    x, y = np.meshgrid(np.linspace(-wide / 2, wide / 2, columns), np.linspace(-deep / 2, deep / 2, rows))
-    shell(m, slot, np.stack([x, y, m.rng.uniform(0, .014, x.shape)], -1), .003, at)
-    for px, py in ((-.44, -.44), (.44, -.44), (.44, .44), (-.44, .44)):
-        m.tube('BareSteel', [(px * wide - .03, py * deep, -.03), (px * wide, py * deep, .02), (px * wide + .03, py * deep, -.03)], .003, 4, at)
 
 
 def camouflage_strips(m, start, end):

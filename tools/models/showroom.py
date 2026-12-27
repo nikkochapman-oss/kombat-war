@@ -20,7 +20,7 @@ from walls import heap
 @dataclass(frozen=True)
 class Finish:
     """How a look's materials have aged. Heights in metres above the ground."""
-    paint: tuple                                                    # one colour, or four for pixel camouflage from dark to light
+    paint: tuple                                                    # one colour, three for broad patches, four for pixels from dark to light
     other: str                                                      # paint of parts taken from elsewhere
     wear: float                                                     # share of the edges rubbed to primer and steel
     dust: float
@@ -30,7 +30,7 @@ class Finish:
 
 
 PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b37', 'Cage': '#4a3a30', 'TrackRubber': '#1f1e1d', 'Skirt': '#2a2a27',
-         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Net': '#4b5535', 'Lens': '#0b1114'}
+         'Canvas': '#3f4331', 'WhitePaint': '#d9d6cc', 'Mud': '#6a5540', 'Pouch': '#7d8779', 'Strap': '#3d3f2e', 'LampRed': '#5a0f0a', 'Canister': '#4d5540', 'Net': '#4b5535', 'Lens': '#0b1114'}
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8, 'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
 KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
@@ -107,7 +107,7 @@ def weathered(slot, finish):
 
 def _clean(n, slot, finish, where, geometry):
     """The clean colour, a little different on every separate piece and faded in broad patches."""
-    if slot == 'Armour' and len(finish.paint) > 1: colour = _pixels(n, finish.paint, where, geometry)
+    if slot == 'Armour' and len(finish.paint) > 1: colour = (_blots if len(finish.paint) == 3 else _pixels)(n, finish.paint, where, geometry)
     else: colour = linear(finish.paint[0] if slot == 'Armour' else finish.other if slot == 'ArmourOther' else PLAIN[slot])
     if slot == 'Net': colour = n.mix(n.step(n.noise(where, 5, 2), .45, .55), colour, linear('#8d8152'))
     own = n.math('MULTIPLY_ADD', geometry.outputs['Random Per Island'], .22, .89)
@@ -127,6 +127,14 @@ def _burnt(n, where, geometry):
     up = n.step(n.new('SeparateXYZ', geometry.outputs['Normal']).node.outputs[2], .55, .95)
     ash = n.math('MULTIPLY', up, n.step(n.noise(where, 4.5, 6, .7), .50, .66))
     return n.mix(n.math('MULTIPLY', ash, .75), colour, linear('#8f8a84'))
+
+
+def _blots(n, colours, where, _):
+    """Broad patches with soft-sprayed edges, as units paint them by hand: the second colour across the first, the third in between."""
+    first, second, third = map(linear, colours)
+    slant = n.vector('MULTIPLY', where, (1, 1, .7))
+    a, b = n.noise(slant, .85, 1.5, .4), n.noise(n.vector('ADD', slant, (5.2, 1.3, 7.7)), .80, 1.5, .4)
+    return n.mix(n.step(b, .560, .568), n.mix(n.step(a, .525, .533), first, second), third)
 
 
 def _pixels(n, colours, where, geometry, pixel=.075):
