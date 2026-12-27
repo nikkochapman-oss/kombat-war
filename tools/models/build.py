@@ -27,7 +27,7 @@ ABOUT = {
     'axes': 'glTF: metres, y up, x right. Origin on the ground in the middle of the footprint.',
     'village': 'mapIndex is the place in `buildings` of build/maps/village.json. Put the model at that x, y, z and turn it clockwise, seen from above, by `turn`: '
                'its x then lies along size.x and its z along size.z. Nothing else to turn: `front` names the side of the model that faces the street.',
-    'finished': 'mapIndex as above: these replace the model of the village at that place. None if the building is not on this map. All files of '
+    'finished': 'mapIndex as above: these stand at the places that `village` leaves out. None if the building is not on this map. All files of '
                 'one building have the same origin and stand at the same place. See docs/PC_VERSION.md.',
     'props': 'Front is +z, which is where a vehicle drives to. realSize is the true size in metres; the map draws things 1.6 times as large.',
 }
@@ -64,11 +64,12 @@ def describe(mesh, path, **more):
 
 
 def build_village():
-    """One model for each building of the map, no design twice."""
+    """One model for each building of the map that has no finished one, no design twice."""
     plan, entries = village_map(), []
     roads = roads_of(plan)
-    for number, place in enumerate(plan['buildings']):
-        make, front = VILLAGE[number], front_of(place, roads)
+    for number, make in sorted(VILLAGE.items()):
+        place = plan['buildings'][number]
+        front = front_of(place, roads)
         footprint = (place['size']['x'], place['size']['z'])
         assert make.kind == ('house' if place['kind'] == 'barn' else place['kind']), (number, make.kind, place['kind'])
         assert make.size == (footprint[::-1] if front == '-x' else footprint), (number, make.size, footprint)

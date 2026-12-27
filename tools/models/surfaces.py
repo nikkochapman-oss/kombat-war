@@ -229,21 +229,26 @@ def grey_planks(size=2048):
     return s
 
 
-def painted_planks(size=2048):
-    """Oil paint on boards, split along the grain and gone where the weather gets at it."""
+def painted_planks(size=2048, sound=0):
+    """Oil paint on boards, split along the grain and gone where the weather gets at it. `sound` from 0 to 1 is how much of it has kept."""
     s, inside, v, pick = _planks(size, 121, 1.8, ((0, '#40372e'), (.35, '#6b6054'), (.7, '#8d8375'), (1, '#a59b8c')))
-    hold = noise(size, 127, 7, .5, (1, 5)) + .5 * noise(size, 128, 3, 1) - 1.1 * step(np.minimum(inside, 1 - inside), .09, 0) + pick(-.4, .4)
+    hold = noise(size, 127, 7, .5, (1, 5)) + .5 * noise(size, 128, 3, 1) - 1.1 * step(np.minimum(inside, 1 - inside), .09, 0) + pick(-.4, .4) + 1.5 * sound
     paint = step(hold, -1.22, -1.10)
     coat = ramp(noise(size, 129, 6, .7), (-2, '#cbc9c2'), (2, '#e6e4de'))
     grooves = np.clip(s.height * 260, -.4, .1)
     s.lay(paint, coat * (1 + .45 * grooves)[..., None], rough=.62, tint=1)
     s.height += paint * .0009
     hair = step(noise(size, 130, 60, .35, (1, 14)), 1.75, 2.3) * paint
-    s.lay(hair * .7, '#574b3e', height=-.0009, tint=.25)
+    s.lay(hair * .7 * (1 - .8 * sound), '#574b3e', height=-.0009, tint=.25)
     s.lay(step(hold, -.95, -1.10) * paint * .35, '#9c9488')                                        # thin, chalky paint round the bare spots
     _nails(s, inside, v, pick, .22)
     _dirt(s, 131, .10)
     return s
+
+
+def sound_paint(size=1024):
+    """The same paint indoors, on doors and cupboards of houses that were lived in until lately: worn, but not peeling."""
+    return painted_planks(size, 1)
 
 
 def floor_boards(size=1024):

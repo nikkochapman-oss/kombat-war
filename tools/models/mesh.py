@@ -11,8 +11,6 @@ from collections import defaultdict
 
 import bpy  # noqa: F401 (must come before mathutils, which it provides)
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 from mathutils.geometry import tessellate_polygon
 
 from materials import tile_of
@@ -272,21 +270,6 @@ class Mesh:
                 while (cut := _halved(*part, longest)) is not None: part = cut
                 parts[i] = part
 
-    def drop_slivers(self, least):
-        """Takes out every surface that is on average narrower than `least` metres: from far away nobody sees the edge of a board."""
-        for slot, parts in self._parts.items():
-            for i, (points, normals, uvs, triangles) in enumerate(parts):
-                if not len(triangles): continue
-                links = coo_matrix((np.ones(2 * len(triangles)), (triangles[:, [0, 1]].ravel(), triangles[:, [1, 2]].ravel())), (len(points),) * 2)
-                count, island = connected_components(links, False)
-                a, b, c = (points[triangles[:, k]] for k in range(3))
-                area = np.bincount(island[triangles[:, 0]], np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2, count)
-                low, high = np.full((count, 3), np.inf), np.full((count, 3), -np.inf)
-                np.minimum.at(low, island, points); np.maximum.at(high, island, points)
-                wide = area / np.maximum(np.linalg.norm(high - low, axis=1), 1e-9)
-                used, again = np.unique(triangles[wide[island[triangles[:, 0]]] >= least], return_inverse=True)
-                parts[i] = points[used], normals[used], uvs[used], again.reshape(-1, 3)
-
     def bend(self, moved):
         """Moves every point to where `moved(points)` says: old houses sag and lean."""
         for parts in self._parts.values():
@@ -349,7 +332,8 @@ class Mesh:
             for part in parts: self.raw(slot, *part, at)
 
     def save(self, path, compact=False):
-        """Writes the file. `compact` stores normals in a third of the space (KHR_mesh_quantization): half a degree off at most."""
+        """Writes the file. `compact` stores normals in a third of the space (KHR_mesh_quantization), half a degree off at most, and
+        rounds places and UVs to 1/2048, which Git can pack."""
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots], compact))
 
@@ -437,6 +421,7 @@ def _glb(name, parts, compact=False):
         return len(accessors) - 1
 
     for number, (slot, points, normals, uvs, triangles, *more) in enumerate(parts):
+        if compact: points, uvs = (np.round(a * 2048) / 2048 for a in (points, uvs))
         points, normals = (np.column_stack([a[:, 0], a[:, 2], -a[:, 1]]).astype('<f4') for a in (points, normals))
         wide = len(points) > 65535
         primitives.append({'material': number, 'indices': store(triangles.astype('<u4' if wide else '<u2').ravel(), 'SCALAR',

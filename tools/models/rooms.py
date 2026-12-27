@@ -10,7 +10,6 @@ import numpy as np
 import furniture as f
 import wear
 from house import SIDES
-from layers import CLOSE, NEAR
 from mesh import move, spin
 from walls import THICK, beam, heap, loose, strew
 
@@ -90,7 +89,7 @@ def _living(floor, rng):
 
 
 def _kitchen(floor, rng):
-    floor.against(f.kitchen, 2.25, .65, 1.9); floor.against(f.fridge, .62, .65, 1.6, stops='metal'); _table(floor, rng, 1.05)
+    floor.against(f.kitchen, 2.25, .65, 1.9, slot=floor.h.joinery); floor.against(f.fridge, .62, .65, 1.6, stops='metal'); _table(floor, rng, 1.05)
     if rng.random() < .5: floor.against(f.bottles, .4, .4, .3)
 
 
@@ -115,6 +114,12 @@ def _store(floor, rng):
 def _byre(floor, rng):
     for _ in range(2): floor.against(manger, 2.1, .6, .75)
     for _ in range(3): floor.before(straw, 1.4, 1.1)
+
+
+def _wash(floor, rng):
+    floor.against(f.stove, 1.55, 1.0, 1.2, stops='brick'); floor.against(bench, 2.1, .45, .9)
+    for _ in range(2): floor.against(tub, .85, .7, .6, stops='metal')
+    floor.against(f.cupboard, 1.25, .55, 1.7, 1.2, .5, 1.6, slot='WoodGrey')
 
 
 def _shop(floor, rng):
@@ -148,7 +153,7 @@ def _table(floor, rng, wide=1.3):
         floor.h.put((f.chair, f.stool)[rng.integers(2)], at)
 
 
-USES = {'living': _living, 'kitchen': _kitchen, 'bedroom': _bedroom, 'hall': _hall, 'store': _store, 'byre': _byre, 'shop': _shop,
+USES = {'living': _living, 'kitchen': _kitchen, 'bedroom': _bedroom, 'hall': _hall, 'store': _store, 'byre': _byre, 'wash': _wash, 'shop': _shop,
         'office': _office, 'library': _library, 'assembly': _assembly}
 
 
@@ -176,7 +181,7 @@ class _Thinned:
 def _soldiers(floor, rng):
     for _ in range(rng.integers(1, 3)): floor.against(f.sleeping_place, 2.5, .7, .3)
     floor.against(f.ammunition, 2.0, .45, .5, int(rng.integers(2, 5)))
-    if rng.random() < .5: floor.before(f.bag_wall, 1.6, .9, 1.5, .95, stops='earth', plain='Burlap_Grey')
+    if rng.random() < .5: floor.before(f.bag_wall, 1.6, .9, 1.5, .95, stops='earth')
 
 
 def burnt_out(h, r):
@@ -187,9 +192,8 @@ def burnt_out(h, r):
             x, y, size = rng.uniform(.25, .75), rng.uniform(.25, .75), rng.uniform(.8, 1.3)
             at, tall = r.middle(x, y), rng.uniform(.18, .42)
             heap(h.mesh, at, size, size * .8, tall, 'Debris', 6, 16)
-            with h.on(lods=CLOSE):
-                strew(h.mesh, at, size, size * .8, tall, 'WoodCharred', 26, (.34, .09, .05))
-                strew(h.mesh, at, size, size * .8, tall, 'BrickRed_Dark', 14, (.22, .11, .06))
+            strew(h.mesh, at, size, size * .8, tall, 'WoodCharred', 26, (.34, .09, .05))
+            strew(h.mesh, at, size, size * .8, tall, 'BrickRed_Dark', 14, (.22, .11, .06))
         loose(h.mesh, r.middle(), 'WoodCharred', round(wide * deep / 3), (2.0, .10, .12), min(wide, deep) * .30, .25, grain=True)
         Floor(h, r).against(iron_bed, 2.0, 1.0, .9, stops='metal')
 
@@ -209,20 +213,19 @@ def fallen_in(h, area, floor, tiles, wall, top=2.6):
     rng, (x0, y0, x1, y1) = h.rng, area
     x, y, rx, ry, tall = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * .46, (y1 - y0) * .46, rng.uniform(.75, 1.1)
     heap(h.mesh, move(x, y, floor), rx, ry, tall, 'Debris', 8, 24)
-    with h.on(lods=CLOSE): shards(h, move(x, y, floor), rx, ry, tall, round(rx * ry * 18))
-    with h.on(lods=NEAR):
-        m = h.mesh
-        strew(m, move(x, y, floor), rx, ry, tall, tiles, round(rx * ry * 11), (.42, .36, .02))
-        for k in range(2):                                                                          # pieces of wall that fell whole
-            spot = x + rng.uniform(-.5, .5) * rx, y + rng.uniform(-.5, .5) * ry, floor + tall * .7
-            at = move(*spot) @ spin(rng.uniform(0, 6)) @ spin(.5, 'x')
-            m.box('BrickRed', (0, 0, 0), (1.1, .25, .6), at); m.box(wall, (0, -.135, .02), (1.0, .02, .5), at)
-        for k in range(round((y1 - y0) * .9)):
-            y_ = y0 + .4 + k / .9 + rng.normal(0, .12)
-            foot = rng.uniform(x0 + .5, x), y_ + rng.normal(0, .6), floor + rng.uniform(.4, .8)
-            beam(m, 'WoodBrown', (x1 + rng.uniform(.05, .3), y_, top + rng.uniform(.04, .12)), foot, .10, .13)
-        loose(m, move(x, y, floor), 'WoodGrey', 12, (1.9, .05, .035), min(rx, ry), tall, grain=True)
-        for _ in range(9): wear.clump(h, rng.uniform(x - rx, x + rx), rng.uniform(y - ry, y + ry), floor + .2, rng.choice((0, 2, 4, 5)))
+    shards(h, move(x, y, floor), rx, ry, tall, round(rx * ry * 18))
+    m = h.mesh
+    strew(m, move(x, y, floor), rx, ry, tall, tiles, round(rx * ry * 11), (.42, .36, .02))
+    for k in range(2):                                                                          # pieces of wall that fell whole
+        spot = x + rng.uniform(-.5, .5) * rx, y + rng.uniform(-.5, .5) * ry, floor + tall * .7
+        at = move(*spot) @ spin(rng.uniform(0, 6)) @ spin(.5, 'x')
+        m.box('BrickRed', (0, 0, 0), (1.1, .25, .6), at); m.box(wall, (0, -.135, .02), (1.0, .02, .5), at)
+    for k in range(round((y1 - y0) * .9)):
+        y_ = y0 + .4 + k / .9 + rng.normal(0, .12)
+        foot = rng.uniform(x0 + .5, x), y_ + rng.normal(0, .6), floor + rng.uniform(.4, .8)
+        beam(m, 'WoodBrown', (x1 + rng.uniform(.05, .3), y_, top + rng.uniform(.04, .12)), foot, .10, .13)
+    loose(m, move(x, y, floor), 'WoodGrey', 12, (1.9, .05, .035), min(rx, ry), tall, grain=True)
+    for _ in range(9): wear.clump(h, rng.uniform(x - rx, x + rx), rng.uniform(y - ry, y + ry), floor + .2, rng.choice((0, 2, 4, 5)))
 
 
 def blown_in(h, w):
@@ -234,7 +237,7 @@ def blown_in(h, w):
             at = w.place(side, x, floor + .01) @ move(0, THICK + .75)
             with h.on(level):
                 heap(h.mesh, at, 1.15, .75, .42, 'Debris', 6, 16)
-                with h.on(lods=CLOSE): shards(h, at, 1.15, .75, .42, 34)
+                shards(h, at, 1.15, .75, .42, 34)
 
 
 # ── Floor plans ──
@@ -343,6 +346,12 @@ def manger(m, at, long=2.0):
 def straw(m, at, size=1.2):
     heap(m, at @ move(0, -size * .45), size * .55, size * .42, .20, 'Straw')
     loose(m, at @ move(0, -size * .45), 'Straw', 12, (.5, .08, .04), size * .5, .16)
+
+
+def tub(m, at):
+    """A zinc tub on a stool, for the washing."""
+    m.boxes('WoodGrey', [((0, -.34, .24), (.52, .52, .05))] + [((i * .2, -.34 + k * .2, .12), (.06, .06, .24)) for i in (-1, 1) for k in (-1, 1)], at)
+    m.turned('Metal_Grey', [(.02, .02), (.27, 0), (.36, .34), (.375, .34), (.35, .33), (.26, .03), (.01, .03)], at @ move(0, -.34, .265), 20)
 
 
 def counter(m, at, long=2.5):

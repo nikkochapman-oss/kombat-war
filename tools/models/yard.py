@@ -49,8 +49,7 @@ class Yard:
         self.parts = {}
         for name, (x, y, turn) in self.places.items():
             for file in sorted(HOUSES.glob(f'SM_{name}_*.glb')):
-                layer = file.stem.split('_', 2)[2]
-                if not layer.startswith('far'): self.parts[name, layer] = put(file, x, y, 0, turn)
+                self.parts[name, file.stem.split('_', 2)[2]] = put(file, x, y, 0, turn)
 
     def prop(self, name, x, y, turn=0, size=1, z=0): return put(PROPS / f'SM_{name}.glb', x, y, z + self.height(x, y), turn, size)
 
@@ -187,6 +186,7 @@ class Yard:
 
     def street_things(self):
         self.fence('fence_pickets_faded', (-41, 5.4), (-14.8, 5.6), gaps=((6, 8),)); self.prop('gate', -29, 5.5, -.01)
+        self.gas(-41, 4.8, 6, (3,))
         self.fence('fence_boards', (-15.2, 5.8), (-15.6, 30), missing=.12, tilt=.03)
         self.fence('fence_pickets_faded', (-41, 5.4), (-41.4, 27), missing=.1)
         self.fence('fence_boards', (-3.4, 5.9), (17, 6.1), gaps=((3, 6), (8, 10)), missing=.18, tilt=.10)
@@ -198,6 +198,10 @@ class Yard:
             for k in (-.6, -.2, .3, .7): self.wire((a[0], a[1] + k, 8.05), (b[0], b[1] + k, 8.05), .7)
         for name, x, y, turn in LEFT_LYING:
             self.prop(name, x, y, turn, z=.02)
+
+    def gas(self, x, y, pieces, gates=()):
+        """The gas pipe along a street, in pieces four metres long. It steps up over the gates."""
+        for k in range(pieces): self.prop('gas_pipe_gate' if k in gates else 'gas_pipe', x + 4 * k, y, z=-.05)
 
     def wire(self, a, b, sag):
         t = np.linspace(0, 1, 14)
@@ -279,6 +283,7 @@ CROSSROADS_THINGS = (('car_shot', -20, 1.2, 1.4), ('car_burnt', 21, -1.2, 1.9), 
                      ('sandbags_nest', 33, 1.6, -1.5), ('tank_trap', 30, -2, .4), ('tank_trap_wired', 31.5, 3.2, 1.3), ('barrels', 57, 19, .4),
                      ('well', -58, 8, .1), ('log_pile', -58.5, 18, 1.5), ('bales_round', -53, 52, .3), ('crates', 40, 3.8, .1),
                      ('rubble', 9, 35.4, .3), ('concrete_blocks', 52, 31.6, .1), ('gate', -44, 35.7, 0))
+CROSSROADS_GAS = (-56, 3.5, 6, (3,)), (-24, 3.4, 6, (2,)), (2.5, 3.4, 6, (2, 4)), (36, 3.6, 4, (1,))
 
 
 class Crossroads(Yard):
@@ -309,6 +314,7 @@ class Crossroads(Yard):
     def street_things(self):
         for style, start, end, gaps, missing, tilt in CROSSROADS_FENCES:
             self.fence(style, start, end, gaps, missing, tilt)
+        for run in CROSSROADS_GAS: self.gas(*run)
         for name, x, y, turn in CROSSROADS_THINGS:
             self.prop(name, x, y, turn, z=.02)
         poles = [(x, -4.4) for x in (-70, -40, -8, 24, 56)]

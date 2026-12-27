@@ -146,10 +146,9 @@ def mansard(frame, half, depth, tall, rise, out=GABLE_OUT, eave=.30):
 
 # ── Coverings ──
 
-def lay(m, plane, slot, plain=False):
-    """Covers a plane with its material. `plain` leaves out waves, seams and tiles, for seeing it from far away."""
-    name = '' if plain else slot.split('_')[0]
-    {'Shifer': _corrugated, 'RustySheet': _sheet_iron, 'Metal': _seamed, 'ClayTile': _tiled}.get(name, _smooth)(m, plane, slot)
+def lay(m, plane, slot):
+    """Covers a plane with its material."""
+    {'Shifer': _corrugated, 'RustySheet': _sheet_iron, 'Metal': _seamed, 'ClayTile': _tiled}.get(slot.split('_')[0], _smooth)(m, plane, slot)
 
 
 def _span(outline, xs):
@@ -306,10 +305,10 @@ def _inside(hole, outline):
     return kept
 
 
-def finish(m, roof, cover, trim, underside='WoodBrown', barge=True, plain=False):
+def finish(m, roof, cover, trim, underside='WoodBrown', barge=True):
     """Covering, boards beneath, ridge caps and the boards along the gable edges."""
     for plane in roof.planes:
-        lay(m, plane, cover, plain); under_side(m, plane, underside)
+        lay(m, plane, cover); under_side(m, plane, underside)
     cap = cover if cover.startswith(('Metal', 'ClayTile')) else 'RustySheet'
     for start, end in roof.caps: m.tube(cap, [np.add(start, (0, 0, .035)), np.add(end, (0, 0, .035))], .085, 6)
     if barge:

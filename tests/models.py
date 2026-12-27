@@ -25,11 +25,9 @@ from mesh import read_glb
 from motor_pool import FULL, VEHICLES
 from motor_pool import build as build_vehicle
 
-MOST_MEGABYTES = 190
-# What one finished building may cost, for a house of one storey and for a large one: triangles from near by, from about 60 m and from about
-# 150 m, materials in one file, and megabytes of its files.
-TRIANGLES = {1: (75_000, 30_000, 10_000), 2: (130_000, 30_000, 10_000)}
-MATERIALS, FAR_MATERIALS, FILE_MEGABYTES = 48, 35, {1: 4, 2: 5}
+MOST_MEGABYTES = 180
+# What one finished building may cost, for a house of one storey and for a large one: triangles, materials in one file, megabytes of its files.
+TRIANGLES, MATERIALS, FILE_MEGABYTES = {1: 75_000, 2: 130_000}, 48, {1: 3, 2: 5}
 # Graphics memory of every picture that any building uses. They share all of them, so a further building adds only its shape.
 PICTURE_MEGABYTES = 200
 GARAGE = ART / 'vehicles'
@@ -121,8 +119,7 @@ def check_scale(name, slot, points, uvs, triangles):
     drawn = np.abs(step[:, 0, 0] * step[:, 1, 1] - step[:, 0, 1] * step[:, 1, 0]) * listed['slots'][slot]['tile'] ** 2
     if area.sum() < 2: return                                                                   # small things need not be exact
     ratio = drawn.sum() / area.sum()
-    least = .45 if '_far' in name else .55                                                      # boards squeezed on purpose weigh more there
-    assert least < ratio < 1.7, f'{name} {slot}: the texture is drawn at {ratio:.2f} times its true area'
+    assert .55 < ratio < 1.7, f'{name} {slot}: the texture is drawn at {ratio:.2f} times its true area'
 
 
 def plan(corners, size, from_height, to_height=1e9, margin=0.0):
@@ -136,18 +133,6 @@ def plan(corners, size, from_height, to_height=1e9, margin=0.0):
     return picture
 
 
-def cut_small(corners, longest=1.0):
-    """The same surfaces in triangles no longer than `longest`, because `plan` gives a whole triangle the height of its top."""
-    small = []
-    while len(corners):
-        long = np.linalg.norm(corners - np.roll(corners, 1, 1), axis=2).max(1) > longest
-        small.append(corners[~long])
-        a, b, c = np.moveaxis(corners[long], 1, 0)
-        ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
-        corners = np.concatenate([np.stack(t, 1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
-    return np.concatenate(small)
-
-
 def solid_outside(corners, size):
     """How far the furthest solid point stands outside the footprint."""
     a = corners.reshape(-1, 3)
@@ -158,10 +143,12 @@ def solid_outside(corners, size):
 def check_village():
     places = village_map()['buildings']
     roads = roads_of(village_map())
-    assert [e['mapIndex'] for e in index['village']] == list(range(len(places))), 'a building of the map is missing'
-    assert len(set(map(id, VILLAGE.values()))) == len(places), 'one drawing is used for two buildings'
+    taken = [e['mapIndex'] for e in index['village'] + index['finished'] if e['mapIndex'] is not None]
+    assert sorted(taken) == list(range(len(places))), 'a building of the map is missing, or there twice'
+    assert len(set(map(id, VILLAGE.values()))) == len(VILLAGE), 'one drawing is used for two buildings'
     covers, reaches, plans = [], [], []
-    for entry, place in zip(index['village'], places):
+    for entry in index['village']:
+        place = places[entry['mapIndex']]
         size = place['size']['x'], place['size']['z']
         assert entry['kind'] == place['kind'] and tuple(entry['footprint']) == size and entry['front'] == front_of(place, roads), entry['file']
         corners = load(entry)
@@ -172,7 +159,7 @@ def check_village():
         top, low = corners[..., 1].max(), corners[..., 1].min()
         assert top > 2.7 * place['storeys'] and low > -.8, f"{entry['file']}: from {low:.2f} to {top:.2f} m"
         covers.append(cover); reaches.append(reach); plans.append((size, plan(corners, size, .8), entry))
-    return covers, reaches, check_different(plans)
+    return covers, reaches, plans
 
 
 def check_different(plans):
@@ -207,34 +194,30 @@ def check_finished():
             place = places[entry['mapIndex']]
             assert tuple(entry['footprint']) == (place['size']['x'], place['size']['z']) and entry['front'] == front_of(place, roads), name
             assert (entry['kind'], entry['storeys']) == (place['kind'], place['storeys']), name
-        near = [layer for layer in layers if not layer.startswith('far')]
-        assert {'roof', 'far1', 'far2', *(f'storey{i}' for i in range(entry['storeys']))} <= layers.keys(), name
+        assert {'roof', *(f'storey{i}' for i in range(entry['storeys']))} <= layers.keys(), name
         corners = {layer: load(e) for layer, e in layers.items()}
         for layer, e in layers.items():
             blended = [listed['slots'][slot]['blend'] for slot in e['slots']]
             assert all(blended) if layer.endswith('_marks') else not any(blended), f'{name} {layer}: see-through and solid materials in one file'
-            assert len(e['slots']) <= (FAR_MATERIALS if layer.startswith('far') else MATERIALS), f"{name} {layer}: {len(e['slots'])} materials"
-        found = sum(layers[layer]['triangles'] for layer in near), layers['far1']['triangles'], layers['far2']['triangles']
-        assert all(a <= b for a, b in zip(found, TRIANGLES[entry['storeys']])), f'{name}: {found} triangles'
+            assert len(e['slots']) <= MATERIALS, f"{name} {layer}: {len(e['slots'])} materials"
+        found = sum(e['triangles'] for e in layers.values())
+        assert found <= TRIANGLES[entry['storeys']], f'{name}: {found} triangles'
         size = sum((ART / e['file']).stat().st_size for e in layers.values()) / 1e6
         assert size <= FILE_MEGABYTES[entry['storeys']], f'{name}: files of {size:.1f} MB'
-        whole = np.concatenate([corners[layer] for layer in near])
+        whole = np.concatenate(list(corners.values()))
         cover = (plan(whole, entry['footprint'], FLOOR) > 0).mean()
         assert cover >= LEAST_COVER, f'{name} covers only {cover:.0%} of its footprint'
-        far = [plan(cut_small(c), entry['footprint'], .8) for c in (corners['far2'], whole)]
-        assert np.abs(far[0] - far[1]).mean() < .35, f'{name}: from far away it is another building'
         laid = json.loads((ART / entry['plan']).read_text())
         check_floor_plan(name, entry, laid, corners)
         check_lifting(name, entry['storeys'], laid['rooms'], corners)
         check_closed(name, laid)
         check_bend(name)
-        plans.append((entry['footprint'], far[1], {'file': name}))
-        costs[name] = (*found, size)
-    check_different(plans)
+        plans.append((tuple(entry['footprint']), plan(whole, entry['footprint'], .8), {'file': name}))
+        costs[name] = found, size
     used = index['village'] + [e for entry in index['finished'] for e in entry['layers'].values()]
     memory = picture_megabytes({slot for e in used for slot in e['slots']})
     assert memory <= PICTURE_MEGABYTES, f'the buildings use {memory:.0f} MB of pictures'
-    return costs, memory
+    return costs, memory, plans
 
 
 def check_lifting(name, storeys, rooms, corners):
@@ -268,7 +251,7 @@ def check_bend(name):
     h, rng = FINISHED[name](), np.random.default_rng(1)
     top, h.sags = max(w.tall for w in h.wings), []                                              # ridges sag, but nobody paints them
     a, turn = rng.uniform((0, 0, 0), (*h.size, top), (6000, 3)), rng.normal(size=(6000, 3))
-    b = a + turn / np.linalg.norm(turn, axis=1)[:, None] * LONGEST[0]
+    b = a + turn / np.linalg.norm(turn, axis=1)[:, None] * LONGEST
     a, b = (ends[b[:, 2] < top] for ends in (a, b))
     apart = np.linalg.norm(h._out_of_true((a + b) / 2) - (h._out_of_true(a) + h._out_of_true(b)) / 2, axis=1).max()
     assert apart < PAINT, f'{name}: a wall may bulge {apart * 1000:.0f} mm out of its paint'
@@ -449,11 +432,12 @@ def check_vehicles():
 def main():
     check_slots()
     worst = check_textures()
-    covers, reaches, nearest = check_village()
-    costs, memory = check_finished()
+    covers, reaches, plans = check_village()
+    costs, memory, more = check_finished()
+    nearest = check_different(plans + more)
     props = check_props()
     vehicles = check_vehicles()
-    first, again = (VILLAGE[0]().finished('+z').corners() for _ in range(2))
+    first, again = (VILLAGE[1]().finished('+z').corners() for _ in range(2))
     assert np.array_equal(first, again), 'the same drawing must give the same building'
     first, again = (FINISHED['khata']().models('+z') for _ in range(2))
     assert all(np.array_equal(first[layer].corners(), again[layer].corners()) for layer in first), 'the same seed must give the same second pass'
@@ -464,10 +448,9 @@ def main():
     named |= {ART / layer['file'] for e in index['finished'] for layer in e['layers'].values()}
     assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
-    print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, "
-          f"nearest two differ by {nearest:.2f} m on average")
-    for name, (near, middle, far, size) in costs.items():
-        print(f'{name}: {near} triangles near by, {middle} and {far} from afar, {size:.1f} MB of files')
+    print(f"{len(covers)} plain buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m; "
+          f"the nearest two of all differ by {nearest:.2f} m on average")
+    for name, (triangles, size) in costs.items(): print(f'{name}: {triangles} triangles, {size:.1f} MB of files')
     print(f'all buildings together: {memory:.0f} MB of pictures in graphics memory')
     print(f"{len(vehicles)} vehicles of up to {max(vehicles.values())} triangles")
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")

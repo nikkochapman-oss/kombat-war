@@ -85,9 +85,9 @@ def sideboard(m, at, wide=1.3, slot='WoodBrown'):
     m.box('Glass', (-.1, -.376, 1.10), (.54, .012, .38), at)
 
 
-def kitchen(m, at, wide=2.2):
-    """A row of white cupboards with a sink, a gas cooker at its end, and shelves above."""
-    m.boxes('Wood_White', [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44),
+def kitchen(m, at, wide=2.2, slot='Wood_White'):
+    """A row of painted cupboards with a sink, a gas cooker at its end, and shelves above."""
+    m.boxes(slot, [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44),
             (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27))
     m.box('Linoleum_Brown', (-.27, -.29, .865), (wide - .53, .60, .04), at)
     m.boxes('Metal_White', [((wide / 2 - .27, -.29, .43), (.52, .56, .86))], at)
@@ -95,7 +95,7 @@ def kitchen(m, at, wide=2.2):
             [((wide / 2 - .27 + a * .12, -.30 + b * .13, .87), (.17, .17, .02)) for a in (-1, 1) for b in (-1, 1)], at)
     m.box('Metal_Grey', (-.55, -.28, .885), (.46, .40, .012), at)
     m.tube('Metal_Grey', [(-.55, -.06, .88), (-.55, -.06, 1.12), (-.55, -.20, 1.14)], .013, 6, at)
-    m.boxes('Wood_White', [((-.27, -.16, 1.68), (wide - .7, .32, .60))], at)
+    m.boxes(slot, [((-.27, -.16, 1.68), (wide - .7, .32, .60))], at)
     for x, r in ((-.95, .09), (.62, .11)):
         m.turned('Metal_Green' if x > 0 else 'Metal_White', [(.01, 0), (r, 0), (r, .13), (r * .95, .14)], at @ move(x, -.3, .885), 12)
 

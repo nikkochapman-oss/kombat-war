@@ -10,7 +10,7 @@ import numpy as np
 
 import roofs
 from foliage import BURDOCK, DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SUCKERS, TWIGS
-from layers import CLOSE, DISTANT, LEVEL_UP, NEAR, ROOF
+from layers import LEVEL_UP, ROOF
 from marks import EAVES, PAPERS, SPLASH, STAINS
 from materials import tile_of
 from mesh import move, spin
@@ -42,13 +42,13 @@ def second_pass(h, past=Past(), vines=(), keep_clear=()):
                 if o.kind in DOORS and o.z < 1: clear.append((*(w.place(side, o.x) @ (0, -1, 0, 1))[:2], .95))
     for w in h.wings:
         for side in w.openings:
-            with h.on(0, NEAR):
+            with h.on(0):
                 splashes(h, w, side, past.damp); drips(h, w, side, past.damp)
                 cracks(h, w, side, past.cracks); weeds(h, w, side, past.growth, clear)
-            with h.on(w.storeys - 1, NEAR): streaks(h, w, side, past.damp)
-            with h.on(0, CLOSE): crumbs(h, w, side, past.litter, clear)
+            with h.on(w.storeys - 1): streaks(h, w, side, past.damp)
+            with h.on(0): crumbs(h, w, side, past.litter, clear)
         if w.roof:
-            with h.on(w.over, CLOSE): moss(h, w, past.damp); roof_leaves(h, w, past.litter); mend(h, w, past.mended)
+            with h.on(w.over): moss(h, w, past.damp); roof_leaves(h, w, past.litter); mend(h, w, past.mended)
     for w, side, start, end, tall in vines: vine(h, w, side, start, end, tall)
 
 
@@ -324,7 +324,7 @@ def _runner(h, w, at, path):
         first, last = layers.index(layer), min(len(path) - 1, len(layers) - layers[::-1].index(layer))
         points = sorted({*range(first, last, 2), last})                     # up to the first point of the next piece
         if len(points) < 2: continue
-        with h.on(layer, NEAR): h.mesh.tube('Bark', path[points], thick[points], 5, at)
+        with h.on(layer): h.mesh.tube('Bark', path[points], thick[points], 5, at)
 
 
 def _on_roof(h, w, plane, at, x, reach, slot):
@@ -360,14 +360,14 @@ def weeds(h, w, side, much, clear=()):
     """What comes up along the foot of a wall, in patches, tallest right against it."""
     rng, long, at = h.rng, w.long(side), w.place(side)
     phase, kind = rng.uniform(0, 6.3), rng.integers(len(WEEDS))
-    for number in range(round(long * much * 9)):
+    for _ in range(round(long * much * 9)):
         x, away = rng.uniform(0, long), abs(rng.normal(0, .42)) + .12
         dense = .5 + .5 * math.sin(x * 1.1 + phase) + .3 * math.sin(x * 2.9 + phase * 2)
         if rng.random() > dense + .15: continue
         px, py = (at @ (x, -away, 0, 1))[:2]
         if built_over(h, px, py, .05) or any(math.hypot(px - a, py - b) < r for a, b, r in clear): continue
         if rng.random() < .25: kind = rng.integers(len(WEEDS))
-        with h.on(lods=NEAR if number % 2 else CLOSE): clump(h, px, py, 0, kind if away < .6 or kind > 4 else 5 + rng.integers(3))
+        clump(h, px, py, 0, kind if away < .6 or kind > 4 else 5 + rng.integers(3))
 
 
 def crumbs(h, w, side, much, clear=()):
@@ -438,11 +438,6 @@ def taped(h, w, side, openings=None):
 def bagged(h, w, side, o, high=.55, foot=0.0):
     """Sandbags in an opening, with a gap above to shoot through."""
     at, rows = w.place(side), max(2, round(high / .15))
-    with h.on(lods=DISTANT): h.mesh.box('Burlap_Grey', (o.x, .27, o.z + foot + high / 2), (o.w - .02, .55, high), at)
-    with h.on(lods=CLOSE): _stack(h, at, o, rows, foot)
-
-
-def _stack(h, at, o, rows, foot):
     for row in range(rows):
         for deep in (0, 1):
             count = max(1, round(o.w / .56))

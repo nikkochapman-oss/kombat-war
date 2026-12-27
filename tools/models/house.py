@@ -71,7 +71,7 @@ class House:
         self.mesh, self.size, self.look, self.cover = Mesh(name, seed), size, look, cover
         self.wings, self.known = [], known
 
-    def on(self, layer=None, lods=None): return nullcontext()               # a plain house is one piece
+    def on(self, layer): return nullcontext()               # a plain house is one piece
 
     # ── Wings ──
 

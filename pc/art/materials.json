@@ -67,6 +67,13 @@
    "orm": "textures/T_WoodPainted_ORM.jpg",
    "tintMask": "textures/T_WoodPainted_T.jpg"
   },
+  "WoodSound": {
+   "tile": 1.8,
+   "baseColour": "textures/T_WoodSound_BC.jpg",
+   "normal": "textures/T_WoodSound_N.jpg",
+   "orm": "textures/T_WoodSound_ORM.jpg",
+   "tintMask": "textures/T_WoodSound_T.jpg"
+  },
   "FloorBoards": {
    "tile": 1.8,
    "baseColour": "textures/T_FloorBoards_BC.jpg",
@@ -801,6 +808,32 @@
     0.2122,
     0.3231,
     0.3813
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Wood_Spring": {
+   "set": "WoodPainted",
+   "tile": 1.8,
+   "tint": [
+    0.0908,
+    0.4179,
+    0.1221
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "WoodSound": {
+   "set": "WoodSound",
+   "tile": 1.8,
+   "tint": [
+    0.9647,
+    0.956,
+    0.9131
    ],
    "roughnessScale": 1.0,
    "twoSided": false,

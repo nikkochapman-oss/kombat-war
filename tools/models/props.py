@@ -273,6 +273,16 @@ def concrete_fence(seed):
     return m
 
 
+def gas_pipe(seed, over_gate=False):
+    """Four metres of the yellow gas pipe that runs on posts along the street of nearly every village. Over a gateway it steps up."""
+    m, low, high = Mesh('gas', seed), 2.2, 4.4
+    path = [(0, 0, low), (.35, 0, low), (.35, 0, high), (3.65, 0, high), (3.65, 0, low), (4, 0, low)] if over_gate else [(0, 0, low), (4, 0, low)]
+    for a, b in zip(path, path[1:]): m.tube('Metal_Yellow', [a, b], .032, 8, caps=True)
+    for x, tall in ((.35, high), (3.65, high)) if over_gate else ((2, low),):
+        m.tube('Metal_Grey', [(x, .09, 0), (x, .09, tall - .05)], .036, 7); m.box('Metal_Grey', (x, .05, tall - .05), (.05, .16, .03))
+    return m
+
+
 def gate(seed, slot='Metal_Green'):
     """A steel yard gate for a cart and a wicket beside it, 4 m wide, on brick piers."""
     m = Mesh('gate', seed)
@@ -328,7 +338,8 @@ ALL = {
             'Wood_Green'),
     'fence_pickets_broken': _of('fence', (2, 1.2, .1), picket_fence, 22, broken=True), 'fence_boards': _of('fence', (2, 1.9, .1), board_fence,
             23), 'fence_wattle': _of('fence', (2, 1.4, .1), wattle_fence, 24),
-    'gate': _of('gate', (4, 2.1, .5), gate, 25), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
+    'gate': _of('gate', (4, 2.1, .5), gate, 25), 'gas_pipe': _of('gas', (4, 2.3, .1), gas_pipe, 56),
+    'gas_pipe_gate': _of('gas', (4, 4.4, .1), gas_pipe, 57, True), 'utility_pole': _of('pole', (3.0, 8.4, 1.0), utility_pole, 26),
     'sunflower_a': _of('sunflower', (.9, 1.8, .9), plants.sunflower, 27), 'sunflower_b': _of('sunflower', (.9, 2.0, .9), plants.sunflower, 28, 2.0,
             1.45, 15), 'sunflower_c': _of('sunflower', (.9, 1.5, .9), plants.sunflower, 29, 1.5, .8, 12),
     'wheat': _of('wheat', (.8, .85, .8), plants.tuft, 30, WHEAT, (.78, .86), 5, .10),

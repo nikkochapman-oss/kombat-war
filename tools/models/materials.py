@@ -23,7 +23,7 @@ TEXTURES = ART / 'textures'
 SETS = {                                                            # name: (maker, metres one picture covers)
     'Plaster': (surfaces.plaster, 4.0), 'PlasterFlaked': (surfaces.plaster_flaked, 4.0), 'PlasterBroken': (surfaces.broken_plaster, 3.12),
     'PlasterInside': (surfaces.inside_plaster, 2.0), 'BrickRed': (surfaces.red_brick, 3.12), 'BrickSilicate': (surfaces.silicate_brick, 3.12),
-    'Burnt': (surfaces.burnt_wall, 3.12), 'WoodGrey': (surfaces.grey_planks, 1.8), 'WoodPainted': (surfaces.painted_planks, 1.8),
+    'Burnt': (surfaces.burnt_wall, 3.12), 'WoodGrey': (surfaces.grey_planks, 1.8), 'WoodPainted': (surfaces.painted_planks, 1.8), 'WoodSound': (surfaces.sound_paint, 1.8),
     'FloorBoards': (surfaces.floor_boards, 1.8), 'Linoleum': (surfaces.linoleum, 2.0), 'Shifer': (surfaces.cement_sheet, 4.5), 'RustySheet': (surfaces.rusty_sheet, 6.0),
     'MetalPainted': (surfaces.painted_metal, 3.0), 'ClayTile': (surfaces.clay_tiles, 2.4), 'Concrete': (surfaces.concrete, 4.0),
     'Glass': (surfaces.glass, 1.0), 'Gilt': (surfaces.gilding, 2.0), 'Burlap': (surfaces.burlap, 1.0), 'Bark': (surfaces.bark, 1.0),
@@ -56,7 +56,7 @@ def _tinted(prefix, base, colours, **more): return {f'{prefix}_{name}': Slot(bas
 
 LIME = {'White': '#fffdf6', 'Blue': '#b9d3df', 'Ochre': '#ecc98c', 'Green': '#c3d6b4', 'Rose': '#e8bfa6', 'Grey': '#d3d0c8'}
 PAINT = {'White': '#fbfaf5', 'Blue': '#4f8fb8', 'Green': '#5a8f63', 'Brown': '#75503c', 'Turquoise': '#58a49c', 'Red': '#a64432', 'Grey': '#9b9e9c',
-         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc', 'Faded': '#7f9aa6'}
+         'Yellow': '#d9ae4a', 'Sky': '#a5cbdc', 'Faded': '#7f9aa6', 'Spring': '#55ad62'}
 METAL = {'Green': '#4c7a58', 'Red': '#98402f', 'Blue': '#44719b', 'Brown': '#6d4a38', 'Grey': '#a6a9a8', 'White': '#f0efe9', 'Yellow': '#d9a92e',
          'Olive': '#6c7048', 'Sand': '#b9a77c', 'Black': '#3a3a3a'}
 
@@ -69,7 +69,7 @@ SLOTS = {
                                                         'BrickSilicate_Warm': Slot('BrickSilicate', '#f7e6cb'),
     'Burnt': Slot('Burnt'), 'WoodGrey': Slot('WoodGrey'), 'WoodBrown': Slot('WoodGrey', '#c49a70'), 'WoodDark': Slot('WoodGrey',
             '#8c7966'), 'WoodCharred': Slot('WoodGrey', '#35302c'),
-    **_tinted('Wood', 'WoodPainted', PAINT), 'FloorBoards': Slot('FloorBoards', '#8f7062'),
+    **_tinted('Wood', 'WoodPainted', PAINT), 'WoodSound': Slot('WoodSound', PAINT['White']), 'FloorBoards': Slot('FloorBoards', '#8f7062'),
     **_tinted('FloorBoards', 'FloorBoards', {'Ochre': '#bfa47c', 'Brown': '#80735c', 'Grey': '#b0ada4'}),
     'Linoleum': Slot('Linoleum', '#d2c7b1'), **_tinted('Linoleum', 'Linoleum', {'Green': '#a9b3a2', 'Brown': '#b59c8a'}),
     'Shifer': Slot('Shifer', two_sided=True), 'Shifer_Dark': Slot('Shifer', '#c2beb6', two_sided=True), 'Shifer_Mossy': Slot('Shifer', '#8f957f', two_sided=True), 'Shifer_Red': Slot('Shifer', '#d08a72',

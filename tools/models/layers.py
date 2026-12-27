@@ -1,8 +1,8 @@
-"""A building people can go into: storeys and a roof that lift off, rooms, and several levels of detail.
+"""A building people can go into: storeys and a roof that lift off, and rooms.
 
 It is drawn with the words of house.py. What differs: walls have two sides and stop at every floor, rooms are really there, and each part
-belongs to a layer (a storey or the roof, so that the view from above can look in) and to some levels of detail. When it is finished, the
-building is bent a little out of true, as old ones are, and handed over as separate models with a floor plan for the rules.
+belongs to a layer, a storey or the roof, so that the view from above can look in. When it is finished, the building is bent a little out of
+true, as old ones are, and handed over as one model for each layer with a floor plan for the rules.
 """
 import math
 from contextlib import contextmanager
@@ -16,13 +16,12 @@ from materials import BLENDED, SLOTS
 from mesh import HERE, Mesh, move, spin
 from walls import DOORS, THICK, Opening, bare_bricks, build_wall, corner, crumbling, plinth, shrunk
 
-CLOSE, NEAR, ALWAYS, DISTANT, FARTHEST = (0,), (0, 1), (0, 1, 2), (1, 2), (2,)       # levels of detail a part is drawn in, 0 the finest
 SLAB = .24                                                                          # thickness of a floor with its beams
 LEVEL_UP = spin(-math.pi / 2, 'x')                                                  # lays a flat shape down so that it looks up
 SECTION = 2.0                                                                       # metres of wall that break as one piece
 GLASS_WALL = .06                                                                    # thickness of the panes and bars of a veranda
 KNEE = .40                                                                          # what is lower than this is no cover
-LONGEST = 2.2, 4, 6                                                                 # metres an edge may have in each level of detail, so that walls can bend
+LONGEST = 2.2                                                                       # metres an edge may have, so that walls can bend
 
 
 @dataclass
@@ -66,37 +65,35 @@ class Room:
 
 
 class Layers(House):
-    """See above. `lean` is about how far a wall stands out of true eight metres up."""
+    """See above. `lean` is about how far a wall stands out of true eight metres up, `joinery` the paint of the doors and cupboards indoors."""
 
-    def __init__(self, *facts, lean=.035, **manner):
+    def __init__(self, *facts, lean=.035, joinery='Wood_White', **manner):
         super().__init__(*facts, **manner)
+        self.joinery = joinery
         self.walls, self.rooms, self.cover_boxes, self.sags, self.stairways = [], [], [], [], []
         self.floor_holes = []                                                       # (level, outline) where stairs come up
         self.uses, self.reserved = [], []                                           # what rooms.py furnishes, and (level, rectangle) it keeps free
         self.lean, self._broken, self._fallen, self._sag, self._over = lean, {}, None, 0, ROOF
 
-    # ── Layers and levels of detail ──
+    # ── Layers ──
 
     @property
     def mesh(self):
-        """The mesh of the layer and the levels of detail that are being drawn."""
-        key = self._layer, self._lods
-        if key not in self._meshes:
-            self._meshes[key] = Mesh(self.name)
-            self._meshes[key].rng = self.rng
-        return self._meshes[key]
+        """The mesh of the layer that is being drawn."""
+        if self._layer not in self._meshes:
+            self._meshes[self._layer] = Mesh(self.name)
+            self._meshes[self._layer].rng = self.rng
+        return self._meshes[self._layer]
 
     @mesh.setter
-    def mesh(self, first): self.name, self.rng, self._layer, self._lods, self._meshes = first.name, first.rng, 0, ALWAYS, {(0, ALWAYS): first}
+    def mesh(self, first): self.name, self.rng, self._layer, self._meshes = first.name, first.rng, 0, {0: first}
 
     @contextmanager
-    def on(self, layer=None, lods=None):
-        """What is drawn inside this block belongs to a storey or the roof, and only to some levels of detail."""
-        before = self._layer, self._lods
-        self._layer = before[0] if layer is None else layer
-        self._lods = tuple(sorted(set(before[1]) & set(lods))) if lods is not None else before[1]
+    def on(self, layer):
+        """What is drawn inside this block belongs to a storey or the roof."""
+        before, self._layer = self._layer, layer
         yield
-        self._layer, self._lods = before
+        self._layer = before
 
     # ── Walls and roofs ──
 
@@ -159,48 +156,35 @@ class Layers(House):
         look = w.look
         if broken: top, bricks = crumbling(self.rng, broken)
         outline = [(0, low), (long, low)] + top[::-1]
-        with self.on(lods=NEAR):
-            openings, breaches = build_wall(self.mesh, at, outline, [(letters, base)], look, sizes, holes_too=True)
-            if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
-            else:
-                for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):            # the top of the wall, seen when the roof is off
-                    slot = 'WoodBrown' if look.wooden else 'Burnt' if look.burnt else look.core
-                    self.mesh.raw(slot, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
-                                  [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
-        with self.on(lods=FARTHEST):
-            m = self.mesh
-            m.polygon(look.wall, outline, [_rounded(hole) for hole in breaches], at, quarter=look.level)
-            for o in openings: m.polygon(look.door if o.kind in DOORS else 'Glass', o.outline, (), at @ move(y=-.012))
+        openings, breaches = build_wall(self.mesh, at, outline, [(letters, base)], look, sizes, holes_too=True)
+        if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
+        else:
+            for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):                # the top of the wall, seen when the roof is off
+                slot = 'WoodBrown' if look.wooden else 'Burnt' if look.burnt else look.core
+                self.mesh.raw(slot, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
+                              [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
         w.openings[side] += openings
         w.breaches[side] += [tuple(np.mean(hole, 0)) for hole in breaches]
         self.walls.append(Wall(at, long, THICK, level, base, 'timber' if look.wooden else 'brick', True, openings, breaches, broken or []))
 
     def _gable(self, w, side, top, slot, attic):
         """The triangle under the roof: boards, or with no `slot` for them the wall itself, which goes on up."""
-        if not slot:
-            shape = [(0, w.tall), (w.long(side), w.tall)] + [p for p in top[::-1] if p[1] > w.tall + .02]
-            rows = [(attic, w.tall + .10 - (.6 if attic in 's' else .5))] if attic else []
-            with self.on(lods=NEAR): build_wall(self.mesh, w.place(side), shape, rows, w.look.but(bare=0))
-            with self.on(lods=FARTHEST): self.mesh.polygon(w.look.wall, shape, (), w.place(side))
-            return
-        with self.on(lods=NEAR): super()._gable(w, side, top, slot, attic)
+        if slot: return super()._gable(w, side, top, slot, attic)
         shape = [(0, w.tall), (w.long(side), w.tall)] + [p for p in top[::-1] if p[1] > w.tall + .02]
-        with self.on(lods=FARTHEST): self.mesh.polygon(slot, shape, (), w.place(side))
+        rows = [(attic, w.tall + .10 - (.6 if attic in 's' else .5))] if attic else []
+        build_wall(self.mesh, w.place(side), shape, rows, w.look.but(bare=0))
 
     def _cover(self, w, cover, trim):
         """The roof, with a floor of boards under it that is the ceiling of the rooms below."""
         cut = self._fallen
         shown = roofs.between(w.roof, *cut, self.rng) if cut else w.roof
-        with self.on(self._over):
-            with self.on(lods=CLOSE): roofs.finish(self.mesh, shown, cover, trim)
-            with self.on(lods=DISTANT): roofs.finish(self.mesh, shown, cover, trim, plain=True)
+        with self.on(self._over): roofs.finish(self.mesh, shown, cover, trim)
         if self._sag and w.roof.caps: self.sags.append((w, self._sag))
         w.roof.shown = shown
 
     def _small_roof(self, roof, cover, trim):
         roof.shown = roof
-        with self.on(ROOF, CLOSE): roofs.finish(self.mesh, roof, cover, trim)
-        with self.on(ROOF, DISTANT): roofs.finish(self.mesh, roof, cover, trim, plain=True)
+        with self.on(ROOF): roofs.finish(self.mesh, roof, cover, trim)
 
     def _flat_top(self, w, cover):
         with self.on(w.over): super()._flat_top(w, cover)
@@ -209,7 +193,7 @@ class Layers(House):
         """The boards of the loft over a wing, plastered below. They lift off with its roof. `start` is where along x they begin if part of them has
         come down."""
         x0, y0, x1, y1 = start or w.x0 + .1, w.y0 + .1, w.x1 - .1, w.y1 - .1
-        with self.on(w.over, NEAR): self._slab([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], w.tall + .07, .07, 'WoodGrey', below)
+        with self.on(w.over): self._slab([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], w.tall + .07, .07, 'WoodGrey', below)
 
     def _slab(self, outline, top, thick, above, below, holes=()):
         at = move(z=top) @ LEVEL_UP
@@ -247,7 +231,7 @@ class Layers(House):
         """A flat roof that people step out on."""
         self.rooms.append(Room(name, *rect, level, z, 9.0, dict(floor=floor, wrecked=True)))
 
-    def partition(self, start, end, w, doors=(), level=0, thick=.14, trim='Wood_White', leaf='Wood_White'):
+    def partition(self, start, end, w, doors=(), level=0, thick=.14):
         """A wall between rooms from `start` to `end`. `doors` are (metres along, width, state), state being open, shut, or bare without a leaf."""
         z, high = w.look.floor + level * self._storey(w), self._headroom(w, level)
         long = math.dist(start, end)
@@ -259,27 +243,27 @@ class Layers(House):
             outline += [(along - wide / 2, 0), (along - wide / 2, tall), (along + wide / 2, tall), (along + wide / 2, 0)]
             found.append(Opening('d', state, along, z, wide, tall))
         outline += [(long, 0), (long, high), (0, high)]
-        with self.on(level, NEAR):
+        with self.on(level):
             self.mesh.plate('Burnt' if w.look.burnt else 'PlasterInside', outline, thick, (), at @ move(y=-thick / 2))
-            if w.look.burnt: trim = 'WoodCharred'
-            for along, wide, state in doors: self._inner_door(at @ move(along), wide, tall, thick, state, trim, leaf)
+            paint = 'WoodCharred' if w.look.burnt else self.joinery
+            for along, wide, state in doors: self._inner_door(at @ move(along), wide, tall, thick, state, paint)
         self.walls.append(Wall(move(*start) @ at_turn(at), long, thick, level, z, 'plaster', False, found))
 
-    def _inner_door(self, at, wide, tall, thick, state, trim, leaf):
+    def _inner_door(self, at, wide, tall, thick, state, slot):
         m = self.mesh
-        m.boxes(trim, [((k * (wide / 2 + .03), 0, tall / 2), (.08, thick + .05, tall)) for k in (-1, 1)]
+        m.boxes(slot, [((k * (wide / 2 + .03), 0, tall / 2), (.08, thick + .05, tall)) for k in (-1, 1)]
                 + [((0, 0, tall + .03), (wide + .14, thick + .05, .08))], at, grain=True)
         if state == 'bare': return
         swing = at @ move(-wide / 2 + .02) @ spin({'open': 1.75, 'shut': 0}.get(state, .7))
         half = wide / 2 - .03
-        m.boxes(leaf, [((half, 0, tall / 2), (2 * half, .035, tall - .03))]
+        m.boxes(slot, [((half, 0, tall / 2), (2 * half, .035, tall - .03))]
                 + [((half, 0, tall * s), (2 * half - .2, .055, tall * .36)) for s in (.25, .72)], swing)
         m.boxes('Metal_Grey', [((2 * half - .07, 0, 1.0), (.10, .13, .025))], swing)
 
     def _paint_rooms(self):
         """Paint, skirting boards and floors, with the openings of whatever wall stands behind."""
         for r in self.rooms:
-            with self.on(r.level, CLOSE):
+            with self.on(r.level):
                 m = self.mesh
                 x0, y0, x1, y1 = r.x0 - .08, r.y0 - .08, r.x1 + .08, r.y1 + .08                 # a little under the walls
                 holes = [hole for level, hole in self.floor_holes if level == r.level and all(x0 < x < x1 and y0 < y < y1 for x, y in hole)]
@@ -333,11 +317,11 @@ class Layers(House):
     def stairs(self, at, wide, rise, steps, tread=.28, slot='Concrete', level=0, before=(), arrives=True):
         """A straight flight that climbs along +y from its place, with an iron handrail on its left. If it `arrives` on the next floor, its
         handrail belongs there, because it stands up above the walls below. `before` are the points one has passed on the flights below it."""
-        with self.on(level, NEAR):
+        with self.on(level):
             high = rise / steps
             self.mesh.boxes(slot, [((0, (i + .5) * tread, (i + .5) * high - .06), (wide, tread + .02, high + .12)) for i in range(steps)], at)
             slope = [((-wide / 2 + .05, (i + .5) * tread, (i + 1) * high + .45), (.02, .02, .90)) for i in range(0, steps, 2)]
-        with self.on(level + arrives, NEAR):
+        with self.on(level + arrives):
             self.mesh.boxes('Metal_Black', slope, at)
             self.mesh.tube('Wood_Brown', [(-wide / 2 + .05, 0, high + .9), (-wide / 2 + .05, steps * tread, rise + .9 + high * .2)], .028, 6, at)
         corners = np.array([(at @ (x, y, 0, 1))[:2] for x in (-wide / 2, wide / 2) for y in (-.7, steps * tread + .7)])
@@ -348,16 +332,13 @@ class Layers(House):
 
     # ── Things that give cover ──
 
-    def put(self, make, at, *rest, stops='wood', level=None, lods=CLOSE, plain=None, **more):
-        """Draws a thing with `make(mesh, place, ...)` and notes it as cover if it is high enough to hide behind. `stops` names what it is made of,
-        `plain` the slot of the box that stands for it from far away."""
+    def put(self, make, at, *rest, stops='wood', level=None, **more):
+        """Draws a thing with `make(mesh, place, ...)` and notes it as cover if it is high enough to hide behind. `stops` names what it is made of."""
         thing = Mesh('thing'); thing.rng = self.rng
         make(thing, HERE, *rest, **more)
-        with self.on(level, lods): self.mesh.add(thing, at)
-        low, high = thing.bounds()
-        if plain:
-            with self.on(level, DISTANT): self.mesh.box(plain, (low + high) / 2, (high - low) * (.95, .9, .95), at)
-        self.note_cover(at, low, high, stops, make.__name__, level)
+        level = self._layer if level is None else level
+        with self.on(level): self.mesh.add(thing, at)
+        self.note_cover(at, *thing.bounds(), stops, make.__name__, level)
 
     def note_cover(self, at, low, high, stops, what, level=None):
         """Tells the rules of a solid thing: a box from `low` to `high` at a place."""
@@ -397,29 +378,15 @@ class Layers(House):
             moved[:, 2] -= deep * hang * up * over
         return moved
 
-    def _merged(self, layer, lod):
-        whole = Mesh(self.name)
-        for (part, lods), mesh in self._meshes.items():
-            if lod in lods and layer in (None, part): whole.add(mesh)
-        whole.drop_slivers((0, .05, .07)[lod])
-        whole.divide(LONGEST[lod])
-        whole.bend(self._out_of_true)
-        return whole
-
     def models(self, front):
-        """{ending of the file name: mesh}. The finest level comes storey by storey, dirt and window glass in files of their own;
-        `far1` and `far2` are the whole building for seeing it from further away."""
+        """{ending of the file name: mesh}, one for each layer, with dirt and window glass in files of their own."""
         self._paint_rooms()
         made = {}
-        for layer in sorted({part for part, _ in self._meshes}, key=str):
+        for layer, mesh in sorted(self._meshes.items(), key=lambda item: str(item[0])):
+            mesh.divide(LONGEST); mesh.bend(self._out_of_true); mesh.turn(self._to_plot(front))
             name = layer if layer == ROOF else f'storey{layer}'
-            films, made[name] = self._merged(layer, 0).split(lambda slot: SLOTS[slot].set in BLENDED)
+            films, made[name] = mesh.split(lambda slot: SLOTS[slot].set in BLENDED)
             if films.slots: made[name + '_marks'] = films
-        for lod in (1, 2):
-            _, whole = self._merged(None, lod).split(lambda slot: SLOTS[slot].set == 'Stains')
-            if 'Pane' in whole._parts: whole._parts['Glass'] += whole._parts.pop('Pane')
-            made[f'far{lod}'] = whole
-        for mesh in made.values(): mesh.turn(self._to_plot(front))
         return made
 
     def _to_plot(self, front): return spin({'+z': 0, '-z': 2, '-x': -1}[front] * math.pi / 2) @ move(-self.size[0] / 2, -self.size[1] / 2)
@@ -458,9 +425,6 @@ class Layers(House):
 def at_turn(at):
     turned = at.copy(); turned[:3, 3] = 0
     return turned
-
-
-def _rounded(hole): return [tuple(np.round(p, 2)) for p in hole[::2]]
 
 
 def _opening(o, foot):

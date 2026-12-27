@@ -101,13 +101,14 @@ def _top(outline, x):
 
 
 def _spaced(openings, length):
-    """Moves openings of one row in from the ends of the wall, and narrows neighbours that would touch."""
+    """Moves openings of one row in from the ends of the wall, and narrows windows that would touch their neighbour."""
     for o in openings:
         o.w = min(o.w, length - .5)
         o.x = min(max(o.x, o.w / 2 + .25), length - o.w / 2 - .25)
     for a, b in zip(openings, openings[1:]):
         over = (a.x + a.w / 2 + .3) - (b.x - b.w / 2)
-        if over > 0: a.w -= over / 2; b.w -= over / 2
+        windows = [o for o in (a, b) if o.kind not in DOORS] or (a, b)
+        for o in windows: o.w -= max(over, 0) / len(windows)
     return openings
 
 
@@ -169,8 +170,9 @@ def _flaked(m, outline, openings, torn, look):
     for _ in range(round(look.bare * (right - left) * (max(zs) - foot) / 10 * 3)):                 # two in three find no room
         rx, rz = m.rng.uniform(.10, .55) , m.rng.uniform(.08, .32)
         x = m.rng.uniform(left + rx, max(left + rx + .01, right - rx))
-        z = foot + rz + (_top(outline, x) - foot - 2 * rz) * m.rng.random() ** 1.8                 # most low down, where the damp is
-        if x + rx > right or z + rz > min(_top(outline, x + k * rx) for k in (-1, 0, 1)) - .12: continue
+        above = _top(outline, x) - foot - 2 * rz
+        z = foot + rz + above * m.rng.random() ** 1.8                                              # most low down, where the damp is
+        if above < 0 or x + rx > right or z + rz > min(_top(outline, x + k * rx) for k in (-1, 0, 1)) - .12: continue
         if any(abs(x - a) < rx * 1.3 + w and abs(z - b) < rz * 1.3 + h for a, b, w, h in taken): continue
         patches.append(_crumbled(m.rng, x, z, rx, rz)); taken.append((x, z, rx, rz))
     return patches
@@ -495,14 +497,15 @@ def glazed_wall(m, at, length, tall, look, door=None, floor=.3, diamonds=False):
     knee, head = floor + .78, tall - .14
     gap = [] if door is None else [(door - .46, door + .46)]
     spans = [(0, length)] if not gap else [(0, gap[0][0]), (gap[0][1], length)]
+    unseen = () if look.glass == 'Pane' else FRONT_ONLY
     for a, b in spans:
         if b - a < .15: continue
-        m.polygon(look.wall if look.wooden else look.trim, [(a, 0), (b, 0), (b, knee), (a, knee)], (), at)
-        m.polygon('Glass', [(a, knee), (b, knee), (b, head), (a, head)], (), at @ move(y=.05))
+        m.box(look.wall if look.wooden else look.trim, ((a + b) / 2, .015, knee / 2), (b - a, .03, knee), at, unseen, grain=True)
+        m.polygon(look.glass, [(a, knee), (b, knee), (b, head), (a, head)], (), at @ move(y=.05))
         count = max(1, round((b - a) / .52))
         uprights = [((a + (b - a) * i / count, .02, (knee + head) / 2), (.045 if 0 < i < count else .09, .06, head - knee)) for i in range(count + 1)]
         levels = [((a + b) / 2, .022, knee + (head - knee) * s) for s in (.33, .66)]
-        m.boxes(look.frame, uprights + [(c, (b - a, .045, .035)) for c in levels], at, FRONT_ONLY, grain=True)
+        m.boxes(look.frame, uprights + [(c, (b - a, .045, .035)) for c in levels], at, unseen, grain=True)
         if diamonds: _diamonds(m, at, a, (b - a) / count, count, knee + (head - knee) * .66, head, look)
         m.box(look.trim, ((a + b) / 2, -.025, knee), (b - a, .09, .06), at, grain=True)
     m.box(look.frame, (length / 2, .01, tall - .07), (length, .10, .14), at, grain=True)
