@@ -99,9 +99,11 @@ Point astray(Battle& battle, double least, double most) {
     return {math::cos(angle) * off, math::sin(angle) * off};
 }
 
+bool isSamePlace(const Laying& before, Point at) { return gap(before.at, at) <= SAME_PLACE; }
+
 /** Points a gun at a place, better than before if the same observer has just seen where the last rounds fell. */
 Laying lay(Battle& battle, const std::optional<Laying>& before, const Unit& observer, Point at, Point gun = {}) {
-    if (before && before->observer == observer.id && gap(before->at, at) <= SAME_PLACE && gap(before->gun, gun) < 1) {
+    if (before && before->observer == observer.id && isSamePlace(*before, at) && gap(before->gun, gun) < 1) {
         const double left = 1 - std::min(.9, LEARNT * skillOf(battle, observer, at));
         return {observer.id, at, {before->off.x * left, before->off.z * left}, gun};
     }
@@ -163,7 +165,8 @@ Outcome callSupport(Battle& battle, Unit& unit, BatteryId battery, bool isSmoke,
     if (usesPoints(unit)) pay(unit, fireCallCost(battle, unit, battery, isSmoke));
     else unit.main = false;
     if (FireMission* running = missionOf(battle, caller, battery)) {
-        running->laying = lay(battle, running->laying, caller, at);
+        if (isSamePlace(running->laying, at)) running->laying.at = at; // he has seen nothing new, and corrects when the next rounds have fallen
+        else running->laying = lay(battle, std::nullopt, caller, at);
         running->isSmoke = isSmoke;
         return {{event::FireCalled{unit.id, caller.id, battery, at, running->due - battle.turn}}};
     }

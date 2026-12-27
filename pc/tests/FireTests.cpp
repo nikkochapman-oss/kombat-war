@@ -265,6 +265,15 @@ TEST("as long as the observer is up he corrects every salvo, and he can shift th
     CHECK(applyOrder(position.battle, order::CeaseFire{position.leader}) && position.battle.missions.empty() && !applyOrder(position.battle, order::CeaseFire{position.leader}));
 }
 
+TEST("shifting the fire a little before anything has fallen does not make it any better") {
+    Position position;
+    CHECK(position.call(position.leader, GUNS, true));
+    const Point off = position.battle.missions[0].laying.off;
+    position.at.x -= 10;
+    CHECK(position.call(position.leader, GUNS, true) && gap(position.battle.missions[0].laying.off, off) == 0);
+    CHECK(gap(position.battle.missions[0].laying.at, position.at) == 0);
+}
+
 // ── Danger close ──
 
 TEST("fire on people of one's own is a warning first, changes nothing, and is carried out when it is confirmed") {
