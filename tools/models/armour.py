@@ -5,11 +5,14 @@ its turret and gun turn: each is built around its own pivot and saved as its own
 A part says which slot it wants (paint, track steel, canvas ...). Colour, wear, dust and mud belong to the material, not to the shape,
 so one model can wear any look.
 """
+import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from itertools import product
 from typing import Callable
 
+import bpy                                                          # must come before bmesh, which it provides
+import bmesh
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
@@ -25,6 +28,7 @@ SLOTS.update({                                                      # to be move
     'Canvas': Slot('Burlap', '#6b6a4c', two_sided=True),
     'Lens': Slot('Glass'), 'Net': Slot('Burlap', '#66703f', two_sided=True), 'WhitePaint': Slot('MetalPainted', '#e6e3da'),
     'Mud': Slot('GardenSoil', '#cdb79a'),
+    'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),
 })
 
 SIDES = -1, 1
@@ -78,6 +82,56 @@ def taper(m, slot, low, high, tall, at=HERE):
     faces = [(b[0], b[1], b[2], b[3])] + [(a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]) for i in range(4)]
     corners = np.array([[f[i] for i in t] for f in faces for t in ((0, 1, 2), (0, 2, 3))])
     m.soup(slot, corners, corners[..., [0, 2]] / tile_of(slot), at)
+
+
+def forged(m, slot, points, at=HERE, edge=.008):
+    """A solid with flat faces round the points given, however they lie, its edges bevelled. Most armour is made of these."""
+    shape = bmesh.new()
+    for point in points: shape.verts.new(point)
+    hull = bmesh.ops.convex_hull(shape, input=shape.verts)
+    inside = {v for key in ('geom_interior', 'geom_unused') for v in hull[key] if isinstance(v, bmesh.types.BMVert)}
+    bmesh.ops.delete(shape, geom=list(inside), context='VERTS')
+    bmesh.ops.dissolve_limit(shape, angle_limit=.02, verts=shape.verts, edges=shape.edges)
+    bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
+    bevels = set(bmesh.ops.bevel(shape, geom=shape.edges[:], offset=edge, segments=1, profile=.5, affect='EDGES', clamp_overlap=True)['faces'])
+    shape.verts.index_update()
+    normals = np.zeros((len(shape.verts), 3))
+    for face in sorted(shape.faces, key=lambda f: (f not in bevels, f.calc_area())):                       # the widest face has the last word
+        for v in face.verts: normals[v.index] = face.normal
+    corners = np.array([v.co for v in shape.verts])
+    across = np.array([(1, 2), (0, 2), (0, 1)])[np.abs(normals).argmax(1)]
+    triangles = [[loop.vert.index for loop in loops] for loops in shape.calc_loop_triangles()]
+    shape.free()
+    m.raw(slot, corners, normals, np.take_along_axis(corners, across, 1) / tile_of(slot), triangles, at)
+
+
+def prism(outline, left, right):
+    """The corners of a shape drawn as (y, z) that reaches from `left` to `right`, for `forged`."""
+    return [(x, y, z) for x in (left, right) for y, z in outline]
+
+
+def shell(m, slot, points, thick=.006, at=HERE):
+    """Pressed sheet metal: a grid of points as in Mesh.grid with a thickness towards its back, closed round its rim."""
+    points = np.array(points, float)
+    normals = np.cross(np.gradient(points, axis=1), np.gradient(points, axis=0))
+    normals /= np.maximum(np.linalg.norm(normals, axis=2), 1e-9)[..., None]
+    back = points - normals * thick
+    far = [np.concatenate([np.zeros_like(points[:1, :, 0] if a == 0 else points[:, :1, 0]), np.linalg.norm(np.diff(points, axis=a), axis=2)], a).cumsum(a)
+           for a in (1, 0)]
+    uvs = np.stack([far[0], -far[1]], -1) / tile_of(slot)
+    m.grid(slot, points, uvs, at)
+    m.grid(slot, back[:, ::-1], uvs[:, ::-1], at)
+    for front, behind in ((points[0], back[0]), (points[-1][::-1], back[-1][::-1]), (points[:, 0][::-1], back[:, 0][::-1]), (points[:, -1], back[:, -1])):
+        m.grid(slot, np.stack([behind, front]), np.zeros((2, len(front), 2)), at, smooth=False)
+
+
+def weld(m, path, radius=.007, slot='Armour'):
+    """The bead a welder has left along a seam."""
+    path = np.array(path, float)
+    count = max(2, round(np.linalg.norm(np.diff(path, axis=0), axis=1).sum() / .05))
+    t = np.linspace(0, len(path) - 1, count)
+    line = np.stack([np.interp(t, range(len(path)), path[:, k]) for k in range(3)], -1)
+    m.tube(slot, line, radius * m.rng.uniform(.7, 1.25, count), 5)
 
 
 def lathe(m, slot, profile, at=HERE, sides=16):
@@ -517,15 +571,88 @@ class Look:
 
 
 @dataclass
-class Vehicle:
-    """A finished vehicle: its models by name, and where each turns, given in the one that carries it."""
-    parts: dict = field(default_factory=dict)
-    pivots: dict = field(default_factory=dict)
+class Joint:
+    """Where a part sits on the one that carries it. A turret turns about the z axis of its place, a gun and a hatch about x, a wheel about z."""
+    part: str
+    place: np.ndarray
+    parent: str | None
 
-    def triangle_count(self): return sum(m.triangle_count() for m in self.parts.values())
+
+class Vehicle:
+    """A finished vehicle: its parts by name, and the joints that put them together. One wheel is modelled once and sits on many joints."""
+
+    def __init__(self, seed=0): self.parts, self.joints, self.seed = {}, {}, seed
+
+    def part(self, name):
+        """The part of that name, empty when first asked for."""
+        if name not in self.parts: self.parts[name] = Mesh(name, self.seed + len(self.parts))
+        return self.parts[name]
+
+    def fit(self, name, place=HERE, parent=None, part=None): self.joints[name] = Joint(part or name, np.array(place, float), parent)
+
+    def where(self, name, turned=None):
+        """The place of a joint on the whole vehicle. `turned` has the turns of some joints as places."""
+        joint, turned = self.joints[name], turned or {}
+        carrier = self.where(joint.parent, turned) if joint.parent else HERE
+        return carrier @ joint.place @ turned.get(name, HERE)
+
+    def triangle_count(self): return sum(self.parts[joint.part].triangle_count() for joint in self.joints.values())
+
+    def corners(self):
+        """Every triangle of the whole vehicle, n x 3 x 3."""
+        places = [(self.where(name), self.parts[joint.part].corners()) for name, joint in self.joints.items()]
+        return np.concatenate([corners @ at[:3, :3].T + at[:3, 3] for at, corners in places])
+
+    def lighter(self, budget, smallest):
+        """The same vehicle for a view from further away: nothing smaller than `smallest` metres, and about `budget` triangles."""
+        light = Vehicle()
+        light.joints, light.parts = self.joints, {name: _without_small(m, smallest) for name, m in self.parts.items()}
+        share = min(1, budget / light.triangle_count())
+        light.parts = {name: _simplified(m, share) for name, m in light.parts.items()}
+        return light
 
     def save(self, folder, name):
-        for part, m in self.parts.items(): m.save(folder / f'SM_{name}_{part}.glb')
+        """One file for each part, and a list of the joints. Places are rows of a matrix, in metres, as the parts were built: x left, -y forward, z up."""
+        for part in {joint.part for joint in self.joints.values()}: self.parts[part].save(folder / f'SM_{name}_{part}.glb')
+        joints = {joint: {'file': f'SM_{name}_{j.part}.glb', 'parent': j.parent, 'place': j.place.round(5).tolist()} for joint, j in self.joints.items()}
+        (folder / f'{name}.json').write_text(json.dumps(joints, indent=1) + '\n')
+
+
+def _without_small(m, smallest):
+    kept = Mesh(m.name)
+    for slot, parts in m._parts.items():
+        kept._parts[slot] = [part for part in parts if len(part[0]) and np.ptp(part[0], axis=0).max() >= smallest]
+    return kept
+
+
+def _simplified(m, share, crease=math.radians(38)):
+    """The model with about this share of its triangles, slot by slot."""
+    small = Mesh(m.name)
+    for slot in m.slots:
+        points, _, uvs, triangles = m.joined(slot)
+        mesh = bpy.data.meshes.new(slot)
+        mesh.from_pydata(points.tolist(), [], triangles.tolist())
+        mesh.uv_layers.new().data.foreach_set('uv', uvs[triangles.ravel()].ravel())
+        shape = bmesh.new()
+        shape.from_mesh(mesh)
+        bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=5e-4)
+        shape.to_mesh(mesh)
+        shape.free()
+        body = bpy.data.objects.new(slot, mesh)
+        bpy.context.scene.collection.objects.link(body)
+        body.modifiers.new('fewer', 'DECIMATE').ratio = share
+        done = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        done.set_sharp_from_angle(angle=crease)
+        done.calc_loop_triangles()
+        loops = np.array([t.loops for t in done.loop_triangles]).ravel()
+        places = np.array([v.co for v in done.vertices])[[done.loops[i].vertex_index for i in loops]]
+        normals = np.array([done.corner_normals[i].vector for i in loops])
+        spots = np.array([done.uv_layers[0].data[i].uv for i in loops])
+        rows, number = np.unique(np.hstack([places, normals, spots]).round(6), axis=0, return_inverse=True)
+        small.raw(slot, rows[:, :3], rows[:, 3:6], rows[:, 6:], number.reshape(-1, 3))
+        bpy.data.objects.remove(body)
+        for used in (mesh, done): bpy.data.meshes.remove(used)
+    return small
 
 
 DECK, BELLY, TUB = 1.32, .46, 1.02                                  # height of the hull roof and floor, half the width between the tracks
@@ -543,12 +670,14 @@ GUN_LONG = 4.68                                                     # from the p
 
 
 def t64bv(look, seed=64):
-    tank = Vehicle({name: Mesh(f't64bv_{name}', seed + i) for i, name in enumerate(('hull', 'tracks', 'turret', 'gun'))},
-                   {'hull': (0, 0, 0), 'tracks': (0, 0, 0), 'turret': TURRET_AT, 'gun': GUN_AT})
-    _hull(tank.parts['hull'], look)
-    _running_gear(tank.parts['hull'], tank.parts['tracks'])
-    _turret(tank.parts['turret'], look)
-    _gun(tank.parts['gun'])
+    tank = Vehicle(seed)
+    hull, tracks, turret, gun = (tank.part(name) for name in ('hull', 'tracks', 'turret', 'gun'))
+    for name, place, parent in (('hull', HERE, None), ('tracks', HERE, 'hull'), ('turret', move(*TURRET_AT), 'hull'), ('gun', move(*GUN_AT), 'turret')):
+        tank.fit(name, place, parent)
+    _hull(hull, look)
+    _running_gear(hull, tracks)
+    _turret(turret, look)
+    _gun(gun)
     look.dress(tank)
     return tank
 
