@@ -1,0 +1,185 @@
+// What an order would do, drawn on the ground before it is given: the way, the danger, the blast, the sector.
+/* global Client, THREE, surface */
+Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) => {
+    const { PAINT } = marks;
+    const LIFT = 0.8;
+    const STEPS_ACROSS = 24;
+    const STEPS_OUT = 14;
+    const percent = share => `${Math.round(share * 100)}%`;
+
+    const sectorPaint = (color, opacity) => ({
+        fill: new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide }),
+        edge: new THREE.LineBasicMaterial({ color, opacity: 0.7, transparent: true, depthTest: false }),
+    });
+    const PLANNED = sectorPaint(0x4d9bff, 0.28);
+    const OURS = sectorPaint(0x4d9bff, 0.06);
+    const THEIRS = sectorPaint(0xff5a3c, 0.1);
+    const sectors = [];
+
+    // ── Sectors of fire ──
+
+    function drawSector({ x, z }, { face, half, reach }, { fill, edge }, list) {
+        const positions = [];
+        const triangles = [];
+        const row = STEPS_ACROSS + 1;
+        for (let out = 0; out <= STEPS_OUT; out++) {
+            for (let i = 0; i <= STEPS_ACROSS; i++) {
+                const angle = face - half + (2 * half * i) / STEPS_ACROSS;
+                const distance = (reach * out) / STEPS_OUT;
+                const px = x + Math.sin(angle) * distance;
+                const pz = z - Math.cos(angle) * distance;
+                positions.push(px, surface(px, pz) + LIFT, pz);
+                const at = out * row + i;
+                if (out && i) triangles.push(at, at - 1, at - row, at - 1, at - row - 1, at - row);
+            }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex(triangles);
+        const along = Array.from({ length: STEPS_OUT + 1 }, (_, out) => out * row);
+        const rim = Array.from({ length: row }, (_, i) => STEPS_OUT * row + i);
+        const outline = new THREE.BufferGeometry();
+        outline.setAttribute('position', geometry.attributes.position);
+        outline.setIndex([along, along.map(at => at + STEPS_ACROSS), rim].flatMap(line => line.slice(1).flatMap((at, i) => [line[i], at])));
+        for (const shape of [new THREE.Mesh(geometry, fill), new THREE.LineSegments(outline, edge)]) {
+            shape.renderOrder = 4;
+            shape.frustumCulled = false;
+            scene.add(shape);
+            list.push(shape);
+        }
+    }
+
+    function clearList(list) {
+        for (const mesh of list.splice(0)) {
+            scene.remove(mesh);
+            mesh.geometry.dispose();
+        }
+    }
+
+    /** All sectors that somebody covers and the player knows of. */
+    function showSectors(state) {
+        clearList(sectors);
+        for (const unit of state.units) if (unit.sector) drawSector(unit, unit.sector, unit.side ? THEIRS : OURS, sectors);
+        requestFrame();
+    }
+
+    const planned = [];
+
+    function clear() {
+        clearList(planned);
+        marks.clear();
+        labels.showPathTag();
+    }
+
+    function tag(text, x, z, isBad = false) {
+        labels.showPathTag(text, x, z);
+        document.querySelector('.spot')?.classList.toggle('bad', isBad);
+    }
+
+    // ── One preview for each kind of order. Each returns { order, why, words } ──
+
+    function move(unit, at) {
+        clear();
+        const { path, cost, danger, cover } = rules.ask(`route ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
+        if (!path.length) return { why: cost > unit.left ? 'Too far for this turn' : 'No way there this turn' };
+        const [x, z] = path[path.length - 1];
+        const isRisky = danger.length > 0;
+        marks.ribbon(path, 0.35, isRisky ? PAINT.range : PAINT.path);
+        for (const id of danger) {
+            const foe = figures.get(id);
+            if (foe) marks.dashes(foe, { x, z }, 0.18, PAINT.range);
+        }
+        const words = [`${Math.round(cost)} m`];
+        if (cover >= 0.1) words.push(cover >= 0.5 ? 'good cover' : 'some cover');
+        else if (cover !== undefined) words.push('no cover');
+        if (isRisky) words.push(`${danger.length} can fire at you`);
+        tag(words.join(' · '), x, z, isRisky);
+        return { order: `move ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: isRisky ? 'Somebody with a loaded gun can see part of this way. Smoke, or fire at him first, would help.' : '' };
+    }
+
+    /** The chance that at least one round of the burst hits. */
+    const chanceOf = ({ p, shots }) => 1 - (1 - p) ** shots;
+
+    const describeOdds = (forecast, target) => {
+        const isSoldier = target.posture !== undefined;
+        const parts = [`${percent(chanceOf(forecast))} to hit`];
+        if (forecast.shots > 1) parts[0] += ` (${forecast.shots} rounds, ${percent(forecast.p)} each)`;
+        if (forecast.cover >= 0.1) parts.push('he has cover');
+        if (forecast.plate) parts.push(forecast.plate === 'roof' ? 'strikes the roof' : `strikes the ${forecast.plate}`);
+        if (forecast.dmg < 1 && !isSoldier) parts.push('cannot get through');
+        if (forecast.kill >= 0.05) parts.push(`${percent(forecast.kill)} that its ammunition blows`);
+        return `${parts.join(', ')}.`;
+    };
+
+    function fireAtUnit(unit, weapon, target) {
+        clear();
+        const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id}`);
+        marks.dashes(unit, target, 0.25, forecast.why ? PAINT.blocked : PAINT.aim);
+        if (forecast.why) return { why: forecast.why };
+        const warning = warnOf(forecast);
+        return { order: `fire ${unit.id} ${weapon.id} ${target.id}`, words: [describeOdds(forecast, target), warning].filter(Boolean).join(' '), isRisky: Boolean(warning) };
+    }
+
+    function warnOf({ own }) {
+        const names = own.map(id => figures.get(id)?.unit).filter(Boolean).map(unit => unit.name.split(' ')[0]);
+        return names.length ? `Careful: ${names.join(' and ')} would be in the blast.` : '';
+    }
+
+    function fireAtGround(unit, weapon, at) {
+        clear();
+        const forecast = rules.ask(`aimat ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
+        const [lethal, severe, light] = weapon.rings;
+        if (weapon.smoke) marks.ring(at.x, at.z, 0, 11, PAINT.smoke);
+        else if (weapon.rings.length) {
+            marks.ring(at.x, at.z, 0, lethal, PAINT.lethal);
+            marks.ring(at.x, at.z, lethal, severe, PAINT.severe);
+            marks.ring(at.x, at.z, severe, light, PAINT.light);
+        }
+        marks.ring(unit.x, unit.z, weapon.range - 0.3, weapon.range + 0.3, PAINT.range);
+        if (forecast.why) return { why: forecast.why };
+        const warning = warnOf(forecast);
+        if (!weapon.smoke) tag(warning ? 'Friends inside' : `${forecast.foes} in the blast`, at.x, at.z, Boolean(warning));
+        return { order: `fireat ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: warning, isRisky: Boolean(warning) };
+    }
+
+    function suppress(unit, weapon, at) {
+        clear();
+        marks.ring(at.x, at.z, 0, 14, PAINT.area);
+        marks.ring(at.x, at.z, 13.6, 14, PAINT.areaEdge);
+        marks.dashes(unit, at, 0.25, PAINT.aim);
+        if (Math.hypot(at.x - unit.x, at.z - unit.z) > weapon.range) return { why: 'Out of range' };
+        return { order: `suppress ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: 'Few hits, but everyone in the circle aims and moves worse.' };
+    }
+
+    function sector(unit, weapon, at, isFinal) {
+        clear();
+        const line = `${isFinal ? 'final' : 'sector'} ${unit.id} ${weapon.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`;
+        drawSector(unit, rules.ask(line), PLANNED, planned);
+        requestFrame();
+        return {
+            order: line,
+            words: isFinal ? 'Fires on everybody who crosses this line, for as long as the belt lasts.' : 'Fires on the first who moves in here on the enemy’s turn, and aims better than a snap shot.',
+        };
+    }
+
+    function call(kind, at) {
+        clear();
+        marks.ring(at.x, at.z, 0, 12, PAINT.area);
+        marks.ring(at.x, at.z, 11.5, 12, PAINT.areaEdge);
+        return { order: `call ${kind} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: 'The tank and the squad set off when you end your turn.' };
+    }
+
+    /** The chance to hit every enemy in sight with this weapon, by unit id. */
+    function oddsFor(unit, weapon, state) {
+        const odds = new Map();
+        if (weapon.smoke || weapon.id === 'frag') return odds;
+        for (const target of state.units) {
+            if (target.side === 0) continue;
+            const forecast = rules.ask(`aim ${unit.id} ${weapon.id} ${target.id}`);
+            odds.set(target.id, forecast.why || forecast.p < 0 ? '–' : percent(chanceOf(forecast)));
+        }
+        return odds;
+    }
+
+    return { clear, showSectors, move, fireAtUnit, fireAtGround, suppress, sector, call, oddsFor };
+};

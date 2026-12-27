@@ -189,6 +189,11 @@ Alert alertOf(const Battle& battle, const Unit& unit) {
     return mightSnap(battle, unit) ? Alert::Ready : Alert::Spent;
 }
 
+Sector sectorFor(const Unit& unit, const Weapon& weapon, Point at, bool isFinal) {
+    const int shots = isFinal ? 4 : isBigGun(weapon) && unit.skill < ELITE ? 1 : 2;
+    return {weapon.id, math::atan2(at.x - unit.x, unit.z - at.z), isFinal ? FINAL_HALF : SECTOR_HALF, isFinal ? std::min(FINAL_REACH, weapon.range) : weapon.range, shots, isFinal};
+}
+
 bool covers(const Unit& unit, Point at) { return unit.sector && gap(unit, at) <= unit.sector->reach && isInArc(unit.sector->face, unit.sector->half, unit, at); }
 
 std::vector<int> whoCovers(const Battle& battle, int side, Point at) {
@@ -215,9 +220,8 @@ std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon
     if (!isPoint(at) || gap(unit, at) < 1 || whyNoSector(unit, weapon, isFinal) != Refusal::Allowed) return std::nullopt;
     (weapon.slot == WeaponSlot::Main ? unit.main : unit.bonus) = false;
     unit.left -= weapon.setup;
-    unit.aim = math::atan2(at.x - unit.x, unit.z - at.z);
-    const int shots = isFinal ? 4 : isBigGun(weapon) && unit.skill < ELITE ? 1 : 2;
-    unit.sector = Sector{weapon.id, unit.aim, isFinal ? FINAL_HALF : SECTOR_HALF, isFinal ? std::min(FINAL_REACH, weapon.range) : weapon.range, shots, isFinal};
+    unit.sector = sectorFor(unit, weapon, at, isFinal);
+    unit.aim = unit.sector->face;
     battle.orders.push_back(order::Sector{unit.id, weapon.id, at, isFinal});
     return Outcome{{event::Covering{unit.id}}};
 }

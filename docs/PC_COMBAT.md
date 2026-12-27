@@ -90,3 +90,15 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Gunner:** loses up to half of his aim. **Commander:** the vehicle sees up to 30% less and reacts later. **Loader:** without one a howitzer fires every other turn.
 - Nobody at the wheel or the gun means no driving or no firing. `order::Swap` puts somebody else there. It takes the whole turn, and he is not as good at it.
 - **Rank decides how much it matters.** The same graze costs an elite driver a fifth of what it costs a conscript. After a serious hit half of all conscript crews and a quarter of reservist crews abandon the vehicle.
+
+## Single soldiers
+
+A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of that file.
+
+- **Posture.** Standing, crouching or lying down. Crouching makes him a fifth harder to hit and 30% slower. Lying down makes him almost half as easy to hit and hard to find, but he crawls at a third of his pace.
+- **Pressure**, 0 to 100. Every round that passes close adds to it, and so do hits, blasts and a friend going down. It takes away up to 55% of his aim and 70% of his pace. From 80 he is pinned. It fades every turn, and a high rank softens it.
+- **Wounds.** A hit is a hidden roll: light, serious, crippling or dead. The weapon sets the odds. A rifle bullet wounds lightly in about half of all cases and kills in about one of eight. The view must not show how bad it is before the battle is over.
+- **Casualties.** Whoever is down bleeds for three or four rounds. A medic stops that at once, anybody else in half of all tries. He can also be carried off: 30 m from the edge of the battlefield he is safe.
+- **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
+
+`TestBattle.cpp` puts all of this into one small fight. `pc/test-battle` makes it playable in a browser.

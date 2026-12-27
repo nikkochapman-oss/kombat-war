@@ -21,6 +21,7 @@ After changes from GitHub, run `Build-Game.bat` again. If files in `pc\art` have
 | `KombatWar/Content/Python` | Builds a whole battlefield inside Unreal from the files in `art` |
 | `art/terrain` | Heights, ground layers, buildings, things, fields and trees of a map. Made by `node tools/export-maps.js` and `python3 tools/pc/terrain.py` |
 | `art/textures`, `art/models` | Our own textures and models, made by `python3 tools/models/build.py` |
+| `test-battle` | One small battle to play in a browser, by the same C++ rules, to find out whether they are fun. A quick view that will be thrown away: `sh pc/test-battle/build.sh` makes it in `build/test-battle`, `smoke.py` plays it |
 | `tests` | Checks that need no Unreal, see below |
 
 Everything Unreal builds from `art` (levels, materials, imported models) is not kept in Git. Change the source files or the scripts, not the results.

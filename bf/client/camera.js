@@ -1,8 +1,6 @@
 // The view over the battlefield: where it looks, how it glides there, and the way between screen and ground.
 /* global Client, THREE, MW, MH, mid, ground, surface */
-Client.createCamera = ({ viewport, timeline, onMove }) => {
-    const NEAREST = 60;
-    const FARTHEST = 680;
+Client.createCamera = ({ viewport, timeline, onMove, nearest = 60, farthest = 680 }) => {
     const MAP_EDGE = 20;
     const LONGEST_DRAG = 60; // metres per event, so a finger near the horizon cannot fling the map away
     const HIGHEST_GROUND = 60; // no terrain is above this, so the search for the ground starts here
@@ -30,11 +28,11 @@ Client.createCamera = ({ viewport, timeline, onMove }) => {
 
     /** Brings the lens in line with the pose. Call it after changing the pose. */
     function apply() {
-        pose.distance = mid(pose.distance, NEAREST, FARTHEST);
+        pose.distance = mid(pose.distance, nearest, farthest);
         pose.x = mid(pose.x, MAP_EDGE, MW - MAP_EDGE);
         pose.z = mid(pose.z, MAP_EDGE, MH - MAP_EDGE);
         const height = ground(pose.x, pose.z);
-        const pitch = 0.87 + mid((pose.distance - NEAREST) / 620, 0, 1) * 0.33; // steeper from high up
+        const pitch = 0.87 + mid((pose.distance - nearest) / (farthest - nearest), 0, 1) * 0.33; // steeper from high up
         const back = Math.cos(pitch) * pose.distance;
         lens.position.set(
             pose.x - Math.sin(pose.yaw) * back,

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hold the village</title>
+<meta name="claude:search" content="A small turn-based tactics test battle played in the browser: six named soldiers, a tank and a squad led by the computer hold a village square for ten rounds. The player moves people by metres without a grid, covers sectors of fire, treats the wounded and flies FPV drones. 3D view from above, in the spirit of Jagged Alliance.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="tags"></div>
+<div id="hud" hidden>
+    <header id="bar">
+        <span id="round"></span><span id="square"></span>
+        <button id="fast" type="button" aria-pressed="false">Fast</button>
+        <button id="sound" type="button" aria-pressed="true">Sound</button>
+        <button id="help" type="button">Help</button>
+    </header>
+    <nav id="group" aria-label="Your people"></nav>
+    <aside id="card" hidden></aside>
+    <p id="banner" role="status" hidden></p>
+    <footer id="dock">
+        <div id="who"></div>
+        <div id="actions"></div>
+        <p id="hint" role="status"></p>
+        <div id="orders"><div id="calls"></div><button id="end" type="button">End turn</button></div>
+    </footer>
+</div>
+<section id="sheet"><div id="paper"><h1>Hold the village</h1><p id="loading">Loading the battlefield…</p></div></section>
+<script src="three.min.js"></script>
+<script src="map.js"></script>
+<script src="maps.js"></script>
+<script src="terrain.js"></script>
+<script src="vehicles.js"></script>
+<script src="infantry.js"></script>
+<script src="effects.js"></script>
+<script src="sound.js"></script>
+<script src="client/core.js"></script>
+<script src="client/timeline.js"></script>
+<script src="client/frameLoop.js"></script>
+<script src="client/stage.js"></script>
+<script src="client/camera.js"></script>
+<script src="client/groundMarks.js"></script>
+<script src="client/labels.js"></script>
+<script src="client/audio.js"></script>
+<script src="client/input.js"></script>
+<script src="rules.js"></script>
+<script src="rules-link.js"></script>
+<script src="figures.js"></script>
+<script src="playback.js"></script>
+<script src="aiming.js"></script>
+<script src="screen.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

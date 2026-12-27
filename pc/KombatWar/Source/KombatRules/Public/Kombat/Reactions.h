@@ -18,6 +18,8 @@ KOMBATRULES_API Alert alertOf(const Battle& battle, const Unit& unit);
 
 /** May it cover a sector with this weapon, or lay a final protective line? Either takes the weapon's action. */
 KOMBATRULES_API Refusal whyNoSector(const Unit& unit, const Weapon& weapon, bool isFinal);
+/** The sector that it would cover when told to watch this point. */
+KOMBATRULES_API Sector sectorFor(const Unit& unit, const Weapon& weapon, Point at, bool isFinal);
 /** Does the unit's sector of fire take in this place? */
 KOMBATRULES_API bool covers(const Unit& unit, Point at);
 
