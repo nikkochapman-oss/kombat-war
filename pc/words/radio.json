@@ -634,6 +634,76 @@
         {"voice": "net", "text": "{me}, {you}. It is your decision how. Tell me when it is done."}
       ]
     },
+    "holdAtAnyCost": {
+      "when": "brigade orders us to hold whatever it costs",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. You stay at the {place}. Whatever it costs. I know what I am saying."},
+        {"voice": "net", "text": "{me}, {you}. Nobody goes back today. Not you either."},
+        {"voice": "net", "text": "{me}, {you}. If the {place} goes, the road goes. Hold it."},
+        {"voice": "net", "text": "{me}, {you}. Hold. I have nobody to send you, and I am telling you now."}
+      ]
+    },
+    "holdAtAnyCostHeard": {
+      "when": "we answer the order to hold whatever it costs",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. Understood. We are staying."},
+        {"voice": "net", "text": "{you}, {me}. I heard you. Send water, if you can."},
+        {"voice": "net", "text": "{you}, {me}. We hold. Write down who gave the order."}
+      ]
+    },
+    "leaveAgainstOrder": {
+      "when": "we leave although we were ordered to hold",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are coming out. All of us who can still be carried."},
+        {"voice": "net", "text": "{you}, {me}. I have the order. I am not doing it."},
+        {"voice": "net", "text": "{you}, {me}. We are leaving the {place}. It was my decision, nobody else's."},
+        {"voice": "net", "text": "{you}, {me}. There is nothing left here to hold it with. We are going."}
+      ]
+    },
+    "leaveAgainstOrderHeard": {
+      "when": "brigade answers when we leave against the order",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. You had an order."},
+        {"voice": "net", "text": "{me}, {you}. Then they have it by tonight. Bring your people in."},
+        {"voice": "net", "text": "{me}, {you}. I cannot stop you from here. We will talk about it."},
+        {"voice": "net", "text": "{me}, {you}. Noted. Which way are you coming?"}
+      ]
+    },
+    "pullOutOrder": {
+      "when": "brigade orders us to pull out",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. That was long enough. Get out of there."},
+        {"voice": "net", "text": "{me}, {you}. Leave the {place}. Take everybody, leave the rest."},
+        {"voice": "net", "text": "{me}, {you}. You can go now. I mean go, not look round once more."},
+        {"voice": "net", "text": "{me}, {you}. We are ready behind you. Come back."}
+      ]
+    },
+    "pullOutHeard": {
+      "when": "we answer the order to pull out",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. Understood. We are going."},
+        {"voice": "net", "text": "{you}, {me}. Gladly."},
+        {"voice": "net", "text": "{you}, {me}. On our way. Tell your people not to shoot at us."}
+      ]
+    },
+    "stayedAndWon": {
+      "when": "we stayed although we could go, beat all of them and report it",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are still at the {place}. They are not. No need to pull back."},
+        {"voice": "net", "text": "{you}, {me}. About the order to leave. There is nobody left to leave for."},
+        {"voice": "net", "text": "{you}, {me}. It is quiet here. You can keep the {place} on your map."},
+        {"voice": "net", "text": "{you}, {me}. We did not go. It is over, and we are still here."}
+      ]
+    },
+    "stayedAndWonHeard": {
+      "when": "brigade answers that report",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Say again?"},
+        {"voice": "net", "text": "{me}, {you}. I told you to go. Good. Stay where you are."},
+        {"voice": "net", "text": "{me}, {you}. Then I will rub out the line I have just drawn. How are your people?"},
+        {"voice": "net", "text": "{me}, {you}. All of them? Understood. I will remember that."}
+      ]
+    },
     "brigadeAfter": {
       "when": "brigade speaks after a mission",
       "lines": [
