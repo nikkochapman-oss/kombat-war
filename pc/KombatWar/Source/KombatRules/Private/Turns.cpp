@@ -22,6 +22,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.isAllied = planned.isAllied;
     unit.traits = planned.traits;
     unit.leads |= planned.leads;
+    if (planned.kit) equip(unit, *planned.kit);
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -232,6 +233,15 @@ public:
         Unit* unit = find(dig.unit);
         return unit ? doDig(battle, *unit) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::Reload& reload) const {
+        Unit* unit = find(reload.unit);
+        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), reload.weapon) : nullptr;
+        return weapon ? doReload(battle, *unit, *weapon) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::HandOver& given) const {
+        Unit *unit = find(given.unit), *to = find(given.to);
+        return unit && to ? doHandover(battle, *unit, *to, given.weapon) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::CallBack& back) const {
         Unit *leader = find(back.unit), *soldier = find(back.soldier);
         return leader && soldier ? doCallBack(battle, *leader, *soldier) : std::nullopt;
@@ -303,7 +313,8 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
         takeSeats(unit, kind.jobs.size());
     }
     if (usesPoints(unit)) {
-        unit.points = pointsAt(unit.skill);
+        equip(unit, kitOf(id));
+        unit.points = poolOf(unit);
         settle(unit);
     }
     return unit;
@@ -314,7 +325,8 @@ void refresh(Unit& unit) {
     unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
     unit.left = moveOf(unit);
-    if (usesPoints(unit)) unit.points = pointsAt(unit.skill) * ready, settle(unit);
+    if (usesPoints(unit)) unit.points = poolOf(unit) * ready, settle(unit);
+    reloadIfEmpty(unit);
     unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
     unit.bonus = unit.snap = true;
     unit.moved = unit.loud = unit.reloading = false;

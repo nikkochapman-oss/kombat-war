@@ -270,6 +270,7 @@ Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
+    if (!hasRounds(unit, weapon)) return unit.ammo[weapon.id] ? Refusal::HasToReload : Refusal::NoneLeft;
     if (unit.faults[Fault::Gun] && needsGun(weapon)) return Refusal::GunBroken;
     if (!unit.seats.empty() && !isManned(unit, stationOf(unit, weapon))) return Refusal::NobodyAtWeapon;
     if (weapon.still && unit.moved) return Refusal::HasMoved;

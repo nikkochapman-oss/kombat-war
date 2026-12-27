@@ -24,7 +24,7 @@ bool isDirect(const Weapon& weapon) { return weapon.need == Need::Los && !weapon
 
 /** Can this weapon be fired now, whoever's turn it is? */
 bool isLoaded(const Unit& unit, const Weapon& weapon) {
-    if (weapon.ammo && !unit.ammo[weapon.id]) return false;
+    if ((weapon.ammo && !unit.ammo[weapon.id]) || !hasRounds(unit, weapon)) return false;
     if (isBigGun(weapon) && unit.reloading) return false;
     if (needsGun(weapon) && unit.faults[Fault::Gun]) return false;
     return unit.seats.empty() || isManned(unit, stationOf(unit, weapon));
@@ -161,6 +161,7 @@ bool isInArc(double middle, double half, Point from, Point at) {
 
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon) {
     if (weapon.ammo) unit.ammo[weapon.id]--;
+    if (weapon.magazine) unit.loaded[weapon.id] = std::max(0, unit.loaded[weapon.id] - weapon.spends);
     if (!weapon.quiet) unit.loud = true;
     if (battle.rules == RuleSet::Pc && isBigGun(weapon) && unit.skill < ELITE) unit.reloading = true; // the best crews are done before anyone can use it
 }

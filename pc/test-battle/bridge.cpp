@@ -107,7 +107,7 @@ void write(Json& json, const Unit& unit) {
     }
     if (unit.sector) write(json.key("sector"), *unit.sector);
     if (unit.side == 0) {
-        if (usesPoints(unit)) json.pair("points", unit.points).pair("pool", pointsAt(unit.skill));
+        if (usesPoints(unit)) json.pair("points", unit.points).pair("pool", poolOf(unit)).pair("load", loadOf(unit)).pair("plates", unit.plates);
         json.pair("left", unit.left).pair("main", unit.main).pair("bonus", unit.bonus).pair("carrying", unit.carrying).pair("drones", unit.drones).pair("pilot", unit.pilot);
         json.pair("holdsFire", unit.holdsFire).pair("kills", unit.kills);
         json.pair("flying", isFlying(battle, unit));
@@ -243,9 +243,14 @@ public:
     void operator()(const event::Launched& launched) { json.open('{').pair("t", "launch").pair("id", launched.drone).pair("by", launched.team).close('}'); }
     void operator()(const event::Recalled& recalled) { json.open('{').pair("t", "recall").pair("id", recalled.drone).close('}'); }
     void operator()(const event::Posed& posed) { json.open('{').pair("t", "pose").pair("id", posed.unit).close('}'); }
-    void operator()(const event::Reacted& reacted) { json.open('{').pair("t", "react").pair("id", reacted.unit).pair("what", keyOf(reacted.instinct)).close('}'); }
+    void operator()(const event::Reacted& reacted) {
+        const Unit* unit = findUnit(std::as_const(battle), reacted.unit);
+        if (!unit || !isVisible(*unit)) return; // he must not give away that he is there
+        json.open('{').pair("t", "react").pair("id", reacted.unit).pair("what", keyOf(reacted.instinct)).close('}');
+    }
     void operator()(const event::OffTheLeash& wild) { json.open('{').pair("t", "wild").pair("id", wild.unit).close('}'); }
     void operator()(const event::CalledBack& back) { json.open('{').pair("t", "calledback").pair("id", back.unit).pair("turns", back.turns).close('}'); }
+    void operator()(const event::Stopped& stopped) { json.open('{').pair("t", "stopped").pair("id", stopped.unit).close('}'); }
     void operator()(const event::Grazed& grazed) { json.open('{').pair("t", "graze").pair("id", grazed.unit).close('}'); }
     void operator()(const event::Suppressed& fire) { json.open('{').pair("t", "suppress").pair("id", fire.unit).pair("weapon", keyOf(fire.weapon)).at(fire.at).close('}'); }
     void operator()(const event::Aid& aid) {
@@ -286,6 +291,7 @@ void writeOptions(Json& json, const Unit& unit) {
     json.open('{').key("weapons").open('[');
     for (const Weapon& weapon : kindOf(unit).weapons) {
         json.open('{').pair("id", keyOf(weapon.id)).pair("ammo", weapon.ammo ? unit.ammo[weapon.id] : -1);
+        if (weapon.magazine) json.pair("loaded", unit.loaded[weapon.id]).pair("magazines", unit.ammo[weapon.id]).pair("reload", describe(whyNoReload(unit, weapon)));
         reason("why", whyNoWeapon(unit, weapon), &weapon);
         json.key("modes").open('[');
         for (const FireMode mode : {FireMode::Snap, FireMode::Burst, FireMode::Aimed}) {
@@ -423,6 +429,8 @@ std::optional<Order> orderFrom(Words& words) {
     }
     const std::optional<WeaponId> weapon = fromKey<WeaponId>(words.word());
     if (!weapon) return std::nullopt;
+    if (what == "reload") return order::Reload{unit, *weapon};
+    if (what == "handover") return order::HandOver{unit, words.number(), *weapon};
     if (what == "fire") {
         const int target = words.number();
         return order::Fire{unit, *weapon, target, fromKey<FireMode>(words.word()).value_or(FireMode::Burst)};

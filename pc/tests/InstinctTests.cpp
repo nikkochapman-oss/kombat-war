@@ -72,7 +72,7 @@ TEST("each trait has its own first reaction, and it costs nothing of the next tu
     contact.fire();
     applyOrder(contact.battle, order::End{});
     const Unit& ours = *findUnit(contact.battle, contact.other);
-    CHECK(isNear(ours.points, 10) && whyNoPosture(ours, Posture::Stand) == Refusal::Allowed);
+    CHECK(isNear(ours.points, poolOf(ours)) && whyNoPosture(ours, Posture::Stand) == Refusal::Allowed);
 }
 
 TEST("the calm one fires back at once and rattles the enemy, unless he is pinned himself") {

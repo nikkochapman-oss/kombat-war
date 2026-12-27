@@ -234,6 +234,19 @@ bool takeIn(const Battle& battle, Casualty& casualty, Action& action, int by);
 /** At the end of a round: points that the enemy has taken are lost. */
 void holdPoints(Battle& battle, Outcome& outcome);
 
+// ── Kit.cpp ──
+
+/** Gives a new soldier everything he takes along. */
+void equip(Unit& unit, const Kit& kit);
+/** Are there enough rounds in the weapon for this way of firing it? */
+bool hasRounds(const Unit& unit, const Weapon& weapon);
+/** At the start of his turn. */
+void reloadIfEmpty(Unit& unit);
+std::optional<Outcome> doReload(Battle& battle, Unit& unit, const Weapon& weapon);
+std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId weapon);
+/** Does a bullet that has hit him end in one of his plates? */
+bool plateStops(Battle& battle, Unit& unit, const Weapon& weapon);
+
 // ── Works.cpp ──
 
 /** Does a roof keep these two places out of each other's sight? */

@@ -33,6 +33,7 @@ struct Odds {
     double light = 0, serious = 0, crippling = 0;
 };
 constexpr Odds RIFLE_BULLET = {.48, .32, .08}, MACHINE_GUN = {.38, .36, .11}, HEAVY_BULLET = {.08, .3, .25};
+constexpr double VEST = .5;               // share of the deadly wounds by splinters that a vest and a helmet leave deadly
 constexpr Odds LETHAL_RING = {0, .15, .15}, SEVERE_RING = {.35, .38, .14}, LIGHT_RING = {.78, .18, .03};
 
 Odds oddsOf(const Weapon& weapon) {
@@ -77,16 +78,15 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     guide(battle);
 }
 
-/** A soldier's traits can turn light and deadly wounds into serious ones. */
-Odds oddsFor(const Unit& unit, const Odds& usual) {
-    const double light = usual.light * traitFactor(unit, &Effects::light);
-    const double deadly = (1 - usual.light - usual.serious - usual.crippling) * traitFactor(unit, &Effects::deadly);
-    return {light, 1 - light - usual.crippling - deadly, usual.crippling};
+/** Turns some of the light wounds and some of the deadly ones into serious ones. */
+Odds shifted(const Odds& usual, double light, double deadly) {
+    const double stillLight = usual.light * light, stillDeadly = (1 - usual.light - usual.serious - usual.crippling) * deadly;
+    return {stillLight, 1 - stillLight - usual.crippling - stillDeadly, usual.crippling};
 }
 
 void hurt(Battle& battle, Unit& unit, const Odds& usual, Action& action) {
     if (!isFighting(unit)) return;
-    const Odds odds = oddsFor(unit, usual);
+    const Odds odds = shifted(usual, traitFactor(unit, &Effects::light), traitFactor(unit, &Effects::deadly));
     note(battle, unit, &ServiceRecord::wounds);
     Severity severity = rollSeverity(battle, odds);
     if (severity == Severity::Light && unit.isHurt) severity = Severity::Serious;
@@ -211,7 +211,9 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
     const bool isAmbush = isAmbushing(battle, unit);
     spendTime(unit, weapon);
     unit.aim = math::atan2(at.x - unit.x, unit.z - at.z);
-    spendRound(battle, unit, weapon);
+    Weapon longBurst = weapon;
+    longBurst.spends *= 2;
+    spendRound(battle, unit, longBurst);
     note(battle, unit, &ServiceRecord::shots);
     Action action;
     action.events.push_back(event::Suppressed{unit.id, weapon.id, at});
@@ -235,11 +237,18 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
 
 // ── Wounds ──
 
-void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action) { hurt(battle, unit, oddsOf(weapon), action); }
+void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action) {
+    if (!isFighting(unit)) return;
+    if (!plateStops(battle, unit, weapon)) return hurt(battle, unit, oddsOf(weapon), action);
+    press(unit, BY_HIT);
+    action.events.push_back(event::Stopped{unit.id});
+}
 
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action) {
     if (random(battle.rng) * 60 > damage) return; // splinters are few further out
-    hurt(battle, unit, damage >= 85 ? LETHAL_RING : damage > 40 ? SEVERE_RING : LIGHT_RING, action);
+    if (damage >= 85) return hurt(battle, unit, LETHAL_RING, action);
+    const Odds& odds = damage > 40 ? SEVERE_RING : LIGHT_RING;
+    hurt(battle, unit, unit.gear[Item::Vest] ? shifted(odds, 1, VEST) : odds, action);
 }
 
 // ── Casualties ──

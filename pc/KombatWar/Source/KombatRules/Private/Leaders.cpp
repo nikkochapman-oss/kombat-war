@@ -12,6 +12,9 @@ constexpr double REALLY_GOOD = .7, OUTSTANDING = .85;         // authority from 
 constexpr double OBEYED = .5;                                 // authority that is enough to call somebody back for good
 constexpr double IN_HAND = .5;                                // grip under which people behave
 
+/** Beside each other, or both with a radio. */
+bool canHear(const Unit& leader, const Unit& unit) { return gap(leader, unit) <= NEAR_LEADER || (leader.gear[Item::Radio] && unit.gear[Item::Radio]); }
+
 bool isUnder(const Unit& leader, const Unit& unit) {
     return leader.leads && isFighting(leader) && isSoldier(unit) && leader.id != unit.id && leader.side == unit.side && leader.isAllied == unit.isAllied;
 }
@@ -47,7 +50,7 @@ void guide(Battle& battle) {
         if (!isSoldier(unit)) continue;
         Guidance best;
         for (const Unit& leader : battle.units) {
-            if (!isUnder(leader, unit)) continue;
+            if (!isUnder(leader, unit) || !canHear(leader, unit)) continue;
             const Guidance guidance = guidanceFrom(leader, unit);
             if (!best.leader || guidance.grip > best.grip) best = guidance;
         }
@@ -75,7 +78,8 @@ void loseLeader(Battle& battle, const Unit& leader, Action& action) {
 
 Refusal whyNoCallingBack(const Battle& battle, const Unit& leader, const Unit& soldier) {
     if (!isUnder(leader, soldier) || !isOffTheLeash(soldier)) return Refusal::NotNow;
-    if (leader.moved || !canPay(leader, pointsAt(leader.skill))) return Refusal::NeedsWholeTurn;
+    if (!canHear(leader, soldier)) return Refusal::TooFarAway;
+    if (leader.moved || !canPay(leader, poolOf(leader))) return Refusal::NeedsWholeTurn;
     return placeInOrder(battle, leader) < placeInOrder(battle, soldier) ? Refusal::Allowed : Refusal::ActsTooLate;
 }
 

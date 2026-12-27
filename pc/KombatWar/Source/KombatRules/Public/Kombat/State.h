@@ -46,6 +46,12 @@ struct Guidance {
     Effects help;
 };
 
+/** What a soldier takes along, see Kit.h. */
+struct Kit {
+    EnumArray<Item, bool> gear;
+    EnumArray<WeaponId, int> ammo;     // spare magazines, or pieces of what has none. He can carry some for others
+};
+
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
@@ -56,7 +62,7 @@ struct Unit : Point {
     double points = 0;                 // action points of a single soldier, who pays for his metres with them too
     bool main = true, bonus = true;    // has its action and its bonus action
     bool moved = false, loud = false;  // loud: has given itself away by firing
-    EnumArray<WeaponId, int> ammo;     // for weapons that have a limit
+    EnumArray<WeaponId, int> ammo;     // for weapons that have a limit; magazines for those that have some
     int acted = 0;                     // the last round it had a turn in
     int kills = 0;
 
@@ -87,6 +93,9 @@ struct Unit : Point {
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
     Traits traits;                     // his own, and in a drone those of its pilot
+    EnumArray<Item, bool> gear;
+    int plates = 0;                    // hits that his plates can still take
+    EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
@@ -192,6 +201,7 @@ struct PlannedUnit : Point {
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
+    std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {

@@ -19,6 +19,7 @@ Results woundsBy(KindId shooter, WeaponId id) {
         battle.rng = static_cast<std::uint32_t>(i * 7919 + 1);
         Unit& man = unitAt(battle, 0);
         man.uid = 1;
+        man.plates = 0;
         Action action;
         injure(battle, man, weapon(shooter, id), action);
         results.light += isOnField(battle, man);
@@ -99,7 +100,7 @@ TEST("suppression pins people, conscripts sooner than old hands, and wears off")
         target.skill = skill;
         const int id = target.id;
         const double move = moveOf(target);
-        CHECK(applyOrder(battle, order::Suppress{unitAt(battle, 0).id, WeaponId::Pk, {x + 146, z}}) && isNear(unitAt(battle, 0).points, 4));
+        CHECK(applyOrder(battle, order::Suppress{unitAt(battle, 0).id, WeaponId::Pk, {x + 146, z}}) && isNear(unitAt(battle, 0).points, 3));
         const Unit* after = findUnit(std::as_const(battle), id);
         if (!after) continue;
         CHECK(after->pressure > 0 && moveOf(*after) < move && nerveOf(*after) < 1);

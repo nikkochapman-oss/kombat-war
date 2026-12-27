@@ -36,7 +36,7 @@ struct Leaderless : Team {
     explicit Leaderless(int skill) : Team(VETERAN, GOOD) {
         unit(second).leads = true;
         unit(second).skill = skill;
-        unit(second).points = pointsAt(skill);
+        unit(second).points = poolOf(unit(second)); // a machine gunner carries too much for all of them
         loseTheLeader();
     }
 };

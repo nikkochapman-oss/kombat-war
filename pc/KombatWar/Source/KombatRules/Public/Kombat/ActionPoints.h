@@ -10,7 +10,7 @@
 namespace kombat {
 
 KOMBATRULES_API bool usesPoints(const Unit& unit);
-/** Action points that a soldier of this rank has each turn. */
+/** Action points that a soldier of this rank has each turn, if he does not carry too much: see poolOf() in Kit.h. */
 KOMBATRULES_API int pointsAt(int skill);
 /** Metres that he walks for one point, as he is now. */
 KOMBATRULES_API double strideOf(const Unit& unit);

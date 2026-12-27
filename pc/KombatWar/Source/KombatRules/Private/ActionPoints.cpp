@@ -40,10 +40,11 @@ Weapon inMode(const Weapon& weapon, FireMode mode) {
     if (mode == FireMode::Snap) {
         changed.points = SNAP_POINTS;
         changed.shots = (weapon.shots + 1) / 2;
+        changed.spends = (weapon.spends + 1) / 2;
         changed.acc *= SNAP_AIM;
     } else if (mode == FireMode::Aimed) {
         changed.points = AIMED_POINTS;
-        changed.shots = 1;
+        changed.shots = changed.spends = 1;
         changed.acc *= STEADY_AIM;
         changed.falloff *= STEADY_FALLOFF;
         changed.coverLeft = .5; // he waits until something shows

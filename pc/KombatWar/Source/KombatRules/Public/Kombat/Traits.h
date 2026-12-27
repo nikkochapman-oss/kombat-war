@@ -18,12 +18,12 @@ struct Battle;
 struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
-    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer,
+    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer, Mule, QuickHands,
     Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision, LoneWolf,
     LeadsFromTheFront, SteadyVoice, KnowsHisPeople, HardButFair,
 };
-template <> inline constexpr std::array<std::string_view, 23> KEYS<SoldierTrait> = {
-    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer",
+template <> inline constexpr std::array<std::string_view, 25> KEYS<SoldierTrait> = {
+    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer", "mule", "quickHands",
     "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision", "loneWolf",
     "leadsFromTheFront", "steadyVoice", "knowsHisPeople", "hardButFair",
 };
@@ -55,8 +55,10 @@ struct Effects {
     double rushed = 1;                 // how much of all that pressure slows him down
     double view = 1;                   // how far to either side he notices somebody crossing his front
     double nose = 1;                   // how far off he finds somebody who is hidden
-    double light = 1, deadly = 1;      // share of his light and of his deadly wounds that are no more, or no less, than that
+    double light = 1, deadly = 1;      // share of his light and of his deadly wounds that stay what they are. The rest are serious
     double digs = 1;                   // how fast
+    double carries = 1;                // how much weight he does not feel
+    double fumbles = 1;                // how long he takes to reload
     double listens = 1;                // how much a leader does for him
     Effects operator*(const Effects& other) const;
 };

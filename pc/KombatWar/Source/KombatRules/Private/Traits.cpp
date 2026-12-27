@@ -13,8 +13,8 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Calm under fire", .tip = "When the others throw themselves down, he turns round and fires back.", .instinct = Instinct::FireBack},
     {.name = "Range washout", .tip = "Never passed the long range. In a doorway there is nobody better.", .gift = {.near = 1.2}, .cost = {.far = .6}},
     {.name = "Range star", .tip = "Superb far away. Slow and stiff up close.", .gift = {.far = 1.3}, .cost = {.near = .75}},
-    {.name = "Ox", .tip = "Carries anybody anywhere, at his own speed.", .gift = {.laden = 1.8}, .cost = {.pace = .88}},
-    {.name = "Runner", .tip = "Light and quick. Not made for carrying.", .gift = {.pace = 1.18}, .cost = {.laden = .7}},
+    {.name = "Ox", .tip = "Carries anybody anywhere, at his own speed.", .gift = {.laden = 1.8, .carries = 1.4}, .cost = {.pace = .88}},
+    {.name = "Runner", .tip = "Light and quick. Not made for carrying.", .gift = {.pace = 1.18}, .cost = {.laden = .7, .carries = .85}},
     {.name = "Eagle eyes", .tip = "Picks people and vehicles out of a grainy drone picture. Always looks into the distance."},
     {.name = "Legend on the sticks", .tip = "Flies as if the drone were part of him."},
     {.name = "Old hand", .tip = "Here since 2022, when it was guns that you listened for, and the sky was still empty.", .gift = {.shock = .65}, .cost = {.fromAbove = 1.15}},
@@ -22,6 +22,8 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Drag him", .tip = "Has never left anybody lying.", .gift = {.laden = 1.4}},
     {.name = "Hunter", .tip = "Waits, and waits, and then fires once.", .cost = {.moving = .9}},
     {.name = "Field engineer", .tip = "Has a spade in his hand before anybody has said a word.", .gift = {.digs = 1.6}},
+    {.name = "Mule", .tip = "There is always something for somebody else in his bag.", .gift = {.carries = 1.25}},
+    {.name = "Quick hands", .tip = "Can change a magazine in the dark, asleep.", .gift = {.fumbles = .5}},
     {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4}, .instinct = Instinct::FireWildly},
     {.name = "Hothead", .tip = "Quick to anger, and bad at waiting.", .gift = {.near = 1.1}, .cost = {.watching = .7}, .instinct = Instinct::StayUp},
     {.name = "Reckless", .tip = "Thinks about danger afterwards.", .gift = {.grief = -2, .rushed = .4}, .cost = {.exposed = 1.2}, .instinct = Instinct::StayUp},
@@ -46,7 +48,7 @@ const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
 Effects Effects::operator*(const Effects& other) const {
     return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
-        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, listens * other.listens};
+        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
 }
 
 std::vector<SoldierTrait> traitsIn(const Traits& traits) {

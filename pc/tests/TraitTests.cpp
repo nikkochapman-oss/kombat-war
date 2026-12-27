@@ -230,18 +230,21 @@ TEST("eagle eyes find somebody in a trench from further off") {
     }
 }
 
-TEST("the service record counts what each of ours has done, and nobody else's") {
-    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, 3);
-    CHECK(battle.service.size() == testGroup().size() && !serviceOf(battle, 99));
-    playOut(battle);
-    int shots = 0, kills = 0, wounds = 0;
+TEST("the service record tells what really happened to each of ours, and nobody else's") {
+    int kills = 0;
     double metres = 0;
-    for (const ServiceRecord& record : battle.service) {
-        CHECK(record.killsNear + record.killsFar <= record.kills && record.roundsPinned <= record.roundsUnderFire);
-        shots += record.shots;
-        kills += record.kills;
-        wounds += record.wounds;
-        metres += record.metres;
+    for (std::uint32_t seed = 1; seed <= 6; seed++) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, seed);
+        CHECK(battle.service.size() == testGroup().size() && !serviceOf(battle, 99));
+        playOut(battle);
+        for (const ServiceRecord& record : battle.service) {
+            CHECK((record.wounds > 0) == (fateOf(battle, record.uid) != Fate::Unhurt));
+            CHECK(record.killsNear + record.killsFar <= record.kills && (record.kills == 0 || record.shots > 0) && record.roundsPinned <= record.roundsUnderFire);
+            const auto unit = std::ranges::find(battle.units, record.uid, &Unit::uid);
+            if (unit != battle.units.end()) CHECK(unit->kills == record.kills + record.droneKills);
+            kills += record.kills;
+            metres += record.metres;
+        }
     }
-    CHECK(shots > 5 && kills > 0 && wounds > 0 && metres > 50 && kills <= shots * 7);
+    CHECK(kills > 0 && metres > 300);
 }
