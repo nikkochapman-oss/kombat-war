@@ -30,7 +30,9 @@ public:
             recallDrones();
         }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
-        for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
+        for (int hands = 0; hands < MOST_HELPERS; hands++) { // the first one may not stop the bleeding, or not get there
+            for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
+        }
         if (isGoing()) walkOut();
     }
 
@@ -54,6 +56,7 @@ private:
     }
 
     static constexpr double NEAR_ENOUGH = 60; // metres, one turn on foot
+    static constexpr int MOST_HELPERS = 3;    // for one casualty in one turn
 
     /** The last stretch. The computer likes a good place too much to leave it for the edge. */
     void walkOut() {
@@ -76,15 +79,16 @@ private:
         const Casualty casualty = *findCasualty(battle, id); // a copy, because others may go down before he is there
         const bool isCarriedHome = isGoing() && !casualty.carrier && !isWayOut(battle, casualty);
         if (casualty.severity == Severity::Deadly || casualty.isSafe || (casualty.isStable && !isCarriedHome)) return;
+        const std::vector<int> watchers = whoCovers(battle, 0, casualty);
+        const auto canGo = [&](const Unit& unit) { return watchers.empty() || unit.ammo[WeaponId::Smokeg] || gap(unit, casualty) < 4; }; // nobody runs into the same fire without smoke
         const Unit* helper = nullptr;
         for (const Unit& unit : battle.units) {
-            if (isOwn(unit) && isActive(battle, unit) && !unit.carrying && gap(unit, casualty) < NEAR_ENOUGH && (!helper || gap(unit, casualty) < gap(*helper, casualty))) helper = &unit;
+            if (isOwn(unit) && isActive(battle, unit) && !unit.carrying && canPay(unit, costOf(unit, Deed::Treat)) && canGo(unit) && gap(unit, casualty) < NEAR_ENOUGH && (!helper || gap(unit, casualty) < gap(*helper, casualty))) helper = &unit;
         }
         if (!helper) return;
         const int who = helper->id;
         const auto give = [&](const Order& order) { return findUnit(battle, who) && applyOrder(battle, order); };
-        const std::vector<int> watchers = whoCovers(battle, 0, casualty);
-        if (!watchers.empty() && gap(*helper, casualty) > 4) { // nobody runs into the same fire without smoke
+        if (!watchers.empty() && gap(*helper, casualty) > 4) {
             const Point foe = *findUnit(battle, watchers.front());
             const double away = 9 / std::max(9.0, gap(casualty, foe));
             if (!give(order::Fire{who, WeaponId::Smokeg, Point{casualty.x + (foe.x - casualty.x) * away, casualty.z + (foe.z - casualty.z) * away}, FireMode::Burst})) return;
