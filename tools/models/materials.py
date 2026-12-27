@@ -86,7 +86,7 @@ SLOTS = {
     'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
     'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
     'Debris': Slot('Debris'), 'BrickSilicate_Old': Slot('BrickSilicate', '#fbf0dd'), 'FloorBoards_Old': Slot('FloorBoards', '#b3b8b0'),
-    'Burlap_Grey': Slot('Burlap', '#ccd6ee'), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
+    'Burlap_Grey': Slot('Burlap', '#ccd6ee'), 'LeavesBirch': Slot('LeavesPoplar', '#dccda4', two_sided=True),
     'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
     **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
     'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),

@@ -1557,9 +1557,9 @@
    "set": "LeavesPoplar",
    "tile": 1.0,
    "tint": [
-    0.807,
-    0.624,
-    0.2384
+    0.7157,
+    0.6105,
+    0.3712
    ],
    "roughnessScale": 1.0,
    "twoSided": true,

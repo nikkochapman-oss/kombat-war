@@ -9,6 +9,7 @@ import numpy as np
 
 from texkit import Surface, blur, noise, rgb, step
 
+DULL = .30                      # share of the colour that the country has lost: everything that grows stays in one dull range
 OVER = 3                        # drawn this much larger, then shrunk
 
 # where to find what on the sheets
@@ -74,8 +75,8 @@ class Sheet:
         side = np.column_stack([-run[:, 1], run[:, 0]]) * (width * np.linspace(.5, .25, len(points)))[:, None]
         self.shape(np.vstack([points + side, (points - side)[::-1]]), colour, .5)
 
-    def finished(self, tile, rough=.75):
-        """Shrinks the picture and lets colour bleed past the edges, so that small sizes show no dark rims."""
+    def finished(self, tile, rough=.75, faded=0):
+        """Shrinks the picture and lets colour bleed past the edges, so that small sizes show no dark rims. `faded` takes colour out."""
         shrink = lambda p: cv2.resize(p, (self.size, self.size), interpolation=cv2.INTER_AREA)
         cover, colour, height = shrink(self.opacity), shrink(self.colour), shrink(self.height)
         total, weight = colour.copy(), cover.copy()
@@ -89,6 +90,7 @@ class Sheet:
         s = Surface(self.size, tile, np.where(solid > .02, colour / np.maximum(solid, .02), total), rough)
         s.height, s.gloom = height * step(cover, .1, .6), .5
         s.tone(noise(self.size, 7, 40, .5), .04)
+        s.fade(faded)
         return s, step(cover, .25, .75)
 
 
@@ -123,14 +125,14 @@ def poplar_leaves(size=1024):
     sheet = Sheet(size, 601)
     heart = lambda t: np.sin(np.pi * np.clip(t, 0, 1) ** .55) ** .8 * (t < 1)
     for area in TWIGS: _twig(sheet, area, ('#6d7f3a', '#7f8f44', '#8f9a4c', '#617531', '#a09c54'), heart, 170, .092, .084, 1.1)
-    return sheet.finished(1.0)
+    return sheet.finished(1.0, faded=DULL)
 
 
 def apple_leaves(size=1024):
     sheet = Sheet(size, 621)
     oval = lambda t: np.sin(np.pi * np.clip(t, 0, 1) ** .8) ** .75
     for area in TWIGS: _twig(sheet, area, ('#5d7433', '#6c813c', '#7c8c46', '#54692d', '#8d8f4a'), oval, 150, .120, .072, .95)
-    return sheet.finished(1.0, .7)
+    return sheet.finished(1.0, .7, DULL)
 
 
 def sunflower(size=1024):
@@ -293,7 +295,7 @@ def vine_leaves(size=1024):
             spot = np.clip(spot, (x0 + big * .55, y0 + big * .55), (x1 - big * .55, y1 - big * .5))
             tone = .50 + .5 * n / leaves
             _lobed(sheet, spot, np.pi + rng.normal(0, .6), big, rgb(colours[rng.integers(len(colours))]) * tone * rng.uniform(.85, 1.12))
-    return sheet.finished(1.0, .72)
+    return sheet.finished(1.0, .72, DULL)
 
 
 def weeds(size=1024):
@@ -343,7 +345,7 @@ def weeds(size=1024):
             for j in range(5):
                 sheet.leaf(root + (end - root) * (j + 1) / 5, lean + (1 if j % 2 else -1) * .8 * (j < 4), wide * .075, wide * .034,
                            greens + ('#8d8446',), pointed, 4, .3)
-    return sheet.finished(1.0, .8)
+    return sheet.finished(1.0, .8, DULL)
 
 
 def leaf_litter(size=1024):
@@ -363,4 +365,4 @@ def leaf_litter(size=1024):
                 continue
             long, dark = wide * rng.uniform(.045, .085), .6 + .4 * n / count
             sheet.leaf(spot, turn, long, long * rng.uniform(.5, .85), [rgb(c) * dark for c in colours], oval if n % 2 else heart, 5, .35)
-    return sheet.finished(1.2, .9)
+    return sheet.finished(1.2, .9, DULL)

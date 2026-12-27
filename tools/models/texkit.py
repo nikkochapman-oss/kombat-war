@@ -176,6 +176,12 @@ class Surface:
         self.colour *= times * np.array(tilt, np.float32)
         return self
 
+    def fade(self, share):
+        """Takes that share of the colour out and leaves the light and dark."""
+        grey = self.colour @ np.array((.30, .59, .11), np.float32)
+        self.colour += (grey[..., None] - self.colour) * share
+        return self
+
     def scatter(self, kind, shapes, **more):
         """Drops blades or stones on the surface. The highest wins. Numbers per shape as in splat.c, but heights in metres."""
         shapes = np.ascontiguousarray(shapes, np.float32)

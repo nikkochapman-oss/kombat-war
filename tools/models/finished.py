@@ -293,7 +293,7 @@ def _school_rooms(h, main, annex):
         for x in ((9.1, 11.5, 14.5, 17.0), (9.1, 17.0))[level]: h.partition((x, 2.96), (x, 9.36), main, (), level, 2, .20)
         for left, name in ((1.16, ('class 1', 'class 5')[level]), (17.10, ('class 2', 'class 9')[level])):
             _classroom(h, h.room(name, (left, 2.96, left + 7.8, 9.36), **facts, **(green if level == 0 else blue)), left > 9, level)
-        h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'FloorBoards')
+        h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'FloorBoards_Old')
     hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, 2, **green, floor='Concrete')
     cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, 2, **green)
     sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, 2, paint='Plaster_White', dado='Plaster_Grey')
