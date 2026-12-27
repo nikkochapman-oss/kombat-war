@@ -188,6 +188,9 @@ constexpr Weapon ruRocketWeapons[] = {
 };
 constexpr std::string_view ruRocketJobs[] = {"RPG gunner"};
 constexpr Item ruRocketGear[] = {Item::Helmet, Item::Vest, Item::Plates, Item::Radio};
+constexpr Weapon uaRadioFpvWeapons[] = {
+    {.id = WeaponId::Dive, .name = "PG-7VL shaped charge", .shortName = "Dive attack", .tip = "Fast and cheap. A jammer near the target cuts it off.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Spot, .range = 480, .acc = 0.8, .shots = 1, .dmg = 62, .pen = 64, .blast = Rings{5, 10, 15}, .area = true, .top = true, .flat = true, .suicide = true},
+};
 constexpr Weapon fpvOnPcWeapons[] = {
     {.id = WeaponId::Dive, .name = "PG-7VL shaped charge", .shortName = "Dive attack", .tip = "Searching does not shorten this strike. Hits thin top or side armour.", .icon = WeaponIcon::Heat, .slot = WeaponSlot::Main, .need = Need::Spot, .range = 400, .acc = 0.85, .shots = 1, .dmg = 62, .pen = 64, .blast = Rings{5, 10, 15}, .area = true, .top = true, .flat = true, .suicide = true},
 };
@@ -290,6 +293,8 @@ constexpr EnumArray<KindId, UnitKind> PHONE_KINDS{{{
     {.id = KindId::RuRifle, .name = "Rifleman", .type = "Soldier", .description = "An AK-12 in 5.45 mm. Many are sent forward after very little training, to find mines and to draw fire, so that others can see who is shooting.", .senseNote = "Eyes, ears and binoculars", .faction = Faction::RU, .inf = true, .men = 1, .hp = 100, .armour = {0, 0, 0, 0}, .move = 48, .drive = Drive::Foot, .sight = 240, .sense = 2, .eye = 1.6, .size = 1.5, .weapons = ruRifleWeapons, .jobs = ruRifleJobs, .gear = ruRifleGear, .worth = 2, .price = 1},
     {.id = KindId::RuGunner, .name = "Machine gunner", .type = "Soldier", .description = "The PKP is a PKM with a heavy barrel that is cooled by air, so it can go on firing for longer without a change.", .senseNote = "Eyes, ears and binoculars", .faction = Faction::RU, .inf = true, .men = 1, .hp = 100, .armour = {0, 0, 0, 0}, .move = 48, .drive = Drive::Foot, .sight = 240, .sense = 2, .eye = 1.6, .size = 1.5, .weapons = ruGunnerWeapons, .jobs = ruGunnerJobs, .gear = ruGunnerGear, .worth = 3, .price = 2},
     {.id = KindId::RuRocket, .name = "RPG gunner", .type = "Soldier", .description = "The PG-7VL rocket goes through about 500 mm of steel. The launcher throws a cloud of dust behind the man, which gives him away at once.", .senseNote = "Eyes, ears and binoculars", .faction = Faction::RU, .inf = true, .men = 1, .hp = 100, .armour = {0, 0, 0, 0}, .move = 48, .drive = Drive::Foot, .sight = 240, .sense = 2, .eye = 1.6, .size = 1.5, .weapons = ruRocketWeapons, .jobs = ruRocketJobs, .gear = ruRocketGear, .worth = 3, .price = 2},
+    {.id = KindId::Quad, .name = "Small quadcopter with zoom", .type = "Reconnaissance drone", .description = "Fits into a rucksack and hovers for more than half an hour. Its picture is good enough to find people and to correct a mortar. Both sides fly thousands of them, and a jammer brings them down.", .senseNote = "Zoom camera on a gimbal", .faction = Faction::UA, .air = true, .hp = 5, .armour = {0, 0, 0, 0}, .move = 200, .drive = Drive::Air, .sight = 560, .sense = 4, .eye = 45, .size = 1.5, .link = Link::Radio, .arrives = 1, .camera = 0.7, .kg = 0.958, .worth = 2, .price = 0.5},
+    {.id = KindId::UaRadioFpv, .name = "10-inch FPV quadcopter, radio", .type = "Attack drone", .description = "Faster than one on a fibre, and nothing trails behind it that could catch in a tree. But it hangs on its radio, and jammers are everywhere.", .senseNote = "Cheap camera in the nose", .faction = Faction::UA, .air = true, .hp = 10, .armour = {0, 0, 0, 0}, .move = 400, .drive = Drive::Air, .sight = 460, .sense = 3, .eye = 45, .size = 2, .link = Link::Radio, .arrives = 0.7, .camera = 0.2, .weapons = uaRadioFpvWeapons, .worth = 2.5, .price = 0.5},
 }}};
 constexpr EnumArray<KindId, UnitKind> PC_KINDS{{{
     {.id = KindId::T64, .name = "T-64BV", .type = "Main Battle Tank", .description = "Ukraine's most numerous main battle tank — a 1970s Soviet-designed machine continuously upgraded with explosive reactive armor, still fighting on the front lines against Russia's more modern T-72 and T-80 variants. The T-64 was designed at the Kharkiv Morozov Design Bureau in Ukraine, making it the only Soviet-era main battle tank designed on Ukrainian soil — now defending it. Main battle tank of the Ukrainian Ground Forces fitted with Kontakt-1 ERA and a 125mm smoothbore gun.", .senseNote = "Older day and night sights", .faction = Faction::UA, .hp = 100, .armour = {70, 38, 22, 20}, .move = 300, .drive = Drive::Track, .sight = 430, .sense = 2, .eye = 2.4, .size = 4.5, .weapons = t64OnPcWeapons, .jobs = t64OnPcJobs, .worth = 10, .price = 12},
@@ -304,8 +309,8 @@ constexpr EnumArray<KindId, UnitKind> PC_KINDS{{{
     PHONE_KINDS[KindId::Bmd4],
     {.id = KindId::Gepard, .name = "Flakpanzer Gepard", .type = "Self-Propelled Anti-Aircraft Gun", .description = "A German Cold War anti-aircraft tank that turned out to be one of the best answers to cheap drones. Its radar finds targets 15 km out, and twin 35 mm guns fire 1,100 rounds a minute, far cheaper than a missile. Ukraine uses it to protect cities, power stations and troops from Shahed-type drones.", .senseNote = "Search radar finds drones 750 m away", .faction = Faction::UA, .hp = 75, .armour = {14, 10, 8, 4}, .move = 310, .drive = Drive::Track, .sight = 360, .radar = 750, .sense = 5, .eye = 3.2, .size = 4.8, .post = 170, .weapons = gepardOnPcWeapons, .jobs = gepardOnPcJobs, .worth = 7, .price = 8},
     {.id = KindId::Msta, .name = "2S19M2 Msta-SM2", .type = "Self-Propelled 152mm Howitzer", .description = "The backbone of Russian tube artillery: a tracked, turreted 152 mm howitzer with automated fire control that can fire up to ten rounds a minute. It uses ordinary high-explosive shells as well as the laser-guided Krasnopol, usually with a drone finding the target.", .senseNote = "Relies on others to find targets", .faction = Faction::RU, .hp = 72, .armour = {10, 8, 6, 4}, .move = 240, .drive = Drive::Track, .sight = 260, .sense = 1, .eye = 3, .size = 5.6, .weapons = mstaOnPcWeapons, .jobs = mstaOnPcJobs, .worth = 9, .price = 11},
-    {.id = KindId::Leleka, .name = "Leleka-100M2R", .type = "Reconnaissance UAV", .description = "A small Ukrainian fixed-wing spotter drone named after the stork. It circles for up to five hours with a zoom and a thermal camera, finds targets and corrects artillery fire. The M2R version switches to inertial navigation when satellite signals are jammed.", .senseNote = "25x zoom camera with target tracking", .faction = Faction::UA, .air = true, .high = true, .hp = 10, .armour = {0, 0, 0, 0}, .move = 600, .drive = Drive::Air, .sight = 680, .sense = 5, .eye = 70, .size = 2.6, .post = 60, .camera = 1, .worth = 4, .price = 1},
-    {.id = KindId::Zala, .name = "421-16E2", .type = "Reconnaissance UAV", .description = "A quiet Russian flying-wing spotter drone. It stays up for more than four hours, finds targets for artillery and Lancet drones, and films the result. Ukrainian air defence and interceptor drones hunt it because its absence blinds the guns behind it.", .senseNote = "Stabilised zoom camera", .faction = Faction::RU, .air = true, .high = true, .hp = 10, .armour = {0, 0, 0, 0}, .move = 640, .drive = Drive::Air, .sight = 660, .sense = 5, .eye = 70, .size = 2.6, .post = 60, .camera = 1, .worth = 4},
+    {.id = KindId::Leleka, .name = "Leleka-100M2R", .type = "Reconnaissance UAV", .description = "A small Ukrainian fixed-wing spotter drone named after the stork. It circles for up to five hours with a zoom and a thermal camera, finds targets and corrects artillery fire. The M2R version switches to inertial navigation when satellite signals are jammed.", .senseNote = "25x zoom camera with target tracking", .faction = Faction::UA, .air = true, .high = true, .hp = 10, .armour = {0, 0, 0, 0}, .move = 600, .drive = Drive::Air, .sight = 680, .sense = 5, .eye = 70, .size = 2.6, .post = 60, .camera = 1, .kg = 12, .worth = 4, .price = 1},
+    {.id = KindId::Zala, .name = "421-16E2", .type = "Reconnaissance UAV", .description = "A quiet Russian flying-wing spotter drone. It stays up for more than four hours, finds targets for artillery and Lancet drones, and films the result. Ukrainian air defence and interceptor drones hunt it because its absence blinds the guns behind it.", .senseNote = "Stabilised zoom camera", .faction = Faction::RU, .air = true, .high = true, .hp = 10, .armour = {0, 0, 0, 0}, .move = 640, .drive = Drive::Air, .sight = 660, .sense = 5, .eye = 70, .size = 2.6, .post = 60, .camera = 1, .kg = 7.5, .worth = 4},
     PHONE_KINDS[KindId::Stugna],
     {.id = KindId::Kornet, .name = "9M133 Kornet", .type = "Anti-Tank Missile Team", .description = "Russia's heavy portable anti-tank missile. It rides a laser beam to targets up to about five kilometres away, and its tandem warhead is built to defeat reactive armour. A thermobaric version is used against bunkers and buildings. A trained crew sets it up in under a minute.", .senseNote = "1PN79 thermal sight", .faction = Faction::RU, .inf = true, .team = true, .men = 2, .hp = 200, .armour = {0, 0, 0, 0}, .move = 110, .drive = Drive::Foot, .sight = 420, .sense = 3, .eye = 1.7, .size = 4, .post = 260, .weapons = kornetOnPcWeapons, .jobs = kornetOnPcJobs, .worth = 5, .price = 6},
     PHONE_KINDS[KindId::Verba],
@@ -325,6 +330,8 @@ constexpr EnumArray<KindId, UnitKind> PC_KINDS{{{
     PHONE_KINDS[KindId::RuRifle],
     PHONE_KINDS[KindId::RuGunner],
     PHONE_KINDS[KindId::RuRocket],
+    PHONE_KINDS[KindId::Quad],
+    PHONE_KINDS[KindId::UaRadioFpv],
 }}};
 
 constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
@@ -345,10 +352,15 @@ constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
     {.name = "a shell crater", .halfWidth = 2.4, .halfLength = 2.4, .height = 0},
 }}};
 
+constexpr Weapon ALL_ARMS[] = {
+    {.id = WeaponId::Shotgun, .name = "12-gauge semi-automatic shotgun", .shortName = "Shotgun", .tip = "The last chance against a drone, when it is so close that you can see its battery. Of little use for anything else.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 50, .acc = 0.5, .shots = 2, .dmg = 0, .pen = 0, .falloff = 0.8, .points = 3, .drill = 1, .airAim = 0.8, .magazine = 10, .spares = 2, .spends = 2, .reload = 2, .kg = 3.7, .kgEach = 0.45},
+};
+
 constexpr EnumArray<Item, ItemKind> ALL_ITEMS{{{
     {"Helmet", "Stops splinters, not rifle bullets.", 1.3},
     {"Vest", "Keeps splinters out of the chest and the neck.", 3},
     {"Two plates", "Stop a rifle bullet once or twice. They are most of the weight.", 7},
+    {"Portable jammer", "Cuts off radio drones near him while it runs, and the radio of everybody around him. A drone on a fibre does not notice.", 15},
     {"Radio", "Without one, nobody hears him from far away.", 0.323},
 }}};
 
@@ -364,6 +376,7 @@ constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = {UAReinforcements, RURe
 const UnitKind& kindOf(KindId kind, RuleSet rules) { return (rules == RuleSet::Phone ? PHONE_KINDS : PC_KINDS)[kind]; }
 const PropKind& propKindOf(PropId prop) { return ALL_PROPS[prop]; }
 const ItemKind& detailsOf(Item item) { return ALL_ITEMS[item]; }
+std::span<const Weapon> armsForAnybody() { return ALL_ARMS; }
 std::span<const KindId> forcesOf(Faction faction) { return ALL_FORCES[static_cast<std::size_t>(faction)]; }
 std::span<const KindId> reinforcementsOf(Faction faction) { return ALL_REINFORCEMENTS[static_cast<std::size_t>(faction)]; }
 

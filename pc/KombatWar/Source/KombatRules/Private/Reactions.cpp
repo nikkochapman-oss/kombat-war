@@ -48,7 +48,8 @@ bool endangersFriends(const Battle& battle, const Unit& unit, const Weapon& weap
 const Weapon* snapWeapon(const Battle& battle, const Unit& unit, const Unit& target) {
     const Weapon* best = nullptr;
     double most = 0;
-    for (const Weapon& weapon : kindOf(unit).weapons) {
+    for (const Weapon* carried : weaponsOf(unit)) {
+        const Weapon& weapon = *carried;
         const bool isQuick = isDirect(weapon) && weapon.setup == 0 && !weapon.still && (weapon.ammo == 0 || weapon.shots > 1);
         const bool isWaste = !target.men.empty() && isBigGun(weapon);
         const double share = isAtMercyOf(unit, SoldierTrait::Jumpy) ? 1 : SNAP_SHARE;
@@ -88,7 +89,7 @@ struct Reaction {
 std::optional<Reaction> reactionTo(const Battle& battle, const Unit& unit, const Unit& mover, double inView) {
     if (!isAlert(unit)) return std::nullopt;
     if (unit.sector && unit.sector->shots > 0 && covers(unit, mover)) {
-        const Weapon& weapon = *weaponOf(kindOf(unit), unit.sector->weapon);
+        const Weapon& weapon = *weaponOf(unit, unit.sector->weapon);
         const bool isUseful = isLoaded(unit, weapon) && gap(unit, mover) >= weapon.min && effectOf(battle, unit, weapon, mover) > 0 && !endangersFriends(battle, unit, weapon, mover);
         if (isUseful) return Reaction{&weapon, traitFactor(unit, &Effects::watching), true};
     }
@@ -168,8 +169,9 @@ void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon) {
 
 const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target) {
     if (!isAlert(unit) || !mightSnap(battle, unit) || kindOf(target).air || !seen(battle, unit.side, target) || !hasLine(battle, unit, target)) return nullptr;
-    const auto weapon = std::ranges::find_if(kindOf(unit).weapons, [&](const Weapon& other) { return isMachineGun(other) && isLoaded(unit, other) && gap(unit, target) <= other.range; });
-    return weapon == kindOf(unit).weapons.end() ? nullptr : &*weapon;
+    const std::vector<const Weapon*> weapons = weaponsOf(unit);
+    const auto weapon = std::ranges::find_if(weapons, [&](const Weapon* other) { return isMachineGun(*other) && isLoaded(unit, *other) && gap(unit, target) <= other->range; });
+    return weapon == weapons.end() ? nullptr : *weapon;
 }
 
 void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action) {

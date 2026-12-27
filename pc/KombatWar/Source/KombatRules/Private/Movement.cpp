@@ -303,6 +303,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     spendMetres(unit, spent);
     noteWalk(battle, unit, spent);
     unit.moved = true;
+    if (kindOf(unit).air && losesControl(battle, unit, action)) return Outcome{std::move(action.events), true};
     bringAlong(battle, unit, action);
     guide(battle);
 

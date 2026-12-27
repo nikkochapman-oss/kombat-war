@@ -17,8 +17,10 @@ constexpr double HANDOVER_REACH = 1.5 * CELL; // metres. Whoever is sent right u
 constexpr int PLATES_HOLD = 2;        // rifle bullets. One from a machine gun counts for both
 constexpr double PLATE_SHARE = .25;   // of the hits. Two plates of 25 x 30 cm leave most of a man uncovered
 
-/** The first soldier who carries such a weapon by trade, for whoever only carries its ammunition. */
+/** A weapon that is not his own: one for anybody, or that of the first soldier who carries it by trade. */
 const Weapon* anyWeapon(WeaponId id) {
+    const auto arm = std::ranges::find(armsForAnybody(), id, &Weapon::id);
+    if (arm != armsForAnybody().end()) return &*arm;
     for (std::size_t i = 0; i < COUNT_OF<KindId>; i++) {
         const UnitKind& kind = kindOf(static_cast<KindId>(i));
         if (const Weapon* weapon = kind.men == 1 ? weaponOf(kind, id) : nullptr) return weapon;
@@ -28,11 +30,28 @@ const Weapon* anyWeapon(WeaponId id) {
 
 } // namespace
 
+std::vector<const Weapon*> weaponsOf(const Unit& unit) {
+    std::vector<const Weapon*> weapons;
+    for (const Weapon& weapon : kindOf(unit).weapons) weapons.push_back(&weapon);
+    for (const WeaponId id : unit.extras) {
+        if (const Weapon* weapon = anyWeapon(id)) weapons.push_back(weapon);
+    }
+    return weapons;
+}
+
+const Weapon* weaponOf(const Unit& unit, WeaponId id) {
+    const Weapon* own = weaponOf(kindOf(unit), id);
+    return own || std::ranges::find(unit.extras, id) == unit.extras.end() ? own : anyWeapon(id);
+}
+
+bool isTrainedOn(const Unit& unit, const Weapon& weapon) { return weaponOf(kindOf(unit), weapon.id) != nullptr; }
+
 Kit kitOf(KindId id) {
     const UnitKind& kind = kindOf(id);
     Kit kit;
     for (const Item item : kind.gear) kit.gear[item] = true;
     for (const Weapon& weapon : kind.weapons) kit.ammo[weapon.id] = weapon.magazine ? weapon.spares : weapon.ammo;
+    kit.drones = kind.drones;
     return kit;
 }
 
@@ -40,17 +59,20 @@ void equip(Unit& unit, const Kit& kit) {
     unit.gear = kit.gear;
     unit.ammo = kit.ammo;
     unit.plates = kit.gear[Item::Plates] ? PLATES_HOLD : 0;
-    for (const Weapon& weapon : kindOf(unit).weapons) unit.loaded[weapon.id] = weapon.magazine;
+    unit.extras = kit.extras;
+    for (const Weapon* weapon : weaponsOf(unit)) unit.loaded[weapon->id] = weapon->magazine;
+    unit.flies = kit.drones ? std::optional(kit.drones->kind) : std::nullopt;
+    unit.drones = kit.drones ? kit.drones->count : 0;
 }
 
 // ── Weight ──
 
 double loadOf(const Unit& unit) {
-    double kilograms = 0;
+    double kilograms = unit.flies ? unit.drones * kindOf(*unit.flies).kg : 0;
     for (std::size_t i = 0; i < COUNT_OF<Item>; i++) {
         if (unit.gear.values[i]) kilograms += detailsOf(static_cast<Item>(i)).kg;
     }
-    for (const Weapon& weapon : kindOf(unit).weapons) kilograms += weapon.kg + (unit.loaded[weapon.id] ? weapon.kgEach : 0);
+    for (const Weapon* weapon : weaponsOf(unit)) kilograms += weapon->kg + (unit.loaded[weapon->id] ? weapon->kgEach : 0);
     for (std::size_t i = 0; i < COUNT_OF<WeaponId>; i++) {
         const auto id = static_cast<WeaponId>(i);
         if (unit.ammo[id] == 0) continue;
@@ -92,8 +114,8 @@ void changeMagazine(Unit& unit, const Weapon& weapon) {
 } // namespace
 
 void reloadIfEmpty(Unit& unit) {
-    for (const Weapon& weapon : kindOf(unit).weapons) {
-        if (!hasRounds(unit, weapon) && whyNoReload(unit, weapon) == Refusal::Allowed) changeMagazine(unit, weapon);
+    for (const Weapon* weapon : weaponsOf(unit)) {
+        if (!hasRounds(unit, *weapon) && whyNoReload(unit, *weapon) == Refusal::Allowed) changeMagazine(unit, *weapon);
     }
 }
 

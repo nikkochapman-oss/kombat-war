@@ -2,6 +2,7 @@
 
 #include <ranges>
 
+#include "Kombat/Drones.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -15,8 +16,11 @@ constexpr std::ptrdiff_t MOST_RUN = 2;                        // people off the 
 constexpr double OBEYED = .5;                                 // authority that is enough to call somebody back for good
 constexpr double IN_HAND = .5;                                // grip under which people behave
 
-/** Beside each other, or both with a radio. */
-bool canHear(const Unit& leader, const Unit& unit) { return gap(leader, unit) <= NEAR_LEADER || (leader.gear[Item::Radio] && unit.gear[Item::Radio]); }
+/** Beside each other, or both with a radio that no jammer drowns. */
+bool canHear(const Battle& battle, const Unit& leader, const Unit& unit) {
+    const auto isOnRadio = [&](const Unit& one) { return one.gear[Item::Radio] && !isJammed(battle, one); };
+    return gap(leader, unit) <= NEAR_LEADER || (isOnRadio(leader) && isOnRadio(unit));
+}
 
 bool isUnder(const Unit& leader, const Unit& unit) {
     return leader.leads && isFighting(leader) && isSoldier(unit) && leader.id != unit.id && leader.side == unit.side && leader.isAllied == unit.isAllied;
@@ -53,7 +57,7 @@ void guide(Battle& battle) {
         if (!isSoldier(unit)) continue;
         Guidance best;
         for (const Unit& leader : battle.units) {
-            if (!isUnder(leader, unit) || !canHear(leader, unit)) continue;
+            if (!isUnder(leader, unit) || !canHear(battle, leader, unit)) continue;
             const Guidance guidance = guidanceFrom(leader, unit);
             if (!best.leader || guidance.grip > best.grip) best = guidance;
         }
@@ -69,11 +73,11 @@ bool isOffTheLeash(const Unit& unit) { return unit.wild > 0; }
 namespace {
 
 /** Turns for which losing him makes somebody run wild, or 0. */
-int turnsWithout(const Unit& fallen, const Unit& unit) {
+int turnsWithout(const Battle& battle, const Unit& fallen, const Unit& unit) {
     const double authority = authorityOf(fallen);
     const bool sawItsLeaderFall = isUnder(fallen, unit) && !has(unit, SoldierTrait::LoneWolf) && gap(fallen, unit) <= NEAR_LEADER;
     if (sawItsLeaderFall && authority >= TRUE_LEADER) return authority >= OUTSTANDING ? 4 : 3;
-    return isCloseTo(unit, fallen) && canHear(fallen, unit) ? 2 : 0;
+    return isCloseTo(unit, fallen) && canHear(battle, fallen, unit) ? 2 : 0;
 }
 
 /** Other leaders keep their heads, and whoever has a friend on his shoulders or a drone in the air stays with that. */
@@ -89,12 +93,12 @@ void lose(Battle& battle, const Unit& fallen, Action& action) {
     if (!isOurs(fallen)) return;
     std::vector<Unit*> stricken;
     for (Unit& unit : battle.units) {
-        if (couldRun(battle, fallen, unit) && turnsWithout(fallen, unit) > 0) stricken.push_back(&unit);
+        if (couldRun(battle, fallen, unit) && turnsWithout(battle, fallen, unit) > 0) stricken.push_back(&unit);
     }
     std::ranges::stable_sort(stricken, {}, [&](const Unit* unit) { return std::pair(!isCloseTo(*unit, fallen), gap(*unit, fallen)); });
     const std::ptrdiff_t room = MOST_RUN - std::ranges::count_if(battle.units, isOffTheLeash);
     for (Unit* unit : stricken | std::views::take(std::max<std::ptrdiff_t>(room, 0))) {
-        unit->wild = turnsWithout(fallen, *unit);
+        unit->wild = turnsWithout(battle, fallen, *unit);
         unit->pressure = 0;
         unit->sector.reset();
         action.events.push_back(event::OffTheLeash{unit->id, unit->wild});
@@ -103,7 +107,7 @@ void lose(Battle& battle, const Unit& fallen, Action& action) {
 
 Refusal whyNoCallingBack(const Battle& battle, const Unit& leader, const Unit& soldier) {
     if (!isUnder(leader, soldier) || !isOffTheLeash(soldier)) return Refusal::NotNow;
-    if (!canHear(leader, soldier)) return Refusal::TooFarAway;
+    if (!canHear(battle, leader, soldier)) return Refusal::TooFarAway;
     if (leader.points < leader.allotted) return Refusal::NeedsWholeTurn;
     return placeInOrder(battle, leader) < placeInOrder(battle, soldier) ? Refusal::Allowed : Refusal::ActsTooLate;
 }

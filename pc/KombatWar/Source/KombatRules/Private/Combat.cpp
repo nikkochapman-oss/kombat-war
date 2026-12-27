@@ -1,3 +1,4 @@
+#include "Kombat/Kit.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -333,7 +334,7 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     const double cover = isSoldier(target) ? coverFrom(battle, target, unit, target.posture) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
     double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * knackOf(unit, gap(unit, target)) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
-    if (kind.air) chance *= (weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
+    if (kind.air) chance *= (weapon.airAim > 0 ? weapon.airAim : weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots == 1 && !weapon.blast && !smallArmOf(weapon)) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
@@ -341,6 +342,7 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
         chance *= (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1) * traitFactor(target, &Effects::fromAbove);
         if (battle.rules == RuleSet::Phone) chance = pastGuns(battle, unit, target, chance);
     }
+    if (isSoldier(unit) && !isTrainedOn(unit, weapon)) chance *= weapon.drill;
     chance *= trustIn(battle, unit, weapon, target);
     return std::clamp(chance, kind.air ? .02 : .05, .95) * arrivalFor(battle, unit, weapon, target);
 }
@@ -493,8 +495,9 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
         if (other.side != unit.side) foes.push_back(&other);
     }
     const double arrival = arrivalFor(battle, unit, weapon, target), trust = trustIn(battle, unit, weapon, target);
-    const double chance = target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : arrival * trust;
-    const double lost = battle.rules == RuleSet::Phone ? DOWNED : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
+    const bool isFendedOff = weapon.suicide && battle.rules == RuleSet::Pc && fendOff(battle, unit, target, action);
+    const double chance = isFendedOff ? 0 : target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : arrival * trust;
+    const double lost = battle.rules == RuleSet::Phone ? DOWNED : isFendedOff ? 1 : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
     Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
     attack.shot.reaction = isReaction;
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss

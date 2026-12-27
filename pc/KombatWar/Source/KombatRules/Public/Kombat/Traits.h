@@ -82,6 +82,7 @@ struct ServiceRecord {
     int uid = 0;
     int shots = 0, kills = 0, killsNear = 0, killsFar = 0; // near: up to 30 m, far: from 100 m
     int droneKills = 0;                // with a drone that he flew
+    int dronesDowned = 0;
     int roundsUnderFire = 0, roundsPinned = 0;
     int answers = 0;                   // times that he fired back out of an ambush
     int wounds = 0;

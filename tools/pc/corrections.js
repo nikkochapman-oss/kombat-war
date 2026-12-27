@@ -13,8 +13,8 @@ const CORRECTIONS = {
     ghoul: { link: 'radio', arrives: .7, camera: .2, weapons: { dive: { n: 'PG-7VL shaped charge', dmg: 62, pen: 64 } } },
     // 110 km/h. It finds the last stretch by itself (ODIN).
     lancet: { move: 300, arrives: .85, camera: .6 },
-    leleka: { camera: 1 },
-    zala: { name: '421-16E2', camera: 1 },
+    leleka: { camera: 1, kg: 12 }, // ODIN
+    zala: { name: '421-16E2', camera: 1, kg: 7.5 }, // ODIN
     zalaTeam: { name: '421-16E2 drone team', description: 'Two operators with two 421-16E2 reconnaissance drones, which find targets for the howitzers and the Lancets.' },
 
     // Excalibur steers by satellite and Krasnopol by a laser that somebody holds on the target (Carnegie, UK Ministry of Defence).

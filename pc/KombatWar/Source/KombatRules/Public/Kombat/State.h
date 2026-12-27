@@ -50,6 +50,8 @@ struct Guidance {
 struct Kit {
     EnumArray<Item, bool> gear;
     EnumArray<WeaponId, int> ammo;     // spare magazines, or pieces of what has none. He can carry some for others
+    std::vector<WeaponId> extras;      // weapons besides those of his kind: one that anybody can use, or that of another soldier
+    std::optional<DroneLoad> drones;   // whoever does not fly them by trade can still try
 };
 
 struct Unit : Point {
@@ -96,6 +98,8 @@ struct Unit : Point {
     int carrying = 0;                  // the id of a casualty
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
+    std::vector<WeaponId> extras;      // weapons besides those of his kind
+    bool isJamming = false;            // his jammer runs
     int plates = 0;                    // hits that his plates can still take
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
@@ -108,6 +112,7 @@ struct Unit : Point {
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
     int drones = 0;                    // that a team has left
+    std::optional<KindId> flies;       // of which kind
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     std::optional<int> uid;            // which unit of a campaign's army this is

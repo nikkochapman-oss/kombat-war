@@ -59,6 +59,8 @@ struct Weapon {
     int points = 0;              // action points that a soldier pays for one use
     Homing homing{};             // of a guided shell
     bool backblast = false;      // burns whoever is in the same closed place
+    double drill = 1;            // share of his aim that is left to somebody who has not learned it by trade
+    double airAim = 0;           // share of its aim against a drone, if it is not the usual one
     FireMode mode{};
     double coverLeft = 1;        // share of the target's cover that still helps him
     int magazine = 0;            // rounds in one, or in one belt; 0 for a weapon without
@@ -101,6 +103,7 @@ struct UnitKind {
     Link link{};                 // of a drone
     double arrives = 1;          // share of such drones that get to their target if nothing is in the way
     double camera = 0;           // how good a drone's picture is, from 0 to 1
+    double kg = 0;               // of a drone that a soldier brings along
     std::span<const Weapon> weapons{};
     std::span<const std::string_view> jobs{}; // of its crew, leader first
     std::span<const Item> gear{}; // that a single soldier wears and carries
@@ -110,6 +113,9 @@ struct UnitKind {
 
 /** The phone game has numbers of its own for some of them, see tools/pc/corrections.js. */
 KOMBATRULES_API const UnitKind& kindOf(KindId kind, RuleSet rules = RuleSet::Pc);
+
+/** What any soldier can take along besides the weapons of his kind. */
+KOMBATRULES_API std::span<const Weapon> armsForAnybody();
 
 /** The weapon with this id that a kind of unit carries, or null. */
 KOMBATRULES_API const Weapon* weaponOf(const UnitKind& kind, WeaponId id);

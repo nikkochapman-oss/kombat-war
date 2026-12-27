@@ -36,7 +36,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.uid = veteran.id;
     unit.crew = veteran.crew;
     unit.trait = veteran.trait;
-    unit.drones = veteran.drones;
+    if (!planned.kit) unit.drones = veteran.drones;
     if (unit.men.empty()) {
         unit.hp = veteran.hp;
         takeSeats(unit, veteran.crew.size());
@@ -183,7 +183,7 @@ public:
     }
     std::optional<Outcome> operator()(const order::Fire& fire) const {
         Unit* unit = find(fire.unit);
-        const Weapon* carried = unit ? weaponOf(kindOf(*unit), fire.weapon) : nullptr;
+        const Weapon* carried = unit ? weaponOf(*unit, fire.weapon) : nullptr;
         if (!carried || !hasMode(*carried, fire.mode)) return std::nullopt;
         const Weapon weapon = inMode(*carried, fire.mode);
         if (const Point* point = std::get_if<Point>(&fire.target)) return doFire(battle, *unit, weapon, *point);
@@ -193,7 +193,7 @@ public:
 
     std::optional<Outcome> operator()(const order::Sector& sector) const {
         Unit* unit = find(sector.unit);
-        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), sector.weapon) : nullptr;
+        const Weapon* weapon = unit ? weaponOf(*unit, sector.weapon) : nullptr;
         return weapon ? doSector(battle, *unit, *weapon, sector.at, sector.isFinal) : std::nullopt;
     }
     std::optional<Outcome> operator()(const order::HoldFire& hold) const {
@@ -211,7 +211,7 @@ public:
     }
     std::optional<Outcome> operator()(const order::Suppress& suppress) const {
         Unit* unit = find(suppress.unit);
-        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), suppress.weapon) : nullptr;
+        const Weapon* weapon = unit ? weaponOf(*unit, suppress.weapon) : nullptr;
         return weapon ? doSuppress(battle, *unit, *weapon, suppress.at) : std::nullopt;
     }
     std::optional<Outcome> operator()(const order::Treat& treat) const {
@@ -236,12 +236,16 @@ public:
     }
     std::optional<Outcome> operator()(const order::Reload& reload) const {
         Unit* unit = find(reload.unit);
-        const Weapon* weapon = unit ? weaponOf(kindOf(*unit), reload.weapon) : nullptr;
+        const Weapon* weapon = unit ? weaponOf(*unit, reload.weapon) : nullptr;
         return weapon ? doReload(battle, *unit, *weapon) : std::nullopt;
     }
     std::optional<Outcome> operator()(const order::HandOver& given) const {
         Unit *unit = find(given.unit), *to = find(given.to);
         return unit && to ? doHandover(battle, *unit, *to, given.weapon) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::Jam& jam) const {
+        Unit* unit = find(jam.unit);
+        return unit ? doJam(battle, *unit, jam.on) : std::nullopt;
     }
     std::optional<Outcome> operator()(const order::CallBack& back) const {
         Unit *leader = find(back.unit), *soldier = find(back.soldier);
@@ -305,7 +309,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
     unit.face = side ? math::HALF_TURN : 0;
     unit.hp = kind.hp;
     unit.left = kind.move;
-    unit.drones = kind.drones ? kind.drones->count : 0;
+    if (kind.drones) unit.flies = kind.drones->kind, unit.drones = kind.drones->count;
     unit.leads = isSoldier(unit) && kind.jobs[0] == "Squad leader";
     for (const Weapon& weapon : kind.weapons) unit.ammo[weapon.id] = weapon.ammo;
     if (kind.inf) {

@@ -10,12 +10,12 @@
 namespace kombat {
 
 /** Kinds of unit, the keys of KINDS. */
-enum class KindId : std::uint8_t { T64, T90, Btr, Mtlb, Bohdana, Fpv, Ghoul, Lancet, Bradley, Bmd4, Gepard, Msta, Leleka, Zala, Stugna, Kornet, Verba, UaSquad, RuSquad, FpvTeam, GhoulTeam, LancetTeam, LelekaTeam, ZalaTeam, UaLeader, UaRifle, UaGunner, UaRocket, UaMedic, UaPilot, RuRifle, RuGunner, RuRocket };
-template <> inline constexpr std::array<std::string_view, 33> KEYS<KindId> = {"t64", "t90", "btr", "mtlb", "bohdana", "fpv", "ghoul", "lancet", "bradley", "bmd4", "gepard", "msta", "leleka", "zala", "stugna", "kornet", "verba", "uaSquad", "ruSquad", "fpvTeam", "ghoulTeam", "lancetTeam", "lelekaTeam", "zalaTeam", "uaLeader", "uaRifle", "uaGunner", "uaRocket", "uaMedic", "uaPilot", "ruRifle", "ruGunner", "ruRocket"};
+enum class KindId : std::uint8_t { T64, T90, Btr, Mtlb, Bohdana, Fpv, Ghoul, Lancet, Bradley, Bmd4, Gepard, Msta, Leleka, Zala, Stugna, Kornet, Verba, UaSquad, RuSquad, FpvTeam, GhoulTeam, LancetTeam, LelekaTeam, ZalaTeam, UaLeader, UaRifle, UaGunner, UaRocket, UaMedic, UaPilot, RuRifle, RuGunner, RuRocket, Quad, UaRadioFpv };
+template <> inline constexpr std::array<std::string_view, 35> KEYS<KindId> = {"t64", "t90", "btr", "mtlb", "bohdana", "fpv", "ghoul", "lancet", "bradley", "bmd4", "gepard", "msta", "leleka", "zala", "stugna", "kornet", "verba", "uaSquad", "ruSquad", "fpvTeam", "ghoulTeam", "lancetTeam", "lelekaTeam", "zalaTeam", "uaLeader", "uaRifle", "uaGunner", "uaRocket", "uaMedic", "uaPilot", "ruRifle", "ruGunner", "ruRocket", "quad", "uaRadioFpv"};
 
 /** Weapons. Different kinds of unit can carry one with the same id and other numbers. */
-enum class WeaponId : std::uint8_t { Ap, Heat, He, Atgm, Coax, Hmg, Smoke, Pkt, He155, Excal, Smoke155, Dive, Tow, He100, Arkan, Flak, He152, Krasnopol, Stugna, StugnaHe, Rifle, Kornet, KornetTb, Verba, Nlaw, Frag, Smokeg, Rpg, Ak, Law, Pk };
-template <> inline constexpr std::array<std::string_view, 31> KEYS<WeaponId> = {"ap", "heat", "he", "atgm", "coax", "hmg", "smoke", "pkt", "he155", "excal", "smoke155", "dive", "tow", "he100", "arkan", "flak", "he152", "krasnopol", "stugna", "stugnaHe", "rifle", "kornet", "kornetTb", "verba", "nlaw", "frag", "smokeg", "rpg", "ak", "law", "pk"};
+enum class WeaponId : std::uint8_t { Ap, Heat, He, Atgm, Coax, Hmg, Smoke, Pkt, He155, Excal, Smoke155, Dive, Tow, He100, Arkan, Flak, He152, Krasnopol, Stugna, StugnaHe, Rifle, Kornet, KornetTb, Verba, Nlaw, Frag, Smokeg, Rpg, Ak, Law, Pk, Shotgun };
+template <> inline constexpr std::array<std::string_view, 32> KEYS<WeaponId> = {"ap", "heat", "he", "atgm", "coax", "hmg", "smoke", "pkt", "he155", "excal", "smoke155", "dive", "tow", "he100", "arkan", "flak", "he152", "krasnopol", "stugna", "stugnaHe", "rifle", "kornet", "kornetTb", "verba", "nlaw", "frag", "smokeg", "rpg", "ak", "law", "pk", "shotgun"};
 
 /** What sort of weapon it is. */
 enum class WeaponIcon : std::uint8_t { Ap, Heat, He, Missile, Mg, Smoke };
@@ -62,7 +62,7 @@ enum class MapId : std::uint8_t { River, Village, Treelines, Town, Mine };
 template <> inline constexpr std::array<std::string_view, 5> KEYS<MapId> = {"river", "village", "treelines", "town", "mine"};
 
 /** What a single soldier wears and carries besides his weapons. */
-enum class Item : std::uint8_t { Helmet, Vest, Plates, Radio };
-template <> inline constexpr std::array<std::string_view, 4> KEYS<Item> = {"helmet", "vest", "plates", "radio"};
+enum class Item : std::uint8_t { Helmet, Vest, Plates, Jammer, Radio };
+template <> inline constexpr std::array<std::string_view, 5> KEYS<Item> = {"helmet", "vest", "plates", "jammer", "radio"};
 
 } // namespace kombat

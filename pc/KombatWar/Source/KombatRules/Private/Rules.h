@@ -307,6 +307,14 @@ bool guardsAir(const Unit& other, int attackingSide, Point target);
 /** Share of its precision that a guided shell keeps, 0 to 1: the satellites are jammed, or nobody holds a laser on the target. */
 double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Point target);
 
+// ── AntiDrone.cpp ──
+
+/** A radio drone that comes to where a jammer runs, or hovers there when it is switched on, may fall. */
+bool losesControl(Battle& battle, Unit& drone, Action& action);
+std::optional<Outcome> doJam(Battle& battle, Unit& unit, bool on);
+/** Everybody close to its target who has a shotgun in his hands fires at a drone in its dive. Is it down? */
+bool fendOff(Battle& battle, const Unit& drone, Point target, Action& action);
+
 // ── Pilots.cpp ──
 
 inline Unit* droneOf(Battle& battle, const Unit& team) { return const_cast<Unit*>(droneOf(std::as_const(battle), team)); }

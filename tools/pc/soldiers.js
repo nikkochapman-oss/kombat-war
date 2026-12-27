@@ -29,12 +29,25 @@ const RPG = { backblast: 1, kg: 6.3, kgEach: 2.6, id: 'rpg', points: 7, n: 'RPG-
 // What else somebody wears and carries. Sources, read on 26 December 2026:
 //   helmet  en.wikipedia.org/wiki/Kaska-1M, size M
 //   vest, plates  rarog.ua/en/blog/skilky-maie-vazhyty-bronezhylet: a class 4 vest with metal plates 9.5 to 11.5 kg, each plate 3 to 4 kg
+//   jammer  flasharmy.com.ua, a backpack against FPV drones: up to 15 kg, from 150 m on, two hours. Squeezed like all ranges
 //   radio   e-catalog.co.uk, a DMR handheld radio of the kind both armies use, 323 g
 const ITEMS = {
     helmet: { n: 'Helmet', kg: 1.3, tip: 'Stops splinters, not rifle bullets.' },
     vest: { n: 'Vest', kg: 3, tip: 'Keeps splinters out of the chest and the neck.' },
     plates: { n: 'Two plates', kg: 7, tip: 'Stop a rifle bullet once or twice. They are most of the weight.' },
+    jammer: { n: 'Portable jammer', kg: 15, tip: 'Cuts off radio drones near him while it runs, and the radio of everybody around him. A drone on a fibre does not notice.' },
     radio: { n: 'Radio', kg: .323, tip: 'Without one, nobody hears him from far away.' },
+};
+
+// Weapons that anybody can take along instead of or besides his own, see Kit.h. drill: share of his aim that is left to somebody who
+// has not learned it by trade. airAim: share of its aim that a weapon keeps against something as small as a drone.
+// Shotgun, read on 26 December 2026:
+//   hatsan.com.tr/urun/escort-bts12: the one that Ukraine bought 4,000 of (united24media.com): 3.7 kg, ten shells in a magazine
+//   militarnyi.com, on how special forces rate them against drones: 40 to 45 g of 3.5 mm shot, 50 to 75 m at the very most
+//   kgEach is ten times the shot alone. No source gives the weight of a whole shell, so a magazine is a little heavier than this.
+const ARMS = {
+    shotgun: { id: 'shotgun', kg: 3.7, kgEach: .45, magazine: 10, spares: 2, spends: 2, reload: 2, points: 3, n: '12-gauge semi-automatic shotgun', short: 'Shotgun', icon: 'mg', slot: 'main', range: 50, acc: .5, shots: 2, dmg: 0, pen: 0,
+        need: 'los', falloff: .8, drill: 1, airAim: .8, tip: 'The last chance against a drone, when it is so close that you can see its battery. Of little use for anything else.' },
 };
 
 const card = (name, type, description) => ({ name, type, description });
@@ -62,4 +75,4 @@ const KINDS = {
 };
 for (const [id, kind] of Object.entries(KINDS)) kind.id = id;
 
-module.exports = { KINDS, ITEMS };
+module.exports = { KINDS, ITEMS, ARMS };

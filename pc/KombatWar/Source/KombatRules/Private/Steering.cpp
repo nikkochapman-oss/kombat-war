@@ -1,11 +1,13 @@
 // What brings a drone or a guided shell to its target, and what comes in between. An attack has two steps in the PC version: first
 // it has to get there, and then it has to hit. In real life most attack drones are lost in the first one.
+#include "Kombat/Drones.h"
+
 #include "Rules.h"
 
 namespace kombat {
 namespace {
 
-constexpr double JAMMER_REACH = 70, JAMMED = .35;
+constexpr double JAMMED = .35;        // share of the radio drones that still arrive beside a jammer
 constexpr double CAUGHT = 250, LEAST_THREAD = .4; // metres of wood in which a fibre would surely tear, and the share that gets through all the same
 constexpr double SLIPS_BY = .5;       // how much less the guns round its target matter to a drone that a legend flies
 constexpr double UNLIT = .06;          // share of its aim that is left to a shell that looks for a laser and finds none
@@ -17,10 +19,6 @@ double woodBetween(const Map& map, Point a, Point b) {
     int trees = 0;
     for (double step = .5; step < steps; step++) trees += map.kindAt({a.x + (b.x - a.x) * step / steps, a.z + (b.z - a.z) * step / steps}) == Ground::Woods;
     return length * trees / steps;
-}
-
-bool isJammed(const Battle& battle, Point at) {
-    return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.fitted[Upgrade::Jammer] && gap(unit, at) < JAMMER_REACH; });
 }
 
 /** What the link between a drone and its pilot leaves of its chance: a jammer, no matter whose, cuts off radio, and a fibre catches in trees. */
