@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 import plants
-from foliage import BURDOCK, DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SUCKERS, WHEAT
+from foliage import DRY_STALKS, FALLEN, GRASSES, NETTLES, SCATTERED, SUCKERS, WHEAT
 from materials import tile_of
 from mesh import HERE, Mesh, move, spin
 from vehicles import bus, car, tractor
@@ -340,10 +340,10 @@ ALL = {
     'fence_pickets_faded_broken': _of('fence', (2, 1.2, .1), picket_fence, 53, 'Wood_Faded', True),
     'tree_birch_a': _of('tree', (4.6, 11, 4.6), plants.birch, 39), 'tree_birch_b': _of('tree', (4, 8, 4), plants.birch, 40, 8.0, 1.7),
     'tree_old': _of('tree', (6.4, 6, 6.4), plants.orchard_tree, 41, 6.0, 2.9, 'LeavesDull'),
-    'bush_a': _of('bush', (2.8, 2, 2.8), plants.bush, 42), 'bush_b': _of('bush', (2.4, 2.4, 2.4), plants.bush, 43, 1.4, 1.0),
-    'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85),
+    'bush_a': _of('bush', (2.8, 2, 2.8), plants.bush, 42), 'bush_b': _of('bush', (2.2, 1.5, 2.2), plants.bush, 43, 1.2, 1.0),
+    'weed_nettles': _of('weed', (.9, .9, .9), plants.weed, 44, 'Weeds', NETTLES, .85, 3),
     'weed_stalks': _of('weed', (1.1, 1.1, 1.1), plants.weed, 45, 'Weeds', DRY_STALKS, 1.1),
-    'weed_burdock': _of('weed', (.8, .75, .8), plants.weed, 46, 'Weeds', BURDOCK, .75),
+    'weed_burdock': _of('weed', (1.1, .45, 1.1), plants.burdock, 46),
     'weed_suckers': _of('weed', (1, 1, 1), plants.weed, 47, 'Weeds', SUCKERS, 1.0),
     'grass_dull': _of('weed', (.6, .45, .6), plants.weed, 48, 'GrassesDull', GRASSES[1], .46, 3),
     'grass_dull_tall': _of('weed', (.7, .7, .7), plants.weed, 49, 'GrassesDull', GRASSES[2], .70, 3),

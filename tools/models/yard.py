@@ -185,7 +185,7 @@ class Yard:
         self.fence('fence_boards', (-3.4, 5.9), (17, 6.1), gaps=((3, 6), (8, 10)), missing=.18, tilt=.10)
         self.fence('fence_concrete', (31, 36.5), (31, 40), tilt=.01); self.fence('fence_concrete', (31.2, 4.6), (58, 3.9), gaps=((6, 8),), tilt=.02)
         self.fence('fence_concrete', (-48, -6.2), (40, -6.4), gaps=((9, 11), (24, 27)), tilt=.03)
-        poles = [(-41, 4.5), (-14.4, 4.2), (13.5, 4.5), (33.5, 3.7), (66, 3.8)]
+        poles = [(x, -4.4) for x in (-41, -14.4, 13.5, 38, 66)]                        # across the street, clear of the views
         for x, y in poles: self.prop('utility_pole', x, y, math.pi / 2 + .05)
         for a, b in zip(poles, poles[1:]):
             for k in (-.6, -.2, .3, .7): self.wire((a[0], a[1] + k, 8.05), (b[0], b[1] + k, 8.05), .7)

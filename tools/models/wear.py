@@ -14,6 +14,7 @@ from layers import CLOSE, DISTANT, LEVEL_UP, NEAR, ROOF
 from marks import EAVES, PAPERS, SPLASH, STAINS
 from materials import tile_of
 from mesh import move, spin
+from plants import rosette
 from props import bag
 from walls import DOORS, THICK, loose
 
@@ -316,20 +317,21 @@ def _on_roof(h, w, plane, at, x, reach, slot):
         spray(h.mesh, slot, TWIGS[rng.choice(4, p=(.4, .3, .1, .2))], (size, size), place, -plane.place[:3, 1] + (0, 0, .5), rng.random() < .5)
 
 
-WEEDS = ((NETTLES, (.55, .95)), (NETTLES, (.45, .8)), (DRY_STALKS, (.7, 1.2)), (BURDOCK, (.45, .75)), (SUCKERS, (.6, 1.1)),
-         (GRASSES[2], (.45, .8)), (GRASSES[1], (.3, .5)), (GRASSES[0], (.3, .5)))              # the picture, and the least and greatest size
+WEEDS = (('Weeds', NETTLES, (.55, .95)), ('Weeds', NETTLES, (.45, .8)), ('Weeds', DRY_STALKS, (.7, 1.2)), ('Weeds', BURDOCK, (.35, .60)),
+         ('Weeds', SUCKERS, (.6, 1.1)), ('GrassesDull', GRASSES[2], (.45, .8)), ('GrassesDull', GRASSES[1], (.3, .5)),
+         ('GrassesDull', GRASSES[0], (.3, .5)))                             # the sheet, the picture on it, the least and greatest size
 
 
-def clump(h, x, y, z=0, kind=None, size=None, cards=2):
-    """One weed of crossed cards, lit from above."""
+def clump(h, x, y, z=0, kind=None):
+    """One weed: burdock leaf by leaf, everything else as crossed cards that lean apart, lit from above."""
     rng = h.rng
-    number = rng.integers(len(WEEDS)) if kind is None else kind
-    area, sizes = WEEDS[number]
-    size, turn = size or rng.uniform(*sizes), rng.uniform(0, 6.3)
-    slot = 'Weeds' if number < 5 else 'GrassesDull'
+    slot, area, sizes = WEEDS[rng.integers(len(WEEDS)) if kind is None else kind]
+    size, turn, foot = rng.uniform(*sizes), rng.uniform(0, 6.3), move(x, y, z - .02)
+    if (slot, area) == ('Weeds', BURDOCK): return rosette(h.mesh, foot @ spin(turn), size)
+    cards = 3 if (slot, area) == ('Weeds', NETTLES) else 2
     for k in range(cards):
-        spray(h.mesh, slot, area, (size, size), move(x, y, z - .02) @ spin(turn + k * math.pi / cards)
-              @ spin(rng.normal(0, .12), 'x'), (0, 0, 1), rng.random() < .5)
+        place = foot @ spin(turn + k * math.pi / cards) @ move(y=rng.normal(0, .06)) @ spin(rng.normal(0, .16), 'x')
+        spray(h.mesh, slot, area, (size, size), place, (0, 0, 1), rng.random() < .5)
 
 
 def weeds(h, w, side, much, clear=()):

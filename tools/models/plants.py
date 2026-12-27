@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from foliage import SUN_BACK, SUN_HEAD, SUN_LEAF, SUN_STEM, TWIGS
+from foliage import BURDOCK, SUN_BACK, SUN_HEAD, SUN_LEAF, SUN_STEM, TWIGS
 from mesh import Mesh, move, spin
 
 
@@ -81,12 +81,33 @@ def bush(seed, tall=1.9, wide=1.3, slot='LeavesDull'):
     rng, spots = m.rng, []
     for k in range(11):
         a, lean = k * 2.4, rng.uniform(.2, .9)
-        path = _branch(m, 'Bark', (0, 0, -.1), (math.cos(a) * wide * lean, math.sin(a) * wide * lean, tall * rng.uniform(.6, 1)), .022, .006, 4)
+        end = math.cos(a) * wide * lean, math.sin(a) * wide * lean, tall * rng.uniform(.35, .62)                   # leaves stand above it
+        path = _branch(m, 'Bark', (0, 0, -.1), end, .022, .006, 4)
         for p in path[2:]:
             for _ in range(5):
                 out = np.array([math.cos(a) * .6, math.sin(a) * .6, .7]) + rng.normal(0, .6, 3)
-                spots.append((p + rng.normal(0, .20, 3), _unit(out)))
-    _crown(m, slot, spots, .62, np.array([0, 0, tall * .3]), .9)
+                spots.append((p + rng.normal(0, .09 * tall, 3), _unit(out)))
+    _crown(m, slot, spots, .33 * tall, np.array([0, 0, tall * .3]), .9)
+    return m
+
+
+def rosette(m, at, size, leaves=8):
+    """Burdock: broad leaves that rise from one root, arch over and hang down on all sides. `size` is how far they reach."""
+    rng, (x0, y0, x1, y1) = m.rng, BURDOCK
+    across, up = np.meshgrid(np.linspace(-1, 1, 3), np.linspace(0, 1, 5))
+    uvs = np.stack([x0 + (x1 - x0) * (across + 1) / 2, y1 + (y0 - y1) * up], -1)
+    for k in range(leaves):
+        inner = k / leaves                                                                  # the last ones are young and stand upright
+        long, rise = size * rng.uniform(.8, 1.1) * (1 - .35 * inner), .45 + .85 * inner + rng.normal(0, .08)
+        bend = rise - (1.5 - .9 * inner) * up                                                # the angle to the ground, falling along the leaf
+        out, high = (np.cumsum(f(bend), 0) * long / 5 for f in (np.cos, np.sin))
+        points = np.stack([across * long * .42, -out + long / 5, high + np.abs(across) * long * .10], -1)
+        m.grid('Weeds', points, uvs, at @ spin(k * 2.4 + rng.normal(0, .2)))
+
+
+def burdock(seed, size=.6):
+    m = Mesh('burdock', seed)
+    rosette(m, move(), size)
     return m
 
 

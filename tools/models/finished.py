@@ -55,7 +55,7 @@ def khata(h):
     with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8)
     with h.on(lods=NEAR):
         h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.aerial(12.4, 6, 7.2); h.scars(main, 'front', 11, 1.5, 1, 9)
-        wear.mains(h, main, 'front', 9.7, to=(26, -6.2, 8.0))
+        wear.mains(h, main, 'front', 9.7, to=(20.6, -12.2, 8.0))
     with h.on(ROOF, NEAR):
         wear.gutter(h, main, 'front', (0,), .06, reach=(0, .38)); wear.gutter(h, main, 'front', (1,), .05, reach=(.62, 1) )
         wear.gutter(h, back, 'left', (1,), .05, broken=.35); wear.tin(h, main, 'front', .68, .52)
@@ -380,7 +380,7 @@ def _school_post(h, main, annex):
         wear.bagged(h, main, 'front', upper[0], .62); wear.bagged(h, main, 'front', upper[-2], .62)
         wear.taped(h, main, 'front', upper[1:3] + upper[4:5])
         wear.boarded(h, main, 'front', upper[3])
-        wear.mains(h, main, 'front', 20.0, to=(27, -7, 8.0), sag=.5)
+        wear.mains(h, main, 'front', 20.0)
     with h.on(ROOF, NEAR):
         for x, y, turn, long in ((30.6, 4.35, 0, 4.2), (34.3, 6.4, math.pi / 2, 3.0)):
             h.put(f.bag_wall, move(x, y, 3.94) @ spin(turn), long, .95, stops='earth', plain='Burlap_Grey')

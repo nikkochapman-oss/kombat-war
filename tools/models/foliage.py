@@ -15,7 +15,7 @@ OVER = 3                        # drawn this much larger, then shrunk
 TWIGS = (0, 0, .5, .5), (.5, 0, 1, .5), (0, .5, .5, 1), (.5, .5, 1, 1)
 SUN_HEAD, SUN_LEAF, SUN_BACK, SUN_STEM = (0, 0, .5, .5), (.5, 0, 1, .5), (0, .5, .5, 1), (.75, .5, .85, 1)
 WHEAT, GRASSES = (0, 0, .5, .5), ((.5, 0, 1, .5), (0, .5, .5, 1), (.5, .5, 1, 1))
-NETTLES, DRY_STALKS, BURDOCK, SUCKERS = TWIGS                   # on the sheet of weeds
+NETTLES, DRY_STALKS, BURDOCK, SUCKERS = TWIGS                   # on the sheet of weeds; of burdock a single leaf, see plants.rosette
 FALLEN, SCATTERED = (TWIGS[0], TWIGS[1]), (TWIGS[2], TWIGS[3])  # on the sheet of litter: lying thick, and a few only
 
 
@@ -311,13 +311,13 @@ def weeds(size=1024):
         sheet.stalk(line, wide * thick, colour)
         return line, wide
 
-    for n in range(9):                                                              # nettles: leaves in pairs all the way up
-        line, wide = stem(NETTLES, rng.uniform(.2, .8), rng.normal(0, .10), rng.uniform(.6, .95), '#66683f')
-        for k in range(9):
-            at = .15 + .85 * k / 9
-            root, long = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)]), wide * .20 * (1.1 - .55 * at)
+    for n in range(6):                                                              # nettles: narrow leaves in pairs, hanging, air between
+        line, wide = stem(NETTLES, .14 + n * .144 + rng.normal(0, .02), rng.normal(0, .06), rng.uniform(.55, .95), '#66683f', .009)
+        for k in range(11):
+            at = .22 + .78 * k / 11
+            root, long = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)]), wide * .115 * (1.15 - .65 * at)
             for side in (-1, 1):
-                sheet.leaf(root, side * rng.uniform(1.2, 2.1), long, long * .34, [rgb(c) * (.6 + .4 * n / 9) for c in greens], pointed, 8, .3)
+                sheet.leaf(root, side * rng.uniform(1.5, 2.4), long, long * .46, [rgb(c) * (.72 + .28 * n / 6) for c in greens], pointed, 7, .3)
     for n in range(8):                                                              # dock and wild carrot, dead since summer
         line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.55, .82), '#776a50', .009)
         for k in range(80 if n % 2 else 17):
@@ -327,14 +327,11 @@ def weeds(size=1024):
             tip = root + reach * np.array([np.sin(lean), -np.cos(lean)])
             sheet.stalk([root, (root + tip) / 2, tip], wide * (.012 if n % 2 else .0045), ('#665240', '#79664c')[k % 2])
             if not n % 2: sheet.leaf(tip, lean, wide * .024, wide * .024, ('#857656', '#6d5f47'), pointed, 2, .2)
-    x0, _, x1, y1 = BURDOCK
-    for n in range(17):
-        wide, lean = x1 - x0, (n % 9 - 4) * .30 + rng.normal(0, .1)
-        root = np.array([(x0 + x1) / 2 + rng.normal(0, .02), y1 - .006])
-        stalk, long = wide * rng.uniform(.08, .26), wide * rng.uniform(.30, .44)
-        tip = root + stalk * np.array([np.sin(lean), -np.cos(lean)])
-        sheet.stalk([root, (root + tip) / 2, tip], wide * .018, '#7b7a4c')
-        sheet.leaf(tip, lean, long, long * .68, [rgb(c) * (.55 + .45 * n / 17) for c in greens + ('#8f8350',)], broad, 7, .22)
+    x0, _, x1, y1 = BURDOCK                                                         # a dock leaf with a wavy edge, some of it eaten
+    root = np.array([(x0 + x1) / 2, y1 - .012])
+    wavy = lambda s: broad(s) * (1 + .05 * np.sin(np.clip(s, 0, 1) * 34))
+    sheet.stalk([root, root - (0, .03), root - (0, .06)], .012, '#8b8a58')
+    sheet.leaf(root - (0, .05), 0, .40, .27, ('#66753f',), wavy, 9, .16)
     for n in range(6):                                                              # suckers: thin twigs with feathered leaves
         line, wide = stem(SUCKERS, .5 + (n - 2.5) * .11, (n - 2.5) * .06, rng.uniform(.6, .92), '#5d5040', .013)
         for k in range(10):
