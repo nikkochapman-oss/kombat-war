@@ -223,16 +223,16 @@ def grasses(size=1024):
     for n in range(46):
         root, lean, reach = .5 + rng.uniform(-.38, .38), rng.normal(0, .10), rng.uniform(.58, .78)
         line = np.column_stack([x0 + wide * np.clip(root + lean * (t + t ** 3) * .5, .05, .95), y1 - .002 - reach * t * wide])
-        colour = rgb(('#c9a452', '#d8b768', '#b8923f', '#cfae60')[rng.integers(4)]) * rng.uniform(.75, 1.08) * (.62 + .38 * n / 46)
+        colour = rgb(('#a8946a', '#b5a277', '#97835a', '#ab9a70')[rng.integers(4)]) * rng.uniform(.75, 1.08) * (.62 + .38 * n / 46)
         sheet.stalk(line, wide * .011, colour)
         if n % 3 == 0:
             at = line[rng.integers(2, 5)]
             sheet.stalk(np.column_stack([at[0] + rng.choice((-1, 1)) * wide * .13 * t, at[1] - wide * (.16 * t - .20 * t ** 2.5)]), wide * .016,
                         colour * .95)
         _ear(sheet, line, wide, colour)
-    dry, green = ('#b7a064', '#c9b47a', '#a08a50', '#d3c08a'), ('#7c8440', '#8d9049', '#6a7334', '#a49c5c')
+    dry, green = ('#948a6a', '#a39a7a', '#837857', '#aba284'), ('#626b3e', '#6f7547', '#535c33', '#7f7c55')
     _grass(sheet, GRASSES[0], 90, dry, (.45, .97), .020)
     _grass(sheet, GRASSES[1], 90, green + dry[:2], (.35, .90), .024)
     _grass(sheet, GRASSES[2], 70, dry + green[:1], (.40, .97), .017, 22)
     surface, opacity = sheet.finished(.8, .85)
-    return surface.brighten(1.28), opacity
+    return surface, opacity

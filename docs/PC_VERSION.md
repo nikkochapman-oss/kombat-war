@@ -5,7 +5,7 @@ Reference: the look of Jagged Alliance 3 (screenshots from Nicholas, December 20
 ## Picture
 
 - **Camera** low and close by default, about 45 degrees, with free zoom and turning. A soldier should fill a tenth of the screen height; the phone's high view stays as the far end of the zoom.
-- **Light** one warm, low sun, long soft shadows, haze in the distance, dust in the air. Later: overcast, dawn, snow.
+- **Light** an overcast grey day: nearly all light from the sky, soft shadows that fall beside things, colours held back. The warm, low evening sun with long shadows and haze is the second setting (`battlefield.LIGHTS`, and the Tools menu in Unreal). Later: dawn, snow.
 - **Ground** blended textures with real grass, tyre and track marks, puddles, rubble, shell craters.
 - **Cover is made of things**: wrecked cars, sheds, barrels, log piles, sandbags, concrete blocks, burnt-out vehicles. Each has a height and stops fire, as walls do in the rules today.
 - **Ukrainian setting** sunflower and wheat fields, planted tree lines, village houses with tin roofs and painted fences, log-walled trenches, bus stops, power lines, autumn mud, anti-drone netting over roads, camouflage nets over positions.
