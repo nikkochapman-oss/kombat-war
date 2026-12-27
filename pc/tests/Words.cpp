@@ -244,6 +244,7 @@ void addLines(const Battle& battle, Lines& lines) {
     Words& smokes = lines["smokes"];
     for (const Smoke& smoke : battle.smokes) smokes.add(Point(smoke)).real(smoke.r).add(smoke.rounds);
     for (const Work& work : battle.works) lines["works"].add(work.kind).add(Point(work)).real(work.face).real(work.left);
+    if (battle.conditions.weather != district::Weather::Clear || battle.conditions.isMuddy) lines["conditions"].add(battle.conditions.weather).add(battle.conditions.isMuddy);
     for (const Support& support : battle.support) lines["support"].add(support.battery).add(support.side).add(support.missions).add(support.busyUntil);
     for (const FireMission& mission : battle.missions) lines["missions"].add(mission.battery).add(mission.due).add(mission.salvos).add(mission.laying.at).add(mission.laying.off);
     Words& scars = lines["scars"];

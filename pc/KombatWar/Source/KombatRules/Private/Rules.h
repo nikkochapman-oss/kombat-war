@@ -42,7 +42,7 @@ bool sees(const Battle& battle, int side, const Unit& target, const Known* known
 
 // ── Movement.cpp ──
 
-/** Cost of one metre in each cell for a kind of unit. */
+/** Cost of one metre in each cell for a kind of unit, on dry ground. */
 const Grid<float>& tollsFor(const Map& map, const UnitKind& kind);
 /** Works out the costs of a map that is being loaded. */
 void fillTolls(Map& map);
@@ -248,6 +248,13 @@ std::optional<Outcome> doReload(Battle& battle, Unit& unit, const Weapon& weapon
 std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId weapon);
 /** Does a bullet that has hit him end in one of his plates? */
 bool plateStops(Battle& battle, Unit& unit, const Weapon& weapon);
+
+// ── Weather.cpp ──
+
+/** What each cell costs this kind of unit today, with the mud or the snow. */
+Grid<float> tollsIn(const Battle& battle, const UnitKind& kind);
+/** At the end of a round: bad weather brings down some of the drones in the air. */
+void loseDrones(Battle& battle, Outcome& outcome);
 
 // ── Works.cpp ──
 

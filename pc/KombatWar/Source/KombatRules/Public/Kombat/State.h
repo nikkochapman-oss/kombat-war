@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Kombat/Bands.h"
+#include "Kombat/District/Ids.h"
 #include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
@@ -135,6 +136,7 @@ struct Unit : Point {
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
     bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
+    bool hasLeftTracks = false;        // in the snow, see Weather.h
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
     int drones = 0;                    // that a team has left
@@ -254,6 +256,11 @@ struct Wave {
 struct Area {
     double left = 0, top = 0, right = 0, bottom = 0;
 };
+/** The weather and the ground, which are the same for both sides. See Weather.h. */
+struct Conditions {
+    district::Weather weather{};
+    bool isMuddy = false;              // from the rain of the days before
+};
 /** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
@@ -268,6 +275,7 @@ struct Plan {
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
     std::vector<Support> support;
+    Conditions conditions;
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
@@ -299,6 +307,7 @@ struct Battle {
     std::vector<Smoke> smokes;
     std::vector<Work> works;
     std::vector<Support> support;
+    Conditions conditions;
     std::vector<FireMission> missions; // that are on their way
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
@@ -317,13 +326,14 @@ struct Battle {
     std::optional<Verdict> over;
 };
 
-/** What a sight line passes: the land, the smoke on it and what people have dug. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
+/** What a sight line passes: the land, the smoke on it, what people have dug, and the air. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
 struct Field {
     const Map& map;
     std::span<const Smoke> smokes;
     std::span<const Work> works{};
     const std::list<Unit>* units = nullptr;
-    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units) {}
+    Conditions conditions{};
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units), conditions(battle.conditions) {}
     Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
 };
 

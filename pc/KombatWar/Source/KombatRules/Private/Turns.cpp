@@ -131,6 +131,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     outcome.events.push_back(event::Round{});
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
     fallShells(battle, outcome);
+    loseDrones(battle, outcome);
     holdPoints(battle, outcome);
     destroyByHand(battle, outcome);
     letOut(battle);
@@ -311,6 +312,7 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     }
     battle.works = plan.works;
     battle.support = plan.support;
+    battle.conditions = plan.conditions;
     battle.plan = std::move(plan);
     startBattle(battle);
     return battle;

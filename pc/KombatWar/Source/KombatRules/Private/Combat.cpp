@@ -1,4 +1,5 @@
 #include "Kombat/Kit.h"
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -47,7 +48,7 @@ double bite(double pen, double armour) { return pen <= armour * .7 ? .04 : std::
 const Unit* correctorOf(const Battle& battle, int side, const Target& target) {
     const auto drone = std::ranges::find_if(battle.units, [&](const Unit& unit) {
         const UnitKind& kind = kindOf(unit);
-        return unit.side == side && kind.high && gap(unit, target) <= sightOf(unit) && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
+        return unit.side == side && kind.high && gap(unit, target) <= viewOf(battle, unit) && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
     });
     return drone == battle.units.end() ? nullptr : &*drone;
 }
@@ -329,7 +330,7 @@ double arrivalFor(const Battle& battle, const Unit& unit, const Weapon& weapon, 
 
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
     const UnitKind& kind = kindOf(target);
-    const double falloff = weapon.flat ? 0 : weapon.falloff * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
+    const double falloff = weapon.flat ? 0 : weapon.falloff * detailsOf(battle.conditions.weather).drift * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
     std::vector<std::size_t> inView;
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);

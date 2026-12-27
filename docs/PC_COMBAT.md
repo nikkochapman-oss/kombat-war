@@ -113,6 +113,28 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
 - **Smoke** comes from all of them. Illumination waits until there is night in the rules.
 
+## Weather
+
+`Weather.h`. `Plan::conditions` brings the weather of the campaign's calendar and its mud into a battle. It hits both sides alike. A drone may always fly, it only sees less and may not come back.
+
+| | Seen at most | A drone's camera shows | Attack drones that get through it | A drone in the air is lost in a round | Besides |
+| --- | --- | --- | --- | --- | --- |
+| Fog | 120 m | 25% | 50% | 8% | |
+| Rain and wind | 300 m | 60% | 55% | 15% | Voices and the noise of hidden people carry 60%. Shots lose their aim with the distance 40% faster. Mud |
+| Snow | 250 m | 80% | 80% | 8% | Voices carry 80%, shots lose 15% more aim. Whoever has walked leaves tracks: keeping still or a trench hides him no longer from a drone. A warm body stands out, however low it lies |
+| Summer heat | | 90% | | | Vehicles see 75% as far, shots lose 15% more aim over hot air |
+
+- In the rain vehicles see 15% less, since everything has the same temperature.
+- A good pilot loses fewer drones. The big ones with wings are lost less than a third as often.
+- **Mud** comes with rain and stays under fog. Away from the road a metre costs people 25% more, tracks 80% more and wheels four times as much. Snow lies on frozen ground: 25% more for people, 20% for tracks, 80% for wheels.
+- The rules know no time of day yet, so the whole of a hot day counts as its afternoon.
+
+Read on 27 December 2026. The numbers are ours, set to fit these:
+
+- Fog, rain and strong wind take away most of what reconnaissance and attack drones can do, and columns used that. On foot, mud matters little ([Conflict Intelligence Team](https://notes.citeam.org/fog_of_war-en)).
+- Tracks in the snow are easy to see from above, cold makes thermal cameras better, and falling snow grounds some drones. More infiltrators get through in bad weather ([The Star](https://www.thestar.com.my/news/focus/2026/01/29/no-winter-lull-in-the-age-of-drone-warfare)).
+- Rain and snow bring target and ground to the same temperature. Over hot ground the air shimmers and moves the picture ([FM 34-81-1, appendix F](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appf.htm)). Strong crosswind spoils the first shot, deep snow slows tracks, and frozen ground helps ([appendix J](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appj.htm)).
+
 ## People inside
 
 - A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.

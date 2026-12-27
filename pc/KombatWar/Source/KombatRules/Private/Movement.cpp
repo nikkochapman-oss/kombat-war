@@ -1,3 +1,4 @@
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -237,7 +238,7 @@ bool crowded(const Battle& battle, const Unit& unit, Point at) {
 
 Reach flood(const Battle& battle, const Unit& unit, double limit) {
     const UnitKind& kind = kindOf(unit);
-    Reach reach{Grid<float>(static_cast<float>(NO_WAY)), Grid<int>(-1), tollsFor(*battle.map, kind), limit};
+    Reach reach{Grid<float>(static_cast<float>(NO_WAY)), Grid<int>(-1), tollsIn(battle, kind), limit};
     if (kind.air) {
         flyingReach(cellAt(unit), reach);
     } else {
@@ -294,7 +295,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
 
     const Point end = points.back(), before = points[points.size() - 2];
     const bool isHalted = points.back().x != planned.back().x || points.back().z != planned.back().z;
-    const double spent = stopped || isHalted ? std::min(pathCost(tollsFor(*battle.map, kindOf(unit)), points), path->cost) : path->cost;
+    const double spent = stopped || isHalted ? std::min(pathCost(tollsIn(battle, kindOf(unit)), points), path->cost) : path->cost;
     unit.x = end.x;
     unit.z = end.z;
     unit.face = math::atan2(end.x - before.x, before.z - end.z);
@@ -303,6 +304,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     spendMetres(unit, spent);
     noteWalk(battle, unit, spent);
     unit.moved = true;
+    unit.hasLeftTracks |= detailsOf(battle.conditions.weather).showsTracks && isSoldier(unit);
     if (kindOf(unit).air && losesControl(battle, unit, action)) return Outcome{std::move(action.events), true};
     bringAlong(battle, unit, action);
     guide(battle);

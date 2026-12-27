@@ -17,6 +17,9 @@ kombat::Battle scene(std::initializer_list<Placed> list);
 /** The units of a battle by number, in the order in which they were given. */
 kombat::Unit& unitAt(kombat::Battle& battle, std::size_t number);
 
+/** Somebody of this kind for a plan. */
+kombat::PlannedUnit planned(kombat::Point at, kombat::KindId kind);
+
 /** The left end of a flat, open strip 200 m long. */
 kombat::Point openField();
 

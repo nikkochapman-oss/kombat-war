@@ -1,6 +1,7 @@
 // What brings a drone or a guided shell to its target, and what comes in between. An attack has two steps in the PC version: first
 // it has to get there, and then it has to hit. In real life most attack drones are lost in the first one.
 #include "Kombat/Drones.h"
+#include "Kombat/Weather.h"
 
 #include "Rules.h"
 
@@ -41,7 +42,7 @@ bool isLit(const Battle& battle, const Unit& gun, Point at) {
     return std::ranges::any_of(battle.units, [&](const Unit& unit) {
         const UnitKind& kind = kindOf(unit);
         const bool canLight = unit.side == gun.side && unit.id != gun.id && isFighting(unit) && (!kind.air || kind.camera >= LASER_CAMERA);
-        return canLight && gap(unit, at) <= sightOf(unit) && clear(battle, unit, eyeOf(unit), at, 1);
+        return canLight && gap(unit, at) <= viewOf(battle, unit) && clear(battle, unit, eyeOf(unit), at, 1);
     });
 }
 
@@ -63,7 +64,7 @@ double pastGuns(const Battle& battle, const Unit& drone, Point target, double ch
 
 double arrivalOf(const Battle& battle, const Unit& drone, Point target) {
     const double lostByItself = std::min(1.0, (1 - kindOf(drone).arrives) / rankAt(drone.skill).aim); // a good pilot loses fewer
-    return (1 - lostByItself) * linkAt(battle, drone, target) * pastGuns(battle, drone, target);
+    return (1 - lostByItself) * detailsOf(battle.conditions.weather).arrives * linkAt(battle, drone, target) * pastGuns(battle, drone, target);
 }
 
 double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Point target) {
