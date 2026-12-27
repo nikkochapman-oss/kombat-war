@@ -137,14 +137,15 @@ private:
 std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& reach) {
     const Wish wish = wishFor(now, unit);
     const bool isStill = isGun(kindOf(unit));
-    double bestValue = rateSpot(now, unit, wish, !isStill || !unit.moved) + .1;
+    const bool weighsShots = !wish.isQuiet && wish.opensWithin == 0; // whoever lets the enemy come does not go to meet him
+    double bestValue = rateSpot(now, unit, wish, weighsShots && (!isStill || !unit.moved)) + .1;
     std::optional<Point> best;
     for (const Point at : candidates(now, unit)) {
         const double cost = reach.cost[cellAt(at)];
         if (cost > unit.left || !isInArea(now.battle, at) || crowded(now.battle, unit, at)) continue;
         const double risk = wish.stealth > 0 ? wish.stealth * exposureOnWay(now, unit, reach, at) : 0;
         const Tryout tryout(now, unit, at, cost);
-        const double value = rateSpot(now, unit, wish, !isStill && !wish.isQuiet) - risk;
+        const double value = rateSpot(now, unit, wish, weighsShots && !isStill) - risk;
         if (value <= bestValue) continue;
         bestValue = value;
         best = at;

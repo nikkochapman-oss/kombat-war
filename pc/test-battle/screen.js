@@ -32,7 +32,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'assault',
             name: 'Take the square',
-            text: 'The enemy is dug in round the village square. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
+            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
             news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
             won: 'The village is yours',
             lost: 'The attack has failed',
@@ -41,7 +41,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         {
             id: 'hold',
             name: 'Hold the square',
-            text: 'Hold for eight rounds, then you may go. He sends untrained men first, a few at a time, to find out who shoots. The ones who follow know what they are doing. Until you may go, he takes the village if he stands on the square alone for three rounds. You may also stay: he has only so many people, and when nearly all of them are lost the rest give up. A T-64 and a squad on your left are led by the computer. They stay where they are and let the enemy come close, unless you call them.',
+            text: 'You are dug in. Hold for eight rounds, then you may go. He sends untrained men first, a few at a time, to find out who shoots. The ones who follow know what they are doing. Until you may go, he takes the village if he stands on the square alone for three rounds. You may also stay: he has only so many people, and when three quarters of them are lost the rest give up. A T-64 and a squad on your left are led by the computer. They stay where they are and let the enemy come close, unless you call them.',
             news: state => (state.mayLeave ? 'You have held long enough. Go, or stay and beat them' : squareNews(state)),
             won: 'The village held',
             lost: 'The village is lost',

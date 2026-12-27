@@ -474,6 +474,23 @@ TEST("an attack is not beaten as long as more of it is on the way") {
     CHECK(battle.over && battle.over->winner == 0);
 }
 
+TEST("everybody in the test missions who carries a missile has the points to fire it") {
+    for (std::size_t i = 0; i < COUNT_OF<TestMission>; i++) {
+        const Battle battle = newTestBattle(mapOf(MapId::Village), static_cast<TestMission>(i), 1);
+        for (const Unit& unit : battle.units) {
+            const Weapon* missile = isSoldier(unit) ? weaponOf(kindOf(unit), WeaponId::Nlaw) : nullptr;
+            CHECK(!missile || poolOf(unit) >= missile->points);
+        }
+    }
+}
+
+TEST("every defender of the square lies in a trench, and some trenches are empty") {
+    const Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Assault, 1);
+    const auto isManned = [&](const Work& work) { return std::ranges::any_of(battle.units, [&](const Unit& unit) { return gap(unit, work) < 1; }); };
+    CHECK(std::ranges::all_of(battle.units, [&](const Unit& unit) { return unit.side == 0 || workAt(battle, unit); }));
+    CHECK(!std::ranges::all_of(battle.works, isManned));
+}
+
 TEST("every wave of the test missions has room to arrive") {
     for (const TestMission mission : {TestMission::Hold, TestMission::Raid, TestMission::FirstContact}) {
         const Battle battle = newTestBattle(mapOf(MapId::Village), mission, 1);

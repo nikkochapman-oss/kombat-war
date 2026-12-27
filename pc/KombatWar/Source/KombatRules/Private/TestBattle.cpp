@@ -78,6 +78,11 @@ void addAllies(Plan& plan, std::initializer_list<Spot> spots) {
     }
 }
 
+/** A short trench at each of these places, as they lie on the map. */
+void addTrenches(Plan& plan, std::initializer_list<Point> places) {
+    for (const Point place : places) plan.works.push_back({place, WorkKind::Trench});
+}
+
 /** What all battles have in common: the same small field round the same square. */
 Plan planFor(Point rearPoint) {
     Plan plan;
@@ -99,8 +104,9 @@ Plan holdTheSquare() {
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 0;
     plan.leaveFrom = 9;
-    plan.breaksAt = .8;
+    plan.breaksAt = .76;
     addGroup(plan.forces[0], GROUP, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
+    addTrenches(plan, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
 
     // People with a week of training are sent straight at the square, a few at a time. Those who know what they are doing come after them, on both sides at once.
     plan.bands = {{Way::Probe, {}}, {Way::Probe, {}}, {Way::Assault, {}, 2}, {Way::Assault, {}}, {Way::Assault, {}}, {Way::Assault, {}}};
@@ -134,7 +140,11 @@ Plan takeTheSquare() {
     addEnemies(enemies, CONSCRIPT, 1, {{{446, 712}, RuRifle}, {{470, 748}, RuRifle}, {{504, 742}, RuRifle}, {{526, 746}, RuRifle}, {{560, 740}, RuRifle}});
     addEnemies(enemies, RESERVIST, 1, {{{466, 734}, RuRifle}, {{560, 726}, RuRifle}, {{520, 690}, RuRocket}});
     addEnemies(enemies, SEASONED, 2, {{{530, 712}, RuGunner}, {{478, 740}, RuGunner}, {{500, 684}, RuRifle}, {{556, 684}, RuRocket}, {{468, 648}, RuRifle}});
-    for (PlannedUnit& enemy : enemies) enemy.isGuard = true;
+    for (PlannedUnit& enemy : enemies) {
+        enemy.isGuard = true;
+        addTrenches(plan, {flip(enemy)});
+    }
+    addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {452, 736}}); // for those who fall back, and two that stand empty
     Wave help{4, {}};
     addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
     plan.waves = {help};
@@ -160,7 +170,10 @@ Plan raidTheGun() {
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
     addEnemies(guards, RESERVIST, 1, {{{641, 697}, RuRifle}});
     addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuGunner}, {{608, 744}, RuRifle}});
-    for (PlannedUnit& guard : guards) guard.isGuard = guard.holdsFire = true;
+    for (PlannedUnit& guard : guards) {
+        guard.isGuard = true;
+        guard.holdsFire = !guard.isTarget;
+    }
 
     Wave near{12, {}}, far{15, {}};
     addEnemies(near.units, SEASONED, 2, {{{600, 552}, RuGunner}, {{608, 548}, RuRifle}, {{616, 552}, RuRifle}});

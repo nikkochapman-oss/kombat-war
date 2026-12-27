@@ -49,7 +49,7 @@ Wish ownWish(const Situation& now, const Unit& unit) {
     wish.prize = (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * (unit.guards ? 0 : pull);
     wish.fear = fear;
     wish.standOff = isWary && !unit.guards ? 240 : 0;
-    wish.stride = unit.guards ? AT_ITS_POST : isSoldier(unit) ? 60 : kind.inf ? 130 : 170;
+    wish.stride = unit.guards ? 40 : isSoldier(unit) ? 60 : kind.inf ? 130 : 170;
     return wish;
 }
 

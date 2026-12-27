@@ -17,7 +17,6 @@ namespace kombat {
 
 inline constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
 inline constexpr double FAR_OFF = 40; // metres to its goal that are worth getting up for
-inline constexpr double AT_ITS_POST = 40; // metres that are worth as much as one point to a unit that stays near its place
 
 /** What an order for one unit is weighed with. `foes` are the enemies in sight, and `known` their ids. `memory` holds those, and others seen lately. */
 struct Situation {
