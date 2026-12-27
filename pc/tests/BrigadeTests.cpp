@@ -134,6 +134,44 @@ TEST("what a prisoner says depends on who he is: a conscript nothing, a sergeant
     CHECK(conscripts == 0 && sergeants > 20 && officers > 15);
 }
 
+TEST("who asks a prisoner matters: calm suits the frightened one, a hothead shuts him up but can get under the skin of a silent one") {
+    const auto askedBy = [](TraitName trait, PrisonerNature nature, PrisonerRank rank, NewsKind kind) {
+        int count = 0;
+        for (std::uint32_t seed = 1; seed <= 100; seed++) {
+            Campaign campaign = withPrisoner(rank, PrisonerRole::Rifle, nature, seed);
+            Person& person = anyone(campaign);
+            person.traits = {trait};
+            CHECK(decide(campaign, decision::Question{campaign.picture.captives[0].id, person.id}));
+            count += isInNews(campaign, kind);
+        }
+        return count;
+    };
+    using enum PrisonerNature;
+    constexpr PrisonerRank SERGEANT_OF_HIS = PrisonerRank::Sergeant;
+    const int usual = askedBy(TraitName::Ox, Frightened, SERGEANT_OF_HIS, NewsKind::Talked);
+    CHECK(askedBy(TraitName::CalmUnderFire, Frightened, SERGEANT_OF_HIS, NewsKind::Talked) > usual && askedBy(TraitName::Talker, Frightened, SERGEANT_OF_HIS, NewsKind::Talked) > usual);
+    CHECK(askedBy(TraitName::Hothead, Frightened, SERGEANT_OF_HIS, NewsKind::ShutUp) == 100 && askedBy(TraitName::Hothead, Tired, PrisonerRank::Officer, NewsKind::ShutUp) == 100);
+    CHECK(askedBy(TraitName::CalmUnderFire, Silent, SERGEANT_OF_HIS, NewsKind::Talked) == 0 && askedBy(TraitName::Hothead, Silent, SERGEANT_OF_HIS, NewsKind::Talked) > 15);
+    CHECK(askedBy(TraitName::Hothead, Tired, SERGEANT_OF_HIS, NewsKind::Talked) < askedBy(TraitName::Ox, Tired, SERGEANT_OF_HIS, NewsKind::Talked));
+}
+
+TEST("a second one of ours can try with a prisoner, but nobody twice, and whoever has shut up says nothing at brigade either") {
+    Campaign campaign = withPrisoner(PrisonerRank::Sergeant, PrisonerRole::Rifle, PrisonerNature::Silent);
+    const int captive = campaign.picture.captives[0].id;
+    const std::vector<int> team = membersOf(campaign.picture, 0);
+    for (const int id : team) personIn(campaign.picture, id).traits = {TraitName::Ox};
+    CHECK(decide(campaign, decision::Question{captive, team[0]}) && whyNot(campaign.picture, decision::Question{captive, team[0]}) == Objection::AskedTwice);
+    CHECK(decide(campaign, decision::Question{captive, team[1]}) && whyNot(campaign.picture, decision::Question{captive, team[2]}) == Objection::AskedTwice);
+    for (std::uint32_t seed = 1; seed <= 30; seed++) {
+        Campaign shouted = withPrisoner(PrisonerRank::Officer, PrisonerRole::Staff, PrisonerNature::Tired, seed);
+        Person& hothead = anyone(shouted);
+        hothead.traits = {TraitName::Hothead};
+        const int officer = shouted.picture.captives[0].id;
+        CHECK(decide(shouted, decision::Question{officer, hothead.id}) && whyNot(shouted.picture, decision::Question{officer, team[1]}) == Objection::SaysNoMore);
+        CHECK(decide(shouted, decision::HandOver{officer}) && !shouted.picture.tip && shouted.picture.exchangeValue > 0);
+    }
+}
+
 TEST("a drone pilot tells about his own trade: where the other drones are") {
     int told = 0;
     for (std::uint32_t seed = 1; seed <= 40; seed++) {

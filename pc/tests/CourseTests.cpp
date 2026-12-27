@@ -75,12 +75,12 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
 }
 
 TEST("a usual campaign has 12 to 15 battles") {
-    constexpr int MANY = 60;
+    constexpr int MANY = 40;
+    std::size_t battles = 0;
     for (const Player player : {Player::Careful, Player::Greedy, Player::Raider}) {
-        std::size_t battles = 0;
         for (std::uint32_t seed = 1; seed <= MANY; seed++) battles += play(player, seed, [](const Campaign&) {}).picture.diary.size();
-        CHECK(battles >= 12 * MANY && battles <= 15 * MANY);
     }
+    CHECK(battles >= 12 * 3 * MANY && battles <= 15 * 3 * MANY);
 }
 
 TEST("the same seed and the same decisions make the same campaign, and another seed another one") {

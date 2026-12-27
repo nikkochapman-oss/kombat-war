@@ -99,6 +99,8 @@ struct Captive {
     PrisonerRole role{};
     PlaceId takenAt{};
     int takenOn = 0;
+    std::vector<int> askedBy{};        // ids of those of ours who have questioned him
+    bool isDone = false;               // he has told what he knows, or will not say another word to anybody
 };
 
 /** One line in the diary of the company. */

@@ -17,7 +17,7 @@ One district, one company, days that pass. Each day the player looks at what he 
 
 ## What he knows and what is true
 
-`Campaign` has two halves. The **picture** is everything the player may see. The **truth** holds the enemy's forces and plans, tomorrow's weather, hidden traits, the fate of those left behind, and the dice. Decisions are checked against the picture alone, so a refusal gives nothing away. A view that takes only the picture cannot leak, and the simulated players get no more either.
+`Campaign` has two halves. The **picture** is everything the player may see. The **truth** holds the enemy's forces and plans, tomorrow's weather, hidden traits, the fate of those left behind, and the dice. Decisions are checked against the picture alone, so a refusal gives nothing away. Numbers about people and brigade are for the rules: `Telling.h` turns them into words, and a view shows nothing else. A view that takes only the picture cannot leak, and the simulated players get no more either.
 
 A **report** has a day, a source and a rough strength, and can be old or wrong. A **warning** of an attack starts as "something in the north" and sharpens with every source. There is no clock, only "soon" or "in a few days", and that can be wrong too. The enemy does not know where our teams are. He goes by what ground is worth and by his own strength.
 
@@ -42,7 +42,7 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 - **Brigade** is asked for a capability and sends what is on the shelf, sooner if crossroads and rail stop are ours. It can hold a place that has a way to it. Guns behind the map are granted for one operation, as a few calls.
 - **Orders.** Brigade may want a place held at any cost, or for a time and then left. The player can do otherwise. Leaving is judged by losses, the enemy's strength, what was done, and whether the place was cut off. Without a reason it means deaf ears for a while and an enemy who pushes on. Winning where the place was written off is remembered.
 - **Neighbours.** A call for help that could not be answered never counts against him.
-- **Prisoners.** Everyone handed over counts towards an exchange, whether he talks or not. A conscript knows nothing of the district, a specialist his trade, an officer the plan or where another one sleeps. Some lie.
+- **Prisoners.** One of ours can sit down with him first, and a second one if the first gets nowhere. Calm suits the frightened, a hothead makes an officer shut up for good but can get something out of a silent man. Everyone handed over counts towards an exchange, whether he talks or not. A conscript knows nothing of the district, a specialist his trade, an officer the plan or where another one sleeps. Some lie.
 - **Left behind** means missing. Only the truth knows whether he is dead or a prisoner. Brigade may find out, and may get him back.
 
 ## Three phases and one last operation

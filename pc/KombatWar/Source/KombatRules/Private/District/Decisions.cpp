@@ -9,7 +9,7 @@ constexpr std::size_t MOST_REQUESTS = 3;
 constexpr int LEAVE = 3;                           // days
 constexpr int MARCH_TIRES = 5;                     // for every road
 constexpr int LEFT_IN_GOOD_ORDER = 10;             // percent of the stores, when headquarters moves in time
-constexpr int WORKS_FROM = 40;                     // condition that a vehicle needs
+constexpr std::size_t MOST_QUESTIONERS = 2;
 
 bool isTeam(std::size_t team) { return team < TEAMS; }
 bool isPerson(const Picture& picture, int id) { return id >= 1 && id <= static_cast<int>(picture.people.size()); }
@@ -102,6 +102,13 @@ struct Checker {
         if (picture.holders[*ask.where] == Holder::Them) return Objection::NoWay;
         return isSupplied(picture.holders, *ask.where) ? Objection::None : Objection::CutOff;
     }
+    Objection operator()(const decision::Question& question) const {
+        const auto captive = std::ranges::find(picture.captives, question.captive, &Captive::id);
+        if (captive == picture.captives.end() || !isPerson(picture, question.by)) return Objection::NoSuchThing;
+        if (captive->isDone) return Objection::SaysNoMore;
+        if (captive->askedBy.size() >= MOST_QUESTIONERS || contains(captive->askedBy, question.by)) return Objection::AskedTwice;
+        return isReady(picture, question.by) ? Objection::None : Objection::NotReady;
+    }
     Objection operator()(const decision::HandOver& handOver) const {
         return std::ranges::find(picture.captives, handOver.captive, &Captive::id) == picture.captives.end() ? Objection::NoSuchThing : Objection::None;
     }
@@ -188,14 +195,19 @@ struct Doer {
         picture.hasFought = true;
     }
     void operator()(const decision::Ask& ask) const { picture.requests.push_back({campaign.truth.nid++, ask.what, ask.where, RequestState::Waiting, picture.day}); }
+    void operator()(const decision::Question& asked) const {
+        const auto at = std::ranges::find(picture.captives, asked.captive, &Captive::id);
+        const PrisonerNature nature = campaign.truth.natures[static_cast<std::size_t>(at - picture.captives.begin())];
+        at->askedBy.push_back(asked.by);
+        at->isDone = talkTo(*at, nature, mannerOf(campaign, personOf(picture, asked.by)), asked.by) != Answer::Nothing;
+    }
     void operator()(const decision::HandOver& handOver) const {
         const auto at = std::ranges::find(picture.captives, handOver.captive, &Captive::id);
         const auto nature = campaign.truth.natures.begin() + (at - picture.captives.begin());
         const Captive captive = *at;
         picture.exchangeValue += exchangeValueOf(captive.rank);
         impress(picture, captive.rank == PrisonerRank::Officer ? 3 : 1);
-        const bool talked = question(campaign, captive, *nature);
-        picture.news.push_back({.kind = talked ? NewsKind::Talked : NewsKind::SaidNothing, .count = captive.id});
+        if (!captive.isDone) talkTo(captive, *nature, Manner::Usual, {});
         picture.captives.erase(at);
         campaign.truth.natures.erase(nature);
     }
@@ -217,6 +229,15 @@ struct Doer {
         sortie.seed = campaign.truth.rng;
         picture.hasFought = true;
         picture.sortie = std::move(sortie);
+    }
+
+private:
+    /** One of ours talks to him, or somebody at brigade. */
+    Answer talkTo(const Captive& captive, PrisonerNature nature, Manner manner, std::optional<int> by) const {
+        const Answer answer = question(campaign, captive, nature, manner);
+        const NewsKind kind = answer == Answer::Talked ? NewsKind::Talked : answer == Answer::ShutUp ? NewsKind::ShutUp : NewsKind::SaidNothing;
+        picture.news.push_back({.kind = kind, .person = by, .count = captive.id});
+        return answer;
     }
 };
 
@@ -246,6 +267,8 @@ std::string_view describe(Objection objection) {
         case Objection::CompanyIsFull: return "The company has no room for more people.";
         case Objection::NoSupport: return "Only the big battles of the first phase have room for two teams.";
         case Objection::VehicleBroken: return "It has to be repaired first.";
+        case Objection::SaysNoMore: return "He has nothing more to say.";
+        case Objection::AskedTwice: return "Asking him again will not help.";
     }
     return "";
 }

@@ -7,6 +7,7 @@
 #include "Dice.h"
 #include "Kombat/District/Campaign.h"
 #include "Kombat/District/Climate.h"
+#include "Kombat/District/Telling.h"
 #include "Recruits.h"
 
 namespace kombat::district {
@@ -14,6 +15,8 @@ namespace kombat::district {
 inline int within(int low, int value, int high) { return std::clamp(value, low, high); }
 /** Days of work in the ground after which more of it changes nothing. */
 inline constexpr int WELL_DUG = 120;
+/** Morale under which somebody refuses a risky operation, leadership from which people learn more, and condition that a vehicle needs. */
+inline constexpr int REFUSES_BELOW = 20, LEADS_WELL = 65, WORKS_FROM = 40;
 /** Share of a whole number, in percent. */
 inline int percentOf(int share, int value) { return value * share / 100; }
 
@@ -101,8 +104,12 @@ void reportOn(Campaign& campaign, PlaceId place, Source source, int right, int d
 /** Somebody has noticed something about the coming attack. The more often, the more is known. */
 void warn(Campaign& campaign, Source source, int steps = 1);
 void listenAtDawn(Campaign& campaign);
-/** What a prisoner says at brigade, true or not. False if it is nothing. */
-bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature);
+/** How somebody asks. It suits one prisoner and not the other. */
+enum class Manner : std::uint8_t { Usual, Calm, Talker, Hothead };
+Manner mannerOf(const Campaign& campaign, const Person& person);
+/** What came of a talk with a prisoner. Whoever has talked has told all he knows, true or not, and whoever has shut up stays silent. */
+enum class Answer : std::uint8_t { Nothing, Talked, ShutUp };
+Answer question(Campaign& campaign, const Captive& captive, PrisonerNature nature, Manner manner);
 
 // ── Operations.cpp ──
 

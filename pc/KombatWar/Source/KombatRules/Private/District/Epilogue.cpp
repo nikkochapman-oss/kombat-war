@@ -7,8 +7,6 @@ namespace {
 constexpr int STANDS_OUT = 45;
 constexpr std::size_t MOST_FAMOUS_FOR = 3, MOST_FRIENDS = 3;
 
-Opinion opinionOf(int standing) { return standing >= 70 ? Opinion::Trusted : standing >= 45 ? Opinion::Respected : standing >= 20 ? Opinion::Doubted : Opinion::WrittenOff; }
-
 /** How strongly something stands out. From STANDS_OUT on people speak of it. */
 struct Claim {
     Fame fame{};

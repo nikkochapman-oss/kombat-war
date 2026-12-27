@@ -8,7 +8,6 @@ constexpr int TRUSTS_FROM = 40, NOT_ON_SPEAKING_TERMS = -20;                  //
 constexpr int SIDE_BY_SIDE = 8, WON_TOGETHER = 2, SAVED = 40, STOOD_BY_HIM = 10, NEARLY_SHOT_HIM = -20, LEFT_HIM = -30;
 constexpr int YOUNG_UNTIL = 25, MOULDABLE_FOR = 6;                           // years, and battles
 constexpr int WELL_TREATED = 50, TOO_TIRED = 50;                             // morale at least, and tiredness at most, to learn well
-constexpr int LEADS_WELL = 65;                                               // leadership
 constexpr int TAKES_AFTER = 40, KEEPS_FLAW = 40;                             // percent
 constexpr std::size_t MOST_TRAITS = 5;
 constexpr int KNOWN_AFTER = 4;                                               // battles, after which nobody has a secret from the others

@@ -4,7 +4,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr int REFUSES_BELOW = 20, WANTS_OUT_BELOW = 10;                      // morale
+constexpr int WANTS_OUT_BELOW = 10;                                          // morale
 constexpr int MISSES_HOME_AFTER = 5;                                         // days, if he is homesick
 constexpr int SHORTEST_STAY = 5, LONGEST_STAY = 10;                          // days in hospital with a serious wound
 constexpr int NEVER_RECOVERS = 25;                                           // percent, without a hospital of our own

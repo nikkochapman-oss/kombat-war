@@ -60,7 +60,12 @@ struct Ask {
     Capability what{};
     std::optional<PlaceId> where{};    // HoldGround
 };
-/** Send a prisoner to brigade. It costs nothing. */
+/** Somebody of ours sits down with a prisoner. Words only. What comes of it depends on both of them. If the first gets nowhere, a second one can try. */
+struct Question {
+    int captive = 0;
+    int by = 0;                        // his id
+};
+/** Send a prisoner to brigade. It costs nothing, and brigade asks him as well. */
 struct HandOver {
     int captive = 0;
 };
@@ -76,12 +81,12 @@ struct Launch {
 
 } // namespace decision
 
-using Decision = std::variant<decision::March, decision::SetDuty, decision::Assign, decision::Promote, decision::Welcome, decision::TurnAway, decision::Appoint, decision::SendOnLeave, decision::LetGo, decision::MoveHeadquarters, decision::HoldMemorial, decision::Ask, decision::HandOver, decision::Launch>;
+using Decision = std::variant<decision::March, decision::SetDuty, decision::Assign, decision::Promote, decision::Welcome, decision::TurnAway, decision::Appoint, decision::SendOnLeave, decision::LetGo, decision::MoveHeadquarters, decision::HoldMemorial, decision::Ask, decision::Question, decision::HandOver, decision::Launch>;
 
 /** Why something cannot be decided. */
 enum class Objection : std::uint8_t {
     None, NotNow, NoSuchThing, NotReady, TeamHasActed, TeamIsFull, CutOff, NoWay, TooFar, NotAtFront, NobodyGoes, HasCommander, NeedsCommander, NeedsExperience, HighestGrade, IsCommander,
-    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken
+    NothingToMourn, AlreadyAsked, TooManyRequests, CompanyIsFull, NoSupport, VehicleBroken, SaysNoMore, AskedTwice
 };
 /** In words, for the player. */
 KOMBATRULES_API std::string_view describe(Objection objection);
