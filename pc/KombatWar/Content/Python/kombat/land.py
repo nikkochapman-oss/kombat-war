@@ -12,12 +12,13 @@ GROUND = {  # ground layer: texture set, tint. Wheat stands on stubble, sunflowe
     'Mud': ('DirtRoad', (.42, .38, .34)), 'Dirt': ('DirtRoad', (1, 1, 1)), 'Asphalt': ('Asphalt', (1, 1, 1)),
 }
 # Ground layer: start of the model names, plants per 100 square metres, size from and to, drawn up to (m), in rows.
-# Sunflowers and wheat stand as close as in a real field. Grass leaves the ground to be seen between its tufts.
-# The furthest view of the game is 220 m from what it looks at: plants that end sooner leave bare ground when the player zooms out.
+# Sunflowers and wheat stand close, as a field seen from above. Grass leaves the ground to be seen between its tufts.
+# The furthest view of the game is 220 m from what it looks at, and the ground in the far corners of that picture is 275 m from the camera.
+# Plants that end sooner leave bare ground there. 350 m is still enough when Unreal's view distance is set one step lower, which shortens it to 280 m.
 GROWS = {
-    'Sunflower': ('SM_sunflower', 1200, (.85, 1.2), 300, True),
-    'Wheat': ('SM_wheat', 420, (.85, 1.15), 300, True),
-    'Grass': ('SM_grass', 260, (.6, 1.3), 300, False),
+    'Sunflower': ('SM_sunflower', 1200, (.85, 1.2), 350, True),
+    'Wheat': ('SM_wheat', 420, (.85, 1.15), 350, True),
+    'Grass': ('SM_grass', 260, (.6, 1.3), 350, False),
 }
 WORN = 'Mud'  # what shows where the grass is worn away
 ASPHALT = (.13, .13, .135)  # the grey of an old road
@@ -167,8 +168,8 @@ def plant_type(folder, layer, plants, density, sizes, drawn_to, in_rows):
         variety = unreal.GrassVariety()
         variety.set_editor_property('grass_mesh', mesh)
         variety.set_editor_property('grass_density', everywhere(unreal.PerPlatformFloat, density / len(plants)))
-        variety.set_editor_property('start_cull_distance_quality', everywhere(unreal.PerQualityLevelInt, int(drawn_to * 80)))
-        variety.set_editor_property('end_cull_distance_quality', everywhere(unreal.PerQualityLevelInt, drawn_to * 100))
+        variety.set_editor_property('start_cull_distance', everywhere(unreal.PerPlatformInt, int(drawn_to * 80)))
+        variety.set_editor_property('end_cull_distance', everywhere(unreal.PerPlatformInt, drawn_to * 100))
         variety.set_editor_property('placement_jitter', .25 if in_rows else 1)
         variety.set_editor_property('scaling', unreal.GrassScaling.UNIFORM)
         variety.set_editor_property('scale_x', unreal.FloatInterval(*sizes))
@@ -179,7 +180,7 @@ def plant_type(folder, layer, plants, density, sizes, drawn_to, in_rows):
 
 
 def everywhere(kind, value):
-    """A setting that Unreal keeps for each platform or each quality, the same on all of them."""
+    """A setting that Unreal keeps for each platform, the same on all of them."""
     setting = kind()
     setting.set_editor_property('default', value)
     return setting
