@@ -6,11 +6,17 @@ from .files import ART, new_asset, read_json
 from .materials import Nodes, as_wire, edit
 
 FOLDER, BASE_LAYER = '/Game/Land', 'Layer'  # Unreal calls the first edit layer of a new landscape "Layer"
+STUBBLE = (.7, .76, 1)  # takes the yellow out of the stubble picture, which leaves a dull grey-brown
 GROUND = {  # ground layer: texture set, tint. Wheat stands on stubble, sunflowers on tilled soil.
-    'Grass': ('GrassDry', (.7, .8, .66)), 'Sunflower': ('GardenSoil', (1, .95, .85)), 'Wheat': ('Stubble', (1, 1, 1)),
-    'Stubble': ('Stubble', (1, 1, 1)), 'Ploughed': ('Ploughed', (1, 1, 1)), 'Garden': ('GardenSoil', (1, 1, 1)),
+    'Grass': ('GrassDry', (.7, .8, .66)), 'Sunflower': ('GardenSoil', (1, .95, .85)), 'Wheat': ('Stubble', STUBBLE),
+    'Stubble': ('Stubble', STUBBLE), 'Ploughed': ('Ploughed', (1, 1, 1)), 'Garden': ('GardenSoil', (1, 1, 1)),
     'Mud': ('DirtRoad', (.42, .38, .34)), 'Dirt': ('DirtRoad', (1, 1, 1)), 'Asphalt': ('Asphalt', (1, 1, 1)),
 }
+# Texture sets of even fields, where nothing hides that a picture repeats every few metres.
+# Half of each is the same picture laid out this many times as large: the two fall together again only after 27 pictures.
+REPEATING, LARGER = {'Stubble', 'Ploughed'}, 2.7
+PICTURES = (('baseColour', unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), ('normal', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
+            ('orm', unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))
 # Ground layer: start of the model names, plants per 100 square metres, size from and to, drawn up to (m), in rows.
 # Sunflowers and wheat stand close, as a field seen from above. Grass leaves the ground to be seen between its tufts.
 # The furthest view of the game is 220 m from what it looks at, and the ground in the far corners of that picture is 275 m from the camera.
@@ -78,12 +84,18 @@ def build_material(folder, world, meshes):
 def sample_ground(nodes, place, sets, layer):
     """Colour, normal and ORM of one ground layer, laid over the map from above: three wires."""
     name, tint = GROUND[layer]
-    values = sets[name]
-    spread = nodes.add(unreal.MaterialExpressionDivide, [('A', *place)], const_b=values['tile'] * 100)
+    colour, normal, orm = laid_out(nodes, place, sets[name], 1)
+    if name in REPEATING:
+        colour, normal, orm = (nodes.mix(small, large, nodes.number(.5))
+                               for small, large in zip((colour, normal, orm), laid_out(nodes, place, sets[name], LARGER)))
     paint = nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*tint, 1))
-    colour = nodes.multiply((sample(nodes, spread, values['baseColour'], unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), 'RGB'), paint)
-    return (colour, (sample(nodes, spread, values['normal'], unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), 'RGB'),
-            (sample(nodes, spread, values['orm'], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), 'RGB'))
+    return nodes.multiply(colour, paint), normal, orm
+
+
+def laid_out(nodes, place, values, times):
+    """The three pictures of a texture set, repeated over the land at `times` their own size: three wires."""
+    spread = nodes.add(unreal.MaterialExpressionDivide, [('A', *place)], const_b=values['tile'] * 100 * times)
+    return [(sample(nodes, spread, values[kind], sampler), 'RGB') for kind, sampler in PICTURES]
 
 
 def sample(nodes, spread, file, sampler):
