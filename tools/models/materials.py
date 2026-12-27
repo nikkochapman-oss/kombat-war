@@ -97,7 +97,7 @@ SLOTS = {
     'TrackSteel': Slot('RustySheet', '#6f6660'), 'BareSteel': Slot('RustySheet', '#55504c'), 'Cage': Slot('RustySheet', '#5b4a40', two_sided=True),
     'TrackRubber': Slot('Concrete', '#2b2927'), 'Skirt': Slot('Concrete', '#34332f', two_sided=True),
     'PaintedRubber': Slot('Concrete', '#4a5439', two_sided=True),
-    'Canvas': Slot('Burlap', '#6b6a4c', two_sided=True),
+    'Canvas': Slot('Burlap', '#6b6a4c', two_sided=True), 'GunCover': Slot('Burlap', '#4c5545', two_sided=True),
     'Lens': Slot('Glass'), 'Net': Slot('Burlap', '#66703f', two_sided=True), 'WhitePaint': Slot('MetalPainted', '#e6e3da'),
     'Mud': Slot('GardenSoil', '#cdb79a'),
     'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),

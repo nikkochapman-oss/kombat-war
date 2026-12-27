@@ -59,7 +59,7 @@ Models that cannot be licensed are built in Blender by script, so every one can 
 
 - `python3 tools/models/build.py` makes everything in `pc/art`: textures, the 44 buildings of the village, and 37 smaller models.
 - `python3 tools/models/scene.py <folder>` takes pictures of the finished files.
-- `python3 tools/models/motor_pool.py <folder>` makes the single vehicles, as parts on joints with three levels of detail: T-72B3, BMP-2 and turtle tank, three looks each. `vehicle_pictures.py` takes pictures of them.
+- `python3 tools/models/bake.py` makes `pc/art/vehicles`: T-72B3, BMP-2 and turtle tank in three looks each, as parts on joints with their masks. See `docs/PC_VEHICLES.md`. `vehicle_pictures.py` takes pictures of them.
 - `python3 tests/models.py` checks them. All of them need `pip install bpy`.
 
 **Rule: no building design is used twice.** The five maps hold 156 buildings: 92 houses, 6 barns and 58 others. The 44 of the village are done, each with its own design; the other four maps follow.

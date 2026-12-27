@@ -33,7 +33,7 @@ void ABattleCamera::BeginPlay()
 	Wanted.Focus.Z = GroundHeight(Wanted.Focus);
 	Shown = Wanted;
 	Apply(Shown);
-	// Unreal puts down grass and crops one piece per frame and in no order, which leaves the fields in view bare for up to twenty seconds.
+	// Unreal puts down grass and crops one piece per frame and in no order, which leaves the fields in view bare for twenty seconds and more.
 	// While the battle opens it puts down four per frame, the nearest first. Left on, that would make the picture wait for every piece.
 	if (ULandscapeSubsystem* Land = GetWorld()->GetSubsystem<ULandscapeSubsystem>())
 	{
