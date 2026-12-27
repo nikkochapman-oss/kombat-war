@@ -168,3 +168,28 @@ def garden(size=4096):
     s.brighten(1.25)
     _dirt(s, 505, .10)
     return s.half()
+
+
+def mud(size=4096):
+    """Autumn mud where boots and wheels have been: tyre tracks, prints, water standing in the low places."""
+    tile = 5.0
+    s = _earth(size, tile, 521, .030, ((-2.4, '#3b3026'), (-.6, '#514334'), (.8, '#665643'), (2.4, '#7e6d56')))
+    rng = np.random.default_rng(52)
+    x, y = grid(size, tile, tile)
+    drift = noise(size, 524, 2, 2, (3, 1)) * .16
+    for middle, deep in ((.95, .045), (2.35, .06), (4.1, .035)):
+        track = step(np.abs(x + drift - middle), .19, .14)
+        lug = step(np.abs(((y * 8 + np.abs(x + drift - middle) * 9) % 1) - .5), .18, .30) * step(noise(size, 526, 5, .8), -1.2, .2)
+        s.height -= track * (deep - lug * .014); s.tone(track, -.10)
+        s.height += deep * .55 * np.exp(-((np.abs(x + drift - middle) - .25) / .06) ** 2)
+    _stones(s, rng, 9000, .003, .022, PEBBLES)
+    _blades(s, rng, 9000, step(noise(size, 528, 5, .6), .2, 1.4), GREEN + DRY[:3], (.04, .13), (.003, .007), (.004, .03), .8)
+    low = blur(s.height, size / tile * .03)
+    water = step(low + noise(size, 529, 4, 1.2) * .012, -.040, -.050)
+    level = s.height.copy(); level[:] = -.055
+    s.height = s.height * (1 - water) + level * water
+    s.lay(water * .85, '#3f3a33', rough=.06)
+    s.lay(step(low, -.02, -.05) * (1 - water) * .5, '#33291f', rough=.45)
+    s.relief = .55
+    _dirt(s, 531, .08)
+    return s.half()

@@ -63,8 +63,17 @@ def material(name):
     link(green.outputs[1], flip.inputs[1])
     for source, target in ((green.outputs[0], 0), (flip.outputs[0], 1), (green.outputs[2], 2)): link(source, join.inputs[target])
     link(join.outputs[0], normal.inputs['Color']); link(normal.outputs[0], shader.inputs['Normal'])
-    if 'opacity' in files: _leaf(nodes, link, shader, _picture(nodes, files['opacity'], False), colour)
+    if slot.get('blend'): _film(nodes, link, shader, _picture(nodes, files['opacity'], False))
+    elif 'opacity' in files: _leaf(nodes, link, shader, _picture(nodes, files['opacity'], False), colour)
     return m
+
+
+def _film(nodes, link, shader, opacity):
+    """Lies over what is behind it, as thickly as the opacity says."""
+    out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+    clear, mix = nodes.new('ShaderNodeBsdfTransparent'), nodes.new('ShaderNodeMixShader')
+    link(opacity, mix.inputs[0]); link(clear.outputs[0], mix.inputs[1]); link(shader.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], out.inputs['Surface'])
 
 
 def _leaf(nodes, link, shader, opacity, colour):

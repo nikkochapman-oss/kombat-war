@@ -15,6 +15,8 @@ OVER = 3                        # drawn this much larger, then shrunk
 TWIGS = (0, 0, .5, .5), (.5, 0, 1, .5), (0, .5, .5, 1), (.5, .5, 1, 1)
 SUN_HEAD, SUN_LEAF, SUN_BACK, SUN_STEM = (0, 0, .5, .5), (.5, 0, 1, .5), (0, .5, .5, 1), (.75, .5, .85, 1)
 WHEAT, GRASSES = (0, 0, .5, .5), ((.5, 0, 1, .5), (0, .5, .5, 1), (.5, .5, 1, 1))
+NETTLES, DRY_STALKS, BURDOCK, SUCKERS = TWIGS                   # on the sheet of weeds
+FALLEN, SCATTERED = (TWIGS[0], TWIGS[1]), (TWIGS[2], TWIGS[3])  # on the sheet of litter: lying thick, and a few only
 
 
 class Sheet:
@@ -236,3 +238,120 @@ def grasses(size=1024):
     _grass(sheet, GRASSES[2], 70, dry + green[:1], (.40, .97), .017, 22)
     surface, opacity = sheet.finished(.8, .85)
     return surface.brighten(1.28), opacity
+
+
+# ── What grows on and against old walls ──
+
+def _lobed(sheet, middle, angle, size, colour, lobes=5):
+    """A vine leaf seen from its face: lobes with toothed edges, and a rib along each of them."""
+    turn = np.linspace(-np.pi, np.pi, 66)
+    reach = .60 + .26 * np.cos(turn * lobes) * (np.abs(turn) < 2.7) + .14 * np.cos(turn) + .035 * np.sign(np.sin(turn * 21))
+    reach *= 1 - .75 * np.exp(-((np.abs(turn) - np.pi) / .22) ** 2)                 # the notch where the stalk joins
+    reach *= sheet.rng.uniform(.92, 1.08, len(turn))
+    squeeze = sheet.rng.uniform(.62, 1)                                             # seen a little from the side
+    along, right = np.array([np.sin(angle), -np.cos(angle)]), np.array([np.cos(angle), np.sin(angle)])
+    outline = middle + size / 2 * (np.outer(reach * np.cos(turn), along) + np.outer(reach * np.sin(turn) * squeeze, right))
+    side = sheet.rng.choice((-1, 1))
+
+    def shade(x, y):
+        u = ((x - middle[0]) * along[0] + (y - middle[1]) * along[1]) / size * 2
+        v = ((x - middle[0]) * right[0] + (y - middle[1]) * right[1]) / size * 2 / squeeze
+        bearing = np.arctan2(v, u + .35)
+        rib = np.exp(-(np.sin(bearing * lobes / 2) * np.hypot(u + .35, v) / .055) ** 2)
+        return 1 + .26 * rib + side * .12 * np.sign(v) + .10 * u
+    sheet.shape(outline, colour, 1, shade)
+
+
+def vine_leaves(size=1024):
+    """Wild vine, as it swallows sheds and houses: two sprays still green, one half turned, one thin with bare runners."""
+    sheet = Sheet(size, 671)
+    rng, t = sheet.rng, np.linspace(0, 1, 14)
+    green, turning = ('#56673a', '#64753f', '#4b5a34', '#727d47'), ('#7d6a3c', '#8a4f36', '#6a733f', '#74402f', '#94803f')
+    for (x0, y0, x1, y1), colours, leaves, large in zip(TWIGS, (green, green + turning[:1], green[:2] + turning, green + turning[:2]),
+                                                       (58, 50, 52, 20), (.27, .25, .25, .22)):
+        wide, runners = x1 - x0, []
+        for k in range(4):
+            lean = (k - 1.5) * .20 + rng.normal(0, .05)
+            x = .5 + lean * t + .05 * np.sin(t * 7 + k)
+            runners.append(np.column_stack([x0 + wide * np.clip(x, .05, .95), y1 - wide * (.01 + .92 * t * rng.uniform(.8, 1))]))
+            sheet.stalk(runners[-1], wide * .013, '#5a4a38')
+        for n in range(leaves):
+            line, at, big = runners[n % 4], rng.uniform(.04, 1), large * wide * rng.uniform(.6, 1.1)
+            spot = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)]) + rng.normal(0, .07, 2) * wide
+            spot = np.clip(spot, (x0 + big * .55, y0 + big * .55), (x1 - big * .55, y1 - big * .5))
+            tone = .50 + .5 * n / leaves
+            _lobed(sheet, spot, np.pi + rng.normal(0, .6), big, rgb(colours[rng.integers(len(colours))]) * tone * rng.uniform(.85, 1.12))
+    return sheet.finished(1.0, .72)
+
+
+def weeds(size=1024):
+    """What comes up along a wall that nobody weeds: nettles, dry stalks, burdock, and suckers of ash and maple."""
+    sheet = Sheet(size, 691)
+    rng, t = sheet.rng, np.linspace(0, 1, 12)
+    pointed, broad = (lambda s: np.sin(np.pi * np.clip(s, 0, 1) ** .6) ** .9), (lambda s: np.sin(np.pi * np.clip(s, 0, 1) ** .5) ** .75)
+    greens = '#5c6b38', '#6b7840', '#4f5d32', '#7d8148'
+
+    def stem(area, root, lean, tall, colour, thick=.012):
+        x0, _, x1, y1 = area
+        wide = x1 - x0
+        x = np.clip(root + lean * t ** 1.5, .06, .94)
+        line = np.column_stack([x0 + wide * x, y1 - .002 - wide * tall * t])
+        sheet.stalk(line, wide * thick, colour)
+        return line, wide
+
+    for n in range(9):                                                              # nettles: leaves in pairs all the way up
+        line, wide = stem(NETTLES, rng.uniform(.2, .8), rng.normal(0, .10), rng.uniform(.6, .95), '#66683f')
+        for k in range(9):
+            at = .15 + .85 * k / 9
+            root, long = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)]), wide * .20 * (1.1 - .55 * at)
+            for side in (-1, 1):
+                sheet.leaf(root, side * rng.uniform(1.2, 2.1), long, long * .50, [rgb(c) * (.6 + .4 * n / 9) for c in greens], pointed, 8, .3)
+    for n in range(8):                                                              # dock and wild carrot, dead since summer
+        line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.6, .95), '#7a6748', .014)
+        for k in range(26 if n % 2 else 11):
+            root = np.array([np.interp(.60 + .40 * k / 26, t, line[:, i]) for i in (0, 1)]) if n % 2 else line[-1]
+            lean = rng.normal(0, .9) if n % 2 else (k - 5) * .17
+            reach = wide * (rng.uniform(.03, .08) if n % 2 else .13)
+            tip = root + reach * np.array([np.sin(lean), -np.cos(lean)])
+            sheet.stalk([root, (root + tip) / 2, tip], wide * (.022 if n % 2 else .008), ('#6e4a33', '#83603f')[k % 2])
+            if not n % 2: sheet.leaf(tip, lean, wide * .035, wide * .04, ('#8a7450', '#6f5b3f'), pointed, 2, .2)
+    x0, _, x1, y1 = BURDOCK
+    for n in range(17):
+        wide, lean = x1 - x0, (n % 9 - 4) * .30 + rng.normal(0, .1)
+        root = np.array([(x0 + x1) / 2 + rng.normal(0, .02), y1 - .006])
+        stalk, long = wide * rng.uniform(.08, .26), wide * rng.uniform(.30, .44)
+        tip = root + stalk * np.array([np.sin(lean), -np.cos(lean)])
+        sheet.stalk([root, (root + tip) / 2, tip], wide * .018, '#7b7a4c')
+        sheet.leaf(tip, lean, long, long * .68, [rgb(c) * (.55 + .45 * n / 17) for c in greens + ('#8f8350',)], broad, 7, .22)
+    for n in range(6):                                                              # suckers: thin twigs with feathered leaves
+        line, wide = stem(SUCKERS, .5 + (n - 2.5) * .11, (n - 2.5) * .06, rng.uniform(.6, .92), '#5d5040', .013)
+        for k in range(10):
+            at, side = .25 + .75 * k / 10, 1 if k % 2 else -1
+            root = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)])
+            lean = side * rng.uniform(.7, 1.3)
+            end = root + wide * .15 * np.array([np.sin(lean), -np.cos(lean)])
+            sheet.stalk([root, (root + end) / 2, end], wide * .006, '#6d6a44')
+            for j in range(5):
+                sheet.leaf(root + (end - root) * (j + 1) / 5, lean + (1 if j % 2 else -1) * .8 * (j < 4), wide * .075, wide * .034,
+                           greens + ('#8d8446',), pointed, 4, .3)
+    return sheet.finished(1.0, .8)
+
+
+def leaf_litter(size=1024):
+    """Dead leaves and bits of twig, to lie flat on the ground, on roofs and in gutters: two patches lying thick, two with a few leaves."""
+    sheet = Sheet(size, 711)
+    rng = sheet.rng
+    oval, heart = (lambda s: np.sin(np.pi * np.clip(s, 0, 1) ** .8) ** .8), (lambda s: np.sin(np.pi * np.clip(s, 0, 1) ** .55) ** .8)
+    colours = '#7b5d3a', '#8d7146', '#66492f', '#97804f', '#5a4331', '#7f6b44', '#6e6a3f'
+    for area, count, spread in zip((*FALLEN, *SCATTERED), (420, 380, 70, 46), (.17, .19, .24, .25)):
+        middle, wide = np.array([(area[0] + area[2]) / 2, (area[1] + area[3]) / 2]), area[2] - area[0]
+        for n in range(count):
+            spot = middle + np.clip(rng.normal(0, spread, 2), -.43, .43) * wide
+            turn = rng.uniform(0, 6.3)
+            if n % 11 == 0:
+                run = wide * rng.uniform(.05, .10) * np.array([np.sin(turn), np.cos(turn)])
+                sheet.stalk([np.clip(spot + run * k, area[:2], area[2:]) for k in (-.5, .1, .5)], wide * .007, '#4b3d30')
+                continue
+            long, dark = wide * rng.uniform(.045, .085), .6 + .4 * n / count
+            sheet.leaf(spot, turn, long, long * rng.uniform(.5, .85), [rgb(c) * dark for c in colours], oval if n % 2 else heart, 5, .35)
+    return sheet.finished(1.2, .9)

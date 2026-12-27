@@ -14,6 +14,7 @@ import cv2
 
 import foliage
 import grounds
+import marks
 import surfaces
 
 ART = Path(__file__).parent.parent.parent / 'pc' / 'art'
@@ -31,8 +32,14 @@ SETS = {                                                            # name: (mak
     'Ploughed': (grounds.ploughed, 4.0), 'Stubble': (grounds.stubble, 4.0), 'GardenSoil': (grounds.garden, 3.0),
     'LeavesPoplar': (foliage.poplar_leaves, 1.0), 'LeavesApple': (foliage.apple_leaves, 1.0),
     'Sunflower': (foliage.sunflower, 1.0), 'Grasses': (foliage.grasses, 1.0),
+    'Mud': (grounds.mud, 5.0), 'LeavesVine': (foliage.vine_leaves, 1.0), 'Weeds': (foliage.weeds, 1.0), 'Litter': (foliage.leaf_litter, 1.0),
+    'Netting': (marks.netting, 1.6), 'Stains': (marks.stains, 1.0), 'Pane': (marks.pane, 1.0), 'Papers': (marks.papers, 1.0),
+    'Mosaic': (marks.mosaic, 1.0),
 }
-SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses'      # cut-out sheets: they do not tile, their UVs run from 0 to 1
+# cut-out sheets: they do not tile, their UVs run from 0 to 1
+SHEETS = 'LeavesPoplar', 'LeavesApple', 'Sunflower', 'Grasses', 'LeavesVine', 'Weeds', 'Litter', 'Netting'
+BLENDED = 'Stains', 'Pane'                                          # see-through by degrees
+ATLASES = 'Papers', 'Mosaic', 'Stains'                              # many pictures on one sheet: parts are cut out by their UVs
 
 
 @dataclass(frozen=True)
@@ -75,6 +82,12 @@ SLOTS = {
             True), 'Tarp_Olive': Slot('PlasterInside', '#74764f', .8, True),
     'GrassDry': Slot('GrassDry'), 'DirtRoad': Slot('DirtRoad'), 'Asphalt': Slot('Asphalt'), 'Ploughed': Slot('Ploughed'), 'Stubble': Slot('Stubble'), 'GardenSoil': Slot('GardenSoil'),
     **{name: Slot(name, two_sided=True) for name in SHEETS},
+    'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
+    'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#b3bd9f'), 'Asphalt_Dark': Slot('Asphalt', '#a9a8a6'),
+    'Grasses_Dull': Slot('Grasses', '#b9c1a6', two_sided=True), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
+    'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
+    **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
+    'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),
 }
 
 
@@ -135,13 +148,14 @@ def write_list():
         kinds = {'baseColour': 'BC', 'normal': 'N', 'orm': 'ORM', 'tintMask': 'T', 'opacity': 'O'}
         return {key: f'textures/{file_name(name, kind)}' for key, kind in kinds.items() if (TEXTURES / file_name(name, kind)).exists()}
     slots = {name: {'set': s.set, 'tile': SETS[s.set][1], 'tint': tint_of(s), 'roughnessScale': s.rough, 'twoSided': s.two_sided,
-                    'cutOut': s.set in SHEETS} for name, s in SLOTS.items()}
+                    'cutOut': s.set in SHEETS, 'blend': s.set in BLENDED} for name, s in SLOTS.items()}
     about = {
         'colour': 'baseColour x lerp(1, tint, tintMask); a set without a tintMask is tinted all over. tint is linear light.',
         'tile': 'Metres that one picture covers. The UVs of the models already have this in them: 1 UV unit is 1 picture.',
         'normal': 'DirectX: green points down. baseColour is sRGB, every other picture is linear.',
         'orm': 'Red occlusion, green roughness (times roughnessScale), blue metal.',
         'cutOut': 'Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4.',
+        'blend': 'Dirt and window glass: translucent, opacity is how much they cover. Models keep these slots in files of their own.',
     }
     (ART / 'materials.json').write_text(json.dumps({'about': about,
                                                     'sets': {name: {'tile': tile, **pictures(name)} for name, (_, tile) in SETS.items()},
