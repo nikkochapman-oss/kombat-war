@@ -101,8 +101,8 @@ def road_wheel(m, ribs=12):
                         (.001, face + .104)], sides=18)
     m.turned('Armour', [(r - .01, -face + .02), (.06, -face + .01)][::-1], sides=18)
     for a in np.arange(ribs) * math.tau / ribs:
-        rib = [(r * .40, k * .012, face - .012) for k in SIDES] + [(r * .40, k * .005, face + .018) for k in SIDES]
-        rib += [(r * .90, k * .020, face - .024) for k in SIDES] + [(r * .87, k * .011, face - .003) for k in SIDES]
+        rib = [(r * .40, k * .010, face - .014) for k in SIDES] + [(r * .40, k * .004, face + .010) for k in SIDES]
+        rib += [(r * .90, k * .016, face - .024) for k in SIDES] + [(r * .87, k * .008, face - .009) for k in SIDES]
         forged(m, 'Armour', rib, spin(a), .005)
     bolts(m, 'BareSteel', ring_of(8, r * .245), .010, move(z=face + .050))
 
@@ -198,7 +198,7 @@ def _wave_board(m):
             at=place @ move(z=.030) @ spin(-QUARTER, 'x'))
     for i, y in enumerate(np.linspace(-1.44, -.40, 10)):
         half = .96 - .026 * (9 - i)
-        rib = [(k * half, y + a, z) for k in SIDES for a, z in ((-.046, .030), (.036, .030), (.036, .060), (.018, .062))]
+        rib = [(k * half, y + a, z) for k in SIDES for a, z in ((-.036, .030), (-.036, .064), (-.018, .066), (.046, .030))]
         forged(m, 'Armour', rib, place, .004)
     for x in np.linspace(-.90, .90, 5): blocks(m, 'Armour', [((x, -1.93, .036), (.12, .05, .035))], place, .008)
     bolts(m, 'BareSteel', [(x, -1.50) for x in np.linspace(-.9, .9, 7)] + [(x, -.36) for x in np.linspace(-.8, .8, 5)], .012, place @ move(z=.030))
@@ -601,7 +601,7 @@ def burnt(vehicle):
     _log(vehicle.part('hull'))
     vehicle.fit('cage', parent='hull')
     cage(vehicle.part('cage'))
-    vehicle.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net', 'RustySheet', 'Canister'))
+    vehicle.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', 'RustySheet', 'Canister'))
     turned = {'turret': spin(-.75) @ spin(.03, 'y'), 'gun': spin(.13, 'x'), 'commander_hatch': spin(-1.95, 'x'), 'gunner_hatch': spin(-1.80, 'x'),
               'driver_hatch': spin(-2.0, 'x'), 'door_left': spin(-1.75), 'door_right': spin(1.1),
               'roof_hatch_left': spin(2.0, 'y'), 'roof_hatch_right': spin(-1.7, 'y'), 'launcher': spin(.9) @ spin(.2, 'x')}

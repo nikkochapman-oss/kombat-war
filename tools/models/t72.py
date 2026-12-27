@@ -908,7 +908,7 @@ def burnt(tank):
     _rear_bars(tank.part('hull'))
     tank.fit('cage', parent='turret')
     cage(tank.part('cage'))
-    tank.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net', 'RustySheet'))
+    tank.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', 'RustySheet'))
     tank.fit('turret', tank.where('turret') @ move(.16, .10, .10) @ spin(.62) @ spin(.075, 'y') @ spin(.05, 'x'), 'hull')
     for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05),
                        ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')

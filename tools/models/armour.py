@@ -512,9 +512,9 @@ def log(m, start, end, radius):
     """A tree trunk stripped of its bark, sawn at both ends."""
     at, long = along(start, end)
     t = np.linspace(0, 1, 6)
-    line = np.stack([m.rng.normal(0, .012, 6), m.rng.normal(0, .012, 6), long * t], -1)
+    line = np.stack([m.rng.normal(0, .005, 6), m.rng.normal(0, .005, 6), long * t], -1)
     thick = radius * np.linspace(1.06, .94, 6)
-    m.tube('WoodBrown', line, thick, 12, at)
+    m.tube('WoodDark', line, thick, 12, at)
     for k, flip in ((0, True), (-1, False)):
         m.turned('LogEnd', [(thick[k], 0), (.001, .003)], at @ move(*line[k]) @ (spin(math.pi, 'x') if flip else HERE), 12)
 
@@ -622,7 +622,7 @@ class Vehicle:
         carrier = self.where(joint.parent, turned) if joint.parent else HERE
         return carrier @ joint.place @ turned.get(name, HERE)
 
-    def burn(self, slots=('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net')):
+    def burn(self, slots=('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net')):
         """Takes away everything a fire eats."""
         for m in self.parts.values():
             for slot in slots: m._parts.pop(slot, None)

@@ -37,7 +37,7 @@ PLAIN = {'ArmourInside': '#23261e', 'TrackSteel': '#4b443e', 'BareSteel': '#3f3b
 ROUGH = {'TrackSteel': .55, 'BareSteel': .5, 'Lens': .06, 'LampRed': .2, 'Pouch': .8, 'Strap': .9, 'Canvas': .95, 'Mud': .97, 'Net': .95, 'Skirt': .8,
          'TrackRubber': .85}
 METAL = {'TrackSteel': .75, 'BareSteel': .8, 'Cage': .4}
-KIT = 'Bark', 'WoodBrown', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
+KIT = 'Bark', 'WoodDark', 'LogEnd', 'LeavesApple', 'RustySheet'                 # slots used as the kit has them
 DUST, MUD, MUD_WET, PRIMER, STEEL = '#94826a', '#7d684f', '#54422f', '#6b4a38', '#4c4742'
 
 
