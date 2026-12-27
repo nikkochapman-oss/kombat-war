@@ -27,7 +27,7 @@ Guidance guidanceFrom(const Unit& leader, const Unit& unit) {
         guidance.grip += leading.grip;
         guidance.help = guidance.help * (isNear ? leading.near : leading.byRadio);
     }
-    guidance.grip = std::min(1.0, guidance.grip * (isNear ? 1 : BY_RADIO) * ownFactor(unit, &Effects::listens));
+    guidance.grip = std::clamp(guidance.grip * (isNear ? 1 : BY_RADIO) * ownFactor(unit, &Effects::listens), 0.0, 1.0);
     return guidance;
 }
 
@@ -67,8 +67,8 @@ void loseLeader(Battle& battle, const Unit& leader, Action& action) {
     const double authority = authorityOf(leader);
     if (!isOurs(leader) || authority < REALLY_GOOD) return;
     for (Unit& unit : battle.units) {
-        const bool wasHis = isUnder(leader, unit) && !unit.leads && ownFactor(unit, &Effects::listens) == 1;
-        if (!wasHis || unit.carrying) continue; // whoever has a friend on his shoulders thinks of him first
+        const bool wasHis = isUnder(leader, unit) && !unit.leads && !has(unit, SoldierTrait::LoneWolf);
+        if (!wasHis || unit.carrying || isFlying(battle, unit)) continue; // whoever has a friend on his shoulders or a drone in the air stays with that
         unit.wild = authority >= OUTSTANDING ? 4 : 3;
         unit.pressure = 0;
         unit.sector.reset();
@@ -79,7 +79,7 @@ void loseLeader(Battle& battle, const Unit& leader, Action& action) {
 Refusal whyNoCallingBack(const Battle& battle, const Unit& leader, const Unit& soldier) {
     if (!isUnder(leader, soldier) || !isOffTheLeash(soldier)) return Refusal::NotNow;
     if (!canHear(leader, soldier)) return Refusal::TooFarAway;
-    if (leader.moved || !canPay(leader, poolOf(leader))) return Refusal::NeedsWholeTurn;
+    if (leader.points < leader.allotted) return Refusal::NeedsWholeTurn;
     return placeInOrder(battle, leader) < placeInOrder(battle, soldier) ? Refusal::Allowed : Refusal::ActsTooLate;
 }
 

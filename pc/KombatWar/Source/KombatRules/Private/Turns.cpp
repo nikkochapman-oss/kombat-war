@@ -314,7 +314,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
     }
     if (usesPoints(unit)) {
         equip(unit, kitOf(id));
-        unit.points = poolOf(unit);
+        unit.points = unit.allotted = poolOf(unit);
         settle(unit);
     }
     return unit;
@@ -327,6 +327,7 @@ void refresh(Unit& unit) {
     unit.left = moveOf(unit);
     if (usesPoints(unit)) unit.points = poolOf(unit) * ready, settle(unit);
     reloadIfEmpty(unit);
+    unit.allotted = unit.points;
     unit.main = !unit.reloading || isManned(unit, Station::Load); // without a loader the gun is ready every other turn
     unit.bonus = unit.snap = true;
     unit.moved = unit.loud = unit.reloading = false;

@@ -89,7 +89,7 @@ void runWild(Battle& battle, Outcome& outcome) {
     const std::size_t given = battle.orders.size();
     for (std::size_t place = battle.at; place < order.size() && order[place].side == battle.side; place++) {
         Unit* unit = findUnit(battle, order[place].id);
-        if (!unit || !isOffTheLeash(*unit) || isFlying(battle, *unit)) continue;
+        if (!unit || !isOffTheLeash(*unit)) continue;
         battle.running = unit->id;
         run(battle, battle.running, outcome.events);
         fireAway(battle, battle.running, outcome.events);

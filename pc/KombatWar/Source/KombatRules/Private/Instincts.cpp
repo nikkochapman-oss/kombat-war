@@ -10,14 +10,16 @@ constexpr double GOOD_COVER = .5;     // behind which somebody who knows his job
 constexpr double ROUND_PRESSURE = 5;  // that each round fired back puts on the enemy
 constexpr double WILD_AIM = .5;
 
-/** What his traits make him do, unless his leader has him in hand. */
+/** What his traits make him do. */
 std::optional<Instinct> ownInstinct(const Unit& unit) {
-    if (isInHand(unit)) return std::nullopt;
     for (const SoldierTrait trait : traitsIn(unit.traits)) {
         if (detailsOf(trait).instinct) return detailsOf(trait).instinct;
     }
     return std::nullopt;
 }
+
+/** Would a good leader let him? Firing back is right for whoever lies down or has cover, and foolish upright in the open. */
+bool isSensible(Instinct instinct, const Unit& unit, bool hasCover) { return instinct == Instinct::FireBack && (hasCover || unit.posture == Posture::Prone); }
 
 void fireBack(Battle& battle, Unit& unit, int shooter, bool isWild, Action& action) {
     Unit* target = findUnit(battle, shooter);
@@ -48,10 +50,11 @@ void react(Battle& battle, Unit& unit, int shooter, Point from, Action& action) 
 } // namespace
 
 Instinct instinctOf(const Battle& battle, const Unit& unit, Point from) {
-    if (const std::optional<Instinct> own = ownInstinct(unit)) return *own;
+    const bool hasCover = coverFrom(battle, unit, from) >= GOOD_COVER;
+    const std::optional<Instinct> own = ownInstinct(unit);
+    if (own && (!isInHand(unit) || isSensible(*own, unit, hasCover))) return *own;
     if (isOffTheLeash(unit)) return Instinct::StayUp;
-    const bool usesCover = unit.skill >= SEASONED && coverFrom(battle, unit, from) >= GOOD_COVER;
-    return usesCover ? Instinct::GetDown : Instinct::HitTheDeck;
+    return hasCover && unit.skill >= SEASONED ? Instinct::GetDown : Instinct::HitTheDeck;
 }
 
 bool isAmbushing(const Battle& battle, const Unit& unit) { return battle.rules == RuleSet::Pc && !seen(battle, 1 - unit.side, unit); }

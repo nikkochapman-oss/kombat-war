@@ -60,6 +60,7 @@ struct Unit : Point {
     double hp = 0;                     // of a vehicle or a drone; soldiers have their own
     double left = 0;                   // metres it can still move
     double points = 0;                 // action points of a single soldier, who pays for his metres with them too
+    double allotted = 0;               // those that his turn began with
     bool main = true, bonus = true;    // has its action and its bonus action
     bool moved = false, loud = false;  // loud: has given itself away by firing
     EnumArray<WeaponId, int> ammo;     // for weapons that have a limit; magazines for those that have some

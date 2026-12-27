@@ -16,7 +16,7 @@ struct Team {
         for (const int id : {leader, near, far}) unit(id).uid = id;
         unit(leader).skill = skill;
         unit(leader).traits = traits;
-        unit(leader).points = pointsAt(skill);
+        unit(leader).points = unit(leader).allotted = pointsAt(skill);
         unit(near).traits = unit(far).traits = others;
         enlist(battle);
         guide(battle);
@@ -36,7 +36,7 @@ struct Leaderless : Team {
     explicit Leaderless(int skill) : Team(VETERAN, GOOD) {
         unit(second).leads = true;
         unit(second).skill = skill;
-        unit(second).points = poolOf(unit(second)); // a machine gunner carries too much for all of them
+        unit(second).points = unit(second).allotted = poolOf(unit(second)); // a machine gunner carries too much for all of them
         loseTheLeader();
     }
 };
@@ -74,6 +74,27 @@ TEST("with his leader beside him nobody makes a fool of himself when the shootin
     }
 }
 
+TEST("the right leader corrects a bad first reaction over the radio as well, and leaves a good one alone") {
+    const Point from = {openField().x + 150, openField().z};
+    Team team(VETERAN, traitsOf({KnowsHisPeople}), traitsOf({Jumpy}));
+    Unit& far = team.unit(team.far);
+    CHECK(gap(far, team.unit(team.leader)) > 50 && instinctOf(team.battle, far, from) == Instinct::HitTheDeck);
+    far.gear[Item::Radio] = false;
+    guide(team.battle);
+    CHECK(instinctOf(team.battle, far, from) == Instinct::FireWildly);
+
+    Unit& near = team.unit(team.near);
+    near.traits = traitsOf({CalmUnderFire});
+    CHECK(isInHand(near) && instinctOf(team.battle, near, from) == Instinct::HitTheDeck);
+    near.posture = Posture::Prone;
+    CHECK(instinctOf(team.battle, near, from) == Instinct::FireBack);
+    near.posture = Posture::Stand;
+    team.battle.works = {{near, WorkKind::Trench, 0, 0}};
+    CHECK(instinctOf(team.battle, near, from) == Instinct::FireBack);
+    near.traits = traitsOf({Jumpy});
+    CHECK(instinctOf(team.battle, near, from) == Instinct::HitTheDeck);
+}
+
 TEST("each leader helps in his own way") {
     const auto pressed = [](Traits traits) {
         Team team(REGULAR, traits);
@@ -108,6 +129,14 @@ TEST("when a really good leader goes down his people go off the leash, and for a
     const Unit& wild = good.unit(good.near);
     CHECK(wild.wild == 3 && best.unit(best.near).wild == 4 && wild.pressure == 0);
     CHECK(!isActive(good.battle, wild) && active(std::as_const(good.battle)).empty() && !applyOrder(good.battle, order::Pose{wild.id, Posture::Prone}));
+}
+
+TEST("whoever has a drone in the air stays with it when his leader goes down") {
+    Team team(VETERAN, GOOD);
+    Unit& pilot = addUnit(team.battle, 0, KindId::UaPilot, {openField().x, openField().z + 40});
+    addUnit(team.battle, 0, KindId::Fpv, openField()).pilot = pilot.id;
+    team.loseTheLeader();
+    CHECK(isOffTheLeash(team.unit(team.near)) && !isOffTheLeash(pilot));
 }
 
 TEST("somebody off the leash runs along the line that was shown, and fires") {
@@ -155,6 +184,15 @@ TEST("a leader who acts before him can call him back with his whole turn, a new 
     CHECK(applyOrder(recruit.battle, order::CallBack{recruit.second, recruit.near}));
     applyOrder(recruit.battle, order::End{});
     CHECK(recruit.unit(recruit.near).wild == 1 && gap(recruit.unit(recruit.near), before) < .1);
+}
+
+TEST("a leader who had to change his belt at the start of his turn can still call somebody back") {
+    Leaderless team(VETERAN);
+    std::swap(team.battle.order[1], team.battle.order[2]);
+    Unit& second = team.unit(team.second);
+    second.loaded[WeaponId::Pk] = 0;
+    refresh(second);
+    CHECK(second.loaded[WeaponId::Pk] > 0 && second.points < poolOf(second) && whyNoCallingBack(team.battle, second, team.unit(team.near)) == Refusal::Allowed);
 }
 
 TEST("a battle in which people run wild ends, and comes to the same from its orders") {
