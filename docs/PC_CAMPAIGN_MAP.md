@@ -33,9 +33,10 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 - **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place. What he is best at counts in every battle he goes to.
 - **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that.
 - **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears "trusts" or "does not get on", the player only words. The one who trusted a dead man most keeps something of his, if he was brought out.
-- **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns much faster in his first six battles if he is rested and in good heart, takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
+- **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns faster in his first six battles: a little if he is worn out, more if he is rested and in good heart, and most if somebody who leads well takes him along as well. So he may become one of the best, or not. He takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
 - **Wounds and morale.** Serious wounds take days, longer without the hospital. Very low morale, and somebody refuses a risky operation. Rest, leave, a memorial and kept promises help.
-- **An enemy who is left alone.** Where we have not struck for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
+- **An enemy who is left alone.** Where we could strike and have not for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
+- **What a raid is worth.** It takes his guns, his drones or his vehicles there, puts off an attack from there, and makes him wary: for five days half of his soldiers there stay at home, and are missing in his attacks, the last one too. A snatch and the hunt for an important man make him wary as well. Without that man his people there and next to it fight less well.
 - **Digging.** Scrapes, a trench, then dugouts grow with days and people, on both sides, and are the starting positions in battle.
 - **Headquarters** lies in one of the places. If it is lost or cut off, headquarters moves and stores stay behind. Moving in time costs less.
 - **Brigade** is asked for a capability and sends what is on the shelf, sooner if crossroads and rail stop are ours. It can hold a place that has a way to it. Guns behind the map are granted for one operation, as a few calls.
@@ -48,7 +49,7 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 
 Armour in 2022, drones over everything in 2023, small groups in the war as it is now. A few fights for ground end a phase, whoever wins them, or else time does. Months pass in between.
 
-The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 4 fights for ground, or at the latest after 4, 3 and 6 days, and the last operation waits two or three days more. Whoever fights every day has 13 to 16 operations. Each phase begins with an attack of his being prepared.
+The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 4 fights for ground, or at the latest after 4, 3 and 5 days, and the last operation waits one to three days more. Each phase begins with an attack of his being prepared.
 
 Then comes one last big operation: an assault on the best place he has left if we hold much, a stand at the best place we have left if we do not. If it goes well, this part of the front holds. If not, it is a fighting retreat. The war goes on either way. The **epilogue** is facts for others to put into words: the front, the places, brigade's opinion, what the team is known for, friends, mementoes, the first people, and the dead in the order they fell. Nothing else ends a campaign.
 
@@ -58,14 +59,14 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 ## Last simulation
 
-`kombat-district 400`, 26 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
+`kombat-district 400`, 27 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
 
 | Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Careful | 46% | 14 | 14 | 10.6 | 1.6 | 237 | 4% |
-| Greedy | 48% | 13 | 13 | 13.0 | 2.4 | 166 | 8% |
-| Raider | 19% | 16 | 16 | 7.0 | 1.6 | 151 | 10% |
-| Passive | 24% | 16 | 3 | 7.9 | 0.7 | 88 | 8% |
-| Random | 0% | 16 | 5 | 7.1 | 0.5 | 200 | 6% |
+| Careful | 46% | 13 | 13 | 10.5 | 1.3 | 245 | 3% |
+| Greedy | 53% | 12 | 12 | 13.0 | 2.2 | 149 | 6% |
+| Raider | 32% | 15 | 15 | 7.3 | 1.3 | 133 | 8% |
+| Passive | 22% | 15 | 2 | 7.9 | 0.7 | 80 | 11% |
+| Random | 0% | 15 | 4 | 7.2 | 0.4 | 186 | 5% |
 
-Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground and never asks brigade for soldiers to hold any, so he stands with little behind him in the end.
+Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face. A young soldier with five to seven battles behind him is elite in 31% (Greedy) to 53% (Raider) of all cases. Before the rules on raids and on young soldiers, Raider held the front in 19% and Passive in 24%, and with Careful 85% of the young ones became elite.

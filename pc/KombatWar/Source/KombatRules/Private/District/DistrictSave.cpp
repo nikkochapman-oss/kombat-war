@@ -10,7 +10,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr std::string_view VERSION = "kombat-district-1";
+constexpr std::string_view VERSION = "kombat-district-2";
 constexpr std::size_t MOST_ENTRIES = 100000;       // in one list. More than that is not a saved game
 
 class Writer {
@@ -149,7 +149,7 @@ template <class Archive> bool pass(Archive& archive, Secret& it) { return all(ar
 template <class Archive> bool pass(Archive& archive, LeftBehind& it) { return all(archive, it.person, it.isAlive); }
 template <class Archive> bool pass(Archive& archive, Delivery& it) { return all(archive, it.request, it.day); }
 template <class Archive> bool pass(Archive& archive, Truth& it) {
-    return all(archive, it.rng, it.tomorrow, it.forces, it.disturbed, it.attack, it.deafUntil, it.nextPlan, it.decisive, it.lastDay, it.officer, it.secrets, it.leftBehind, it.natures, it.deliveries, it.nid);
+    return all(archive, it.rng, it.tomorrow, it.forces, it.disturbed, it.wary, it.attack, it.deafUntil, it.nextPlan, it.decisive, it.lastDay, it.officer, it.secrets, it.leftBehind, it.natures, it.deliveries, it.nid);
 }
 template <class Archive> bool pass(Archive& archive, Epilogue& it) {
     return all(archive, it.day, it.front, it.last, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes);

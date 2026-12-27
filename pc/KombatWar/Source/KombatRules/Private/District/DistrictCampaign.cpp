@@ -13,7 +13,7 @@ struct Chapter {
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
     {{2022, 4, 10}, {2022, 7, 1}, 3, 4},
     {{2023, 6, 1}, {2024, 1, 15}, 2, 3},
-    {{2025, 10, 1}, {2026, 8, 1}, 4, 6},
+    {{2025, 10, 1}, {2026, 8, 1}, 4, 5},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with
@@ -26,7 +26,7 @@ constexpr int COMMANDER_LEADS = 45;                // his leadership after the t
 constexpr int ALLIES_AT_FRONT = 10, ALLIES_BEHIND = 4; // soldiers of brigade at the start
 constexpr int TRENCHES_AT_FRONT = 40;              // days of work at the start
 constexpr int AHEAD = 9;                           // places held, the depot left out, that make the last operation an assault
-constexpr int LAST_WAITS_LOW = 2, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
+constexpr int LAST_WAITS_LOW = 1, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
 constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
 constexpr Stores START_STORES = {{{12, 3, 2, 1, 3, 2, 0, 1, 6, 0}}};

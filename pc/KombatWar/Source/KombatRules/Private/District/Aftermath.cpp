@@ -102,9 +102,11 @@ void succeed(Campaign& campaign, const Sortie& sortie, const BattleResult& resul
             break;
         case Raid:
             wreck(truth.forces[place]);
+            alarm(campaign, place);
             if (truth.attack && truth.attack->from == place) postponeAttack(campaign, 2);
             break;
         case Snatch:
+            alarm(campaign, place);
             warn(campaign, Source::Battle); // papers and radios
             reportOn(campaign, place, Source::Battle, 100, picture.day);
             break;
@@ -115,6 +117,8 @@ void succeed(Campaign& campaign, const Sortie& sortie, const BattleResult& resul
         case KillOrCapture:
             if (result.target != TargetFate::Killed && result.target != TargetFate::Captured) break;
             truth.officer = sourceOf(Holder::Them); // another one takes over
+            alarm(campaign, place);
+            behead(campaign, place);
             if (truth.attack) postponeAttack(campaign, 3);
             break;
         case BreakOut:

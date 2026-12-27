@@ -189,6 +189,7 @@ struct Truth {
     Weather tomorrow{};
     EnumArray<PlaceId, Force> forces;
     EnumArray<PlaceId, int> disturbed; // the last day we struck there
+    EnumArray<PlaceId, int> wary;      // the day until which he keeps more people at home, because we broke in there
     std::optional<Attack> attack{};
     int deafUntil = 0;                 // the day from which brigade listens to requests again
     int nextPlan = 0;                  // the day from which he thinks of another attack

@@ -85,6 +85,10 @@ void beginAttack(Campaign& campaign);
 void giveUpAttack(Campaign& campaign);
 /** All he can spare comes together against one place of ours. Returns the place. */
 PlaceId planLastAttack(Campaign& campaign, int day);
+/** We have broken in at a place of his. For some days he keeps more people there, and they are missing in his attacks. */
+void alarm(Campaign& campaign, PlaceId place);
+/** The important man is gone. His people here and next to it do not fight as well without him. */
+void behead(Campaign& campaign, PlaceId place);
 /** He pushes on from a place he has just taken, while we are still running. */
 void pushOn(Campaign& campaign, PlaceId from);
 /** Nobody of ours has answered his attack today. True if brigade's soldiers held the place alone. */
