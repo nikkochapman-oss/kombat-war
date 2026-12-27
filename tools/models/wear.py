@@ -444,14 +444,14 @@ def net(h, w, side, start, end, reach=2.4, foot=1.2, up=None):
     u, v = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 8))
     x = start + (end - start) * u + .05 * np.sin(v * 9)
     y = -.10 - reach * v
-    z = top + (foot + .8 - top) * v - .42 * np.sin(np.pi * u * 2) ** 2 * \
-               np.sin(np.pi * v * .9) - .10 * np.sin(np.pi * v) + .05 * np.sin(u * 17 + v * 5)
-    m.grid('Netting', np.stack([x, y, z], -1), np.stack([x, y + z], -1) / tile_of('Netting'), at)
+    sag = .42 * np.sin(np.pi * u * 2) ** 2 * np.sin(np.pi * v * .9) + .10 * np.sin(np.pi * v)
+    z = top + (foot + .8 - top) * v - sag + .05 * np.sin(u * 17 + v * 5)
+    m.grid('Netting', np.stack([x, y, z], -1)[::-1], (np.stack([x, y + z], -1) / tile_of('Netting'))[::-1], at)
     for x_ in (start + (end - start) * k for k in (.04, .52, .97)):
         m.tube('Bark', [(x_, -reach - .02, -.1), (x_ + .05, -reach + .05, foot + .85)], .028, 6, at)
     drape = np.stack([x[-3:], y[-1] - .03 - np.array([0, .10, .22])[:, None] * np.abs(np.sin(u[:3] * 11)),
                      z[-1] - np.array([0, .30, .62])[:, None] * (1 + .5 * np.sin(u[:3] * 23))], -1)
-    m.grid('Netting', drape, np.stack([drape[..., 0], drape[..., 2]], -1) / tile_of('Netting'), at)
+    m.grid('Netting', drape[::-1], drape[::-1][..., [0, 2]] / tile_of('Netting'), at)
 
 
 def barrier_tape(m, points, high=1.0):

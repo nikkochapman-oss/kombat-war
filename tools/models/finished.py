@@ -43,7 +43,7 @@ KHATA = Look(surround='carved', shutters=True, trim='Wood_Faded', glass='Pane', 
 @finished('khata', (18, 16), '+z', 'house', 1, seed=4100, look=KHATA, cover='Shifer_Dark')
 def khata(h):
     """Whitewashed house under a half-hipped roof, still lived in: curtains, a warm stove, firewood in the lee, vine over one end."""
-    main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='w.wdw.w',
+    main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='.w..w.d.w..w.',
                   left='.w.w.', back='.w...d..', right='.d...', gable='Wood_Faded', sag=.13)
     back = h.wing((1.2, 8.5, 8.0, 15.4), 2.7, 'gable', 'y', 2.2, reach=(3.4, 0), front=None,
                   left='.w..w', back='.w.', right='w.d', gable='Wood_Faded', attic='s', sag=.10)
@@ -55,12 +55,12 @@ def khata(h):
     with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8)
     with h.on(lods=NEAR):
         h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.aerial(12.4, 6, 7.2); h.scars(main, 'front', 11, 1.5, 1, 9)
-        wear.mains(h, main, 'front', 9.9, to=(26, -6.2, 8.0))
+        wear.mains(h, main, 'front', 9.7, to=(26, -6.2, 8.0))
     with h.on(ROOF, NEAR):
         wear.gutter(h, main, 'front', (0,), .06, reach=(0, .38)); wear.gutter(h, main, 'front', (1,), .05, reach=(.62, 1) )
         wear.gutter(h, back, 'left', (1,), .05, broken=.35); wear.tin(h, main, 'front', .68, .52)
     with h.on(lods=CLOSE):
-        wear.lamp(h, main, 'front', 5.35, 2.42); wear.poster(h, main, 'front', 7.35, 2.15, 'plate', .26, .26)
+        wear.lamp(h, main, 'front', 5.35, 2.42); wear.poster(h, main, 'front', 2.9, 1.95, 'plate', .26, .26)
         wear.taped(h, main, 'front', main.openings['front'][:1] + main.openings['front'][-1:])
         for x in (.75, 1.35): h.barrel(move(12.6 + x, 1.0), 'RustySheet' if x > 1 else 'Metal_Blue')
         _yard_things(h)
@@ -172,7 +172,8 @@ def _collapse(h, main):
             m.box('BrickRed', (0, 0, 0), (wide, .25, .62), at); m.box('PlasterBroken_Green', (0, -.135, .02), (wide - .12, .02, .5), at)
         for k in range(9):                                                                                                       # rafters
             y = 2.6 + k * .78 + rng.normal(0, .15)
-            start = (6.75 - rng.uniform(0, .2), y, 3.0 + rng.uniform(-.25, .9) * (1 - abs(y - 5.7) / 4)) if k % 3 else (rng.uniform(5.3, 6.3), y, 1.1)
+            # most lie over the top of the wall that still stands, some have slid down in front of it
+            start = (6.8 + rng.uniform(0, .45), y, 2.98 + rng.uniform(0, .10)) if k % 3 else (rng.uniform(5.3, 6.3), y, 1.1)
             beam(m, 'WoodBrown', start, (rng.uniform(1.5, 3.6), y + rng.normal(0, .9), floor + rng.uniform(.55, 1.0)), .10, .13)
         for k in range(12):                                                                                                      # battens
             a, y, long = rng.uniform(-.5, .5), rng.uniform(2.9, 8.4), rng.uniform(1.2, 2.6)
@@ -357,7 +358,7 @@ def _school_front(h, main):
     with h.on(lods=NEAR):
         m = h.mesh
         m.box('Metal_Grey', (x, .52, 3.86), (3.3, .05, .62))
-        m.film('Papers', PAPERS['sign'], [(x - 1.2, 3.58, x + 1.2, 4.15, (0, 0, 1, 1))], move(y=.49))
+        m.film('Papers', PAPERS['sign'], [(x - 1.2, 3.58, x + 1.2, 4.15, (0, 0, 1, 1))], move(y=.47))
         m.boxes('Metal_Black', [((x + k * 1.2, .75, 3.75), (.03, .5, .03)) for k in (-1, 1)])
         for k in (-1, 1): m.tube('Metal_Grey', [(x + k * 2.9, .1, .0), (x + k * 2.9, .1, 1.05), (x + k * 2.9, 2.5, 1.75)], .025, 6)
         m.tube('Metal_White', [(17.2, .2, 0), (17.2, .2, 7.6)], (.05, .03), 8)

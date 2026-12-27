@@ -77,11 +77,21 @@ def _film(nodes, link, shader, opacity):
     link(mix.outputs[0], out.inputs['Surface'])
 
 
+def _same_on_both_sides(nodes, link, shader):
+    """Lights the back of a card like its front. Left alone, the renderer turns the normal round there, and half of all grass goes black."""
+    side, sign, turned = nodes.new('ShaderNodeNewGeometry'), nodes.new('ShaderNodeMath'), nodes.new('ShaderNodeVectorMath')
+    sign.operation, sign.inputs[1].default_value, sign.inputs[2].default_value, turned.operation = 'MULTIPLY_ADD', -2, 1, 'SCALE'
+    normal = shader.inputs['Normal'].links[0].from_socket
+    link(side.outputs['Backfacing'], sign.inputs[0]); link(normal, turned.inputs[0]); link(sign.outputs[0], turned.inputs['Scale'])
+    link(turned.outputs[0], shader.inputs['Normal'])
+
+
 def _leaf(nodes, link, shader, opacity, colour):
     """Cut out along the opacity, and let some light through."""
     out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
     cut, clear, through, both, mix = (nodes.new('ShaderNode' + n) for n in ('Math', 'BsdfTransparent', 'BsdfTranslucent', 'MixShader', 'MixShader'))
     cut.operation, cut.inputs[1].default_value = 'GREATER_THAN', .4
+    _same_on_both_sides(nodes, link, shader)
     link(opacity, cut.inputs[0]); link(colour, through.inputs[0])
     both.inputs[0].default_value = .35
     link(shader.outputs[0], both.inputs[1]); link(through.outputs[0], both.inputs[2])

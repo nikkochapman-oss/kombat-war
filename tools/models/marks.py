@@ -80,9 +80,9 @@ def pane(size=512):
     """Window glass that lets the room behind show: thin dust in the middle, thick in the corners."""
     s = Surface(size, 1.0, ramp(noise(size, 871, 3, .8), (-2, '#1c2326'), (2, '#3a4346')), .08)
     dust = step(noise(size, 872, 4, .6), .1, 2.2)
-    s.lay(dust * .6, '#8b877b', rough=.55)
+    s.lay(dust * .45, '#6f6e67', rough=.45)
     s.lay(run_down(step(noise(size, 873, 60, .4), 2.1, 2.6), .2, 1.0) * .4, '#a09b8d', rough=.5)
-    return s, np.clip(.50 + .35 * dust, 0, 1)
+    return s, np.clip(.52 + .22 * dust, 0, 1)
 
 
 def netting(size=1024):

@@ -86,7 +86,7 @@ SLOTS = {
     'Stains': Slot('Stains'), 'Pane': Slot('Pane', two_sided=True), 'Papers': Slot('Papers'), 'Mosaic': Slot('Mosaic'),
     'Mud': Slot('Mud'), 'Turf': Slot('GrassDry', '#97a285'), 'Asphalt_Dark': Slot('Asphalt', '#a39d94'),
     'Debris': Slot('Debris'), 'BrickSilicate_Old': Slot('BrickSilicate', '#fbf0dd'), 'FloorBoards_Old': Slot('FloorBoards', '#b3b8b0'),
-    'Burlap_Grey': Slot('Burlap', '#d6dcda'), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
+    'Burlap_Grey': Slot('Burlap', '#ccd6ee'), 'LeavesBirch': Slot('LeavesPoplar', '#e8cf86', two_sided=True),
     'LeavesDull': Slot('LeavesApple', '#c5bb94', two_sided=True),
     **_tinted('Cloth', 'PlasterInside', {'White': '#efeae0', 'Red': '#94524a', 'Blue': '#7f95a8', 'Green': '#6f7a58'}, two_sided=True),
     'PlasterInside_Rose': Slot('PlasterInside', '#dcb9a4'), 'PlasterInside_Ochre': Slot('PlasterInside', '#dcc08c'),
@@ -156,7 +156,8 @@ def write_list():
         'tile': 'Metres that one picture covers. The UVs of the models already have this in them: 1 UV unit is 1 picture.',
         'normal': 'DirectX: green points down. baseColour is sRGB, every other picture is linear.',
         'orm': 'Red occlusion, green roughness (times roughnessScale), blue metal.',
-        'cutOut': 'Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4.',
+        'cutOut': 'Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4. '
+                  'Both sides are lit alike: do not turn the normal round on the back, or half of the grass goes black.',
         'blend': 'Dirt and window glass: translucent, opacity is how much they cover. Models keep these slots in files of their own.',
     }
     (ART / 'materials.json').write_text(json.dumps({'about': about,

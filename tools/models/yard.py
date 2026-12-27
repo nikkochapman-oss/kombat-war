@@ -143,10 +143,10 @@ class Yard:
 
     def _weed(self, x, y):
         """What grows at a place: weeds where nobody goes, thickest round the ruin and towards the wood, grass elsewhere."""
-        wild = noise.noise((x * .11, y * .11, 30)) + .012 * max(0, y - 20) + (.25 if -12 < x < 20 and y > 6 else 0)
+        wild = noise.noise((x * .11, y * .11, 30)) + .012 * max(0, y - 20) + (.25 if -12 < x < 20 and y > 6 else 0) + self.rng.gauss(0, .09)
         if wild > .22 and self.rng.random() < .32: return self.rng.choices(WEEDS, (30, 7, 28, 7))[0]
         if wild > .02 and self.rng.random() < .5: return 'grass_dull_tall'
-        if noise.noise((x * .3, y * .3, 60)) > .18: return 'grass_dull_dry'
+        if noise.noise((x * .3, y * .3, 60)) + self.rng.gauss(0, .1) > .18: return 'grass_dull_dry'
         return 'grass_dull' if self.rng.random() < .7 else 'grass_dull_low'
 
     def trees(self):

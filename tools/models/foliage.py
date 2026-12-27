@@ -317,16 +317,16 @@ def weeds(size=1024):
             at = .15 + .85 * k / 9
             root, long = np.array([np.interp(at, t, line[:, i]) for i in (0, 1)]), wide * .20 * (1.1 - .55 * at)
             for side in (-1, 1):
-                sheet.leaf(root, side * rng.uniform(1.2, 2.1), long, long * .50, [rgb(c) * (.6 + .4 * n / 9) for c in greens], pointed, 8, .3)
+                sheet.leaf(root, side * rng.uniform(1.2, 2.1), long, long * .34, [rgb(c) * (.6 + .4 * n / 9) for c in greens], pointed, 8, .3)
     for n in range(8):                                                              # dock and wild carrot, dead since summer
-        line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.6, .95), '#776a50', .014)
-        for k in range(26 if n % 2 else 11):
-            root = np.array([np.interp(.60 + .40 * k / 26, t, line[:, i]) for i in (0, 1)]) if n % 2 else line[-1]
-            lean = rng.normal(0, .9) if n % 2 else (k - 5) * .17
-            reach = wide * (rng.uniform(.03, .08) if n % 2 else .13)
+        line, wide = stem(DRY_STALKS, rng.uniform(.25, .75), rng.normal(0, .12), rng.uniform(.55, .82), '#776a50', .009)
+        for k in range(80 if n % 2 else 17):
+            root = np.array([np.interp(.55 + .45 * k / 80, t, line[:, i]) for i in (0, 1)]) if n % 2 else line[-1]
+            lean = rng.normal(0, .9) if n % 2 else (k - 8) * .115
+            reach = wide * (rng.uniform(.015, .04) if n % 2 else .13)
             tip = root + reach * np.array([np.sin(lean), -np.cos(lean)])
-            sheet.stalk([root, (root + tip) / 2, tip], wide * (.022 if n % 2 else .008), ('#665240', '#79664c')[k % 2])
-            if not n % 2: sheet.leaf(tip, lean, wide * .035, wide * .04, ('#857656', '#6d5f47'), pointed, 2, .2)
+            sheet.stalk([root, (root + tip) / 2, tip], wide * (.012 if n % 2 else .0045), ('#665240', '#79664c')[k % 2])
+            if not n % 2: sheet.leaf(tip, lean, wide * .024, wide * .024, ('#857656', '#6d5f47'), pointed, 2, .2)
     x0, _, x1, y1 = BURDOCK
     for n in range(17):
         wide, lean = x1 - x0, (n % 9 - 4) * .30 + rng.normal(0, .1)
