@@ -90,6 +90,9 @@ TEST("a 60 mm mortar takes two people: one fires, the other hands him the rounds
     const double pool = position.unit(position.gunner).points;
     CHECK(position.call(position.gunner, OWN) && position.unit(position.helper).ammo[WeaponId::Mortar60] == 4 && position.unit(position.gunner).ammo[WeaponId::Mortar60] == 1);
     CHECK(isNear(position.unit(position.gunner).points, pool - 4) && position.unit(position.gunner).loud);
+    position.unit(position.helper).pressure = 100; // pinned
+    CHECK(fireCallCost(position.battle, position.unit(position.gunner), OWN, false) == 8);
+    position.unit(position.helper).pressure = 0;
     position.unit(position.helper).z += 30;
     CHECK(fireCallCost(position.battle, position.unit(position.gunner), OWN, false) == 8 && position.why(position.gunner, OWN) == Refusal::NotEnoughTime);
     position.unit(position.gunner).points = 8;
@@ -140,6 +143,44 @@ TEST("the observer brings the rounds nearer, and the crew keeps them together") 
     CHECK(shooting(ELITE, traitsOf({ForwardObserver})).second < shooting(CONSCRIPT, traitsOf({ForwardObserver})).second * .75);
 }
 
+TEST("a mortar man keeps the rounds closer together than somebody of his rank who has not learned it") {
+    const auto spreadOf = [](Traits traits) {
+        double sum = 0;
+        for (std::uint32_t seed = 0; seed < 100; seed++) {
+            Position position;
+            position.battle.rng = seed * 7919;
+            position.unit(position.gunner).traits = traits;
+            const std::optional<Outcome> outcome = position.call(position.gunner, OWN);
+            const Laying& laying = *position.unit(position.gunner).laying;
+            sum += missOf(blastsIn(outcome->events), {laying.at.x + laying.off.x, laying.at.z + laying.off.z});
+        }
+        return sum / 100;
+    };
+    CHECK(spreadOf(traitsOf({MortarMan})) < spreadOf({}) * .95);
+}
+
+TEST("whoever is near the rounds goes down, and what they kill counts for the gunner, but nobody of ours") {
+    int kills = 0, lost = 0;
+    for (std::uint32_t seed = 0; seed < 60; seed++) {
+        for (const bool isOnUs : {false, true}) {
+            Position position;
+            position.battle.rng = seed * 7919;
+            Unit& gunner = position.unit(position.gunner);
+            if (isOnUs) position.at = position.unit(position.leader), gunner.x -= 60, position.unit(position.helper).x -= 60;
+            gunner.laying = Laying{observerFor(position.battle, gunner, OWN, position.at)->id, position.at, {}, gunner}; // aimed as well as can be
+            position.unit(position.enemy).posture = Posture::Stand;
+            CHECK(position.call(position.gunner, OWN, false, true));
+            const Unit* enemy = findUnit(position.battle, position.enemy);
+            const int counted = serviceOf(position.battle, position.gunner)->kills;
+            if (isOnUs) lost += !findUnit(position.battle, position.leader);
+            else CHECK(!enemy || enemy->posture != Posture::Stand);
+            CHECK(counted == (!isOnUs && !enemy));
+            kills += counted;
+        }
+    }
+    CHECK(kills > 30 && kills < 60 && lost > 15);
+}
+
 TEST("a correction is lost with the observer, when the place is another, and when the mortar moves") {
     const auto errorAfter = [](auto&& change) {
         double sum = 0;
@@ -183,6 +224,17 @@ TEST("fire is called best through a fixed wing, decently through a quadcopter, a
     CHECK(wing < quad * .7 && quad < attack * .7 && isNear(errorWith(KindId::Ghoul), attack));
 }
 
+TEST("a pilot with his goggles on sees nothing else, and the call is what his drone does in its turn") {
+    Position position;
+    Unit& pilot = addUnit(position.battle, 0, KindId::UaPilot, position.unit(position.leader));
+    const double error = errorOf(position.battle, pilot, position.at);
+    Unit& drone = addUnit(position.battle, 0, KindId::Fpv, {position.at.x - 30, position.at.z});
+    drone.pilot = pilot.id;
+    joinGroup(position.battle, drone, pilot, Reason::Launched);
+    CHECK(errorOf(position.battle, pilot, position.at) > error * 1.5);
+    CHECK(position.why(drone.id, PLATOON) == Refusal::Allowed && position.call(drone.id, PLATOON, true) && position.why(drone.id, PLATOON) == Refusal::ActionUsed);
+}
+
 TEST("whoever sits beside the pilot sees his picture and can call the fire") {
     Position position;
     Unit& pilot = addUnit(position.battle, 0, KindId::UaPilot, {60, 1300});
@@ -220,9 +272,10 @@ TEST("from the call on they are busy for everybody else, and in the end they hav
     CHECK(position.why(position.helper, PLATOON) == Refusal::Allowed && position.call(position.leader, PLATOON, true));
     CHECK(position.why(position.helper, PLATOON) == Refusal::BatteryBusy && position.why(position.leader, PLATOON) == Refusal::Allowed);
     for (int round = 0; round < 3; round++) position.nextRound();
-    CHECK(position.why(position.leader, PLATOON) == Refusal::BatteryBusy);
-    position.nextRound();
-    position.nextRound();
+    for (int round = 0; round < 2; round++) {
+        CHECK(position.why(position.leader, PLATOON) == Refusal::BatteryBusy);
+        position.nextRound();
+    }
     CHECK(position.why(position.leader, PLATOON) == Refusal::Allowed && position.call(position.leader, PLATOON, true));
     for (int round = 0; round < 5; round++) position.nextRound();
     CHECK(position.why(position.leader, PLATOON) == Refusal::NoneLeft && position.why(position.leader, BatteryId::Mortar60) == Refusal::NotNow);
@@ -230,13 +283,20 @@ TEST("from the call on they are busy for everybody else, and in the end they hav
     CHECK(position.why(position.leader, PLATOON) == Refusal::NotNow);
 }
 
-TEST("without a radio, or where a jammer runs, nobody answers") {
+TEST("without a radio, or where a jammer runs, nobody answers, and nobody calls with a friend on his shoulders") {
     Position position;
     position.unit(position.leader).gear[Item::Radio] = false;
     CHECK(position.why(position.leader, PLATOON) == Refusal::NoRadio);
     position.unit(position.leader).gear[Item::Radio] = true;
+    position.unit(position.leader).carrying = 99;
+    CHECK(position.why(position.leader, PLATOON) == Refusal::HandsFull);
+    position.unit(position.leader).carrying = 0;
+    CHECK(position.call(position.leader, PLATOON, true));
     position.unit(position.helper).isJamming = true;
-    CHECK(position.why(position.leader, PLATOON) == Refusal::NoRadio);
+    CHECK(position.why(position.leader, PLATOON) == Refusal::NoRadio && !applyOrder(position.battle, order::CeaseFire{position.leader}));
+    const Point off = position.battle.missions[0].laying.off;
+    for (int round = 0; round < 2; round++) position.nextRound();
+    CHECK(position.battle.missions[0].salvos == 1 && gap(position.battle.missions[0].laying.off, off) == 0);
 }
 
 TEST("as long as the observer is up he corrects every salvo, and he can shift the fire or end it") {

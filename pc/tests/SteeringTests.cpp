@@ -71,7 +71,29 @@ TEST("whoever fires at it brings it down, and without anybody it loses its way")
     CHECK(dives(attack).shotDown == 0);
 }
 
-TEST("a good pilot loses fewer drones") { CHECK(Flight(KindId::Ghoul, ELITE).arrival() > Flight(KindId::Ghoul, CONSCRIPT).arrival() * 1.3); }
+TEST("a good pilot loses fewer drones, and a legend slips past the guns") {
+    CHECK(Flight(KindId::Ghoul, ELITE).arrival() > Flight(KindId::Ghoul, CONSCRIPT).arrival() * 1.3);
+    Flight legend(KindId::Fpv);
+    addUnit(legend.battle, 1, KindId::Gepard, {legend.target().x, legend.target().z + 20});
+    const double before = legend.arrival();
+    legend.flyer().traits = traitsOf({SoldierTrait::SticksLegend});
+    CHECK(legend.arrival() > before * 1.15);
+}
+
+TEST("however deep the wood is, some of the drones on a fibre get through") {
+    Flight attack(KindId::Fpv);
+    attack.target().hasGivenUp = true; // nobody fires at them
+    const double before = attack.arrival();
+    double worst = before;
+    for (double x = 5; x < MW; x += 20) {
+        for (double z = 5; z < MH; z += 20) {
+            attack.target().x = x;
+            attack.target().z = z;
+            worst = std::min(worst, attack.arrival());
+        }
+    }
+    CHECK(isNear(worst, before * .4));
+}
 
 TEST("a jammer stops radio and not a fibre, and trees stop a fibre and not radio") {
     const auto withJammer = [](KindId kind) {
@@ -126,6 +148,8 @@ TEST("a shell that follows a laser needs somebody to hold it, and a cheap drone 
     CHECK(hits(battle, WeaponId::Krasnopol, tank) < .1);
     drone.kind = KindId::Zala;
     CHECK(hits(battle, WeaponId::Krasnopol, tank) > .8);
+    Battle alone = scene({{0, KindId::Msta, openField().x, openField().z}, {1, KindId::T64, openField().x + 150, openField().z}});
+    CHECK(hasLine(alone, unitAt(alone, 0), unitAt(alone, 1)) && hits(alone, WeaponId::Krasnopol, unitAt(alone, 1)) < .1); // the gun itself has no laser
 }
 
 TEST("out of a dugout an RPG-7 or an M72 burns everybody inside, and an NLAW nobody") {

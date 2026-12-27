@@ -150,6 +150,15 @@ TEST("whoever has a drone in the air stays with it when his leader goes down") {
     CHECK(isOffTheLeash(team.unit(team.near)) && !isOffTheLeash(pilot));
 }
 
+TEST("a lone wolf does not run for his leader, and nobody runs with a friend on his shoulders") {
+    for (const bool isLoneWolf : {true, false}) {
+        Team team(VETERAN, GOOD, isLoneWolf ? traitsOf({LoneWolf}) : Traits{});
+        if (!isLoneWolf) team.unit(team.near).carrying = 99;
+        team.loseTheLeader();
+        CHECK(!isOffTheLeash(team.unit(team.near)));
+    }
+}
+
 TEST("no more than two people run at once, friends before anybody else") {
     Team team(VETERAN, GOOD);
     for (const double beside : {5., 10., 25.}) {

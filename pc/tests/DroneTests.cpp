@@ -142,10 +142,14 @@ TEST("he has to be near, unhurried and loaded, and every shot costs him shells")
         fendOff(post.battle, post.drone(), post.target(), action);
         return shotgunShots(action);
     };
-    Guard ready, far(40), pinned, empty;
+    Guard ready, far(40), pinned, frozen, carrying, empty, own;
     pinned.guard().pressure = 95;
+    frozen.guard().traits = traitsOf({SoldierTrait::Freezes});
+    frozen.guard().pressure = 45;
+    carrying.guard().carrying = 99;
+    own.drone().side = 0;
     empty.guard().loaded[WeaponId::Shotgun] = 1;
-    CHECK(shots(ready) == 1 && shots(far) == 0 && shots(pinned) == 0 && shots(empty) == 0);
+    CHECK(shots(ready) == 1 && shots(far) == 0 && shots(pinned) == 0 && shots(frozen) == 0 && shots(carrying) == 0 && shots(empty) == 0 && shots(own) == 0);
     Action action;
     fendOff(ready.battle, ready.drone(), ready.target(), action);
     CHECK(ready.guard().loaded[WeaponId::Shotgun] == 8);
