@@ -1,6 +1,7 @@
 #include "Building.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Part.h"
 
 namespace
 {
@@ -28,16 +29,12 @@ void ABuilding::Fill(const TMap<FString, UStaticMesh*>& Meshes)
 	Modify();
 	for (const TPair<FString, UStaticMesh*>& Layer : Meshes)
 	{
-		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this, FName(*Layer.Key), RF_Transactional);
-		Part->SetMobility(EComponentMobility::Static);
-		Part->SetStaticMesh(Layer.Value);
-		Part->SetupAttachment(GetRootComponent());
+		UStaticMeshComponent* Part = NewPart(*this, FName(*Layer.Key), Layer.Value, EComponentMobility::Static, GetRootComponent());
 		if (Layer.Key.EndsWith(Marks))
 		{
 			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Part->SetCullDistance(MarksSeenTo);
 		}
-		AddInstanceComponent(Part); // or the part is gone when the level is loaded again
 		Part->RegisterComponent();
 	}
 }

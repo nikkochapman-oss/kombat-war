@@ -41,9 +41,13 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
 
+def path_of(map_name):
+    return f'/Game/Maps/{map_name.capitalize()}'
+
+
 def open_empty(map_name):
     """A new level, or the one from last time with everything taken out. Nothing may use the old materials when they are replaced."""
-    path = f'/Game/Maps/{map_name.capitalize()}'
+    path = path_of(map_name)
     if not unreal.EditorAssetLibrary.does_asset_exist(path):
         opened = levels.new_level(path)
     else:

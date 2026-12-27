@@ -3,7 +3,7 @@ import unreal
 
 from . import roads
 from .files import ART, new_asset, read_json
-from .materials import Nodes, as_wire, edit
+from .materials import Nodes, as_wire, edit, texture_path
 
 FOLDER, BASE_LAYER = '/Game/Land', 'Layer'  # Unreal calls the first edit layer of a new landscape "Layer"
 STUBBLE = (.7, .76, 1)  # takes the yellow out of the stubble picture, which leaves a dull grey-brown
@@ -104,7 +104,7 @@ def laid_out(nodes, place, values, times):
 
 def sample(nodes, spread, file, sampler):
     """One of our pictures, repeated over the land."""
-    texture = unreal.load_asset(f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}")
+    texture = unreal.load_asset(texture_path(file))
     return nodes.add(unreal.MaterialExpressionTextureSample, [('UVs', spread)], texture=texture, sampler_type=sampler,
                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
 

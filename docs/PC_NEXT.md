@@ -11,6 +11,6 @@ Written by the cloud side, in this order. Push after every step and strike it ou
    - Shoot, throw, treat, dig in, reload, hand over, change posture, sector of fire, calls to the allies. The same words about a chance as in the browser: no dice, and never how bad a wound is.
    - Play the events one after another so that the player can follow what happened, with a way to speed it up or skip.
    - A plain panel for the chosen person, the round, the news, and the end of the battle.
-4. **Vehicle material**, as `docs/PC_VEHICLES.md` describes it.
+4. ~~**Vehicle material**, as `docs/PC_VEHICLES.md` describes it.~~ Done on 27 December 2026: `kombat/vehicles.py` and `AVehicle`; every look stands in the level `Vehicles`. Three things differ from what the document said and are corrected there: the vertex colour arrives in linear light, so it is not raised to 2.2; worn edges, dulling by dust and stains, and the pale strips of nets are as `tools/models/paint.py` and `from_files.py` have them.
 
 Not now: soldier models, animations, sound. If the rules lack something, make the small addition in `KombatRules` with a test and say so in the commit message. The rules are still being worked on, so keep such additions small and pull often.

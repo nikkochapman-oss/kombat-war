@@ -37,14 +37,17 @@ def finished(index):
     return [building for building in index['finished'] if building['mapIndex'] is not None]
 
 
-def shapes_only(nanite=True, own_normals=False):
+def shapes_only(nanite=True, own_normals=False, exact_uvs=False):
     """Import settings: everything in a file as one mesh, no materials or pictures of its own. Nanite cannot draw what is see-through.
 
     Unreal works out the normals of a model from its faces, which lights a leaf like a wall: `own_normals` keeps those of the file.
+    It also rounds where a point lies in a picture, too coarsely for a mask that covers a whole vehicle: `exact_uvs` keeps it as the file has it.
     """
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.get_editor_property('material_pipeline').set_editor_property('import_materials', False)
-    pipeline.get_editor_property('common_meshes_properties').set_editor_property('recompute_normals', not own_normals)
+    common = pipeline.get_editor_property('common_meshes_properties')
+    common.set_editor_property('recompute_normals', not own_normals)
+    common.set_editor_property('use_full_precision_u_vs', exact_uvs)
     shapes = pipeline.get_editor_property('mesh_pipeline')
     shapes.set_editor_property('combine_static_meshes_behavior', unreal.InterchangeCombineStaticMeshesBehavior.ALL)
     shapes.set_editor_property('build_nanite', nanite)
@@ -57,8 +60,7 @@ def finish(mesh, surfaces):
     """Puts our materials into the slots, and lets clicks and shots hit the real shape."""
     if not isinstance(mesh, unreal.StaticMesh):
         raise RuntimeError(f'{mesh.get_name()} was not imported as a static mesh')
-    filled = mesh.get_editor_property('static_materials')
-    slots = [str(slot.get_editor_property('material_slot_name')) for slot in filled]
+    filled, slots = mesh.get_editor_property('static_materials'), slots_of(mesh)
     for index, (slot, name) in enumerate(zip(filled, slots)):
         if name in surfaces:
             slot.set_editor_property('material_interface', surfaces[name])
@@ -69,6 +71,16 @@ def finish(mesh, surfaces):
     if LIT_ALIKE.issuperset(slots):
         # Grass and weeds come in with models whose normals Unreal works out, so theirs are set right afterwards.
         build_with(mesh, recompute_normals=False)
+    hit_as_shaped(mesh)
+
+
+def slots_of(mesh):
+    """The names of the material slots of a model, in their order."""
+    return [str(slot.get_editor_property('material_slot_name')) for slot in mesh.get_editor_property('static_materials')]
+
+
+def hit_as_shaped(mesh):
+    """Lets clicks and shots hit the real shape of a model, and not the plain lump that Unreal wraps round it on import."""
     mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
 
 

@@ -8,12 +8,13 @@ import unreal
 from .files import ART, import_files, new_asset, read_json
 
 FOLDER = '/Game/Materials'
+AS_NUMBERS = {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}  # for a picture that holds numbers and no colours
 PICTURES = {  # name in materials.json: parameter name, settings of the imported picture
     'baseColour': ('BaseColour', {}),
     'normal': ('Normal', {'compression_settings': unreal.TextureCompressionSettings.TC_NORMALMAP, 'srgb': False}),
-    'orm': ('ORM', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
-    'tintMask': ('TintMask', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
-    'opacity': ('Opacity', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
+    'orm': ('ORM', AS_NUMBERS),
+    'tintMask': ('TintMask', AS_NUMBERS),
+    'opacity': ('Opacity', AS_NUMBERS),
 }
 SAMPLER = {
     'BaseColour': unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
@@ -66,10 +67,10 @@ class Nodes:
         """`a` where the share is 0, `b` where it is 1."""
         return self.add(unreal.MaterialExpressionLinearInterpolate, [('A', *as_wire(a)), ('B', *as_wire(b)), ('Alpha', *as_wire(share))])
 
-    def custom(self, title, code, output, **inputs):
-        """A node that runs a few lines of shader code on the named wires."""
+    def custom(self, title, code, output, also=(), **inputs):
+        """A node that runs a few lines of shader code on the named wires. `also` names numbers that the code sets as well: each is an output of that name."""
         return self.add(unreal.MaterialExpressionCustom, [(name, *as_wire(source)) for name, source in inputs.items()], description=title, code=code,
-                        output_type=output, inputs=[custom_input(name) for name in inputs])
+                        output_type=output, inputs=[custom_input(name) for name in inputs], additional_outputs=[custom_output(name) for name in also])
 
 
 def as_wire(source):
@@ -80,11 +81,16 @@ def import_textures(sets):
     """Every picture of every set: {(set name, picture name): texture}. `None` as the set gives a plain white mask."""
     wanted = [(name, kind, values[kind]) for name, values in sets.items() for kind in PICTURES if kind in values]
     wanted.append((None, 'tintMask', 'terrain/T_White.png'))
-    textures = import_files([(ART / file, f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}") for _, _, file in wanted])
+    textures = import_files([(ART / file, texture_path(file)) for _, _, file in wanted])
     for texture, (_, kind, _) in zip(textures, wanted):
         for setting, value in PICTURES[kind][1].items():
             texture.set_editor_property(setting, value)
     return {(name, kind): texture for texture, (name, kind, _) in zip(textures, wanted)}
+
+
+def texture_path(file):
+    """Where the picture of a file named in materials.json lies in the project."""
+    return f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}"
 
 
 def picture(nodes, parameter, texture, mip_bias=None):
@@ -190,9 +196,22 @@ def custom_input(name):
     return slot
 
 
-def build_instance(slot, values, parent, textures):
-    instance = new_asset(f'{FOLDER}/Slots/MI_{slot}', unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+def custom_output(name):
+    slot = unreal.CustomOutput()
+    slot.set_editor_property('output_name', name)
+    slot.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    return slot
+
+
+def new_instance(path, parent):
+    """A material that is its parent with other pictures, colours and numbers, which the caller sets."""
+    instance = new_asset(path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     edit.set_material_instance_parent(instance, parent)
+    return instance
+
+
+def build_instance(slot, values, parent, textures):
+    instance = new_instance(f'{FOLDER}/Slots/MI_{slot}', parent)
     for kind, (parameter, _) in PICTURES.items():
         if kind == 'opacity' and not (values['cutOut'] or values['blend']):
             continue

@@ -12,10 +12,10 @@ import traceback
 
 import unreal
 
-from kombat import battlefield, land, materials, models
+from kombat import battlefield, land, materials, models, vehicles
 from kombat.files import read_json
 
-STEPS = 7
+STEPS = 8
 
 
 def build(map_name, light=next(iter(battlefield.LIGHTS))):
@@ -54,6 +54,9 @@ def build(map_name, light=next(iter(battlefield.LIGHTS))):
         step('Trees and bushes', lambda: battlefield.plant(world, meshes))
         step('Light and air', finish)
         step('Saving', battlefield.save)
+        # The vehicles of all battlefields stand in a level of their own. The battlefield is the one to be left open.
+        step('Vehicles', lambda: vehicles.build(world, surfaces, light))
+        battlefield.levels.load_level(battlefield.path_of(map_name))
     if failed:
         raise RuntimeError(f"{world['name']} is there, but not complete. Failed: {', '.join(failed)}")
     unreal.log(f"Kombat-War: {world['name']} is ready")
