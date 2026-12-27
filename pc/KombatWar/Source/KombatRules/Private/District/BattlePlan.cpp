@@ -25,9 +25,11 @@ constexpr int DRONES_IN_BAD_WEATHER = 1;          // that are worth a try
 constexpr int HOLDS_FOR = 8;                      // rounds that brigade wants when a place is to be left afterwards
 constexpr int ROUNDS_ON_IT = 3;                   // of standing on the middle alone that take a place
 constexpr int LONG_FIGHT = 40, SHORT_VISIT = 26;  // rounds at most
-constexpr double ATTACK_BREAKS = .7, DEFENCE_BREAKS = .7; // share of his people after whose loss he gives it up
+constexpr std::array<double, 6> BREAKS_AT = {.5, .55, .65, .75, .8, .85}; // share of his people after whose loss he gives it up, by rank from conscripts to the elite
+constexpr EnumArray<Phase, int> COME_AT_ONCE = {{{24, 18, 14}}}; // soldiers in one attack. When there are more, the others are busy beside us
+constexpr int MOST_VEHICLES = 2;                  // of his in one battle
 constexpr int IN_ONE_WAVE = 6, BETWEEN_WAVES = 2; // soldiers, and rounds
-constexpr std::size_t AT_THEIR_POSTS = 10;        // defenders. The others are a reserve that comes later
+constexpr std::size_t AT_THEIR_POSTS = 6;         // defenders. The others rest further back, and come when it has begun
 constexpr int RESERVE_AFTER = 5, VEHICLES_AFTER = 4, HELP_AFTER = 12, SOONER = 3; // rounds. SOONER: if he is ready for us
 constexpr int FEWEST_GUARDS = 2, MOST_GUARDS = 4, GUARDS_OF = 3; // on a quiet day one in so many stands guard
 constexpr std::size_t MOST_HELP = 6;              // soldiers who come running
@@ -191,6 +193,8 @@ private:
         return number == 1 ? KindId::RuGunner : number == 3 ? KindId::RuRocket : KindId::RuRifle;
     }
 
+    double breakingPoint() const { return BREAKS_AT.at(static_cast<std::size_t>(order.enemy.skill - CONSCRIPT)); }
+
     std::vector<PlannedUnit> squad(const std::vector<Point>& places, int skill, int band) {
         std::vector<PlannedUnit> units;
         for (const Point at : places) units.push_back(enemy(nextKind(), at, skill, band));
@@ -198,7 +202,7 @@ private:
     }
 
     /** The first is the usual carrier. A tank comes only where he has many. */
-    static KindId vehicleKind(int number) { return number == 1 ? KindId::Bmd4 : number == 2 ? KindId::T90 : KindId::Btr; }
+    KindId vehicleKind(int number) const { return number == 0 ? KindId::Btr : order.enemy.vehicles > MOST_VEHICLES ? KindId::T90 : KindId::Bmd4; }
 
     void sendVehicle(int number, int round) {
         const int band = addBand({Way::Assault, {}});
@@ -345,16 +349,16 @@ private:
         addCompany(ours);
 
         plan.goal.win = {0, ROUNDS_ON_IT};
-        plan.breaksAt = ATTACK_BREAKS;
+        plan.breaksAt = breakingPoint();
         if (order.order == HoldOrder::ThenLeave) plan.leaveFrom = HOLDS_FOR + 1;
-        const int waves = std::max(1, (order.enemy.soldiers + IN_ONE_WAVE / 2) / IN_ONE_WAVE);
-        for (int wave = 0, left = order.enemy.soldiers; wave < waves; wave++) {
+        const int soldiers = std::min(order.enemy.soldiers, COME_AT_ONCE[order.phase]), waves = std::max(1, (soldiers + IN_ONE_WAVE / 2) / IN_ONE_WAVE);
+        for (int wave = 0, left = soldiers; wave < waves; wave++) {
             const int number = left / (waves - wave);
             left -= number;
             sendWave(wave, number, 1 + wave * (BETWEEN_WAVES - (order.isExpected && wave > 1 ? 1 : 0)));
         }
         const bool isColumn = order.phase == Phase::Armour && order.enemy.vehicles;
-        for (int vehicle = isColumn ? 1 : 0; vehicle < order.enemy.vehicles; vehicle++) sendVehicle(vehicle, 3 + BETWEEN_WAVES * vehicle);
+        for (int vehicle = isColumn ? 1 : 0; vehicle < std::min(order.enemy.vehicles, MOST_VEHICLES); vehicle++) sendVehicle(vehicle, 3 + BETWEEN_WAVES * vehicle);
         sendPilots(2);
     }
 
@@ -377,8 +381,8 @@ private:
     /** He is dug in round the middle, and falls back once enough of his people are lost. */
     void assault() {
         plan.goal.win = {ROUNDS_ON_IT, 0};
-        plan.breaksAt = DEFENCE_BREAKS;
-        const std::size_t posted = std::min(AT_THEIR_POSTS, static_cast<std::size_t>(order.enemy.soldiers)), forward = posted / 2;
+        plan.breaksAt = breakingPoint();
+        const std::size_t posted = std::min(AT_THEIR_POSTS, static_cast<std::size_t>(order.enemy.soldiers)), forward = (posted * 2 + 2) / 3;
         const Point back = {field.middle.x, field.middle.z - 80};
         const int front = addBand({Way::Defend, {field.nearest(field.middle), field.nearest(back)}}), rear = addBand({Way::Defend, {field.nearest(back)}});
         post(squad(field.watch(Holder::Them, {field.middle.x, field.middle.z + 25}, 70, forward), order.enemy.skill - 1, front), order.enemyWorks, false);
@@ -390,7 +394,7 @@ private:
             const int reserve = addBand({Way::Assault, {}});
             plan.waves.push_back({RESERVE_AFTER - sooner + BETWEEN_WAVES * static_cast<int>(wave), squad(field.arrive(random(rng), number), order.enemy.skill, reserve)});
         }
-        for (int vehicle = 0; vehicle < order.enemy.vehicles; vehicle++) sendVehicle(vehicle, VEHICLES_AFTER - sooner + BETWEEN_WAVES * vehicle);
+        for (int vehicle = 0; vehicle < std::min(order.enemy.vehicles, MOST_VEHICLES); vehicle++) sendVehicle(vehicle, VEHICLES_AFTER - sooner + BETWEEN_WAVES * vehicle);
         sendPilots(VEHICLES_AFTER - sooner);
         sneakIn();
     }

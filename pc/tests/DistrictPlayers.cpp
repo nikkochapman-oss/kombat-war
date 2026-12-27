@@ -56,6 +56,34 @@ void nameCommander(Campaign& campaign, School school) {
     if (!hasCommander(picture)) decide(campaign, decision::Appoint{std::ranges::max_element(picture.people, {}, readiness)->id, school});
 }
 
+/** Every team wants somebody for each of these jobs before it takes a second one. */
+constexpr std::array JOBS = {Speciality::MachineGun, Speciality::Drones, Speciality::Medic, Speciality::Rockets};
+
+/** Whoever does a job that his team has twice goes to a team that has nobody for it, and somebody without a special job takes his place. */
+void mixTeams(Campaign& campaign) {
+    const Picture& picture = campaign.picture;
+    const auto thoseWith = [&](std::size_t team, auto isMeant) {
+        std::vector<int> people = membersOf(picture, team);
+        std::erase_if(people, [&](int id) { return !isMeant(personOf(picture, id)); });
+        return people;
+    };
+    const auto isPlain = [](const Person& person) { return std::ranges::find(JOBS, person.speciality) == JOBS.end(); };
+    for (std::size_t to = 0; to < TEAMS; to++) {
+        for (const Speciality job : JOBS) {
+            const auto does = [&](const Person& person) { return person.speciality == job; };
+            const std::vector<int> spare = thoseWith(to, [&](const Person& person) { return isPlain(person) && person.id != picture.commander; });
+            if (membersOf(picture, to).empty() || spare.empty() || !thoseWith(to, does).empty()) continue;
+            for (std::size_t from = to + 1; from < TEAMS; from++) { // the first team comes first
+                const std::vector<int> candidates = thoseWith(from, does);
+                if (candidates.empty() || !decide(campaign, decision::Assign{spare.front(), {}})) continue;
+                if (decide(campaign, decision::Assign{candidates.front(), to})) decide(campaign, decision::Assign{spare.front(), from});
+                else decide(campaign, decision::Assign{spare.front(), to});
+                break;
+            }
+        }
+    }
+}
+
 /** What every player does who is not a fool: welcome new people, fill the teams, hand over prisoners, praise where it is due. */
 void keepHouse(Campaign& campaign) {
     const Picture& picture = campaign.picture;
@@ -63,6 +91,7 @@ void keepHouse(Campaign& campaign) {
     for (const int id : peopleWho(picture, Whereabouts::Ready, false)) {
         for (std::size_t team = 0; team < TEAMS && !personOf(picture, id).team; team++) decide(campaign, decision::Assign{id, team});
     }
+    mixTeams(campaign);
     while (!picture.captives.empty()) decide(campaign, decision::HandOver{picture.captives.front().id});
     for (const Person& person : picture.people) decide(campaign, decision::Promote{person.id});
 }
@@ -87,11 +116,14 @@ void askBrigade(Campaign& campaign, const Style& style) {
     }
 }
 
+constexpr std::size_t FEWEST_PEOPLE = 4;           // without whom nobody looks for a fight
+
 /** How much he wants to do this with that team, or 0. */
 int appealOf(const Picture& picture, const Style& style, std::size_t team, const Operation& operation) {
     const int tired = tirednessOf(picture, team);
     if (operation.isLast) return 200 - tired;
     const bool canWait = operation.kind != Hold && operation.kind != BreakOut;
+    if (canWait && membersOf(picture, team).size() < FEWEST_PEOPLE) return 0;
     int appeal = style.likes[operation.kind];
     if (!appeal || (canWait && tired >= style.restsFrom)) return 0;
     const Report* report = newestReport(picture, operation.target);
