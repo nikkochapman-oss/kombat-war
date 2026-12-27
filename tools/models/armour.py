@@ -17,22 +17,9 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from foliage import TWIGS
-from materials import SLOTS, Slot, tile_of
+from materials import tile_of
 from mesh import HERE, Mesh, along, basis, move, spin
 from props import _bag as soft_bag
-
-SLOTS.update({                                                      # to be moved to materials.py once a look has been chosen
-    'Armour': Slot('MetalPainted', '#4f5a3c'), 'ArmourOther': Slot('MetalPainted', '#7b7350'), 'ArmourInside': Slot('MetalPainted', '#33372b'),
-    'TrackSteel': Slot('RustySheet', '#6f6660'), 'BareSteel': Slot('RustySheet', '#55504c'), 'Cage': Slot('RustySheet', '#5b4a40', two_sided=True),
-    'TrackRubber': Slot('Concrete', '#2b2927'), 'Skirt': Slot('Concrete', '#34332f', two_sided=True),
-    'Canvas': Slot('Burlap', '#6b6a4c', two_sided=True),
-    'Lens': Slot('Glass'), 'Net': Slot('Burlap', '#66703f', two_sided=True), 'WhitePaint': Slot('MetalPainted', '#e6e3da'),
-    'Mud': Slot('GardenSoil', '#cdb79a'),
-    'Pouch': Slot('Burlap', '#8d9a8e'), 'Strap': Slot('Burlap', '#4b4c36', two_sided=True), 'LampRed': Slot('Glass', '#8a1c14'),
-    'Canister': Slot('MetalPainted', '#59614a'),
-    'ShedRust': Slot('RustySheet', '#8a6a55'), 'ShedPrimer': Slot('MetalPainted', '#6b3b2e'), 'ShedGrey': Slot('MetalPainted', '#7c7f7c'),
-    'ShedBlue': Slot('MetalPainted', '#3f6f80'), 'ShedGreen': Slot('MetalPainted', '#4f5a48'),
-})
 
 SIDES = -1, 1
 QUARTER = math.pi / 2

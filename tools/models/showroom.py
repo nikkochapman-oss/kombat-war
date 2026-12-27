@@ -8,7 +8,7 @@ from mathutils import Matrix, noise
 
 import armour
 from armour import SIDES
-from materials import tile_of, tint_of
+from materials import Slot, tile_of, tint_of
 from mesh import move, spin
 from picture import fresh, material
 from scene import _copied, _scatter
@@ -41,7 +41,7 @@ KIT = 'Bark', 'WoodDark', 'LogEnd', 'LeavesApple', 'RustySheet'                 
 DUST, MUD, MUD_WET, PRIMER, STEEL = '#94826a', '#7d684f', '#54422f', '#6b4a38', '#4c4742'
 
 
-def linear(code): return (*tint_of(armour.Slot('', code)), 1)
+def linear(code): return (*tint_of(Slot('', code)), 1)
 
 
 class Nodes:
