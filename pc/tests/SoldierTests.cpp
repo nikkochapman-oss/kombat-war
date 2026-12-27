@@ -84,6 +84,22 @@ TEST("getting down takes a point, and the rest of the turn takes him less far") 
     CHECK(applyOrder(battle, order::Pose{man.id, Posture::Prone}) && isNear(man.points, 9) && isNear(man.left, 9 * 6 * .3, .5) && !applyOrder(battle, order::Pose{man.id, Posture::Prone}));
 }
 
+TEST("splinters find fewer people who lie down") {
+    const auto [x, z] = openField();
+    int hits[2] = {};
+    for (const Posture posture : {Posture::Stand, Posture::Prone}) {
+        for (int i = 0; i < 400; i++) {
+            Battle battle = scene({{0, KindId::UaRifle, x, z}});
+            battle.rng = static_cast<std::uint32_t>(i * 7919 + 1);
+            unitAt(battle, 0).posture = posture;
+            Action action;
+            explode(battle, weapon(KindId::Btr, WeaponId::He), {x + 4, z}, action);
+            hits[posture == Posture::Prone] += battle.units.empty() || unitAt(battle, 0).isHurt;
+        }
+    }
+    CHECK(hits[1] < hits[0] * .85 && hits[1] > hits[0] * .5);
+}
+
 TEST("a wall helps against fire from its side only") {
     const Map& map = *mapOf(MapId::Village);
     const WallPost post = map.shelter.wallPosts[0][5];
@@ -200,8 +216,8 @@ TEST("the battle ends when the player's own people are gone, and replays from it
 }
 
 TEST("nobody starts in a wall or off the battlefield") {
-    CHECK(testGroup().size() == 6);
-    for (const TestMission mission : {TestMission::Hold, TestMission::Assault}) {
+    CHECK(testGroup(TestMission::Hold).size() == 6 && testGroup(TestMission::FirstContact).size() == 4);
+    for (const TestMission mission : {TestMission::Hold, TestMission::Assault, TestMission::Raid, TestMission::FirstContact}) {
         const Battle battle = fight(1, mission);
         for (const Unit& unit : battle.units) {
             const Ground under = battle.map->kindAt(unit);
@@ -332,7 +348,7 @@ TEST("the attackers start unseen, and a round of waiting costs them nobody") {
             const bool isMyTurn = std::ranges::any_of(active(battle), [&](const Unit* unit) { return unit->side == 0 && !unit->isAllied; });
             if (isMyTurn || !everybodyElse.step(battle)) applyOrder(battle, order::End{});
         }
-        CHECK(std::ranges::count_if(battle.units, isOfTheGroup) == std::ssize(testGroup()));
+        CHECK(std::ranges::count_if(battle.units, isOfTheGroup) == std::ssize(testGroup(TestMission::Assault)));
     }
 }
 

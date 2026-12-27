@@ -144,6 +144,8 @@ double foundWithin(const Unit& unit);
 double paceOf(const Unit& unit);
 double nerveOf(const Unit& unit);
 double exposureOf(const Unit& unit);
+/** Share of a blast's splinters that reach a soldier: fewer when he keeps low. */
+double splintersOn(const Unit& unit);
 /** Puts pressure on a soldier. */
 void press(Unit& unit, double amount);
 void pressByRound(Unit& unit);
@@ -261,6 +263,12 @@ void crushRoofs(Battle& battle, const Rings& rings, Point at, Action& action);
 /** A launcher that throws its fire backwards has been used at this place. In a dugout it burns everybody. */
 void burnInside(Battle& battle, const Weapon& weapon, Point at, Action& action);
 std::optional<Outcome> doDig(Battle& battle, Unit& unit);
+// ── Leaving.cpp ──
+
+/** At the end of a round: people at the goal of a raid blow up an empty target if no enemy is near it. So it can be done when the rockets are gone. */
+void destroyByHand(Battle& battle, Outcome& outcome);
+/** At the end of a round: whoever stands at a way out leaves the battlefield if they may, with the casualty he carries. */
+void letOut(Battle& battle);
 
 // ── Reactions.cpp ──
 

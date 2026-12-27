@@ -91,8 +91,9 @@ def write_png(file, across, down, channels):
 # x: 1 on the paved road. y: how dark the asphalt is, with its wheel tracks, cracks and broken rim.
 # z: how dark a dirt road is, with its two ruts. w: 1 on the strip of grass that is left between them.
 # Wheel tracks that run on unchanged look painted: these come and go with the areas of the land, and the lighter stains of the asphalt break them up.
+# The areas let them through in full on a third of the road and not at all on another third: 0.99 and 0.12 are fitted to what land.patches gives.
 MARKS = f"""float width = {ROAD_HALF_M};
-float worn = saturate((Patches - 0.8) / 0.15) * saturate((0.26 - Large) / 0.1);
+float worn = saturate((Patches - 0.99) / 0.12) * saturate((0.22 - Large) / 0.1);
 float tracks = max(exp(-pow((Paved - 0.95) / 0.3, 2)), exp(-pow((Paved - 2.55) / 0.3, 2))) * worn;
 float cracked = saturate((0.1 - Large) * 22);
 float rim = saturate((Paved - (width - 0.5)) / 0.5);

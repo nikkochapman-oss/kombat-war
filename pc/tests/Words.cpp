@@ -21,6 +21,7 @@ std::string_view keyOfEnding(Ending ending) {
         case Ending::Time: return "time";
         case Ending::Retreat: return "retreat";
         case Ending::Broken: return "broken";
+        case Ending::Away: return "away";
     }
     return "";
 }

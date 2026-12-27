@@ -9,6 +9,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | What a hit does to a vehicle | `Damage.cpp`, `Faults.h` |
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
+| What the computer does | `Tactics.cpp`, `Commanding.h` |
 
 ## Fire in the enemy's turn
 
@@ -128,6 +129,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Posture.** Standing, crouching or lying down. Crouching makes him a fifth harder to hit and 30% slower. Lying down makes him almost half as easy to hit and hard to find, but he crawls at a third of his pace.
 - **Pressure**, 0 to 100. Every round that passes close adds to it, and so do hits, blasts and a friend going down. It takes away up to 55% of his aim and 70% of his pace. From 80 he is pinned. It fades every turn, and a high rank softens it.
 - **Wounds.** A hit is a hidden roll: light, serious, crippling or dead. The weapon sets the odds. A rifle bullet wounds lightly in about half of all cases and kills in about one of eight. The view must not show how bad it is before the battle is over.
+- **Splinters.** Crouching keeps off 15% of them and lying down 30%. A 30 mm high-explosive shell of the BTR-82A covers about 110 square metres of standing people, and 70 to 80 of people who lie down ([data collected here](https://thesovietarmourblog.blogspot.com/p/30x165mm-cartridges.html)). Ours come to about 90 and 73.
 - **Casualties.** Whoever is down bleeds for three or four rounds. A medic stops that at once, anybody else in half of all tries. He can also be carried off: 30 m from the edge of the battlefield he is safe.
 - **Action points.** Everything a soldier does is paid from one pool (`ActionPoints.cpp`), full again at the start of his turn. Rank sets its size: 8 for a conscript, 14 for the best. A whole walk costs 8 points, so the ground covered by one point depends on his pace.
 - **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way.
@@ -190,4 +192,41 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 
 A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
-`TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.
+`TestBattle.cpp` puts all of this into four small missions, and `pc/test-battle` makes them playable in a browser.
+
+| Mission | What happens |
+| --- | --- |
+| `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last quarter gives up. The group starts in short trenches. |
+| `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. |
+| `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
+| `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
+
+**Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
+
+## The enemy
+
+The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a howitzer's shot is heard, so a drone that hunts them knows where one has fired this round. A gun that moves after its shot is safe from that.
+
+A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Once a round `Tactics.cpp` tells everybody in it what to do. The numbers are at the top of that file and are ours. The other files choose the single moves and shots; `Commanding.h` lists them.
+
+| Way | What they do | In `docs/ENEMY_TACTICS.md` |
+| --- | --- | --- |
+| `Defend` | Each watches ground that nobody else does. They open fire at 150 m, unless they are under fire already. Conscripts fall back after losing 30%, veterans after 70%, and a machine gun leaves last. Seasoned soldiers throw the enemy out of a position that he has just taken. | Part 2, in defence |
+| `Probe` | Badly trained men go straight on, three at a time. Their task is to find out who shoots. | Part 2, order of an attack |
+| `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | Part 2, order of an attack |
+| `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | Part 3, one attack step by step |
+| `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | Part 1 |
+| `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
+
+- Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
+- A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.
+- Guards who expect nobody (`PlannedUnit::holdsFire`) cover no sector and fire no snap shots until somebody is seen. After that everybody knows.
+- Whoever defends and still holds his fire throws no smoke either.
+- Allies stay where they are until the player calls them, and let the enemy come within 150 m. If he never does anything, they still win `Hold` for him in about one battle of five.
+- Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
+- If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
+- Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
+
+The share of losses at which each rank gives way, and all distances, are ours. No source gives numbers for them.
+
+`kombat-missions` plays each mission computer against computer many times, see `pc/tests/README.md`.

@@ -1,0 +1,957 @@
+{
+  "placeholders": {
+    "name": "first name of one of our people",
+    "other": "first name of another one",
+    "he": "he or she, with a capital as {He}",
+    "him": "him or her",
+    "his": "his or her, with a capital as {His}",
+    "place": "a place of the district",
+    "count": "a number in words, with a capital as {Count}",
+    "what": "what it is about, such as a supply, a request or a trait",
+    "team": "number of a team in words",
+    "days": "a number of days in words, two or more, with a capital as {Days}",
+    "region": "north, centre or south",
+    "source": "who says so, with a capital as {Source}",
+    "date": "a date",
+    "names": "names of several people"
+  },
+  "holder": {
+    "us": "Ours",
+    "them": "Theirs"
+  },
+  "region": {
+    "north": "the north",
+    "centre": "the centre",
+    "south": "the south"
+  },
+  "placeUse": {
+    "depot": {
+      "name": "Brigade depot",
+      "gives": "Everything we get comes from here. It is the one place we cannot do without."
+    },
+    "hospital": {
+      "name": "Hospital",
+      "gives": "Wounds heal sooner here. Without it, more of them stay for life."
+    },
+    "repairYard": {
+      "name": "Repair yard",
+      "gives": "Damaged vehicles come back sooner."
+    },
+    "droneWorkshop": {
+      "name": "Drone workshop",
+      "gives": "Two brothers and a cellar full of motors. A new drone every other day."
+    },
+    "railStop": {
+      "name": "Rail stop",
+      "gives": "More ammunition, and what brigade sends arrives sooner."
+    },
+    "crossroads": {
+      "name": "Crossroads",
+      "gives": "Whatever brigade sends comes this way. Without it everything takes days longer."
+    },
+    "highGround": {
+      "name": "High ground",
+      "gives": "Whoever stands up here sees the other side move."
+    },
+    "bridge": {
+      "name": "Bridge",
+      "gives": "The short way between the north and the south of our front."
+    },
+    "village": {
+      "name": "Village",
+      "gives": "Houses, cellars and somebody who grew up here."
+    },
+    "commandPost": {
+      "name": "Command post",
+      "gives": "Their officers sit here, and their maps."
+    },
+    "railhead": {
+      "name": "Railhead",
+      "gives": "Everything they have comes in here."
+    }
+  },
+  "weather": {
+    "clear": "Clear",
+    "fog": "Fog",
+    "rainAndWind": "Rain and wind",
+    "snow": "Snow",
+    "heat": "Summer heat"
+  },
+  "weatherMeans": {
+    "clear": "Good for drones, ours and theirs.",
+    "fog": "Most drones stay down. They like to come in fog, and so could we.",
+    "rainAndWind": "Small drones struggle, and the fields turn to mud.",
+    "snow": "Tracks show, and warm bodies stand out.",
+    "heat": "Drones fly. In the afternoon thermal sights see less."
+  },
+  "speciality": {
+    "rifle": "Rifle",
+    "machineGun": "Machine gun",
+    "rockets": "Rockets",
+    "medic": "Medic",
+    "drones": "Drone pilot",
+    "engineer": "Engineer",
+    "radio": "Radio operator",
+    "driver": "Driver"
+  },
+  "grade": {
+    "soldier": "Soldier",
+    "sergeant": "Sergeant",
+    "lieutenant": "Lieutenant"
+  },
+  "whereabouts": {
+    "met": "Would like to join",
+    "ready": "Here",
+    "inHospital": "In hospital",
+    "onLeave": "On leave",
+    "missing": "Missing",
+    "captured": "Prisoner of theirs",
+    "wentHome": "Went home wounded",
+    "transferred": "Transferred",
+    "dead": "Dead",
+    "wentAway": "Went another way"
+  },
+  "tie": {
+    "trusts": "Trusts {other}.",
+    "doesNotGetOn": "Does not get on with {other}."
+  },
+  "school": {
+    "manoeuvre": {
+      "name": "Manoeuvre",
+      "tip": "Your teams tire less on the road. You look for the way round."
+    },
+    "drones": {
+      "name": "Drones",
+      "tip": "You think from above. Pilots do their best work when you lead them."
+    },
+    "fires": {
+      "name": "Fires",
+      "tip": "You talk to the guns behind the map as if they were next door."
+    },
+    "assault": {
+      "name": "Assault",
+      "tip": "You are at your best when a house has to be taken."
+    },
+    "logistics": {
+      "name": "Logistics",
+      "tip": "What brigade promises arrives a day sooner."
+    }
+  },
+  "phase": {
+    "armour": {
+      "name": "Armour",
+      "text": "They come in long columns, with tanks in front. There are many of us in the fields. Two of your teams can fight side by side in the big battles."
+    },
+    "drones": {
+      "name": "Drones over everything",
+      "text": "More than a year has gone by. Nobody stands in the open any more. There are fewer friends beside you, and more trenches and mines in front of you."
+    },
+    "smallGroups": {
+      "name": "Small groups",
+      "text": "Years have gone by. They come in twos and threes now, on foot, on motorcycles, in fog. You are nearly alone out here."
+    }
+  },
+  "operation": {
+    "assault": {
+      "name": "Take {place}",
+      "does": "Get in and take it from the people who are dug in there.",
+      "changes": "The front moves. {place} is ours, with what it gives."
+    },
+    "hold": {
+      "name": "Hold {place}",
+      "does": "They are coming today. Be there first, and still be there afterwards.",
+      "changes": "They lose people they needed for the next attack."
+    },
+    "raid": {
+      "name": "Raid on {place}",
+      "does": "Get in, hit their guns, drones or vehicles, and get out before help comes.",
+      "changes": "What you hit is gone, and for some days they keep more people at home to guard the rest. Those are missing when they attack."
+    },
+    "snatch": {
+      "name": "Snatch at {place}",
+      "does": "Bring back a prisoner, papers or a radio.",
+      "changes": "You know more about this place and about what they are planning, and they grow careful there."
+    },
+    "reconnaissance": {
+      "name": "A look at {place}",
+      "does": "Look, do not fight, and come home unseen.",
+      "changes": "You know what waits there. Afterwards they feel watched, and build up less for a while."
+    },
+    "killOrCapture": {
+      "name": "The man at {place}",
+      "does": "Somebody important is said to sleep there tonight. Bring him back alive, or make sure that he gives no more orders.",
+      "changes": "His people there fight less well without him, and their plans wait. The tip can be old or wrong."
+    },
+    "breakOut": {
+      "name": "Break out through {place}",
+      "does": "Your team is cut off. Fight your way back.",
+      "changes": "The team is out of the pocket. The ground behind it is lost."
+    },
+    "rescue": {
+      "name": "Rescue at {place}",
+      "does": "Reach people of ours out there before the other side does.",
+      "changes": "Somebody comes home."
+    }
+  },
+  "works": {
+    "none": "not at all",
+    "scrapes": "shallow scrapes",
+    "trench": "a trench",
+    "dugouts": "trenches and dugouts with a roof"
+  },
+  "holdOrder": {
+    "none": "It is up to you.",
+    "atAnyCost": "Brigade orders you to hold it, whatever it costs.",
+    "thenLeave": "Brigade orders you to hold it for a time and then to leave."
+  },
+  "neighbour": {
+    "droneTeam": "A drone team of ours is near by, with work of its own.",
+    "platoon": "A platoon of ours is near by, with a task of its own.",
+    "vehicles": "Vehicles of ours are near by, with a task of their own."
+  },
+  "supply": {
+    "ammunition": {
+      "one": "crate of ammunition",
+      "many": "crates of ammunition"
+    },
+    "rpg7": {
+      "one": "RPG-7 rocket",
+      "many": "RPG-7 rockets"
+    },
+    "m72": {
+      "one": "M72 rocket",
+      "many": "M72 rockets"
+    },
+    "javelin": {
+      "one": "Javelin",
+      "many": "Javelins"
+    },
+    "homeMadeFpv": {
+      "one": "home-made FPV drone",
+      "many": "home-made FPV drones"
+    },
+    "radioFpv": {
+      "one": "radio FPV drone",
+      "many": "radio FPV drones"
+    },
+    "fibreFpv": {
+      "one": "fibre FPV drone",
+      "many": "fibre FPV drones"
+    },
+    "mortar60": {
+      "one": "60 mm mortar",
+      "many": "60 mm mortars"
+    },
+    "mortar60Rounds": {
+      "one": "60 mm round",
+      "many": "60 mm rounds"
+    },
+    "jammer": {
+      "one": "portable jammer",
+      "many": "portable jammers"
+    }
+  },
+  "guns": {
+    "mortars82": "82 mm mortars",
+    "artillery": "Artillery"
+  },
+  "capability": {
+    "ammunition": {
+      "name": "Ammunition",
+      "tip": "Rounds for everything we carry."
+    },
+    "rockets": {
+      "name": "Shoulder-fired rockets",
+      "tip": "They send what is on the shelf."
+    },
+    "drones": {
+      "name": "Attack drones",
+      "tip": "Frames for the pilots to fly."
+    },
+    "mortarRounds": {
+      "name": "Mortar rounds",
+      "tip": "And a 60 mm mortar, if we have none."
+    },
+    "fireSupport": {
+      "name": "Guns for one operation",
+      "tip": "A few calls, and only for the next fight."
+    },
+    "jamming": {
+      "name": "A jammer",
+      "tip": "Against radio drones. It does nothing to fibre ones."
+    },
+    "vehicle": {
+      "name": "A vehicle",
+      "tip": "Something on tracks or wheels that has seen better days."
+    },
+    "people": {
+      "name": "Somebody new",
+      "tip": "They choose who comes."
+    },
+    "holdGround": {
+      "name": "Soldiers to hold a place",
+      "tip": "A solid platoon, a few rifles, or nobody for a while."
+    }
+  },
+  "requestState": {
+    "waiting": "No answer yet",
+    "onItsWay": "On its way"
+  },
+  "duty": {
+    "hold": {
+      "name": "Hold",
+      "tip": "They dig, and stand ready."
+    },
+    "rest": {
+      "name": "Rest",
+      "tip": "Sleep, food and dry socks. It helps body and mind."
+    },
+    "scout": {
+      "name": "Watch",
+      "tip": "They keep an eye on one of the enemy's places next door."
+    }
+  },
+  "source": {
+    "locals": "locals",
+    "brigade": "brigade",
+    "drones": "our drones",
+    "scouts": "our own people",
+    "highGround": "the lookout on the hill",
+    "prisoner": "a prisoner",
+    "battle": "the people who fought there"
+  },
+  "strength": {
+    "weak": "only a few",
+    "held": "enough to hold it",
+    "strong": "a strong force",
+    "massed": "more than we can count"
+  },
+  "when": {
+    "soon": "soon, perhaps today or tomorrow",
+    "inAFewDays": "in a few days",
+    "later": "not yet"
+  },
+  "prisonerRank": {
+    "conscript": "Conscript",
+    "soldier": "Soldier",
+    "sergeant": "Sergeant",
+    "officer": "Officer"
+  },
+  "prisonerRole": {
+    "rifle": "rifleman",
+    "dronePilot": "drone pilot",
+    "gunner": "gunner",
+    "staff": "from a staff"
+  },
+  "prisonerNature": {
+    "frightened": "His hands will not keep still, and he keeps looking at the door.",
+    "tired": "He only wants to sleep.",
+    "silent": "He looks at the wall. Name, rank and number, no more."
+  },
+  "targetFate": {
+    "notThere": "He was not there. The bed was cold.",
+    "gotAway": "He was there, and he got away.",
+    "killed": "He gives no more orders.",
+    "captured": "He is here, alive, and asks for a cigarette."
+  },
+  "news": {
+    "placeLost": "We have lost {place}.",
+    "alliesHeld": "Brigade's soldiers held {place} without us.",
+    "alliesShelled": "They are shelling {place}, night after night, because nobody troubles them. {Count} of brigade's soldiers there are out of it.",
+    "teamFellBack": "Team {team} had to fall back to {place}.",
+    "alliesArrived": "{Count} soldiers of brigade have reached {place}.",
+    "delivered": "Brigade has sent us {what}.",
+    "flownIn": "Supply drones have reached team {team} in {place}.",
+    "shotDown": "The supply drones for team {team} in {place} did not get through.",
+    "gunsPromised": "The guns are ours for one operation. {Count} calls, no more.",
+    "vehicleArrived": "Brigade has sent a vehicle. It started at the third try.",
+    "requestRefused": "Brigade says no: {what}.",
+    "promiseBroken": "It was promised, and it did not get through: {what}.",
+    "volunteersCame": "Volunteers came with a van full of things. In it were {what}, soup, and a drawing from a school.",
+    "joined": "{name} has joined us.",
+    "cameBack": "{name} is back.",
+    "foundDead": "{name} has been found. {He} is dead.",
+    "foundCaptured": "{name} is alive. {He} is on a list of their prisoners.",
+    "exchanged": "{name} has come home in an exchange.",
+    "talked": "The prisoner has talked. Whether it is true is another question.",
+    "saidNothing": "The prisoner has not told us anything.",
+    "knewNothing": "The prisoner answers everything, but he knows nothing that helps us now.",
+    "shutUp": "The prisoner has shut up for good. That was the wrong tone.",
+    "learned": "{name} has changed: {what}.",
+    "teamEarned": "Team {team}: {what}",
+    "teamLost": "Team {team}: {what}",
+    "tookMemento": "{name} carries something of {other} now.",
+    "headquartersMoved": "We have packed up. Headquarters is in {place} now.",
+    "phaseBegan": "It is {date}. The war is not the one you knew.",
+    "lastOperation": "Something big is coming, and everybody knows it. It will be about {place}.",
+    "heardRival": "Somebody from the other side was on our radio.",
+    "reporterCame": "A reporter is here for a few days. She has a helmet that is too big for her, and she asks good questions.",
+    "storyOfPraise": "Her story about you is everywhere. A parcel came with it: {what}.",
+    "storyOfSympathy": "She wrote about those who did not come back. Strangers have been sending things ever since. So far {what}.",
+    "noStory": "The reporter has gone again. There was no story in it for her.",
+    "reporterHurt": "The reporter was hit. She will live. Brigade wants to know what she was doing there, and so does everybody else."
+  },
+  "mood": {
+    "broken": "Cannot take any more",
+    "low": "In low spirits",
+    "fair": "Holding up",
+    "good": "In good heart"
+  },
+  "rest": {
+    "fresh": "rested",
+    "tired": "tired",
+    "wornOut": "worn out"
+  },
+  "experience": {
+    "new": "new to this",
+    "seasoned": "has seen some fighting",
+    "veteran": "has seen a lot",
+    "elite": "one of the best we have"
+  },
+  "leading": {
+    "untried": "Nobody has followed {him} yet.",
+    "learning": "People listen when {he} speaks.",
+    "good": "People follow {him} without asking."
+  },
+  "vehicleState": {
+    "broken": "has to be repaired first",
+    "worn": "runs, with noises",
+    "sound": "in good order"
+  },
+  "company": {
+    "alone": "nobody",
+    "fewRifles": "a few rifles",
+    "platoon": "a solid platoon"
+  },
+  "age": {
+    "fresh": "Fresh.",
+    "ageing": "A few days old.",
+    "old": "Old. It may no longer be true."
+  },
+  "opinion": {
+    "trusted": "Brigade trusts you. They pick up when you ring.",
+    "respected": "Brigade respects you. They do what they can.",
+    "doubted": "Brigade has its doubts about you. You wait longer than others.",
+    "writtenOff": "Brigade has written you off. Do not wait for the phone."
+  },
+  "fate": {
+    "unhurt": "{name} came through unhurt.",
+    "lightWound": "{name} is lightly wounded and stays with us.",
+    "seriousWound": "{name} is seriously wounded.",
+    "crippled": "{name} will not fight again. {He} is going home.",
+    "dead": "{name} is dead.",
+    "missing": "{name} was left behind. Nobody knows more."
+  },
+  "ending": {
+    "front": {
+      "holds": "This part of the front holds. The war goes on, and tomorrow somebody will stand here again.",
+      "fightingRetreat": "You brought your people back step by step, and dug in again further west. The war goes on."
+    },
+    "last": {
+      "assault": {
+        "holds": "The last thing you did here was to take {place}.",
+        "fightingRetreat": "The last thing you did here was to go for {place}. It cost too much, and then they came after you."
+      },
+      "hold": {
+        "holds": "The last thing you did here was to stand at {place}, and in the evening you were still standing there.",
+        "fightingRetreat": "The last thing you did here was to stand at {place}. It could not be held."
+      },
+      "withoutUs": {
+        "holds": "At the end they came for {place}, and none of you was there. Brigade's soldiers stopped them alone.",
+        "fightingRetreat": "At the end they came for {place}, and none of you was there. It fell."
+      }
+    },
+    "opinion": {
+      "trusted": "At brigade they say that they would give you any part of the front.",
+      "respected": "At brigade they say that you did your job, and they do not say it often.",
+      "doubted": "At brigade they talk about you in the corridor and stop when somebody comes in.",
+      "writtenOff": "At brigade nobody mentions you."
+    },
+    "heart": "If anybody asks where it was, they will say: {place}.",
+    "won": "Free again: {what}.",
+    "lost": "Lost: {what}.",
+    "commanders": "You were not the first to lead them.",
+    "fame": {
+      "nightFighters": "You came at night, and they learned not to trust the dark.",
+      "groundHolders": "Where you stood, you stayed.",
+      "stormers": "When a place had to be taken, they sent for you.",
+      "raiders": "You were gone before the smoke was.",
+      "watchers": "You saw things first, and others planned by it.",
+      "manHunters": "Their officers did not sleep well while you were here.",
+      "goodNeighbours": "Whoever called you for help got it, or an honest no.",
+      "nobodyLeftBehind": "You never left anybody lying out there.",
+      "paidInBlood": "Whoever speaks of you lowers his voice first. It is about what it cost you.",
+      "keptTheirHeadsDown": "You kept your heads down. Some of you are alive because of it."
+    },
+    "friends": [
+      "{name} and {other} would know each other's step in the dark.",
+      "Ask {name} whom to trust, and the answer is {other}.",
+      "{name} still keeps a seat free for {other}."
+    ],
+    "memento": [
+      "{name} carries something of {other}, and will not say what.",
+      "The patch on the inside of {name}'s jacket was {other}'s.",
+      "{other}'s rifle is with {name} now. It has never been so clean."
+    ],
+    "person": {
+      "ready": {
+        "one": "{name} is still there.",
+        "many": "{names} are still there."
+      },
+      "inHospital": {
+        "one": "{name} is in hospital, and asks who has {his} bunk.",
+        "many": "{names} are in hospital, and want to know who has their bunks."
+      },
+      "onLeave": {
+        "one": "{name} is at home for a few days.",
+        "many": "{names} are at home for a few days."
+      },
+      "wentHome": {
+        "one": "{name} went home wounded, and rings on Sundays.",
+        "many": "{names} went home wounded. On Sundays the phone rings all morning."
+      },
+      "transferred": {
+        "one": "{name} left for another unit.",
+        "many": "{names} left for other units."
+      },
+      "missing": {
+        "one": "{name} is missing. {His} bed stays as it is.",
+        "many": "{names} are missing. Their beds stay as they are."
+      },
+      "captured": {
+        "one": "{name} is a prisoner on the other side. {His} name is on every list you send.",
+        "many": "{names} are prisoners on the other side. Their names are on every list you send."
+      }
+    },
+    "fell": "{name}, {date}, {place}",
+    "writtenUp": "A reporter wrote about you while you were here. People you will never meet know your names.",
+    "commander": "{name} is still there, and still in command.",
+    "commanderFell": "{name} led them to the last day, and did not see the next one.",
+    "commanderAway": "{name} led them to the last day. Who leads them now, nobody has said yet."
+  },
+  "trait": {
+    "earForDrones": {
+      "name": "Ear for drones",
+      "tip": "Hears an attack drone before anybody else does, and hears one in every motorcycle too."
+    },
+    "mineNose": {
+      "name": "Nose for mines",
+      "tip": "Stops one step before the wire. It makes for a slow walk."
+    },
+    "ghost": {
+      "name": "Ghost",
+      "tip": "Moves so that no lens finds {him}. Neither do {his} own people, sometimes."
+    },
+    "droneKid": {
+      "name": "Drone kid",
+      "tip": "Has been flying since school. Has never driven anything with wheels."
+    },
+    "greaseMonkey": {
+      "name": "Grease monkey",
+      "tip": "Gets a dead engine going with wire and bad language. Cannot walk past a wreck."
+    },
+    "lightSleeper": {
+      "name": "Light sleeper",
+      "tip": "Nobody surprises {him} at night. Nobody finds {him} rested either."
+    },
+    "steadyHands": {
+      "name": "Steady hands",
+      "tip": "Takes a mine apart like a clock, and will not be hurried."
+    },
+    "scrounger": {
+      "name": "Scrounger",
+      "tip": "Comes back from every fight with something useful, and stays a minute too long to get it."
+    },
+    "smoker": {
+      "name": "Smoke man",
+      "tip": "Always has one smoke grenade more than {he} should."
+    },
+    "bigBrother": {
+      "name": "Big brother",
+      "tip": "New people are calmer beside {him}. When one of them dies it hits {him} hardest."
+    },
+    "nightOwl": {
+      "name": "Night owl",
+      "tip": "Sees and moves better in the dark. Do not speak to {him} before noon."
+    },
+    "bulldozer": {
+      "name": "Bulldozer",
+      "tip": "Drives through mud and rubble as if it were a road."
+    },
+    "goodLoader": {
+      "name": "Good loader",
+      "tip": "The next round is in before anybody asks for it."
+    },
+    "medicsHands": {
+      "name": "Medic's hands",
+      "tip": "Fewer of the badly wounded stay crippled when {he} has seen to them first."
+    },
+    "sharpEar": {
+      "name": "Sharp ear",
+      "tip": "Hears people in the next room, and the snoring in this one."
+    },
+    "foreignVolunteer": {
+      "name": "Foreign volunteer",
+      "tip": "Came from far away with good training and forty words of the language. Somebody who speaks {his} makes up for it."
+    },
+    "ironStomach": {
+      "name": "Iron stomach",
+      "tip": "A hard day weighs on {him} less than on others. {He} sometimes forgets that it weighs on others."
+    },
+    "mapReader": {
+      "name": "Map reader",
+      "tip": "Finds the way round. It is never the short one."
+    },
+    "calmCaller": {
+      "name": "Calm caller",
+      "tip": "Says what {he} sees in one breath, and everybody knows where to look."
+    },
+    "thermalEye": {
+      "name": "Eye for heat",
+      "tip": "Finds a warm body in a cold picture, even under a cloak."
+    },
+    "escapeArtist": {
+      "name": "Escape artist",
+      "tip": "Gets out of burning vehicles and tight corners before the others have found the handle."
+    },
+    "brigadesFavourite": {
+      "name": "Brigade's favourite",
+      "tip": "Brigade picks up when {he} rings, and says yes more often."
+    },
+    "planner": {
+      "name": "Planner",
+      "tip": "{His} people start from better places. {He} does not like it when the plan breaks."
+    },
+    "gambler": {
+      "name": "Gambler",
+      "tip": "Risky operations bring {him} more praise when they work, and more blame when they do not."
+    },
+    "pennyPincher": {
+      "name": "Penny pincher",
+      "tip": "Gets a crate more out of every supply run."
+    },
+    "holdsGround": {
+      "name": "Holds ground",
+      "tip": "People who stand with {him} do not run as soon."
+    },
+    "pathfinder": {
+      "name": "Pathfinder",
+      "tip": "{His} team gets further in a day and tires less on the road."
+    },
+    "reportsEarly": {
+      "name": "Reports early",
+      "tip": "{His} people notice sooner that an attack is coming."
+    },
+    "talker": {
+      "name": "Talker",
+      "tip": "Cannot leave the radio alone, and they are listening. It does calm frightened people."
+    },
+    "burnedOut": {
+      "name": "Burned out",
+      "tip": "Has seen it all once too often, and goes down sooner than {he} used to."
+    },
+    "heavySmoker": {
+      "name": "Heavy smoker",
+      "tip": "The cough carries. In the dark {his} own people find {him} by it, and so do others."
+    },
+    "superstitious": {
+      "name": "Superstitious",
+      "tip": "There are things {he} will not do on a Friday. A dead friend shakes {him} badly."
+    },
+    "rusty": {
+      "name": "Rusty",
+      "tip": "Slow with anything {he} has not held for a while."
+    },
+    "gunShy": {
+      "name": "Gun shy",
+      "tip": "Since {his} wound {he} looks twice before {he} leaves cover."
+    },
+    "looseLips": {
+      "name": "Loose lips",
+      "tip": "Means well and tells too many people too much."
+    },
+    "badKnees": {
+      "name": "Bad knees",
+      "tip": "Slow over rubble, mud and stairs."
+    },
+    "homesick": {
+      "name": "Homesick",
+      "tip": "Gets quieter the longer {he} has been away. Leave helps."
+    },
+    "weakVoice": {
+      "name": "Weak voice",
+      "tip": "{His} orders do not carry far. Whoever stands next to {him} hears good ones."
+    },
+    "gloryHound": {
+      "name": "Glory hound",
+      "tip": "Wants the hill, and picks fights that nobody ordered."
+    }
+  },
+  "commanderFault": {
+    "none": "This one can lead them.",
+    "noTrait": "Choose at least one strength. The first is free.",
+    "tooManyTraits": "Three strengths are the most anybody has.",
+    "flawAmongTraits": "That is a weakness, not a strength.",
+    "noFlaw": "That is a strength, not a weakness.",
+    "chosenTwice": "Nobody has the same thing twice.",
+    "flawsDoNotPay": "So many strengths have to be paid for with weaknesses.",
+    "notFromHere": "You were here on the first morning. You are no volunteer from abroad."
+  },
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "numbers": [
+    "no",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty"
+  ],
+  "page": {
+    "title": "The district",
+    "onPaper": "Battles are decided on paper here: a quick reckoning of strength, weather and luck, for this test page only. In the game you fight every one of them yourself.",
+    "loading": "Unfolding the map.",
+    "cannotStart": "This page needs an up to date Chrome, Edge, Firefox or Safari.",
+    "goOn": "Go on where you were",
+    "begin": "Begin",
+    "back": "Back to the map",
+    "zakharSaved": "Zakhar lived",
+    "zakharLost": "Zakhar died",
+    "morning": "The first morning",
+    "morningText": "You pulled Zakhar out from under that window, or you did not get to him in time. In the game the first battle decides this.",
+    "makeCommander": "Who did you become?",
+    "bestAt": "What you are best at",
+    "strengths": "Your strengths",
+    "strengthsText": "The first is free. A second has to be paid for with a mild weakness. A third costs a nasty one on top of that, or two mild ones.",
+    "weaknesses": "Your weaknesses",
+    "mild": "mild",
+    "nasty": "nasty",
+    "whatTheySay": "What they say about you",
+    "map": "Map",
+    "today": "Today",
+    "people": "People",
+    "brigade": "Brigade",
+    "tomorrow": "Tomorrow, they think: {what}.",
+    "mud": "The ground is mud.",
+    "endDay": "End the day",
+    "endDayAsk": "They are attacking {place} and none of your teams has gone. Brigade's soldiers would stand there alone.",
+    "endAnyway": "End the day anyway",
+    "thisMorning": "This morning",
+    "nothingNew": "A quiet night. Nothing new.",
+    "lookToday": "What you can do today",
+    "warnedRegion": "{Source}: something is gathering in {region}.",
+    "warnedPlace": "{Source}: they want {place}.",
+    "warnedWhen": "They will come {what}.",
+    "warnedStrength": "It looks like {what}.",
+    "attackToday": "They are attacking {place} today.",
+    "neverSeen": "Nobody has had a look there lately. Anything could be in it.",
+    "seen": "{Source}, {days}: {what}.",
+    "dayToday": "today",
+    "dayYesterday": "yesterday",
+    "daysAgo": "{count} days ago",
+    "dug": "dug in: {what}",
+    "hasGuns": "guns",
+    "hasDrones": "drones",
+    "hasVehicles": "vehicles",
+    "andSeen": "Seen there: {what}.",
+    "cutOff": "Cut off. Nothing gets in or out.",
+    "ourSide": "Ours",
+    "theirSide": "Theirs",
+    "frontLine": "The front",
+    "guessed": "Old or never seen",
+    "threatened": "They may want this",
+    "chance": "Something to do here",
+    "headquarters": "Headquarters",
+    "homeOf": "{name} grew up here.",
+    "tapPlace": "Touch a place to read about it.",
+    "standsHere": "Here: {what}.",
+    "standsWith": "From brigade there: {what}.",
+    "team": "Team {team}",
+    "teamAt": "At {place}.",
+    "teamActed": "Has done enough for today.",
+    "teamEmpty": "Nobody is in this team.",
+    "ledBy": "Led by {name}.",
+    "watches": "Watches {place}.",
+    "marchTo": "March there",
+    "watchPlace": "Watch it",
+    "waiting": "At headquarters, without a team",
+    "go": "Go",
+    "choose": "Choose a team",
+    "atNight": "At night",
+    "byDay": "By day",
+    "whoGoes": "Who goes",
+    "refuses": "does not want to go",
+    "alone": "No second team",
+    "withTeam": "With team {team}",
+    "onFoot": "On foot",
+    "with": "With",
+    "alreadyFought": "The day is spent. The rest can wait until tomorrow.",
+    "lookingFor": "Out there: {name}.",
+    "droneCrew": "Out there: a drone crew of brigade.",
+    "isLast": "Brigade has spoken of this for days. Everything you have goes into it.",
+    "ourTeamCutOff": "Team {team} is cut off there.",
+    "commander": "Commander",
+    "needsCommander": "Somebody has to lead them now",
+    "needsCommanderText": "Until you name a commander, nobody moves.",
+    "lead": "Let {him} lead",
+    "school": "and is best at",
+    "young": "{He} is young, and watches how the others do it.",
+    "wantsOut": "{He} asks to be transferred.",
+    "refusesRisk": "{He} will not go on anything risky.",
+    "fromHere": "From {place}.",
+    "ageAndTrade": "{What}, {count}",
+    "carries": "Carries something of {other}.",
+    "nobodyKnows": "Nobody knows much about {him} yet.",
+    "lastSeen": "Last seen at {place}.",
+    "promote": "Promote",
+    "leave": "Send on leave",
+    "letGo": "Let {him} go",
+    "toTeam": "To team {team}",
+    "toHeadquarters": "To headquarters",
+    "welcome": "Take {him} in",
+    "turnAway": "Say no",
+    "met": "People you have met",
+    "gone": "No longer with us",
+    "wall": "The wall",
+    "memorial": "Say goodbye to the dead",
+    "memorialText": "It takes everybody the whole day.",
+    "opinionTitle": "What brigade thinks",
+    "askFor": "Ask for",
+    "askedFor": "You have asked for",
+    "stores": "In the store",
+    "noStores": "The shelves are empty.",
+    "vehicles": "Vehicles",
+    "promisedGuns": "For your next operation: {what}, {count} calls.",
+    "moveHeadquarters": "Move headquarters there",
+    "moveText": "If you pack in time, little stays behind.",
+    "prisoners": "Prisoners",
+    "prisonerFrom": "Taken at {place}.",
+    "question": "Talk to him",
+    "handOver": "Hand over to brigade",
+    "handOverText": "Everybody handed over helps to bring one of ours home, whether he talks or not.",
+    "saysNoMore": "He has said all that he is going to say.",
+    "won": "It is done",
+    "lost": "It did not work",
+    "withdrew": "You broke it off and brought them out",
+    "broughtOut": "{other} got {him} out.",
+    "allBack": "Everybody else came back unhurt.",
+    "everybodyBack": "Everybody came back unhurt.",
+    "prisonersTaken": "You have brought back {count} prisoners.",
+    "prisonerTaken": "You have brought back a prisoner.",
+    "vehicleTaken": "You have brought back a vehicle of theirs: {what}.",
+    "end": "How it ended",
+    "peopleEnd": "Your people",
+    "deadEnd": "The names",
+    "nobodyDied": "Nobody died under your command here.",
+    "whatCame": "What came of it",
+    "again": "Another campaign",
+    "notSaved": "This browser does not keep your campaign. Leave the page open.",
+    "ifNobodyGoes": "If nobody goes, brigade's soldiers stand there without you.",
+    "teamMarches": "Team {team} marches to {place}",
+    "teamWatches": "Team {team} watches {place}",
+    "holdThis": "Ask brigade for soldiers to hold it",
+    "moveHere": "Move headquarters here",
+    "reporter": "The reporter",
+    "staysHere": "She stays here",
+    "oneADay": "One of these a day, or none. Whoever goes comes back tired, and not everybody always comes back.",
+    "byDayMeans": "You see further, and so do they.",
+    "atNightMeans": "The dark hides you. Come that way every time, and they will wait for it.",
+    "groupFull": "There is room for {count}. Somebody else has to stay first.",
+    "withoutTeamOne": "{names} is at headquarters without a team, and goes nowhere until you choose one.",
+    "withoutTeamMany": "{names} are at headquarters without a team, and go nowhere until you choose one.",
+    "howStrong": "How strong they seem",
+    "ourTeam": "A team of ours",
+    "askFirst": "Words only. The commander talks to him first.",
+    "askSecond": "One more of us can try, and it matters who. The wrong tone, and he never says another word.",
+    "whatHeSaid": "What he said",
+    "toldAbout": "About {place}. {what}",
+    "toldOfMan": "Somebody important is said to sleep at {place}.",
+    "askedEnough": "Two of us have tried. Brigade can ask him now.",
+    "reporterMeans": "From the back there is no story. The closer she gets, the more she sees, and the easier she is hit."
+  },
+  "teamTrait": {
+    "ownsTheNight": {
+      "name": "Owns the night",
+      "tip": "They fight better in the dark, and it tires them less.",
+      "earned": "they have stopped being afraid of the dark. The dark should be afraid of them.",
+      "lost": "the night is only a night again."
+    },
+    "ghosts": {
+      "name": "Ghosts",
+      "tip": "They move so quietly that nobody knows they have been. What they see on a watch can be relied on.",
+      "earned": "three times out and back, and nobody over there has noticed.",
+      "lost": "they are heard again."
+    },
+    "bridgeHolders": {
+      "name": "Bridge holders",
+      "tip": "They dig twice as fast, and they do not run.",
+      "earned": "they have held the same place again. They talk about it as if they owned it.",
+      "lost": "they have let go of their place."
+    },
+    "droneHunters": {
+      "name": "Drone hunters",
+      "tip": "Where they stand, small drones do not get through.",
+      "earned": "they keep the rotors of the drones they have shot down on a string.",
+      "lost": "the sky is full again."
+    },
+    "nobodyLeftBehind": {
+      "name": "Nobody left behind",
+      "tip": "They know that somebody will come for them. Losses hit them less hard.",
+      "earned": "whoever goes down with them is brought out. They all know it now.",
+      "lost": "somebody was left out there. They do not talk about it."
+    },
+    "wornThin": {
+      "name": "Worn thin",
+      "tip": "Too many fights without rest. They fight worse and sleep badly. A real rest helps.",
+      "earned": "too many fights, too little sleep. They are worn thin.",
+      "lost": "they have slept. Somebody laughed at breakfast."
+    }
+  },
+  "rival": {
+    "title": "On our frequency",
+    "meetings": [
+      "Good evening. No, do not switch it off. They call me Filin. I have the other half of your map. I wanted to hear what you sound like.",
+      "It is me again. A year, or is it more? We have both lost people whose names we knew. You are still here. So am I.",
+      "I thought I should say this while there is still somebody to say it to. I have drawn your lines on my map so often that I could find your kitchen in the dark. One of us will have to stop soon."
+    ],
+    "expects": {
+      "none": "I cannot make you out. Every time I think I know you, you do something else. It costs me sleep.",
+      "nightAttacks": "You always come at night. So now we sleep in the daytime.",
+      "raids": "You come, you break something, and you are gone. I have told my people to wait beside the things you like to break.",
+      "assaults": "You always come through the front door. So I have moved the furniture against it.",
+      "stands": "You sit and wait for me. Good. I know by now where you like to sit."
+    }
+  },
+  "closeness": {
+    "back": "She waits at the back",
+    "near": "She stays near the leader",
+    "front": "She goes in with you"
+  }
+}

@@ -1,6 +1,6 @@
 # Kombat-War for the PC
 
-The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. Fire in the enemy's turn, armour and wounds go further than on the phone, see `docs/PC_COMBAT.md`. The campaign is its own, see `docs/PC_CAMPAIGN.md`.
+The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phone game. Fire in the enemy's turn, armour and wounds go further than on the phone, see `docs/PC_COMBAT.md`. The campaign is its own, see `docs/PC_CAMPAIGN.md`, and `docs/PC_CAMPAIGN_MAP.md` for the one that will replace it.
 
 ## The first time
 
@@ -21,8 +21,9 @@ To get the newest version later, close Unreal and double-click `pc\Update-Game.b
 | `KombatWar/Content/Python` | Builds a whole battlefield inside Unreal from the files in `art` |
 | `art/terrain` | Heights, ground layers, buildings, things, fields and trees of a map. Made by `node tools/export-maps.js` and `python3 tools/pc/terrain.py` |
 | `art/textures`, `art/models` | Our own textures and models, made by `python3 tools/models/build.py` |
-| `words` | Everything the player reads: equipment cards with their sources, people, the first morning, radio and shouts, prisoners, names. `python3 pc/words/check.py` checks all of it |
+| `words` | Everything the player reads: equipment cards with their sources, people, the first morning, the campaign, radio and shouts, prisoners, names. `python3 pc/words/check.py` checks all of it |
 | `test-battle` | One small battle to play in a browser, by the same C++ rules, to find out whether they are fun. A quick view that will be thrown away: `sh pc/test-battle/build.sh` makes it in `build/test-battle`, `smoke.py` plays it |
+| `test-campaign` | The whole campaign to click through in a browser, on a phone too, with battles decided on paper. Another quick view: `sh pc/test-campaign/build.sh` makes it in `build/test-campaign`, `smoke.py` plays it to the end |
 | `tests` | Checks that need no Unreal, see below |
 
 Everything Unreal builds from `art` (levels, materials, imported models) is not kept in Git. Change the source files or the scripts, not the results.
@@ -30,6 +31,8 @@ Everything Unreal builds from `art` (levels, materials, imported models) is not 
 ## Checks without Unreal
 
 - `kombat-campaigns`, built with the tests: the computer plays whole campaigns with every commander. Run it after any change of missions, prices or bonuses.
+- `python3 pc/tests/check_names.py`: people and places in the C++ against those in `pc/words`. Run it after a change on either side.
+- `kombat-district`: simple players play whole campaigns on the district map. Run it after any change there.
 - `pc/tests`: replays recorded phone battles in the C++ rules and compares the state after every order. See `pc/tests/README.md`.
 - `python3 pc/tests/check_unreal.py <Unreal source>/Engine`: reads our C++ against the real engine headers.
 - `python3 pc/tests/check_python.py <Unreal source>/Engine`: runs the build scripts against every name the engine offers to Python.

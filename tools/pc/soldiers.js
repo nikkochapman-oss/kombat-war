@@ -66,7 +66,7 @@ const KINDS = {
         info: card('Medic', 'Soldier', 'Stops bleeding with tourniquets and packed gauze, then gets the casualty out. Drones have made that journey the most dangerous part of a medic’s work.') },
     uaPilot: { ...UA, sense: 3, team: 'pilot', drones: { k: 'fpv', n: 3 }, weapons: [AK('AKS-74U', 2.7, 180, 'For self-defence.')], worth: 3, price: 2, job: 'Drone pilot',
         info: card('Drone pilot', 'Soldier', 'Flies FPV drones with goggles on, so somebody else has to watch the door. The fibre-optic kind trails a thin glass cable and cannot be jammed.') },
-    ruRifle: { ...RU, weapons: [AK('AK-12', 3.3, 245), FRAG('RGN fragmentation grenade', .31, [4, 7, 10])], worth: 2, price: 1, job: 'Rifleman',
+    ruRifle: { ...RU, weapons: [AK('AK-12', 3.3, 245), FRAG('RGN fragmentation grenade', .31, [4, 7, 10]), SMOKE('RDG-2 smoke grenade')], worth: 2, price: 1, job: 'Rifleman',
         info: card('Rifleman', 'Soldier', 'An AK-12 in 5.45 mm. Many are sent forward after very little training, to find mines and to draw fire, so that others can see who is shooting.') },
     ruGunner: { ...RU, weapons: [PK('PKP Pecheneg', 8.2, .29)], worth: 3, price: 2, job: 'Machine gunner',
         info: card('Machine gunner', 'Soldier', 'The PKP is a PKM with a heavy barrel that is cooled by air, so it can go on firing for longer without a change.') },

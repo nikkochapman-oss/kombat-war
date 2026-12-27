@@ -63,12 +63,12 @@ def build_material(folder, world, meshes):
     # The paved road gets an edge of its own below. Under it, and beside it where its paint has run, lies the dirt of its shoulder.
     under = {**samples, 'Asphalt': samples['Dirt']}
     colour, normal, orm = (blend(nodes, layers, {layer: sample[kind] for layer, sample in under.items()}) for kind in range(3))
-    light_and_dark = patches(nodes, flat)
+    light_and_dark = patches(nodes, place)
     paved, asphalt_shade, lane_shade, middle = road_marks(nodes, place, folder, world, sets['Asphalt'], light_and_dark)
     colour = nodes.mix(nodes.multiply(colour, lane_shade), samples['Grass'][0], middle)
     # Seen from above, the light and dark stains of the asphalt picture hide the marks of the road, and its colour turns purple under a grey sky.
     # Half of the stains are taken out, and all of the colour.
-    stains = nodes.add(unreal.MaterialExpressionDesaturation, [('', *samples['Asphalt'][0:1])])
+    stains = nodes.add(unreal.MaterialExpressionDesaturation, [('', samples['Asphalt'][0])])
     even = nodes.mix(stains, nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*ASPHALT, 1)), nodes.number(.5))
     colour, normal, orm = (nodes.mix(ground, road, paved)
                            for ground, road in zip((colour, normal, orm), (nodes.multiply(even, asphalt_shade), *samples['Asphalt'][1:])))
@@ -76,7 +76,7 @@ def build_material(folder, world, meshes):
     nodes.result(normal, unreal.MaterialProperty.MP_NORMAL)
     nodes.result(channel(nodes, orm, 'r'), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     nodes.result(channel(nodes, orm, 'g'), unreal.MaterialProperty.MP_ROUGHNESS)
-    grow(nodes, folder, meshes, {'Grass': nodes.multiply(nodes.add(unreal.MaterialExpressionOneMinus, [('', worn)]), sparse(nodes, flat))})
+    grow(nodes, folder, meshes, {'Grass': nodes.multiply(nodes.add(unreal.MaterialExpressionOneMinus, [('', worn)]), sparse(nodes, place))})
     edit.recompile_material(material)
     return material
 
@@ -140,18 +140,25 @@ def worn_away(nodes, flat):
     return nodes.add(unreal.MaterialExpressionSaturate, [('', rough)])
 
 
-def sparse(nodes, flat):
-    """The share of the grass that is left: most of it nearly everywhere, and only a few tufts in patches some metres wide."""
-    rough = nodes.add(unreal.MaterialExpressionNoise, [('', flat)], scale=.0007, levels=3, output_min=.15, output_max=2.0,
-                      noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
-    return nodes.add(unreal.MaterialExpressionSaturate, [('', rough)])
+def sparse(nodes, place):
+    """The share of the grass that is left: all of it on half of the land, and few tufts or none in patches some metres wide."""
+    return nodes.add(unreal.MaterialExpressionSaturate, [('', areas(nodes, place, .0007, -.5, 2.5))])
 
 
-def patches(nodes, flat):
-    """Lighter and darker areas 20 to 60 m wide, so that the eye does not find the tiles."""
+def patches(nodes, place):
+    """Lighter and darker areas 10 to 40 m wide, so that the eye does not find the tiles."""
+    return areas(nodes, place, .00025, .75, 1.35)
+
+
+def areas(nodes, place, scale, low, high):
+    """Soft areas about half of 1 / scale cm wide: a wire that is `low` in the middle of some and `high` in the middle of others."""
+    # Unreal's value noise would be cheaper, but its areas end in straight edges in places. So do those of gradient noise where it is read
+    # on one of its layers, which lie 1 / scale apart, half of that and a quarter: this height is between them. `turbulence`, which is on
+    # unless it is turned off, would fold the noise into creases.
     # The first input is the position. Its name says which kind of position it takes, so ask for it by place, not by name.
-    return nodes.add(unreal.MaterialExpressionNoise, [('', flat)], scale=.0004, levels=3, output_min=.72, output_max=1.22,
-                     noise_function=unreal.NoiseFunction.NOISEFUNCTION_VALUE_ALU)
+    spot = nodes.add(unreal.MaterialExpressionAppendVector, [('A', *place), ('B', nodes.number(.37 / scale))])
+    return nodes.add(unreal.MaterialExpressionNoise, [('', spot)], scale=scale, levels=3, turbulence=False, output_min=low, output_max=high,
+                     noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
 
 
 def channel(nodes, source, letter):

@@ -1,0 +1,191 @@
+#include "DistrictPlayers.h"
+
+#include <algorithm>
+
+#include "District/Dice.h"
+#include "PaperBattle.h"
+
+using namespace kombat;
+using namespace kombat::district;
+
+namespace {
+
+using enum OperationKind;
+
+/** What a player likes, and when he thinks that people have had enough. */
+struct Style {
+    EnumArray<OperationKind, int> likes{};         // 0 for never
+    int restsFrom = 100;                           // tiredness of a team on average
+    int fearsStrength = 0;                         // what each step of a reported strength takes off
+    bool goesAtNight = false;
+    Closeness reporterGoes{};
+    std::vector<Capability> asksFor;
+    CommanderPlan commander;
+};
+//   the numbers: assault, hold, raid, snatch, reconnaissance, kill or capture, break out, rescue
+const Style& styleOf(Player player) {
+    using enum Capability;
+    using enum TraitName;
+    static const std::array<Style, 5> STYLES = {{
+        {{{{50, 60, 45, 30, 35, 40, 90, 50}}}, 45, 14, true, Closeness::Near, {HoldGround, Drones, FireSupport}, {School::Fires, {Planner, HardButFair}, {Talker}}},
+        {{{{90, 40, 30, 10, 5, 30, 80, 10}}}, 90, 2, false, Closeness::Front, {Rockets, Capability::FireSupport, Capability::Vehicle}, {School::Assault, {LeadsFromTheFront, Gambler}, {Hothead}}},
+        {{{{0, 25, 80, 70, 45, 90, 90, 60}}}, 55, 6, true, Closeness::Near, {Drones, Jamming, MortarRounds}, {School::Manoeuvre, {Pathfinder}, {}}},
+        {{{{0, 50, 0, 0, 0, 0, 60, 0}}}, 30, 0, false, Closeness::Back, {HoldGround, People, Ammunition}, {School::Logistics, {SteadyVoice}, {}}},
+        {{}, 100, 0, false, Closeness::Back, {}, {School::Drones, {Ox}, {}}},
+    }};
+    return STYLES[static_cast<std::size_t>(player)];
+}
+
+int tirednessOf(const Picture& picture, std::size_t team) {
+    const std::vector<int> members = membersOf(picture, team);
+    int all = 0;
+    for (const int id : members) all += personOf(picture, id).tiredness;
+    return members.empty() ? 100 : all / static_cast<int>(members.size());
+}
+
+std::vector<int> peopleWho(const Picture& picture, Whereabouts whereabouts, bool hasTeam) {
+    std::vector<int> people;
+    for (const Person& person : picture.people) {
+        if (person.whereabouts == whereabouts && person.team.has_value() == hasTeam) people.push_back(person.id);
+    }
+    return people;
+}
+
+void nameCommander(Campaign& campaign, School school) {
+    const Picture& picture = campaign.picture;
+    const auto readiness = [](const Person& person) { return person.whereabouts == Whereabouts::Ready ? person.leadership : -1; };
+    if (!hasCommander(picture)) decide(campaign, decision::Appoint{std::ranges::max_element(picture.people, {}, readiness)->id, school});
+}
+
+/** What every player does who is not a fool: welcome new people, fill the teams, hand over prisoners, praise where it is due. */
+void keepHouse(Campaign& campaign) {
+    const Picture& picture = campaign.picture;
+    for (const int id : peopleWho(picture, Whereabouts::Met, false)) decide(campaign, decision::Welcome{id});
+    for (const int id : peopleWho(picture, Whereabouts::Ready, false)) {
+        for (std::size_t team = 0; team < TEAMS && !personOf(picture, id).team; team++) decide(campaign, decision::Assign{id, team});
+    }
+    while (!picture.captives.empty()) decide(campaign, decision::HandOver{picture.captives.front().id});
+    for (const Person& person : picture.people) decide(campaign, decision::Promote{person.id});
+}
+
+void lookAfterPeople(Campaign& campaign) {
+    const Picture& picture = campaign.picture;
+    if (picture.grief >= 2) decide(campaign, decision::HoldMemorial{});
+    for (const int id : peopleWho(picture, Whereabouts::Ready, true)) {
+        if (personOf(picture, id).morale < 25) decide(campaign, decision::SendOnLeave{id});
+    }
+}
+
+void askBrigade(Campaign& campaign, const Style& style) {
+    const Picture& picture = campaign.picture;
+    for (const Capability what : style.asksFor) {
+        std::optional<PlaceId> weakest;
+        for (const PlaceId place : allPlaces()) {
+            if (what != Capability::HoldGround || picture.holders[place] == Holder::Them || !isAtFront(picture.holders, place)) continue;
+            if (!weakest || picture.garrisons[place].allies < picture.garrisons[*weakest].allies) weakest = place;
+        }
+        decide(campaign, decision::Ask{what, weakest});
+    }
+}
+
+/** How much he wants to do this with that team, or 0. */
+int appealOf(const Picture& picture, const Style& style, std::size_t team, const Operation& operation) {
+    const int tired = tirednessOf(picture, team);
+    if (operation.isLast) return 200 - tired;
+    const bool canWait = operation.kind != Hold && operation.kind != BreakOut;
+    int appeal = style.likes[operation.kind];
+    if (!appeal || (canWait && tired >= style.restsFrom)) return 0;
+    const Report* report = newestReport(picture, operation.target);
+    if (isBig(operation.kind)) appeal -= style.fearsStrength * (report ? static_cast<int>(report->strength) : 1);
+    return std::max(1, appeal - tired / 4);
+}
+
+/** The whole launch, with whatever else can come along. */
+decision::Launch withEverything(const Picture& picture, decision::Launch launch) {
+    for (std::size_t other = 0; other < TEAMS; other++) {
+        decision::Launch bigger = launch;
+        bigger.support = other;
+        if (!launch.support && whyNot(picture, bigger) == Objection::None) launch = bigger;
+    }
+    for (const Vehicle& vehicle : picture.vehicles) {
+        decision::Launch stronger = launch;
+        stronger.vehicle = vehicle.id;
+        if (!launch.vehicle && whyNot(picture, stronger) == Objection::None) launch = stronger;
+    }
+    return launch;
+}
+
+void launchBest(Campaign& campaign, const Style& style) {
+    const Picture& picture = campaign.picture;
+    std::optional<decision::Launch> best;
+    int bestAppeal = 0;
+    for (std::size_t i = 0; i < picture.operations.size(); i++) {
+        for (std::size_t team = 0; team < TEAMS; team++) {
+            decision::Launch launch{.operation = i, .team = team, .isNight = style.goesAtNight};
+            if (picture.reporterLeaves) launch.reporter = style.reporterGoes;
+            const int appeal = appealOf(picture, style, team, picture.operations[i]);
+            if (appeal <= bestAppeal || whyNot(picture, launch) != Objection::None) continue;
+            best = launch;
+            bestAppeal = appeal;
+        }
+    }
+    if (best) decide(campaign, withEverything(picture, *best));
+}
+
+/** Teams that are not fighting rest, or stand where he is expected and look out. */
+void postTeams(Campaign& campaign, const Style& style) {
+    const Picture& picture = campaign.picture;
+    for (std::size_t team = 0; team < TEAMS; team++) {
+        if (picture.teams[team].hasActed || membersOf(picture, team).empty()) continue;
+        if (tirednessOf(picture, team) >= style.restsFrom / 2) {
+            decide(campaign, decision::SetDuty{team, Duty::Rest});
+            continue;
+        }
+        decide(campaign, decision::SetDuty{team, Duty::Hold});
+        for (const Warning& warning : picture.warnings) {
+            if (warning.target && decide(campaign, decision::March{team, *warning.target})) break;
+        }
+        for (const PlaceId place : neighboursOf(picture.teams[team].at)) decide(campaign, decision::SetDuty{team, Duty::Scout, place});
+    }
+}
+
+/** Decides whatever comes to mind, much of it impossible. */
+void doAnything(Campaign& campaign, std::uint32_t& rng) {
+    const int id = between(rng, 0, static_cast<int>(campaign.picture.people.size()) + 1);
+    const auto team = static_cast<std::size_t>(between(rng, 0, static_cast<int>(TEAMS))), operation = static_cast<std::size_t>(between(rng, 0, 6));
+    const PlaceId place = pick(rng, allPlaces());
+    std::optional<PlaceId> maybePlace;
+    if (happens(rng, 50)) maybePlace = place;
+    std::optional<std::size_t> maybeTeam;
+    if (happens(rng, 80)) maybeTeam = team;
+    const std::vector<Decision> ideas = {
+        decision::March{team, place}, decision::SetDuty{team, static_cast<Duty>(between(rng, 0, 2)), maybePlace}, decision::Assign{id, maybeTeam}, decision::Assign{id, maybeTeam}, decision::Promote{id},
+        decision::Welcome{id}, decision::TurnAway{id}, decision::Appoint{id, static_cast<School>(between(rng, 0, 4))}, decision::SendOnLeave{id}, decision::LetGo{id}, decision::MoveHeadquarters{place}, decision::HoldMemorial{},
+        decision::Ask{static_cast<Capability>(between(rng, 0, 8)), maybePlace}, decision::HandOver{between(rng, 0, 60)}, decision::Launch{.operation = operation, .team = team, .isNight = happens(rng, 50), .staying = {id}}};
+    decide(campaign, pick(rng, ideas));
+}
+
+void fight(Campaign& campaign) {
+    if (const std::optional<BattleOrder> order = battleOrderOf(campaign)) settle(campaign, fightOnPaper(*order));
+}
+
+} // namespace
+
+Campaign beginAs(Player player, std::uint32_t seed) { return *newCampaign(seed, styleOf(player).commander); }
+
+bool playDay(Campaign& campaign, Player player, std::uint32_t& rng) {
+    const Style& style = styleOf(player);
+    if (player == Player::Random) {
+        for (int i = 0; i < 25; i++) doAnything(campaign, rng);
+    } else {
+        nameCommander(campaign, style.commander.school);
+        keepHouse(campaign);
+        if (player != Player::Greedy) lookAfterPeople(campaign);
+        askBrigade(campaign, style);
+        launchBest(campaign, style);
+    }
+    fight(campaign);
+    if (player != Player::Random) postTeams(campaign, style);
+    nameCommander(campaign, style.commander.school); // he may have fallen
+    return campaign.epilogue || endDay(campaign);
+}
