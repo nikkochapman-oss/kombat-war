@@ -137,7 +137,10 @@ TEST("allies whom nobody has called let the enemy come close, and their tank doe
         if (isCalled) battle.call = Call{Call::Hold, {x, z}};
         Commander allies(Commander::Whose::Allies);
         while (allies.step(battle)) {}
-        CHECK(battle.units.front().loud == isCalled);
+        battle.turn++; // in the first round he would be surprised anyway
+        refresh(battle.units.front());
+        while (allies.step(battle)) {}
+        CHECK(battle.units.front().loud == isCalled && (isCalled || gap(battle.units.front(), {x, z}) == 0));
     }
 }
 
@@ -178,6 +181,24 @@ TEST("guards who expect nobody do not fire at the first one who shows himself, b
         while (enemy.step(battle)) {}
         CHECK(std::ranges::none_of(battle.units, &Unit::holdsFire));
     }
+    Battle quiet = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+    applyOrder(quiet, order::End{});
+    Commander enemy;
+    while (enemy.step(quiet)) {}
+    CHECK(std::ranges::all_of(quiet.units, [](const Unit& unit) { return unit.side == 0 || unit.isTarget || (unit.holdsFire && !unit.sector); }));
+}
+
+TEST("whoever lets the enemy come does not leave his place to meet him") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {0, KindId::UaRifle, x + 180, z}}, {{Way::Defend, {}}});
+    field.battle.side = 1;
+    Commander commander;
+    for (int round = 0; round < 2; round++) {
+        while (commander.step(field.battle)) {}
+        field.battle.turn++;
+        refresh(field.unit(0));
+    }
+    CHECK(gap(field.unit(0), {x, z}) < 10);
 }
 
 TEST("good defenders do not take it for a retreat when the nearest of several enemies falls") {
@@ -189,11 +210,10 @@ TEST("good defenders do not take it for a retreat when the nearest of several en
     Commander commander;
     while (commander.step(field.battle)) {}
     field.lose(2);
-    const Point before = field.unit(0);
     field.battle.turn++;
     for (Unit& unit : field.battle.units) refresh(unit);
     while (commander.step(field.battle)) {}
-    CHECK(gap(field.unit(0), before) < 20);
+    for (const double place : {x, x + 10}) CHECK(std::ranges::any_of(field.battle.units, [&](const Unit& unit) { return unit.side == 1 && gap(unit, {place, z}) < 5; }));
 }
 
 // ── Probe and assault ──
