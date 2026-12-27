@@ -145,7 +145,9 @@ void writeState(Json& json) {
     json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
     if (mission == TestMission::Assault) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
-        json.pair("beaten", battle.plan->forces[1].size() - static_cast<std::size_t>(left));
+        std::size_t sent = battle.plan->forces[1].size();
+        for (const Wave& wave : battle.plan->waves) sent += wave.round <= battle.turn ? wave.units.size() : 0;
+        json.pair("beaten", std::max(0, static_cast<int>(sent) - static_cast<int>(left)));
     }
     json.key("away").open('[');
     for (const Unit& unit : battle.away) json.value(unit.uid.value_or(0));

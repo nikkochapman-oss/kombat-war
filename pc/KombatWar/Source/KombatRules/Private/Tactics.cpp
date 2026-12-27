@@ -23,7 +23,7 @@ constexpr double RUSH = .7;             // factor on the fear of those who move 
 constexpr double ONWARD = 35;           // metres that are worth one point to an attacker, who must leave cover to get anywhere
 constexpr double MARCHING = 20;         // the same for those who expect nobody
 constexpr double IN_COLUMN = 15, WALKING_PACE = 45; // metres that men on foot keep behind a vehicle, and that it drives in a round so as not to lose them
-constexpr double TAKEN_BY_SURPRISE = 60; // metres within which the people of a column fire back in the round in which they are ambushed
+constexpr double UNPREPARED = 60;       // metres within which people fire who meet their first enemy: a column that is ambushed, guards on a quiet night, or a vehicle in the round in which it arrives
 
 // Infiltrate
 constexpr double UNSEEN = 1.4;          // weight of being noticed
@@ -110,6 +110,7 @@ void defend(const Council& council) {
     const auto& [now, band, log, people, wishes] = council;
     if (now.isEnemyLeaving && isGood(council)) return attack(council, now.battle.goal); // not without a parting shot
     if (mustFallBack(council)) council.begin(log.stage + 1);
+    const bool isExpecting = now.firstContact > 0 && now.firstContact < now.battle.turn;
     const bool isFallingBack = log.stage > 0 && council.roundsInStage() == 0;
     const Sighting* target = isGood(council) && !isFallingBack ? intruder(council) : nullptr;
     for (std::size_t i = 0; i < people.size(); i++) {
@@ -117,7 +118,7 @@ void defend(const Council& council) {
         Wish wish = ownWish(now, unit);
         wish.prize = 0;
         wish.sharesGround = true;
-        if (isSoldier(unit) && unit.pressure == 0) wish.opensWithin = OPENS_WITHIN;
+        if (isSoldier(unit) && unit.pressure == 0) wish.opensWithin = isExpecting ? OPENS_WITHIN : UNPREPARED;
         wish.suppresses = isGunner(unit) && (isFallingBack || target);
         wish.stays = isGunner(unit) && isFallingBack; // the machine guns leave last
         wish.order = wish.suppresses ? 0 : 1;
@@ -227,7 +228,7 @@ void assault(const Council& council) {
 
 void march(const Council& council) {
     const auto& [now, band, log, people, wishes] = council;
-    if (now.lastContact > 0 || people.size() < log.people.size()) log.stage = ATTACKING;
+    if (now.firstContact > 0 || people.size() < log.people.size()) log.stage = ATTACKING;
     if (log.stage == ATTACKING) return attack(council, objectiveOf(council));
     const auto lead = std::ranges::find_if(people, [](const Unit* unit) { return !isSoldier(*unit); });
     const Unit& first = lead == people.end() ? *people.front() : **lead;
@@ -239,7 +240,7 @@ void march(const Council& council) {
         wish.goal = unit == &first ? next : Point(first);
         wish.standOff = unit == &first ? 0 : IN_COLUMN;
         wish.stride = MARCHING;
-        wish.opensWithin = TAKEN_BY_SURPRISE;
+        wish.opensWithin = UNPREPARED;
         wish.prize = 0;
         wish.order = unit == &first ? 0 : 1;
         wishes[unit->id] = wish;
@@ -312,7 +313,8 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
         BandLog& log = logs[number];
         if (log.plannedFor == battle.turn) continue;
         if (number == CALLED) log.stage = 1; // to the place at once, with nobody left behind to cover
-        else if (log.plannedFor == 0) log.since = battle.turn;
+        const bool isNew = number != CALLED && log.plannedFor == 0;
+        if (isNew) log.since = battle.turn;
         log.plannedFor = battle.turn;
         for (const Unit* unit : people) {
             if (std::ranges::find(log.people, unit->id, &BandLog::Member::id) == log.people.end()) log.people.push_back({*unit, unit->id});
@@ -326,6 +328,9 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
             case Way::Probe: probe(council); break;
             case Way::Infiltrate: infiltrate(council); break;
             case Way::Withdraw: withdraw(council); break;
+        }
+        for (const Unit* unit : council.people) {
+            if (isNew && !isSoldier(*unit) && band.way != Way::Straight) wishes[unit->id].opensWithin = UNPREPARED;
         }
     }
 }

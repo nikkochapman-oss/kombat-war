@@ -8,11 +8,12 @@ struct PostureNumbers {
     double exposed = 1;        // factor on the chance to hit him
     double move = 1;
     double found = 0;          // metres within which he is found in the open, or 0 if he is in plain sight
+    double splinters = 1;      // share of a blast's splinters that reach him: a 30 mm shell covers 110 square metres of standing people, 70 to 80 of people who lie down
 };
 constexpr EnumArray<Posture, PostureNumbers> POSTURES = {{{
-    {1.6, 1.5, 1, 1, 0},
-    {1.1, 1, .78, .7, 170},
-    {.45, .4, .55, .3, 90},
+    {1.6, 1.5, 1, 1, 0, 1},
+    {1.1, 1, .78, .7, 170, .85},
+    {.45, .4, .55, .3, 90, .7},
 }}};
 
 // Pressure runs from 0 to 100.
@@ -130,6 +131,8 @@ double nerveOf(const Unit& unit) {
     if (!isSoldier(unit)) return 1;
     return (1 - WORST_AIM * unit.pressure / 100) * (unit.isHurt ? 1 - std::min(.5, HURT_AIM * rankAt(unit.skill).shock) : 1);
 }
+
+double splintersOn(const Unit& unit) { return isSoldier(unit) ? POSTURES[unit.posture].splinters : 1; }
 
 double exposureOf(const Unit& unit) { return isSoldier(unit) ? POSTURES[unit.posture].exposed : 1; }
 

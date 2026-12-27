@@ -63,7 +63,7 @@ private:
     /** What one side knows and wants. */
     struct Mind {
         Memory memory;
-        int lastContact = 0;          // round
+        int firstContact = 0;         // round in which it first saw an enemy on the ground, or 0
         double nearest = MW + MH;     // metres that the enemy has been from the goal at his closest
         std::map<int, BandLog> logs;  // by number of the band
         std::map<int, Wish> wishes;   // by unit id, for those who fight in a band

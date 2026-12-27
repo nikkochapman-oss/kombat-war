@@ -62,10 +62,14 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
     }
 }
 
-void addAllies(std::vector<PlannedUnit>& units, std::initializer_list<Spot> spots) {
+/** They hold where they are until the player calls them, so that nothing is won or lost without him. */
+void addAllies(Plan& plan, std::initializer_list<Spot> spots) {
+    plan.bands.push_back({Way::Defend, {}});
     for (const Spot& spot : spots) {
-        units.push_back(planned(spot, REGULAR));
-        units.back().isAllied = true;
+        PlannedUnit unit = planned(spot, REGULAR);
+        unit.isAllied = true;
+        unit.band = static_cast<int>(plan.bands.size());
+        plan.forces[0].push_back(unit);
     }
 }
 
@@ -92,10 +96,10 @@ Plan holdTheSquare() {
     plan.leaveFrom = 9;
     plan.breaksAt = .8;
     addGroup(plan.forces[0], GROUP, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
-    addAllies(plan.forces[0], {{{386, 790}, T64}, {{372, 776}, UaLeader}, {{360, 770}, UaRifle}, {{400, 778}, UaGunner}, {{352, 790}, UaRifle}, {{372, 806}, UaRifle}});
 
     // People with a week of training are sent straight at the square, a few at a time. Those who know what they are doing come after them, on both sides at once.
     plan.bands = {{Way::Probe, {}}, {Way::Probe, {}}, {Way::Assault, {}, 2}, {Way::Assault, {}}, {Way::Assault, {}}, {Way::Assault, {}}};
+    addAllies(plan, {{{456, 790}, T64}, {{430, 776}, UaLeader}, {{418, 770}, UaRifle}, {{440, 778}, UaGunner}, {{410, 790}, UaRifle}, {{430, 806}, UaRifle}}); // the tank sees most of the square from there
     Wave first{1, {}}, second{3, {}}, third{5, {}}, fourth{7, {}};
     addEnemies(first.units, CONSCRIPT, 1, {{{412, 530}, RuRifle}, {{424, 528}, RuRifle}, {{434, 532}, RuRifle}, {{556, 543}, RuRifle}, {{566, 541}, RuRifle}, {{576, 545}, RuRifle}, {{622, 548}, RuRifle}, {{360, 526}, RuRifle}});
     addEnemies(second.units, CONSCRIPT, 2, {{{418, 530}, RuRifle}, {{430, 528}, RuRifle}, {{552, 536}, RuGunner}, {{572, 542}, RuRifle}, {{626, 546}, RuRifle}});
@@ -108,26 +112,31 @@ Plan holdTheSquare() {
     return plan;
 }
 
-/** The group starts behind a farmhouse, out of most of the enemy's sight. He is there from the start, dug in round the square, and falls back once enough of his people are lost. */
+/**
+ * House by house from the west end of the village. Nobody sees the group where it starts, with the tank beside it. The enemy is
+ * dug in round the square and falls back once enough of his people are lost. His carrier comes only after a few rounds.
+ */
 Plan takeTheSquare() {
-    Plan plan = planFor({440, 879});
+    Plan plan = planFor({352, 736});
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 1;
-    plan.breaksAt = .6;
-    addGroup(plan.forces[0], GROUP, {{436, 849}, {432, 849}, {428, 849}, {436, 853}, {432, 853}, {428, 853}});
-    addAllies(plan.forces[0], {{{582, 873}, T64}, {{583, 862}, UaLeader}, {{579, 862}, UaRifle}, {{575, 862}, UaGunner}, {{651, 868}, UaRifle}, {{647, 871}, UaRifle}});
+    plan.breaksAt = .7;
+    addGroup(plan.forces[0], GROUP, {{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}});
 
-    plan.bands = {{Way::Defend, {{500, 690}, {500, 640}}}, {Way::Defend, {{520, 650}}}};
+    plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}}; // back to the east, away from the attack
+    addAllies(plan, {{{352, 693}, T64}, {{347, 700}, UaLeader}, {{347, 707}, UaRifle}, {{347, 714}, UaGunner}, {{348, 721}, UaRifle}, {{353, 724}, UaRifle}});
     std::vector<PlannedUnit>& enemies = plan.forces[1];
-    addEnemies(enemies, CONSCRIPT, 1, {{{436, 740}, RuRifle}, {{468, 748}, RuRifle}, {{526, 746}, RuRifle}, {{612, 756}, RuRifle}, {{400, 734}, RuRifle}, {{642, 760}, RuRifle}});
-    addEnemies(enemies, RESERVIST, 1, {{{446, 718}, RuRifle}, {{560, 740}, RuRifle}, {{606, 742}, RuRocket}});
-    addEnemies(enemies, SEASONED, 2, {{{530, 712}, RuGunner}, {{578, 728}, RuGunner}, {{480, 684}, RuRifle}, {{556, 684}, RuRocket}, {{428, 668}, RuRifle}});
-    addEnemies(enemies, REGULAR, 0, {{{498, 664}, Btr}});
+    addEnemies(enemies, CONSCRIPT, 1, {{{446, 712}, RuRifle}, {{470, 748}, RuRifle}, {{504, 742}, RuRifle}, {{526, 746}, RuRifle}, {{560, 740}, RuRifle}});
+    addEnemies(enemies, RESERVIST, 1, {{{466, 734}, RuRifle}, {{560, 726}, RuRifle}, {{520, 690}, RuRocket}});
+    addEnemies(enemies, SEASONED, 2, {{{530, 712}, RuGunner}, {{478, 740}, RuGunner}, {{500, 684}, RuRifle}, {{556, 684}, RuRocket}, {{468, 648}, RuRifle}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = true;
+    Wave help{4, {}};
+    addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
+    plan.waves = {help};
     return plan;
 }
 
-/** A howitzer stands behind a house, under a net, while its crew sleeps. A few guards are round it, and better men are not far. */
+/** A howitzer stands behind a house, under a net, while its crew sleeps. A few guards are round it, and better men are not far. The group starts behind another house, where none of the guards sees it. */
 Plan raidTheGun() {
     Plan plan = planFor({610, 880});
     plan.goal.name = "the howitzer";
@@ -136,7 +145,7 @@ Plan raidTheGun() {
     plan.goal.r = 20;
     plan.goal.limit = 24;
     plan.goal.holder = 1;
-    addGroup(plan.forces[0], GROUP, {{636, 872}, {630, 872}, {642, 872}, {633, 876}, {639, 876}, {627, 876}});
+    addGroup(plan.forces[0], GROUP, {{645, 870}, {640, 870}, {650, 870}, {640, 876}, {645, 876}, {650, 876}});
 
     plan.bands = {{Way::Defend, {{625, 668}}}, {Way::Assault, {{630, 690}}}, {Way::Assault, {{600, 730}}}};
     std::vector<PlannedUnit>& guards = plan.forces[1];

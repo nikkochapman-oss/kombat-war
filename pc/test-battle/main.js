@@ -383,9 +383,10 @@
         mode = { kind: 'move' };
         selected = state.units.find(unit => unit.uid === 1).id;
         refresh();
-        camera.pose.yaw = 0;
+        // Look towards the enemy: north in the defence, east in the assault.
+        camera.pose.yaw = state.mission === 'assault' ? 1.2 : 0;
         const { x, z } = current();
-        camera.lookAt(x, z - 15, { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
+        camera.lookAt(x + 15 * Math.sin(camera.pose.yaw), z - 15 * Math.cos(camera.pose.yaw), { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
     }
 
     // ── Input ──

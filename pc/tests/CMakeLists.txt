@@ -41,7 +41,7 @@ add_executable(kombat-campaigns Campaigns.cpp Maps.cpp)
 target_link_libraries(kombat-campaigns PRIVATE KombatRules)
 target_compile_definitions(kombat-campaigns PRIVATE MAP_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Content/MapData")
 
-add_executable(kombat-missions Skirmishes.cpp Maps.cpp)
+add_executable(kombat-missions Skirmishes.cpp Players.cpp Maps.cpp)
 target_link_libraries(kombat-missions PRIVATE KombatRules)
 target_compile_definitions(kombat-missions PRIVATE MAP_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Content/MapData")
 

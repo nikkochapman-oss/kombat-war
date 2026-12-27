@@ -233,12 +233,12 @@ std::optional<Outcome> Commander::step(Battle& battle) {
 
     Mind& mind = minds[static_cast<std::size_t>(battle.side)];
     remember(battle, foes, known, mind.memory);
-    if (!onTheGround(foes).empty()) mind.lastContact = battle.turn;
+    if (mind.firstContact == 0 && !onTheGround(foes).empty()) mind.firstContact = battle.turn;
     double distance = MW + MH;
     for (const auto& [id, sighting] : mind.memory) distance = std::min(distance, gap(sighting, battle.goal));
     mind.nearest = std::min(mind.nearest, distance);
     const bool isEnemyLeaving = !mind.memory.empty() && distance > mind.nearest + DRAWN_BACK;
-    const Situation now{battle, foes, known, mind.memory, mind.wishes, mind.lastContact, isEnemyLeaving};
+    const Situation now{battle, foes, known, mind.memory, mind.wishes, mind.firstContact, isEnemyLeaving};
     planBands(now, battle.side, mind.logs, mind.wishes);
     std::ranges::stable_sort(group, {}, [&](const Unit* unit) {
         const auto wish = mind.wishes.find(unit->id);

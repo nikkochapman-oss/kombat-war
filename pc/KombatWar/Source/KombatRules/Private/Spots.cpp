@@ -85,7 +85,7 @@ double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool m
         const std::optional<Shot> main = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt, bonus = unit.bonus ? bestShot(now, unit, WeaponSlot::Bonus) : std::nullopt;
         value += (main ? main->value * 1.3 : 0) + (bonus ? bonus->value : 0);
     }
-    if (wish.stealth > 0) value -= wish.stealth * exposureOf(now, unit);
+    if (wish.stealth > 0) value -= wish.stealth * eyesOn(now, unit);
     return value - std::min(dangerTo(now, unit), 1.3) * worthOf(unit) * wish.fear;
 }
 
@@ -94,7 +94,7 @@ double exposureOnWay(const Situation& now, Unit& unit, const Reach& reach, Point
     int cell = cellAt(at);
     while (reach.cost[cell] > reach.cost[cellAt(at)] / 2 && reach.from[cell] >= 0) cell = reach.from[cell];
     const Point start = std::exchange(static_cast<Point&>(unit), cellCentre(cell));
-    const double exposure = exposureOf(now, unit);
+    const double exposure = eyesOn(now, unit);
     static_cast<Point&>(unit) = start;
     return exposure;
 }

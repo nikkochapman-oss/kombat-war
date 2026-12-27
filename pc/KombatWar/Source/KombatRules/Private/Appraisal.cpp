@@ -77,6 +77,7 @@ std::vector<const Unit*> onTheGround(const std::vector<const Unit*>& units) {
 std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot) {
     const auto wish = now.wishes.find(unit.id);
     const double reach = wish == now.wishes.end() || wish->second.opensWithin == 0 ? MW + MH : wish->second.opensWithin;
+    const bool isRolling = now.battle.rules == RuleSet::Pc && unit.men.empty() && unit.moved; // its big gun does not find people before it has stood for a round: whoever sees it drive up has a turn to act
     std::vector<bool> inView;
     for (const Unit* foe : now.foes) inView.push_back(hasLine(now.battle, unit, *foe));
     std::optional<Shot> best;
@@ -90,6 +91,7 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
         for (std::size_t i = 0; i < now.foes.size(); i++) {
             const Unit& foe = *now.foes[i];
             if ((weapon.need == Need::Los && !inView[i]) || gap(unit, foe) > std::min(weapon.range + .5, reach)) continue;
+            if (isRolling && slot == WeaponSlot::Main && isSoldier(foe) && !kindOf(unit).air) continue;
             const double grudge = grudgeAgainst(now, unit, foe);
             if (!usesPoints(unit)) consider(weapon, foe, 1);
             else {
@@ -142,7 +144,7 @@ bool isWatched(const Situation& now, const Unit& unit, double within) {
     return std::ranges::any_of(now.foes, [&](const Unit* foe) { return !kindOf(*foe).air && gap(*foe, unit) < within && hasLine(now.battle, *foe, unit); });
 }
 
-double exposureOf(const Situation& now, const Unit& unit) {
+double eyesOn(const Situation& now, const Unit& unit) {
     const double within = foundWithin(unit) > 0 ? foundWithin(unit) : IN_THE_OPEN;
     const auto isNoticedFrom = [&](Point eye) { return gap(eye, unit) < within && clear(now.battle, eye, EYE_HEIGHT, unit, bodyOf(unit)); };
     double exposure = isNoticedFrom(now.battle.goal) ? LOOKOUT : 0;

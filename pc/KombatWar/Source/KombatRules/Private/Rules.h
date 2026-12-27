@@ -146,6 +146,8 @@ double foundWithin(const Unit& unit);
 double paceOf(const Unit& unit);
 double nerveOf(const Unit& unit);
 double exposureOf(const Unit& unit);
+/** Share of a blast's splinters that reach a soldier: fewer when he keeps low. */
+double splintersOn(const Unit& unit);
 /** Puts pressure on a soldier. */
 void press(Unit& unit, double amount);
 void pressByRound(Unit& unit);

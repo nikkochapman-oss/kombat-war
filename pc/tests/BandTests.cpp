@@ -1,6 +1,7 @@
 #include "Commanding.h"
 #include "Kombat/Leaving.h"
 #include "Kombat/TestBattle.h"
+#include "Players.h"
 #include "Scene.h"
 #include "Testing.h"
 
@@ -14,7 +15,7 @@ struct Field1 {
     Memory memory;
     std::map<int, BandLog> logs;
     std::map<int, Wish> wishes;
-    int lastContact = 0;
+    int firstContact = 1;
     bool isEnemyLeaving = false;
 
     Field1(std::initializer_list<Placed> list, std::vector<Band> bands) : battle(scene(list)) {
@@ -33,7 +34,7 @@ struct Field1 {
         for (const Unit& one : battle.units) {
             if (known.contains(one.id)) foes.push_back(&one);
         }
-        planBands({battle, foes, known, memory, wishes, lastContact, isEnemyLeaving}, 1, logs, wishes);
+        planBands({battle, foes, known, memory, wishes, firstContact, isEnemyLeaving}, 1, logs, wishes);
     }
     void planNextRound() {
         battle.turn++;
@@ -189,10 +190,11 @@ TEST("experienced soldiers hit whoever has been firing first, and poor ones neve
 TEST("a column rolls at walking pace until it meets somebody, and then fights") {
     const auto [x, z] = openField();
     Field1 field({{1, MAN, x, z}, {1, KindId::Btr, x + 20, z}}, {{Way::Column, {{x + 190, z}}}});
+    field.firstContact = 0;
     field.plan();
     CHECK(gap(field.wish(1).goal, field.unit(1)) < 50 && isAt(field.wish(0).goal, field.unit(1)) && field.logs[1].stage == 0);
     CHECK(field.wish(1).opensWithin > 0); // surprise costs them a round
-    field.lastContact = 1;
+    field.firstContact = 1;
     field.planNextRound();
     CHECK(field.logs[1].stage == 1 && isAt(field.wish(1).goal, {x + 190, z}) && field.wish(1).opensWithin == 0);
 }
@@ -243,7 +245,7 @@ TEST("somebody is easier to notice in front of an enemy than behind a wall") {
         man.x = post.x;
         man.z = post.z;
         memory[1] = {{post.x + side * post.outX * 40, post.z + side * post.outZ * 40}, 1, 0, 0};
-        return exposureOf({battle, {}, {}, memory, wishes}, man);
+        return eyesOn({battle, {}, {}, memory, wishes}, man);
     };
     CHECK(exposureFrom(1) > exposureFrom(-1));
 }
@@ -399,4 +401,30 @@ TEST("every wave of the test missions has room to arrive") {
             }
         }
     }
+}
+
+TEST("no mission starts unfairly: whoever only waits loses nobody in the first round, and whoever blunders on no more than one") {
+    for (std::size_t i = 0; i < COUNT_OF<TestMission>; i++) {
+        const auto mission = static_cast<TestMission>(i);
+        for (std::uint32_t seed = 1; seed <= 10; seed++) {
+            Battle waited = newTestBattle(mapOf(MapId::Village), mission, seed), blundered = waited;
+            CHECK(play(waited, mission, Player::Passive, 1).front() == 0);
+            CHECK(play(blundered, mission, Player::Clumsy, 1).front() <= 1);
+        }
+    }
+}
+
+TEST("a vehicle that has just driven up does not fire its big gun at people before its next turn") {
+    const auto [x, z] = openField();
+    Field1 field({{1, KindId::Btr, x, z}, {0, KindId::UaRifle, x + 150, z}}, {{Way::Assault, {}}});
+    const std::vector<const Unit*> foes = {&field.unit(1)};
+    const Known known = {field.unit(1).id};
+    const Situation now{field.battle, foes, known, field.memory, field.wishes};
+    CHECK(bestShot(now, field.unit(0), WeaponSlot::Main));
+    field.unit(0).moved = true;
+    CHECK(!bestShot(now, field.unit(0), WeaponSlot::Main) && bestShot(now, field.unit(0), WeaponSlot::Bonus));
+    field.plan();
+    CHECK(field.wish(0).opensWithin > 0); // nor in the round in which it arrives
+    field.planNextRound();
+    CHECK(field.wish(0).opensWithin == 0);
 }

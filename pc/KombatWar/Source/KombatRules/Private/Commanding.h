@@ -24,7 +24,7 @@ struct Situation {
     const Known& known;
     const Memory& memory;
     const std::map<int, Wish>& wishes; // of those who fight in a band, by unit id
-    int lastContact = 0;               // round in which this side last saw an enemy on the ground, or 0
+    int firstContact = 0;              // round in which this side first saw an enemy on the ground, or 0
     bool isEnemyLeaving = false;       // all that is known of him has drawn back
 };
 
@@ -64,7 +64,7 @@ double dangerTo(const Situation& now, const Unit& unit);
 /** Has an enemy on the ground, closer than this, a clear line to the unit? */
 bool isWatched(const Situation& now, const Unit& unit, double within);
 /** How many enemies could notice somebody there: those in sight or seen lately, and perhaps one who looks out from the goal. */
-double exposureOf(const Situation& now, const Unit& unit);
+double eyesOn(const Situation& now, const Unit& unit);
 /** The direction in which the fewest others watch, for somebody who has no enemy in sight. */
 Point groundToWatch(const Situation& now, const Unit& unit);
 

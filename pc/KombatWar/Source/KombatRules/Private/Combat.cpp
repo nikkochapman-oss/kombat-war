@@ -75,7 +75,7 @@ bool isInBlast(const Weapon& weapon, Point at, const Unit& target) { return (!ki
 double blastOnMan(const Map& map, const Weapon& weapon, Point at, const Unit& squad, const Soldier& man) {
     if (man.hp <= 0) return 0;
     const Point spot = spotOf(squad, man);
-    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - manCover(map, spot, weapon.airburst) * .85);
+    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - manCover(map, spot, weapon.airburst) * .85) * splintersOn(squad);
 }
 
 /** What a blast does to the hull of a vehicle or drone. */
