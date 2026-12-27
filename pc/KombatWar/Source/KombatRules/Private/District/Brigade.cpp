@@ -18,16 +18,16 @@ constexpr int COMES_BACK_WEAK = 8;                 // days in hospital after cap
 
 /** What lies on the shelf for a request: how many, how often compared with the others, and what it takes to get it. */
 struct Shelf {
-    Item item{};
+    Supply item{};
     int number = 0, weight = 0;
     int standing = 0;                              // at least
     Phase from{};                                  // nor any earlier in the war
 };
-constexpr Shelf ROCKETS[] = {{Item::Rpg7, 3, 6}, {Item::M72, 5, 3}, {Item::Javelin, 1, 1, 60}};
-constexpr Shelf DRONES[] = {{Item::HomeMadeFpv, 4, 5}, {Item::RadioFpv, 4, 4}, {Item::FibreFpv, 2, 3, 50, Phase::SmallGroups}};
-constexpr Shelf MORTAR_ROUNDS[] = {{Item::Mortar60Rounds, 8, 1}};
-constexpr Shelf JAMMING[] = {{Item::Jammer, 1, 1}};
-constexpr Shelf AMMUNITION[] = {{Item::Ammunition, 8, 1}};
+constexpr Shelf ROCKETS[] = {{Supply::Rpg7, 3, 6}, {Supply::M72, 5, 3}, {Supply::Javelin, 1, 1, 60}};
+constexpr Shelf DRONES[] = {{Supply::HomeMadeFpv, 4, 5}, {Supply::RadioFpv, 4, 4}, {Supply::FibreFpv, 2, 3, 50, Phase::SmallGroups}};
+constexpr Shelf MORTAR_ROUNDS[] = {{Supply::Mortar60Rounds, 8, 1}};
+constexpr Shelf JAMMING[] = {{Supply::Jammer, 1, 1}};
+constexpr Shelf AMMUNITION[] = {{Supply::Ammunition, 8, 1}};
 
 std::span<const Shelf> shelvesFor(Capability what) {
     switch (what) {
@@ -63,7 +63,7 @@ void deliverItems(Campaign& campaign, Capability what) {
     }
     const Shelf& sent = shelves[pickByWeight(campaign.truth.rng, weights)];
     picture.stores[sent.item] += sent.number;
-    if (what == Capability::MortarRounds && !picture.stores[Item::Mortar60]) picture.stores[Item::Mortar60] = 1;
+    if (what == Capability::MortarRounds && !picture.stores[Supply::Mortar60]) picture.stores[Supply::Mortar60] = 1;
     picture.news.push_back({.kind = NewsKind::Delivered, .item = sent.item, .count = sent.number});
 }
 
@@ -143,15 +143,15 @@ void answerRequests(Campaign& campaign) {
 void supplyAtNight(Campaign& campaign) {
     Picture& picture = campaign.picture;
     std::uint32_t& rng = campaign.truth.rng;
-    picture.stores[Item::Ammunition] += 1 + (hasUseOf(picture.holders, Holder::Us, PlaceUse::RailStop) ? 1 : 0) + (leadsBrigadesWay(picture, TraitName::PennyPincher) ? 1 : 0);
-    if (hasUseOf(picture.holders, Holder::Us, PlaceUse::DroneWorkshop) && picture.day % 2 == 0) picture.stores[Item::HomeMadeFpv]++;
+    picture.stores[Supply::Ammunition] += 1 + (hasUseOf(picture.holders, Holder::Us, PlaceUse::RailStop) ? 1 : 0) + (leadsBrigadesWay(picture, TraitName::PennyPincher) ? 1 : 0);
+    if (hasUseOf(picture.holders, Holder::Us, PlaceUse::DroneWorkshop) && picture.day % 2 == 0) picture.stores[Supply::HomeMadeFpv]++;
     const int repaired = hasUseOf(picture.holders, Holder::Us, PlaceUse::RepairYard) ? 10 : 3;
     for (Vehicle& vehicle : picture.vehicles) vehicle.condition = std::min(100, vehicle.condition + repaired);
     if (happens(rng, VOLUNTEERS_COME)) {
         const int drones = between(rng, 1, 3);
-        picture.stores[Item::HomeMadeFpv] += drones;
+        picture.stores[Supply::HomeMadeFpv] += drones;
         for (Person& person : picture.people) cheer(person, 4);
-        picture.news.push_back({.kind = NewsKind::VolunteersCame, .item = Item::HomeMadeFpv, .count = drones});
+        picture.news.push_back({.kind = NewsKind::VolunteersCame, .item = Supply::HomeMadeFpv, .count = drones});
     }
 }
 

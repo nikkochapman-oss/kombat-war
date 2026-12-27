@@ -173,7 +173,7 @@ bool giveAccount(Campaign& campaign, const Sortie& sortie, const Fought& entry, 
 
 void unload(Campaign& campaign, const Sortie& sortie, const BattleResult& result) {
     Picture& picture = campaign.picture;
-    for (std::size_t i = 0; i < COUNT_OF<Item>; i++) {
+    for (std::size_t i = 0; i < COUNT_OF<Supply>; i++) {
         int& left = picture.stores.values[i];
         left = std::max(0, left - result.used.values[i]);
     }
@@ -189,7 +189,7 @@ void unload(Campaign& campaign, const Sortie& sortie, const BattleResult& result
         campaign.truth.natures.push_back(prisoner.nature);
     }
     const auto isScrounger = [&](int id) { return hasTrait(campaign, personOf(picture, id), TraitName::Scrounger); };
-    if (result.isWon && std::ranges::any_of(sortie.people, isScrounger)) picture.stores[Item::M72] += FOUND_BY_SCROUNGER;
+    if (result.isWon && std::ranges::any_of(sortie.people, isScrounger)) picture.stores[Supply::M72] += FOUND_BY_SCROUNGER;
 }
 
 } // namespace

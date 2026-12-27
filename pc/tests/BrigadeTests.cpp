@@ -59,8 +59,8 @@ TEST("brigade sends what is on the shelf: fibre drones only late in the war, a J
             campaign.picture.day++;
             answerRequests(campaign);
         }
-        fibre += campaign.picture.stores[Item::FibreFpv] - before[Item::FibreFpv];
-        javelins += campaign.picture.stores[Item::Javelin] - before[Item::Javelin];
+        fibre += campaign.picture.stores[Supply::FibreFpv] - before[Supply::FibreFpv];
+        javelins += campaign.picture.stores[Supply::Javelin] - before[Supply::Javelin];
     }
     CHECK(fibre == 0 && javelins == 0);
 }
@@ -232,12 +232,12 @@ TEST("an order to hold at any cost cannot be slept through, if somebody could ha
 
 TEST("headquarters packs up when its place is lost or cut off, and leaves more behind than when it moves in time") {
     Campaign campaign = quietCampaign(), early = campaign;
-    campaign.picture.stores[Item::Ammunition] = early.picture.stores[Item::Ammunition] = 100;
+    campaign.picture.stores[Supply::Ammunition] = early.picture.stores[Supply::Ammunition] = 100;
     CHECK(campaign.picture.headquarters == TryDorohy);
     lose(campaign, TryDorohy, {.soldiers = 10});
     CHECK(campaign.picture.headquarters != TryDorohy && isSupplied(campaign.picture.holders, campaign.picture.headquarters) && isInNews(campaign, NewsKind::HeadquartersMoved));
     CHECK(decide(early, decision::MoveHeadquarters{LypovaHreblia}) && early.picture.headquarters == LypovaHreblia);
-    CHECK(early.picture.stores[Item::Ammunition] > campaign.picture.stores[Item::Ammunition] && campaign.picture.stores[Item::Ammunition] > 0);
+    CHECK(early.picture.stores[Supply::Ammunition] > campaign.picture.stores[Supply::Ammunition] && campaign.picture.stores[Supply::Ammunition] > 0);
 }
 
 TEST("trenches grow with the days and with the people who are there") {
