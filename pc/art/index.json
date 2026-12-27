@@ -2,6 +2,7 @@
  "about": {
   "axes": "glTF: metres, y up, x right. Origin on the ground in the middle of the footprint.",
   "village": "mapIndex is the place in `buildings` of build/maps/village.json. Put the model at that x, y, z and turn it clockwise, seen from above, by `turn`: its x then lies along size.x and its z along size.z. Nothing else to turn: `front` names the side of the model that faces the street.",
+  "finished": "mapIndex as above: these replace the model of the village at that place. None if the building is not on this map. All files of one building have the same origin and stand at the same place. See docs/PC_VERSION.md.",
   "props": "Front is +z, which is where a vehicle drives to. realSize is the true size in metres; the map draws things 1.6 times as large."
  },
  "village": [
