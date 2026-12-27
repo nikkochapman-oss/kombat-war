@@ -11,7 +11,7 @@ constexpr int BLEEDING_AGAIN = 3;   // rounds that somebody lasts once his point
 bool isLeader(const Unit& unit) { return unit.kind == KindId::UaLeader; }
 
 bool hasNear(const Battle& battle, Point at, int side, double within) {
-    return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && gap(unit, at) < within; });
+    return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, at) < within; });
 }
 
 } // namespace
@@ -23,7 +23,7 @@ Refusal whyNoCollectionPoint(const Battle& battle, const Unit& unit) {
     if (unit.carrying) return Refusal::HandsFull;
     if (!canPay(unit, costOf(unit, Deed::Establish))) return Refusal::NotEnoughTime;
     if (std::ranges::any_of(battle.collectionPoints, [&](const CollectionPoint& point) { return gap(point, unit) < APART; })) return Refusal::PointCloseBy;
-    const bool isThreatened = std::ranges::any_of(battle.units, [&](const Unit& foe) { return foe.side != unit.side && !kindOf(foe).air && gap(foe, unit) < OVERRUN_WITHIN && seen(battle, unit.side, foe); });
+    const bool isThreatened = std::ranges::any_of(battle.units, [&](const Unit& foe) { return foe.side != unit.side && isFighting(foe) && !kindOf(foe).air && gap(foe, unit) < OVERRUN_WITHIN && seen(battle, unit.side, foe); });
     return isThreatened ? Refusal::EnemyTooClose : Refusal::Allowed;
 }
 

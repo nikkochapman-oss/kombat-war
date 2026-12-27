@@ -82,7 +82,7 @@ template <class AnyBattle> auto activeUnits(AnyBattle& battle) {
     std::vector<decltype(findUnit(battle, 0))> group;
     for (std::size_t i = battle.at; i < groupEnd(battle); i++) {
         const auto unit = findUnit(battle, battle.order[i].id);
-        if (unit && !isFlying(battle, *unit)) group.push_back(unit);
+        if (unit && isFighting(*unit) && !isFlying(battle, *unit)) group.push_back(unit);
     }
     return group;
 }
@@ -122,7 +122,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
     const auto isHolding = [&](int side) {
-        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
+        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
     };
     const bool ours = isHolding(0), theirs = isHolding(1);
     if (ours != theirs) battle.hold[ours ? 0 : 1]++;
@@ -132,7 +132,7 @@ void endRound(Battle& battle, Outcome& outcome) {
 /** Rounds of holding the goal first, then whoever has more left. */
 double standing(const Battle& battle, int side) {
     double left = 0;
-    for (const Unit& unit : battle.units) left += unit.side == side ? health(unit) : 0;
+    for (const Unit& unit : battle.units) left += unit.side == side && isFighting(unit) ? health(unit) : 0;
     return battle.hold[indexOf(side)] * 100 + left;
 }
 
@@ -357,7 +357,7 @@ void rollOrder(Battle& battle) {
     };
     std::vector<Roll> rolls;
     for (const Unit& unit : battle.units) {
-        if (isFlying(battle, unit)) continue;
+        if (isFlying(battle, unit) || !isFighting(unit)) continue;
         Entry entry = readiness(battle, unit);
         rolls.push_back({std::move(entry), random(battle.rng)});
     }
@@ -374,7 +374,7 @@ std::vector<Unit*> active(Battle& battle) { return activeUnits(battle); }
 
 bool isActive(const Battle& battle, const Unit& unit) {
     const auto group = std::span(battle.order).subspan(battle.at, groupEnd(battle) - battle.at);
-    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && !isFlying(battle, unit);
+    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && isFighting(unit) && !isFlying(battle, unit);
 }
 
 void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause why) {
@@ -446,7 +446,7 @@ bool hasBroken(const Battle& battle) {
     if (!battle.plan || battle.plan->breaksAt == 0) return false;
     std::size_t sent = battle.plan->forces[1].size();
     for (const Wave& wave : battle.plan->waves) sent += wave.units.size();
-    const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
+    const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
     return static_cast<double>(left) <= static_cast<double>(sent) * (1 - battle.plan->breaksAt);
 }
 
@@ -457,7 +457,7 @@ void checkVictory(Battle& battle) {
     const Goal& goal = battle.goal;
     for (const int side : {0, 1}) {
         const bool hasNamedGroup = side == 0 && battle.plan && battle.plan->sideBySide; // his allies do not fight on without the player
-        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
+        const bool canFight = std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && !(hasNamedGroup && unit.isAllied); }); // drones alone hold nothing
         if (!canFight && !expectsMore(battle, side)) battle.over = {1 - side, Ending::Wiped};
         else if (side == 1 && hasBroken(battle)) battle.over = {0, Ending::Broken};
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)]) battle.over = {side, Ending::Goal};

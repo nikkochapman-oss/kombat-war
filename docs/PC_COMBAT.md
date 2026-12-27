@@ -105,6 +105,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
 - **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row of factors, for instance on his pace or his aim far away, and a few are asked for by name in the rules. A soldier has any number of them, and the factors multiply. `PlannedUnit::traits` brings them into a battle.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
+- **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. When somebody gives up is decided elsewhere.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
 
 | Trait | Effect |

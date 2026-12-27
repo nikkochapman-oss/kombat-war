@@ -23,6 +23,7 @@
 #include "Kombat/Map.h"
 #include "Kombat/Movement.h"
 #include "Kombat/Pilots.h"
+#include "Kombat/Prisoners.h"
 #include "Kombat/Reactions.h"
 #include "Kombat/Sight.h"
 #include "Kombat/Soldiers.h"

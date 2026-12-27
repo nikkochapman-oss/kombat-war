@@ -79,7 +79,7 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
 }
 
 bool seen(const Battle& battle, int side, const Unit& target) {
-    return target.side == side || std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && spotsFrom(battle, unit, unit, target); });
+    return target.side == side || std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && spotsFrom(battle, unit, unit, target); });
 }
 
 bool sees(const Battle& battle, int side, const Unit& target, const Known* known) {
@@ -89,7 +89,7 @@ bool sees(const Battle& battle, int side, const Unit& target, const Known* known
 std::vector<const Unit*> spottersOf(const Battle& battle, int side, const Unit& target) {
     std::vector<const Unit*> spotters;
     for (const Unit& unit : battle.units) {
-        if (&unit != &target && unit.side == side && spotsFrom(battle, unit, unit, target)) spotters.push_back(&unit);
+        if (&unit != &target && unit.side == side && isFighting(unit) && spotsFrom(battle, unit, unit, target)) spotters.push_back(&unit);
     }
     std::ranges::stable_sort(spotters, {}, [&](const Unit* unit) { return gap(*unit, target); });
     return spotters;
@@ -98,13 +98,13 @@ std::vector<const Unit*> spottersOf(const Battle& battle, int side, const Unit& 
 Known knownEnemies(const Battle& battle, int side) {
     Known known;
     for (const Unit& other : battle.units) {
-        if (other.side != side && seen(battle, side, other)) known.insert(other.id);
+        if (other.side != side && isFighting(other) && seen(battle, side, other)) known.insert(other.id);
     }
     return known;
 }
 
 bool findsNewEnemy(const Battle& battle, int side, const Known& known) {
-    return std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side != side && !known.contains(other.id) && seen(battle, side, other); });
+    return std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side != side && isFighting(other) && !known.contains(other.id) && seen(battle, side, other); });
 }
 
 } // namespace kombat

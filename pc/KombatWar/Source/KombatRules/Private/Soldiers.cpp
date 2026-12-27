@@ -75,6 +75,7 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
 }
 
 void hurt(Battle& battle, Unit& unit, Odds odds, Action& action) {
+    if (!isFighting(unit)) return;
     const double lucky = odds.light * traitFactor(unit, &TraitKind::luck);
     odds.serious += odds.light - lucky;
     odds.light = lucky;

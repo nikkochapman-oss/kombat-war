@@ -174,7 +174,7 @@ std::optional<Walked> walk(const Battle& battle, const Unit& unit, const std::ve
         });
     };
     const auto findsHiddenFrom = [&](Point at) {
-        return std::ranges::any_of(battle.units, [&](const Unit& enemy) { return enemy.side != unit.side && !known.contains(enemy.id) && spotsFrom(battle, unit, at, enemy); });
+        return std::ranges::any_of(battle.units, [&](const Unit& enemy) { return enemy.side != unit.side && isFighting(enemy) && !known.contains(enemy.id) && spotsFrom(battle, unit, at, enemy); });
     };
     const Grid<float>& tolls = tollsFor(*battle.map, kindOf(unit));
     std::vector<Point> points = {path[0]};

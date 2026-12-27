@@ -16,6 +16,7 @@ bool canHitDrones(const Weapon& weapon) { return weapon.antiAir || (!weapon.suic
 /** What only matters for a shot at a unit. */
 Refusal whyNotAtUnit(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target, const Known* known) {
     if (target.side == unit.side && !weapon.clouds) return Refusal::OwnUnit;
+    if (!isFighting(target)) return Refusal::HasGivenUp;
     if (!sees(battle, unit.side, target, known)) return Refusal::NotInSight;
     if (weapon.clouds) return Refusal::Allowed;
     if (const Refusal mismatch = whyNoMatch(weapon, kindOf(target)); mismatch != Refusal::Allowed) return mismatch;

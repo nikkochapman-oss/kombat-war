@@ -175,6 +175,11 @@ bool isMedic(const Unit& unit);
 bool isOurs(const Unit& unit);
 void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by = 0);
 
+// ── Prisoners.cpp ──
+
+/** A soldier puts his hands up. */
+void giveUp(Battle& battle, Unit& unit, Action& action);
+
 // ── Traits.cpp ──
 
 bool has(const Unit& unit, SoldierTrait trait);

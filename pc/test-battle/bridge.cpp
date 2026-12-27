@@ -97,7 +97,7 @@ void write(Json& json, const Unit& unit) {
     json.open('{').pair("id", unit.id).pair("side", unit.side).pair("kind", keyOf(unit.kind)).at(unit).pair("face", unit.face).pair("aim", unit.aim);
     json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied);
     json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud);
-    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt);
+    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp);
     if (unit.men.empty()) {
         json.pair("hp", unit.hp / kindOf(unit).hp).key("faults").open('[');
         for (const Fault fault : {Fault::Drive, Fault::Sights, Fault::Gun}) {
@@ -130,7 +130,7 @@ std::string_view keyOfFate(Fate fate) {
 void writeState(Json& json) {
     json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("assault", battle.plan->breaksAt > 0);
     if (battle.plan->breaksAt > 0) {
-        const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
+        const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
         json.pair("beaten", battle.plan->forces[1].size() - static_cast<std::size_t>(left));
     }
     json.key("units").open('[');

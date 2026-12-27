@@ -74,7 +74,7 @@ bool isHoldingFire(const Unit& unit) { return unit.holdsFire && whyNoHoldingFire
 /** Drone pilots and missile teams stay hidden; for the latter there is the sector of fire. */
 bool mightSnap(const Battle& battle, const Unit& unit) {
     const UnitKind& kind = kindOf(unit);
-    return unit.snap && !isHoldingFire(unit) && !kind.air && !kind.team && !isFlying(battle, unit);
+    return unit.snap && isFighting(unit) && !isHoldingFire(unit) && !kind.air && !kind.team && !isFlying(battle, unit);
 }
 
 /** Who is pinned, or has a friend on his shoulders, does not react. */
