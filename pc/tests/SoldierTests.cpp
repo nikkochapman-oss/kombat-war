@@ -250,6 +250,7 @@ TEST("a snap shot is cheap, and an aimed one is better far away and against cove
     const Weapon snap = inMode(rifle, FireMode::Snap), aimed = inMode(rifle, FireMode::Aimed);
     CHECK(snap.points < rifle.points && rifle.points < aimed.points && snap.shots < rifle.shots && aimed.shots == 1);
     CHECK(hasMode(gun, FireMode::Snap) && !hasMode(gun, FireMode::Aimed) && !hasMode(weapon(KindId::UaRocket, WeaponId::Nlaw), FireMode::Snap) && !hasMode(weapon(KindId::T64, WeaponId::Coax), FireMode::Snap));
+    CHECK(!hasMode(*anyWeapon(WeaponId::Shotgun), FireMode::Snap) && !hasMode(*anyWeapon(WeaponId::Shotgun), FireMode::Aimed)); // it is as quick as a snap shot anyway
     const auto [x, z] = openField();
     Battle battle = scene({{0, KindId::UaRifle, x, z}, {1, KindId::RuRifle, x + 200, z}});
     const auto chance = [&](const Weapon& way) { return 1 - math::pow(1 - hitChance(battle, unitAt(battle, 0), way, unitAt(battle, 1)), way.shots); };

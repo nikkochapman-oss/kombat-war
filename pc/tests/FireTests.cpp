@@ -335,6 +335,17 @@ TEST("shifting the fire a little before anything has fallen does not make it any
     CHECK(gap(position.battle.missions[0].laying.at, position.at) == 0);
 }
 
+TEST("a call is a correction once its observer has seen rounds fall there, and not before") {
+    Position position;
+    const auto isCorrected = [&](int by, BatteryId battery) { return isCorrection(position.battle, position.unit(by), battery, position.at); };
+    CHECK(position.call(position.gunner, OWN, true) && isCorrected(position.gunner, OWN));
+    CHECK(position.call(position.leader, PLATOON, true) && !isCorrected(position.leader, PLATOON));
+    position.nextRound();
+    CHECK(isCorrected(position.leader, PLATOON) && !isCorrected(position.helper, PLATOON));
+    position.at.x -= 60;
+    CHECK(!isCorrected(position.gunner, OWN) && !isCorrected(position.leader, PLATOON));
+}
+
 // ── Danger close ──
 
 TEST("fire on people of one's own is a warning first, changes nothing, and is carried out when it is confirmed") {
@@ -382,4 +393,28 @@ TEST("any number of the group can bring a mortar, and a battle with called fire 
         played.nextRound();
     }
     CHECK(replay(again.battle, played.battle.orders) && textOf(again.battle) == textOf(played.battle));
+}
+
+TEST("before a place is chosen a call is refused only for what would stop it anywhere") {
+    Position position;
+    Unit& leader = position.unit(position.leader);
+    const auto why = [&](int by, BatteryId battery) { return whyNoFireCall(position.battle, position.unit(by), battery, false); };
+    CHECK(why(position.leader, PLATOON) == Refusal::Allowed && why(position.gunner, OWN) == Refusal::Allowed);
+    CHECK(why(position.leader, OWN) == Refusal::NotNow); // he has no tube
+    position.at = position.unit(position.gunner);
+    CHECK(position.why(position.gunner, OWN) == Refusal::TooClose && why(position.gunner, OWN) == Refusal::Allowed);
+    leader.points = 1;
+    CHECK(why(position.leader, PLATOON) == Refusal::NotEnoughTime);
+    leader.gear[Item::Radio] = false;
+    CHECK(why(position.leader, PLATOON) == Refusal::NoRadio);
+}
+
+TEST("only whoever has called fire can end it, and only over the radio") {
+    Position position;
+    CHECK(whyNoCeaseFire(position.battle, position.unit(position.leader)) == Refusal::NotNow);
+    CHECK(position.call(position.leader, PLATOON, false, true));
+    CHECK(whyNoCeaseFire(position.battle, position.unit(position.leader)) == Refusal::Allowed);
+    CHECK(whyNoCeaseFire(position.battle, position.unit(position.helper)) == Refusal::NotNow);
+    position.unit(position.helper).isJamming = true;
+    CHECK(whyNoCeaseFire(position.battle, position.unit(position.leader)) == Refusal::NoRadio);
 }

@@ -25,6 +25,11 @@ constexpr double MARCHING = 20;         // the same for those who expect nobody
 constexpr double IN_COLUMN = 15, WALKING_PACE = 45; // metres that men on foot keep behind a vehicle, and that it drives in a round so as not to lose them
 constexpr double UNPREPARED = 60;       // metres within which people fire who meet their first enemy: a column that is ambushed, guards on a quiet night, or a vehicle in the round in which it arrives
 
+// Search
+constexpr double PLACES_APART = 30;     // metres between the places that are looked into
+constexpr double LOOKS_INTO = 45;       // metres from which nobody who lies there is missed
+constexpr double LYING = .4;            // height of a man who lies down, in metres
+
 // Infiltrate
 constexpr double UNSEEN = 1.4;          // weight of being noticed
 constexpr double CREEPING = 25;         // metres that are worth one point to somebody who has time
@@ -34,7 +39,7 @@ constexpr int HIDES_FOR = 9;            // rounds, and then they strike with who
 constexpr double POINT_BLANK = 30;      // metres at which nobody hopes to stay unseen
 
 /** Stages of an attack. For a band that defends, the number of places it has given up. */
-enum : std::size_t { WAITING, ATTACKING };
+enum : std::size_t { WAITING, ATTACKING, SEARCHING };
 
 /** A band while its round is planned. */
 struct Council {
@@ -175,6 +180,23 @@ void trail(const Council& council, const std::vector<const Unit*>& vanguard) {
     }
 }
 
+/** Two parts of a band that take turns: one covers while the other moves. */
+struct Halves {
+    std::vector<const Unit*> cover, movers;
+};
+/** Those with machine guns, or else the first half, cover. */
+Halves halvesOf(const std::vector<const Unit*>& people) {
+    const auto gunners = static_cast<std::size_t>(std::ranges::count_if(people, [](const Unit* unit) { return isGunner(*unit); }));
+    const bool isMixed = gunners > 0 && gunners < people.size();
+    Halves halves;
+    for (std::size_t i = 0; i < people.size(); i++) (isMixed ? isGunner(*people[i]) : i < people.size() / 2) ? halves.cover.push_back(people[i]) : halves.movers.push_back(people[i]);
+    return halves;
+}
+/** When those who move are well ahead, they change over. */
+void changeOver(Halves& halves, Point objective) {
+    if (!halves.cover.empty() && averageGap(halves.movers, objective) + LEAD < averageGap(halves.cover, objective)) std::swap(halves.cover, halves.movers);
+}
+
 /**
  * Those with machine guns, or half of the band, fire while the others move. When the others are well ahead, they change over.
  * If the enemy leaves, good soldiers go after him. The others take the ground and stay there.
@@ -190,11 +212,8 @@ void attack(const Council& council, Point objective) {
         else contact = nullptr;
     }
     const bool goesTogether = contact && isLed(council) && people.size() > 1;
-    std::vector<const Unit*> cover, movers;
-    const auto gunners = static_cast<std::size_t>(std::ranges::count_if(people, [](const Unit* unit) { return isGunner(*unit); }));
-    const bool isMixed = gunners > 0 && gunners < people.size();
-    for (std::size_t i = 0; i < people.size(); i++) (isMixed ? isGunner(*people[i]) : i < people.size() / 2) ? cover.push_back(people[i]) : movers.push_back(people[i]);
-    if (goesTogether && averageGap(movers, objective) + LEAD < averageGap(cover, objective)) std::swap(cover, movers);
+    Halves halves = halvesOf(people);
+    if (goesTogether) changeOver(halves, objective);
 
     for (const Unit* unit : people) {
         Wish wish = ownWish(now, *unit);
@@ -202,7 +221,7 @@ void attack(const Council& council, Point objective) {
         wish.stride = contact ? ONWARD : MARCHING;
         if (gap(objective, now.battle.goal) > 1) wish.prize = 0;
         if (goesTogether) {
-            const bool covers = std::ranges::find(cover, unit) != cover.end();
+            const bool covers = std::ranges::find(halves.cover, unit) != halves.cover.end();
             wish.suppresses = covers;
             wish.stays = covers && isWatched(now, *unit, IN_CONTACT);
             wish.screens = !covers;
@@ -244,6 +263,66 @@ void march(const Council& council) {
         wish.opensWithin = UNPREPARED;
         wish.prize = 0;
         wish.order = unit == &first ? 0 : 1;
+        wishes[unit->id] = wish;
+    }
+}
+
+// ── Search ──
+
+/** Has one of them reached the place that the battle is about, and has his side held it for longer than would win it? Then the last of the enemy must be hiding somewhere. */
+bool isSearching(const Council& council) {
+    const Battle& battle = council.now.battle;
+    const auto side = static_cast<std::size_t>(council.people.front()->side);
+    const bool isAttacker = council.band.places.empty() && (council.band.way == Way::Probe || council.band.way == Way::Assault || council.band.way == Way::Column);
+    if (!isAttacker || council.log.stage == SEARCHING) return isAttacker;
+    return battle.hold[side] > battle.goal.win[side] && std::ranges::any_of(council.people, [&](const Unit* unit) { return gap(*unit, battle.goal) < battle.goal.r; });
+}
+
+std::vector<Point> allPlaces(const Battle& battle) {
+    std::vector<Point> places;
+    const Area area = areaOf(battle);
+    for (double z = area.top + PLACES_APART / 2; z < area.bottom; z += PLACES_APART) {
+        for (double x = area.left + PLACES_APART / 2; x < area.right; x += PLACES_APART) places.push_back({x, z});
+    }
+    return places;
+}
+
+/** The place nearest on foot into which nobody has looked yet. After the last one it begins again. */
+std::optional<Point> nextPlace(const Council& council, const Unit& first) {
+    const Battle& battle = council.now.battle;
+    std::vector<Point>& places = council.log.unsearched;
+    const auto hasLooked = [&](Point place) {
+        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == first.side && isFighting(unit) && gap(unit, place) < LOOKS_INTO && clear(battle, unit, eyeOf(unit), place, LYING); });
+    };
+    const Reach reach = flood(battle, first, MW + MH);
+    const auto cannotBeSearched = [&](Point place) { return reach.cost[cellAt(place)] >= NO_WAY || hasLooked(place); };
+    if (std::erase_if(places, cannotBeSearched); places.empty()) {
+        places = allPlaces(battle);
+        std::erase_if(places, cannotBeSearched);
+    }
+    const auto nearest = std::ranges::min_element(places, {}, [&](Point place) { return reach.cost[cellAt(place)]; });
+    return nearest == places.end() ? std::nullopt : std::optional(*nearest);
+}
+
+/** Good soldiers go by halves, and one half always covers the other. The others are sent three at a time, straight on. Whoever does not go keeps watch where he is. */
+void search(const Council& council) {
+    const auto& [now, band, log, people, wishes] = council;
+    if (log.stage != SEARCHING) council.begin(SEARCHING);
+    for (const Unit* unit : people) {
+        if (const Sighting* found = nearestSighting(now.memory, *unit, IN_CONTACT)) return attack(council, *found);
+    }
+    Halves halves = halvesOf(people);
+    const std::optional<Point> place = nextPlace(council, *halves.movers.front());
+    if (place && isGood(council)) changeOver(halves, *place);
+    if (!isGood(council) && halves.movers.size() > PROBE_SIZE) halves.movers.resize(PROBE_SIZE);
+    for (const Unit* unit : people) {
+        Wish wish = ownWish(now, *unit);
+        wish.goal = place.value_or(*unit);
+        wish.prize = 0;
+        wish.stride = MARCHING;
+        wish.stays = std::ranges::find(halves.movers, unit) == halves.movers.end();
+        wish.sharesGround = wish.stays;
+        wish.order = wish.stays ? 0 : 1;
         wishes[unit->id] = wish;
     }
 }
@@ -294,6 +373,19 @@ constexpr int CALLED = 0; // number of the band of allies who follow a call
 /** What the player has called his allies to do. */
 Band bandFor(const Call& call) { return {call.kind == Call::Push ? Way::Assault : Way::Defend, {call.at}}; }
 
+void fight(const Council& council) {
+    if (isSearching(council)) return search(council);
+    switch (council.band.way) {
+        case Way::Straight: return;
+        case Way::Defend: return defend(council);
+        case Way::Assault: return assault(council);
+        case Way::Column: return march(council);
+        case Way::Probe: return probe(council);
+        case Way::Infiltrate: return infiltrate(council);
+        case Way::Withdraw: return withdraw(council);
+    }
+}
+
 /** Who fights in which band, by its number. */
 std::map<int, std::vector<const Unit*>> musterBands(const Battle& battle, int side) {
     std::map<int, std::vector<const Unit*>> bands;
@@ -321,15 +413,7 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
             if (std::ranges::find(log.people, unit->id, &BandLog::Member::id) == log.people.end()) log.people.push_back({*unit, unit->id});
         }
         const Council council{now, band, log, std::move(people), wishes};
-        switch (band.way) {
-            case Way::Straight: break;
-            case Way::Defend: defend(council); break;
-            case Way::Assault: assault(council); break;
-            case Way::Column: march(council); break;
-            case Way::Probe: probe(council); break;
-            case Way::Infiltrate: infiltrate(council); break;
-            case Way::Withdraw: withdraw(council); break;
-        }
+        fight(council);
         for (const Unit* unit : council.people) {
             if (isNew && !isSoldier(*unit) && band.way != Way::Straight) wishes[unit->id].opensWithin = UNPREPARED;
         }
