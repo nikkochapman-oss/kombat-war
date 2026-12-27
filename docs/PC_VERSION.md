@@ -67,7 +67,7 @@ Still to do: walls that break during play (each side of a house is one surface n
 
 ## Finished buildings
 
-A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Three are done to set the bar: `khata` (the house at place 0 of the village), `ruin` (place 29) and `school` (new, for the first morning). They are drawn in `finished.py`; `layers.py` holds storeys, rooms and levels of detail, `wear.py` the second pass, `furniture.py` what stands inside. The village map keeps its plain versions until the three are approved.
+A building is finished when it has had its second pass: rooms, wear, growth, and what people have left there. Three are done to set the bar: `khata` (the house at place 0 of the village), `ruin` (place 29) and `school` (new, for the first morning). They are drawn in `finished.py`; `layers.py` holds storeys, rooms and levels of detail, `wear.py` the second pass, `furniture.py` what stands inside. `mapIndex` in `index.json` says which plain house of the village each one replaces; the school has none, because it belongs to the town of the first morning.
 
 - `python3 tools/models/yard.py <folder>` takes the pictures. `WIDTH=900 SAMPLES=16` in front of it gives quick ones.
 - `wear.second_pass(house, Past(damp, cracks, growth, mended, litter), vines)` works on any building drawn as `Layers`. All chance comes from the seed of the building.
@@ -80,6 +80,21 @@ Each building is several files in `pc/art/models/finished`, listed in `index.jso
 | `..._marks` | Dirt, cracks and window glass of that layer. See-through, so without Nanite |
 | `far1`, `far2` | The whole building from about 60 m and 150 m |
 | `<name>_plan.json` | The floor plan for the rules |
+
+### Placing one in Unreal
+
+`Content/Python` does not know these files yet. What it has to do:
+
+1. **Import** every file of `layers`. Nanite on for `storeyN`, `roof`, `far1` and `far2`, off for every file that ends in `_marks`: those hold only see-through materials.
+2. **Materials.** Slots with `"blend": true` in `materials.json` (`Stains`, `Pane`) need a third kind of parent: blend mode Translucent, lighting mode Surface TranslucencyVolume, the red channel of `opacity` into Opacity, the rest as in `M_Surface`. All other slots work as they are.
+3. **Place.** One actor for each building, with one static mesh component for each file, all of them at offset 0, turn 0 and size 1. The actor stands at the `x`, `y`, `z` and `turn` of `buildings[mapIndex]`, exactly as the plain model does now, and the plain model of that `mapIndex` is left out. The files are already turned to their street, so nothing is added to `turn`.
+4. **Collision.** `storeyN` and `roof` block with their own shape, as the plain models do. `_marks`, `far1` and `far2` have none.
+5. **Distance.** On a PC with Nanite show only the layers and leave `far1` and `far2` out: Nanite thins the layers by itself. `_marks` can go beyond 60 m. Without Nanite the actor shows exactly one of three: all layers up to 60 m from the camera, `far1` up to 150 m, `far2` beyond. Let the actor choose, not a draw distance on each component, because each file has another middle and gaps would open.
+6. **Looking in.** If one of the player's people is inside on level `n`, hide `roof`, `roof_marks` and every `storeyK` and `storeyK_marks` with `K > n`. With people on several levels take the one who is selected. Hidden layers must also stop answering the mouse. Leave `Hidden Shadow` off, so that daylight falls into the open room. Who is inside follows from `rooms` in the plan: `outline` and `level`.
+
+A flat roof that people can stand on is a room of its own in the plan, on the level of the storey that leads out to it, and its model belongs to that storey. `tests/models.py` checks that nothing of a storey stands up above its walls once the layers over it are gone.
+
+### The floor plan
 
 The plan uses the frame of the model file: metres, x right, z towards the front, turns clockwise from above, like the boxes and wall posts of the map.
 

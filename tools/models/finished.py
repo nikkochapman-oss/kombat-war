@@ -17,14 +17,16 @@ from wear import Past
 FINISHED = {}
 
 
-def finished(name, size, front, kind, storeys, **manner):
-    """Marks a function as the drawing of a finished building. `front` is the side of the model that faces the street."""
+def finished(name, size, front, kind, storeys, place=None, **manner):
+    """Marks a function as the drawing of a finished building. `front` is the side of the model that faces the street, `place` its number in the
+    list of buildings of the village map, if it stands there."""
     def note(draw):
         def make():
             h = Layers(name, size, **manner)
             draw(h)
             return h
-        make.size, make.front, make.kind, make.storeys, make.about = size, front, kind, storeys, draw.__doc__.strip()
+        make.size, make.front, make.kind, make.storeys, make.place = size, front, kind, storeys, place
+        make.about = draw.__doc__.strip()
         FINISHED[name] = make
         return make
     return note
@@ -40,7 +42,7 @@ def _sill(w, side, o):
 KHATA = Look(surround='carved', shutters=True, trim='Wood_Faded', glass='Pane', bare=1.1)
 
 
-@finished('khata', (18, 16), '+z', 'house', 1, seed=4100, look=KHATA, cover='Shifer_Dark')
+@finished('khata', (18, 16), '-z', 'house', 1, place=0, seed=4100, look=KHATA, cover='Shifer_Dark')
 def khata(h):
     """Whitewashed house under a half-hipped roof, still lived in: curtains, a warm stove, firewood in the lee, vine over one end."""
     main = h.wing((.6, 1.5, 13.2, 8.5), 2.8, 'half', 'x', 2.7, front='.w..w.d.w..w.',
@@ -120,7 +122,7 @@ def _khata_rooms(h, main, back, pantry):
 GREEN = Look('PlasterBroken_Green', surround='flat', trim='Wood_Brown', frame='Wood_White', shutters=True, plinth='Concrete_Dark', glass='Pane')
 
 
-@finished('ruin', (24, 18), '+z', 'house', 1, seed=4129, look=GREEN, cover='ClayTile_Dark')
+@finished('ruin', (24, 18), '+z', 'house', 1, place=29, seed=4129, look=GREEN, cover='ClayTile_Dark')
 def ruin(h):
     """Green house with half its roof and two walls fallen in on the living room, and the stove still standing in it."""
     main = h.wing((.8, 1.8, 14.0, 9.6), 2.9, 'half', 'x', 2.8, front='....d.x.', left='.', back='.w.d....', right='....', gable='Wood_Brown', sag=.16,

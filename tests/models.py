@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools' / 'models'))
 import cv2
 import numpy as np
 
-from build import VILLAGE, front_of, village_map
+from build import VILLAGE, front_of, roads_of, village_map
 from finished import FINISHED
 from materials import ART, ATLASES, BLENDED, SETS, SHEETS, SLOTS
 from mesh import read_glb
@@ -129,7 +129,7 @@ def solid_outside(corners, size):
 
 def check_village():
     places = village_map()['buildings']
-    roads = [road for road in (village_map()['mainRoad'], *village_map()['streets'], *village_map()['dirtRoads']) if road]
+    roads = roads_of(village_map())
     assert [e['mapIndex'] for e in index['village']] == list(range(len(places))), 'a building of the map is missing'
     assert len(set(map(id, VILLAGE.values()))) == len(places), 'one drawing is used for two buildings'
     covers, reaches, plans = [], [], []
@@ -171,9 +171,14 @@ def picture_megabytes(slots):
 def check_finished():
     """The buildings with rooms: whole, within their budgets, lifted apart in the right places, and with a floor plan that hangs together."""
     assert [e['name'] for e in index['finished']] == list(FINISHED)
-    costs = {}
+    costs, places = {}, village_map()['buildings']
+    roads = roads_of(village_map())
     for entry in index['finished']:
         name, layers = entry['name'], entry['layers']
+        if entry['mapIndex'] is not None:
+            place = places[entry['mapIndex']]
+            assert tuple(entry['footprint']) == (place['size']['x'], place['size']['z']) and entry['front'] == front_of(place, roads), name
+            assert (entry['kind'], entry['storeys']) == (place['kind'], place['storeys']), name
         near = [layer for layer in layers if not layer.startswith('far')]
         assert {'roof', 'far1', 'far2', *(f'storey{i}' for i in range(entry['storeys']))} <= layers.keys(), name
         corners = {layer: load(e) for layer, e in layers.items()}

@@ -25,6 +25,8 @@ ABOUT = {
     'axes': 'glTF: metres, y up, x right. Origin on the ground in the middle of the footprint.',
     'village': 'mapIndex is the place in `buildings` of build/maps/village.json. Put the model at that x, y, z and turn it clockwise, seen from above, by `turn`: '
                'its x then lies along size.x and its z along size.z. Nothing else to turn: `front` names the side of the model that faces the street.',
+    'finished': 'mapIndex as above: these replace the model of the village at that place. None if the building is not on this map. All files of '
+                'one building have the same origin and stand at the same place. See docs/PC_VERSION.md.',
     'props': 'Front is +z, which is where a vehicle drives to. realSize is the true size in metres; the map draws things 1.6 times as large.',
 }
 
@@ -32,6 +34,9 @@ ABOUT = {
 def village_map():
     if not MAP.exists(): subprocess.run(['node', 'tools/export-maps.js', 'build/maps'], cwd=ROOT, check=True)
     return json.loads(MAP.read_text())
+
+
+def roads_of(plan): return [road for road in (plan['mainRoad'], *plan['streets'], *plan['dirtRoads']) if road]
 
 
 def front_of(place, roads):
@@ -59,7 +64,7 @@ def describe(mesh, path, **more):
 def build_village():
     """One model for each building of the map, no design twice."""
     plan, entries = village_map(), []
-    roads = [road for road in (plan['mainRoad'], *plan['streets'], *plan['dirtRoads']) if road]
+    roads = roads_of(plan)
     for number, place in enumerate(plan['buildings']):
         make, front = VILLAGE[number], front_of(place, roads)
         footprint = (place['size']['x'], place['size']['z'])
@@ -100,7 +105,7 @@ def build_finished():
             layers[layer] = describe(mesh, path)
         plan = folder / f'{name}_plan.json'
         plan.write_text(json.dumps(h.floor_plan(make.front), separators=(',', ':')) + '\n')
-        entries.append({'name': name, 'kind': make.kind, 'footprint': make.size, 'storeys': make.storeys, 'front': make.front, 'about': make.about,
+        entries.append({'name': name, 'mapIndex': make.place, 'kind': make.kind, 'footprint': make.size, 'storeys': make.storeys, 'front': make.front, 'about': make.about,
                         'plan': str(plan.relative_to(ART)), 'layers': layers})
         print(name, {layer: e['triangles'] for layer, e in layers.items()}, flush=True)
     return entries

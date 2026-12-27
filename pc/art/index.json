@@ -2098,13 +2098,14 @@
  "finished": [
   {
    "name": "khata",
+   "mapIndex": 0,
    "kind": "house",
    "footprint": [
     18,
     16
    ],
    "storeys": 1,
-   "front": "+z",
+   "front": "-z",
    "about": "Whitewashed house under a half-hipped roof, still lived in: curtains, a warm stove, firewood in the lee, vine over one end.",
    "plan": "models/finished/khata_plan.json",
    "layers": {
@@ -2113,14 +2114,14 @@
      "triangles": 29209,
      "bounds": {
       "min": [
-       -9.852,
+       -9.903,
        -0.301,
-       -8.785
+       -8.221
       ],
       "max": [
-       9.903,
+       9.852,
        3.096,
-       8.221
+       8.785
       ]
      },
      "slots": [
@@ -2177,12 +2178,12 @@
       "min": [
        -8.453,
        -0.155,
-       -7.455
+       -6.567
       ],
       "max": [
        8.453,
        2.799,
-       6.567
+       7.455
       ]
      },
      "slots": [
@@ -2195,14 +2196,14 @@
      "triangles": 15364,
      "bounds": {
       "min": [
-       -9.255,
+       -11.614,
        0.184,
-       -7.796
+       -20.303
       ],
       "max": [
-       11.614,
+       9.255,
        8.008,
-       20.303
+       7.796
       ]
      },
      "slots": [
@@ -2230,14 +2231,14 @@
      "triangles": 1118,
      "bounds": {
       "min": [
-       -8.343,
+       -7.033,
        1.978,
-       -7.4
+       -6.566
       ],
       "max": [
-       7.033,
+       8.343,
        5.337,
-       6.566
+       7.4
       ]
      },
      "slots": [
@@ -2250,14 +2251,14 @@
      "triangles": 16233,
      "bounds": {
       "min": [
-       -9.852,
+       -11.614,
        -0.301,
-       -8.528
+       -20.303
       ],
       "max": [
-       11.614,
+       9.852,
        8.008,
-       20.303
+       8.528
       ]
      },
      "slots": [
@@ -2291,14 +2292,14 @@
      "triangles": 3664,
      "bounds": {
       "min": [
-       -9.255,
+       -9.197,
        -0.301,
-       -7.9
+       -7.018
       ],
       "max": [
-       9.197,
+       9.255,
        7.171,
-       7.018
+       7.9
       ]
      },
      "slots": [
@@ -2324,6 +2325,7 @@
   },
   {
    "name": "ruin",
+   "mapIndex": 29,
    "kind": "house",
    "footprint": [
     24,
@@ -2569,6 +2571,7 @@
   },
   {
    "name": "school",
+   "mapIndex": null,
    "kind": "school",
    "footprint": [
     36,

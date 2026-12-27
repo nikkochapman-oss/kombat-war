@@ -21,7 +21,7 @@ from scene import _copied, _scatter
 PROPS, HOUSES = ART / 'models' / 'props', ART / 'models' / 'finished'
 WIDTH, SAMPLES = int(os.environ.get('WIDTH', 1920)), int(os.environ.get('SAMPLES', 48))
 # middle of each building, y to the north, and its turn, clockwise from above. The street runs along y = 0
-PLACES = {'khata': (-26, 15.8, .03), 'ruin': (3.5, 16.4, -.04), 'school': (47, 17, math.pi / 2 - .10)}
+PLACES = {'khata': (-26, 15.8, .03 + math.pi), 'ruin': (3.5, 16.4, -.04), 'school': (47, 17, math.pi / 2 - .10)}
 ROAD_HALF, LANE_X = 2.9, 27.5
 WEEDS = 'weed_nettles', 'weed_stalks', 'weed_burdock', 'weed_suckers'
 PUDDLES = ((-22, 1.2, 2.2, -.030), (-6, -1.4, 2.6, -.030), (10, .9, 2.0, -.028), (31.5, 11.5, 2.4, -.045), (-14, 4.2, 1.6, -.075),
