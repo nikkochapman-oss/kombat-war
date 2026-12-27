@@ -54,9 +54,21 @@ def second_pass(h, past=Past(), vines=(), keep_clear=()):
 
 # ── Where there is room ──
 
-def free(w, side, x, z, wide=0, high=0, margin=.05):
-    """Whether a rectangle round a point of a wall is clear of openings and shell holes."""
+def indoors(h, w, side):
+    """The stretches of a wall that a room of the next wing covers, as rectangles (from, foot, to, top) on the wall: no rain gets there."""
+    back = np.linalg.inv(w.place(side))
+    for other in h.wings:
+        if other is w or other.open or not (other.roof or other.openings): continue               # the mound of a cellar is no room
+        (xa, ya), (xb, yb) = ((back @ (x, y, 0, 1))[:2] for x, y in ((other.x0, other.y0), (other.x1, other.y1)))
+        if not min(ya, yb) < -.3 < max(ya, yb): continue
+        x, y = (w.place(side) @ ((xa + xb) / 2, -.3, 0, 1))[:2]
+        yield min(xa, xb), -1, max(xa, xb), other.roof.height(x, y) if other.roof else other.tall
+
+
+def free(h, w, side, x, z, wide=0, high=0, margin=.05):
+    """Whether a rectangle round a point of a wall is out of doors, and clear of openings and shell holes."""
     if not wide / 2 <= x <= w.long(side) - wide / 2 or z + high / 2 > standing(w, side, x - wide / 2, x + wide / 2): return False
+    if any(a < x < b and z < top for a, _, b, top in indoors(h, w, side)): return False
     near = [(o.x, o.z + o.h / 2, o.w, o.h) for o in w.openings.get(side, ())] + [(hx, hz, 2.2, 2.2) for hx, hz in w.breaches.get(side, ())]
     return not any(abs(x - a) < (wide + b) / 2 + margin and abs(z - c) < (high + d) / 2 + margin for a, c, b, d in near)
 
@@ -70,10 +82,10 @@ def standing(w, side, a, b):
 def built_over(h, x, y, margin=0): return any(w.x0 - margin < x < w.x1 + margin and w.y0 - margin < y < w.y1 + margin for w in h.wings)
 
 
-def _around(w, side, x0, x1, z0, z1):
-    """A stretch of wall cut into rectangles that leave out the openings."""
+def _around(h, w, side, x0, x1, z0, z1):
+    """A stretch of wall cut into rectangles that leave out the openings and whatever is indoors."""
     holes = [(o.x - o.w / 2 - .1, o.z - .02, o.x + o.w / 2 + .1, o.z + o.h + .12) for o in w.openings.get(side, ())]
-    holes += [(x - 1.1, z - 1.1, x + 1.1, z + 1.1) for x, z in w.breaches.get(side, ())]
+    holes += [(x - 1.1, z - 1.1, x + 1.1, z + 1.1) for x, z in w.breaches.get(side, ())] + [*indoors(h, w, side)]
     holes = [q for q in holes if q[0] < x1 and q[2] > x0 and q[1] < z1 and q[3] > z0]
     xs = sorted({x0, x1, *(np.arange(x0 + .4, x1, .4) if w.tops.get(side) else ()), *(np.clip(v, x0, x1) for q in holes for v in (q[0], q[2]))})
     zs = sorted({z0, z1, *(np.clip(v, z0, z1) for q in holes for v in (q[1], q[3]))})
@@ -89,7 +101,7 @@ def _around(w, side, x0, x1, z0, z1):
 def _band(h, w, side, area, z0, z1, shown0, shown1, out, turned):
     """A strip of a picture along a whole wall. `shown0`, `shown1` say which part of the height of the picture lies between z0 and z1."""
     spots, shift = [], h.rng.random()
-    for a, low, b, high in _around(w, side, 0, w.long(side), z0, z1):
+    for a, low, b, high in _around(h, w, side, 0, w.long(side), z0, z1):
         t = lambda z: shown0 + (shown1 - shown0) * (z - z0) / (z1 - z0)
         spots.append((a, low, b, high, (shift + turned * a / BAND, t(high), shift + turned * b / BAND, t(low))))
     h.mesh.film('Stains', area, spots, w.place(side), out)
@@ -112,7 +124,7 @@ def streaks(h, w, side, much):
 def drips(h, w, side, much):
     """Dark runs below both ends of every window sill."""
     for o in w.openings[side]:
-        if o.kind in DOORS or o.z < .4: continue
+        if o.kind in DOORS or o.z < .4 or any(a < o.x < b for a, _, b, _ in indoors(h, w, side)): continue
         for end in (-1, 1):
             if h.rng.random() > much * 1.4: continue
             wide, long = h.rng.uniform(.22, .45), min(o.z - .05, h.rng.uniform(.4, 1.1))
@@ -130,7 +142,7 @@ def cracks(h, w, side, much):
               for e in (-1, 1) for z, lean in ((o.z - .55, .45), (o.z + o.h + .45, -.4))]
     spots += [(h.rng.uniform(.5, w.long(side) - .5), h.rng.uniform(1.1, w.tall - .8), h.rng.normal(0, .3)) for _ in range(int(w.long(side) / 4))]
     for x, z, lean in spots:
-        if h.rng.random() > much or not free(w, side, x, z, .5, .9, -.12) or not .5 < z < w.tall - .4: continue
+        if h.rng.random() > much or not free(h, w, side, x, z, .5, .9, -.12) or not .5 < z < w.tall - .4: continue
         wide, high = h.rng.uniform(.5, .8), h.rng.uniform(.8, 1.3)
         at, shape = w.place(side, x, z) @ spin(lean, 'y'), (-wide / 2, -high / 2, wide / 2, high / 2, (0, 0, 1, 1))
         with h.on(h.layer_at(w, z + high / 2)): h.mesh.film('Stains', STAINS['crack'], [shape], at, .009, h.rng.random() < .5)
@@ -284,7 +296,7 @@ def vine(h, w, side, start, end, tall, over=1.6, thick=1.0, slot='LeavesVine'):
         while z < reach:
             lean = .8 * lean + rng.normal(0, .28)
             x, z = x + .22 * math.sin(lean), z + .22 * math.cos(lean)
-            if not free(w, side, x, z, 0, 0, .06):                          # round the window, not across it
+            if not free(h, w, side, x, z, 0, 0, .06):                          # round the window, not across it
                 o = min(w.openings[side], key=lambda o: abs(o.x - x))
                 x = o.x + math.copysign(o.w / 2 + .14, x - o.x)
             if not .05 < x < w.long(side) - .05: break
@@ -295,7 +307,7 @@ def vine(h, w, side, start, end, tall, over=1.6, thick=1.0, slot='LeavesVine'):
             thin = z / max(reach, .1)
             for _ in range(rng.poisson(thick * (2.3 - 1.1 * thin))):
                 a, b = x + rng.normal(0, .24), z + rng.normal(0, .15)
-                if not free(w, side, a, b, 0, 0, -.10) and rng.random() < .9 or b < .12 or b > w.tall: continue
+                if not free(h, w, side, a, b, 0, 0, -.10) and rng.random() < .9 or b < .12 or b > w.tall: continue
                 size = rng.uniform(.42, .78) * (1.05 - .35 * thin)
                 hang = spin(rng.normal(0, .5)) @ spin(rng.normal(0, 1.0), 'y') @ spin(rng.uniform(.0, .5), 'x')
                 place = at @ move(a, -rng.uniform(.03, .20) * thick, b) @ hang @ move(z=-size * .45)

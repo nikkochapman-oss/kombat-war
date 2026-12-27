@@ -20,6 +20,7 @@ from armour import t64bv
 from build import VILLAGE, front_of, roads_of, village_map
 from concept_armour import LOOKS as T64_LOOKS
 from finished import FINISHED
+from layers import LONGEST
 from materials import ART, ATLASES, BLENDED, SETS, SHEETS, SLOTS
 from mesh import read_glb
 from motor_pool import FULL, LEVELS, VEHICLES
@@ -36,6 +37,9 @@ CELL = .25                                      # metres of one cell in the plan
 FLOOR = .30
 HEADROOM = .55                                 # what may stand up above the walls of a storey, such as rafters fallen across them
 KNEE, HEAD = .40, 2.0                           # solid is what stands between these heights; steps are lower, eaves and gutters higher
+DOOR = .80, 1.75                                # the least width and height a person in armour gets through
+OPEN_AIR = 6                                    # a room this high has no ceiling: a flat roof one can stand on
+PAINT = .006                                    # metres that the paint of a room lies before its wall
 
 listed = json.loads((ART / 'materials.json').read_text())
 index = json.loads((ART / 'index.json').read_text())
@@ -205,6 +209,8 @@ def check_finished():
         laid = json.loads((ART / entry['plan']).read_text())
         check_floor_plan(name, entry, laid)
         check_lifting(name, entry['storeys'], laid['rooms'], corners)
+        check_closed(name, laid)
+        check_bend(name)
         costs[name] = (*found, memory)
     return costs
 
@@ -213,10 +219,37 @@ def check_lifting(name, storeys, rooms, corners):
     """Somebody on one floor is seen from above once the layers over him are gone: nothing of his own storey may rise above its walls."""
     for level in range(storeys):
         above = [r['floor'] for r in rooms if r['level'] == level + 1]
-        ceiling = min(above) if above else max(r['floor'] + r['high'] for r in rooms if r['level'] == level and r['high'] < 6)
+        ceiling = min(above) if above else max(r['floor'] + r['high'] for r in rooms if r['level'] == level and r['high'] < OPEN_AIR)
         for layer in (f'storey{level}', f'storey{level}_marks'):
             top = corners[layer][..., 1].max() if layer in corners else 0
             assert top < ceiling + HEADROOM, f'{name}: something in {layer} reaches up to {top:.2f} m, its walls end at {ceiling:.2f} m'
+
+
+def check_closed(name, laid):
+    """Every room has a wall on all its sides, and every door is one a person fits through."""
+    for wall in laid['walls']:
+        for o in wall['openings']:
+            assert o['kind'] != 'door' or o['wide'] >= DOOR[0] and o['high'] >= DOOR[1], f"{name}: a door of {o['wide']} by {o['high']} m"
+    for room in laid['rooms']:
+        if room['high'] >= OPEN_AIR: continue
+        walls = [(np.array(w['from']), np.subtract(w['to'], w['from']), w['thick']) for w in laid['walls'] if w['level'] == room['level']]
+        for a, b in zip(room['outline'], room['outline'][1:] + room['outline'][:1]):
+            for share in np.linspace(.03, .97, 24):
+                x, z = np.array(a) + np.subtract(b, a) * share
+                beside = lambda start, run, thick: (abs((x - start[0]) * run[1] - (z - start[1]) * run[0]) / np.hypot(*run) < thick + .15
+                                                    and -.05 < ((x, z) - start) @ run / (run @ run) < 1.05)
+                assert any(beside(*wall) for wall in walls), f"{name}: the {room['name']} has no wall at x {x:.1f}, z {z:.1f}"
+
+
+def check_bend(name):
+    """Paint and wall are cut into triangles differently, so between two corners they may not bend apart as far as the paint lies out."""
+    h, rng = FINISHED[name](), np.random.default_rng(1)
+    top, h.sags = max(w.tall for w in h.wings), []                                              # ridges sag, but nobody paints them
+    a, turn = rng.uniform((0, 0, 0), (*h.size, top), (6000, 3)), rng.normal(size=(6000, 3))
+    b = a + turn / np.linalg.norm(turn, axis=1)[:, None] * LONGEST[0]
+    a, b = (ends[b[:, 2] < top] for ends in (a, b))
+    apart = np.linalg.norm(h._out_of_true((a + b) / 2) - (h._out_of_true(a) + h._out_of_true(b)) / 2, axis=1).max()
+    assert apart < PAINT, f'{name}: a wall may bulge {apart * 1000:.0f} mm out of its paint'
 
 
 def inside(room, x, z, margin=.0):
