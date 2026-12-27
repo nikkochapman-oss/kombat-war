@@ -102,7 +102,7 @@ def rosette(m, at, size, leaves=8):
         bend = rise - (1.5 - .9 * inner) * up                                                # the angle to the ground, falling along the leaf
         out, high = (np.cumsum(f(bend), 0) * long / 5 for f in (np.cos, np.sin))
         points = np.stack([across * long * .42, -out + long / 5, high + np.abs(across) * long * .10], -1)
-        m.grid('Weeds', points, uvs, at @ spin(k * 2.4 + rng.normal(0, .2)))
+        m.grid('Weeds', points[:, ::-1], uvs[:, ::-1], at @ spin(k * 2.4 + rng.normal(0, .2)))
 
 
 def burdock(seed, size=.6):

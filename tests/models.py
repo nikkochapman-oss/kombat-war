@@ -83,7 +83,10 @@ def load(entry):
         assert np.isfinite(points).all() and np.isfinite(uvs).all(), (name, slot)
         assert abs(np.linalg.norm(normals, axis=1) - 1).max() < .01, f'{name} {slot}: normals are not of length 1'
         a, b, c = (points[triangles[:, k]] for k in range(3))
-        if not listed['slots'][slot]['cutOut']:
+        if listed['slots'][slot]['cutOut']:
+            hangs = slot == 'Sunflower'                                                         # its heads look down, as they should
+            assert hangs or normals[:, 1].mean() > -.05, f'{name} {slot}: leaves and nets lit from below look black'
+        else:
             agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-7
             assert agree.mean() > .97, f'{name} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
             if listed['slots'][slot]['set'] not in ATLASES: check_scale(name, slot, points, uvs, triangles)
