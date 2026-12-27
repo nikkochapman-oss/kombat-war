@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "Commanding.h"
 
 namespace kombat {
@@ -72,9 +74,8 @@ double shelterAt(const Situation& now, const Unit& unit) {
 double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool mayFire) {
     const Battle& battle = now.battle;
     const UnitKind& kind = kindOf(unit);
-    const double stride = unit.guards ? 40 : isSoldier(unit) ? 60 : kind.inf ? 130 : 170; // metres that are worth as much as one point
-    double value = -std::max(wish.wary ? 240.0 : 0.0, gap(unit, wish.goal)) / stride;
-    const bool canTakeGoal = !kind.air && kind.post == 0 && !isGun(kind) && !wish.wary;
+    double value = -std::max(wish.standOff, gap(unit, wish.goal)) / wish.stride;
+    const bool canTakeGoal = !kind.air && kind.post == 0 && !isGun(kind) && wish.standOff == 0;
     if (canTakeGoal && gap(unit, battle.goal) < battle.goal.r) value += wish.prize;
     if (isSoldier(unit)) value += shelterAt(now, unit) * 1.5;
     else if (kind.inf) value += coverOf(*battle.map, unit) * 2;
@@ -84,7 +85,18 @@ double rateSpot(const Situation& now, const Unit& unit, const Wish& wish, bool m
         const std::optional<Shot> main = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt, bonus = unit.bonus ? bestShot(now, unit, WeaponSlot::Bonus) : std::nullopt;
         value += (main ? main->value * 1.3 : 0) + (bonus ? bonus->value : 0);
     }
+    if (wish.stealth > 0) value -= wish.stealth * exposureOf(now, unit);
     return value - std::min(dangerTo(now, unit), 1.3) * worthOf(unit) * wish.fear;
+}
+
+/** How well somebody can be noticed halfway to a place. */
+double exposureOnWay(const Situation& now, Unit& unit, const Reach& reach, Point at) {
+    int cell = cellAt(at);
+    while (reach.cost[cell] > reach.cost[cellAt(at)] / 2 && reach.from[cell] >= 0) cell = reach.from[cell];
+    const Point start = std::exchange(static_cast<Point&>(unit), cellCentre(cell));
+    const double exposure = exposureOf(now, unit);
+    static_cast<Point&>(unit) = start;
+    return exposure;
 }
 
 /** Stands a unit somewhere else for a moment, and puts it back when it goes out of scope. */
@@ -130,8 +142,9 @@ std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& rea
     for (const Point at : candidates(now, unit)) {
         const double cost = reach.cost[cellAt(at)];
         if (cost > unit.left || crowded(now.battle, unit, at)) continue;
+        const double risk = wish.stealth > 0 ? wish.stealth * exposureOnWay(now, unit, reach, at) : 0;
         const Tryout tryout(now, unit, at, cost);
-        const double value = rateSpot(now, unit, wish, !isStill);
+        const double value = rateSpot(now, unit, wish, !isStill && !wish.isQuiet) - risk;
         if (value <= bestValue) continue;
         bestValue = value;
         best = at;

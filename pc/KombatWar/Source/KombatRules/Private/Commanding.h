@@ -1,23 +1,28 @@
 // What the files of the computer commander use of each other. It weighs everything in one currency: how much of whose worth is won or lost.
 //
-//   Intents.cpp      what each unit is after: where it wants to be, and what danger it accepts for that
+//   Tactics.cpp      how a band fights together: what each of its people is to do in this round
+//   Intents.cpp      what a unit is after that fights for itself: where it wants to be, and what danger it accepts for that
 //   Appraisal.cpp    what a shot is worth, and how dangerous a place is
 //   Spots.cpp        the best place within reach
 //   Screens.cpp      smoke
 //   Commander.cpp    turns all of that into orders, one at a time
 //
-// The computer knows only what its side can see, with one exception: a howitzer that fired gives away roughly where it is.
+// The computer knows only what its side sees or has seen, with one exception: a howitzer that fired gives away roughly where it is.
 #pragma once
 
 #include "Rules.h"
 
 namespace kombat {
 
-/** What an order for one unit is weighed with. `foes` are the enemies in sight, and `known` their ids. */
+inline constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
+
+/** What an order for one unit is weighed with. `foes` are the enemies in sight, and `known` their ids. `memory` holds those, and others seen lately. */
 struct Situation {
     Battle& battle;
     const std::vector<const Unit*>& foes;
     const Known& known;
+    const Memory& memory;
+    const std::map<int, Wish>& wishes; // of those who fight in a band, by unit id
 };
 
 /** A weapon, what to aim it at, and what that is worth. */
@@ -27,18 +32,17 @@ struct Shot {
     Target target;
 };
 
+// ── Tactics.cpp ──
+
+/** Tells everybody of `side` who fights in a band what to do in this round. */
+void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std::map<int, Wish>& wishes);
+
 // ── Intents.cpp ──
 
-/** What the computer wants of a unit's next place. */
-struct Wish {
-    Point goal;
-    double prize = 0; // for standing at the battle's goal
-    double fear = 0;  // weight of the danger there
-    bool wary = false;
-};
+/** What a unit wants that fights for itself. */
+Wish ownWish(const Situation& now, const Unit& unit);
+/** What its band wants of a unit, or what it wants itself. */
 Wish wishFor(const Situation& now, const Unit& unit);
-/** The place a unit is drawn towards. */
-Point destination(const Battle& battle, const Unit& unit);
 
 // ── Appraisal.cpp ──
 
@@ -46,6 +50,8 @@ double worthOf(const Unit& unit);
 std::vector<const Unit*> onTheGround(const std::vector<const Unit*>& units);
 /** Best weapon and target from where the unit stands, if anything is worth it. */
 std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot);
+/** Best place to fire at only to keep heads down, for somebody with a machine gun: an enemy in sight, or where one was. */
+std::optional<Point> targetToSuppress(const Situation& now, const Unit& unit, const Weapon& weapon);
 /** What the unit's main weapon could do from here once it has its action back. */
 double nextShotValue(const Situation& now, Unit& unit);
 /** Share of `unit` that `foe`'s best weapon could destroy in one turn, given a clear shot. */
@@ -54,6 +60,10 @@ double menace(const Battle& battle, const Unit& foe, const Unit& unit);
 double dangerTo(const Situation& now, const Unit& unit);
 /** Has an enemy on the ground, closer than this, a clear line to the unit? */
 bool isWatched(const Situation& now, const Unit& unit, double within);
+/** How many enemies could notice somebody there: those in sight or seen lately, and perhaps one who looks out from the goal. */
+double exposureOf(const Situation& now, const Unit& unit);
+/** The direction in which the fewest others watch, for somebody who has no enemy in sight. */
+Point groundToWatch(const Situation& now, const Unit& unit);
 
 // ── Spots.cpp ──
 

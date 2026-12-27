@@ -17,6 +17,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.fitted = planned.fitted;
     unit.boost = planned.boost;
     unit.isAllied = planned.isAllied;
+    unit.band = planned.band;
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires

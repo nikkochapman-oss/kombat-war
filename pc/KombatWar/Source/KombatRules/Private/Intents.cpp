@@ -3,7 +3,6 @@
 namespace kombat {
 namespace {
 
-constexpr double RECKLESS = .12, CAREFUL = .9; // weight of the danger to the worst soldiers and to the best
 constexpr double SOLDIER_PRIZE = .6;           // a soldier alone does not hold a village
 
 /** Must this side take the goal now, whatever it costs? */
@@ -13,13 +12,11 @@ bool isPressing(const Battle& battle, int side) {
     return (goal.win[enemy] > 0 && battle.hold[enemy] >= goal.win[enemy] - 2) || (battle.turn > goal.limit - 9 && goal.holder != side);
 }
 
-} // namespace
-
+/** The place a unit is drawn towards. */
 Point destination(const Battle& battle, const Unit& unit) {
     const UnitKind& kind = kindOf(unit);
     const Goal& goal = battle.goal;
     const double forward = unit.side ? 1 : -1; // side 0 starts at the bottom and attacks up the map
-    if (unit.isAllied && battle.call && !kind.air) return battle.call->at;
     if (unit.guards) return *unit.guards;
     if (unit.kind == KindId::Lancet) { // hunts howitzers, as the real one does
         const auto gun = std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side != unit.side && isGun(kindOf(other)) && other.loud; });
@@ -32,7 +29,9 @@ Point destination(const Battle& battle, const Unit& unit) {
     return isGun(kind) ? Point{500, unit.side ? 100.0 : 1300.0} : Point(goal);
 }
 
-Wish wishFor(const Situation& now, const Unit& unit) {
+} // namespace
+
+Wish ownWish(const Situation& now, const Unit& unit) {
     const Battle& battle = now.battle;
     const UnitKind& kind = kindOf(unit);
     const bool isUrgent = isPressing(battle, unit.side);
@@ -44,7 +43,18 @@ Wish wishFor(const Situation& now, const Unit& unit) {
     double fear = isUrgent ? .35 : .6;
     if (isSoldier(unit)) fear = unit.skill <= CONSCRIPT ? RECKLESS : unit.skill >= SEASONED ? CAREFUL : fear; // conscripts are sent straight on
     const double pull = isSoldier(unit) ? SOLDIER_PRIZE : 1;
-    return {destination(battle, unit), (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * (unit.guards ? 0 : pull), fear, isWary && !unit.guards};
+    Wish wish;
+    wish.goal = destination(battle, unit);
+    wish.prize = (isHeldByFriend ? 1.0 : 3.0) * (isUrgent ? 2 : 1) * (unit.guards ? 0 : pull);
+    wish.fear = fear;
+    wish.standOff = isWary && !unit.guards ? 240 : 0;
+    wish.stride = unit.guards ? 40 : isSoldier(unit) ? 60 : kind.inf ? 130 : 170;
+    return wish;
+}
+
+Wish wishFor(const Situation& now, const Unit& unit) {
+    const auto told = now.wishes.find(unit.id);
+    return told == now.wishes.end() ? ownWish(now, unit) : told->second;
 }
 
 } // namespace kombat

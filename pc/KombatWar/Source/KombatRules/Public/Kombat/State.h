@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "Kombat/Bands.h"
 #include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
@@ -82,6 +83,7 @@ struct Unit : Point {
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
+    int band = 0;                      // number in Plan::bands, from 1
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
@@ -165,6 +167,7 @@ struct PlannedUnit : Point {
     };
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
+    int band = 0;                      // number in Plan::bands, from 1
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -183,6 +186,7 @@ struct Plan {
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
     std::vector<Wave> waves;           // of side 1
+    std::vector<Band> bands;           // units that the computer leads together
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point

@@ -16,7 +16,9 @@ struct Threat {
     double loss = 0;
 };
 
-/** Launchers and hand grenades cover the unit itself; artillery smoke covers its friends. */
+constexpr double TOGETHER = 25; // metres within which a hand grenade's smoke helps other soldiers too
+
+/** Launchers cover the unit itself, a soldier's grenade also those beside him, and artillery smoke covers its friends. */
 std::vector<Threat> threatsTo(const Situation& now, Unit& unit, const Weapon& smoke) {
     std::vector<Threat> threats;
     const auto add = [&](Unit& victim) {
@@ -24,12 +26,15 @@ std::vector<Threat> threatsTo(const Situation& now, Unit& unit, const Weapon& sm
             if (!kindOf(*foe).air && hasLine(now.battle, *foe, victim)) threats.push_back({&victim, foe, menace(now.battle, *foe, victim) * worthOf(victim) * (.5 + health(victim) / 2)});
         }
     };
-    if (!smoke.still) {
-        add(unit);
-    } else {
+    if (smoke.still) {
         for (Unit& other : now.battle.units) {
             if (other.side == unit.side && &other != &unit && !kindOf(other).air) add(other);
         }
+        return threats;
+    }
+    add(unit);
+    for (Unit& other : now.battle.units) {
+        if (isSoldier(unit) && isSoldier(other) && &other != &unit && other.side == unit.side && gap(other, unit) < TOGETHER) add(other);
     }
     return threats;
 }
@@ -51,7 +56,7 @@ std::optional<Shot> smokePlan(const Situation& now, Unit& unit) {
     if (weapon == kindOf(unit).weapons.end()) return std::nullopt;
     const std::vector<Threat> threats = threatsTo(now, unit, *weapon);
     const std::vector<const Unit*> grounded = onTheGround(now.foes);
-    const Situation onGround{now.battle, grounded, now.known};
+    const Situation onGround{now.battle, grounded, now.known, now.memory, now.wishes};
     std::optional<Shot> best;
     for (const auto [victim, foe, loss] : threats) {
         if (loss < .8 || gap(*victim, *foe) < 60) continue;

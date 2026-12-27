@@ -3,7 +3,9 @@
 namespace kombat {
 namespace {
 
-constexpr double HOPELESS = .75; // trouble at the gun or the wheel that is worth a turn to end
+constexpr double HOPELESS = .75;   // trouble at the gun or the wheel that is worth a turn to end
+constexpr int REMEMBERS_FOR = 3;   // rounds
+constexpr double CLOSE_LOOK = 60, BODY_SEEN_FROM = 240; // metres from which it is certain that nobody is there any more, or that he has fallen
 
 /** Drones scout and strike first, then the howitzer, vehicles and squads, so each acts on what the last one found. */
 int rankInGroup(const Unit& unit) {
@@ -84,31 +86,46 @@ const Weapon* sectorWeapon(const Battle& battle, const Unit& unit, const Unit* f
 
 /** A machine gunner with nobody to hit keeps the nearest enemy's head down. */
 std::optional<Outcome> keepHeadsDown(const Situation& now, Unit& unit) {
-    if (!isSoldier(unit) || !unit.main) return std::nullopt;
-    const Weapon* weapon = weaponOf(kindOf(unit), WeaponId::Pk);
-    if (!weapon) return std::nullopt;
-    for (const Unit* foe : now.foes) {
-        if (!isSoldier(*foe) || isPinned(*foe)) continue;
-        if (auto outcome = doSuppress(now.battle, unit, *weapon, *foe)) return outcome;
-    }
-    return std::nullopt;
+    const Weapon* weapon = isSoldier(unit) ? weaponOf(kindOf(unit), WeaponId::Pk) : nullptr;
+    const std::optional<Point> target = weapon ? targetToSuppress(now, unit, *weapon) : std::nullopt;
+    return target ? doSuppress(now.battle, unit, *weapon, *target) : std::nullopt;
 }
 
-/** Soldiers get low once they are where they want to be, and lie down under fire. */
-std::optional<Outcome> getLow(const Situation& now, Unit& unit) {
+/** Soldiers get low once they are where they want to be, and lie down under fire or to stay unseen. */
+std::optional<Outcome> getLow(const Situation& now, Unit& unit, const Wish& wish) {
     if (!isSoldier(unit)) return std::nullopt;
-    const Posture low = unit.pressure > 55 ? Posture::Prone : Posture::Crouch;
+    const Posture low = unit.pressure > 55 || wish.isQuiet ? Posture::Prone : Posture::Crouch;
     return unit.posture >= low ? std::nullopt : doPose(now.battle, unit, low);
 }
 
-/** Up again to walk, unless too much is flying about. */
-std::optional<Outcome> getUp(const Situation& now, Unit& unit) {
-    if (!isSoldier(unit) || unit.moved || unit.posture == Posture::Stand || unit.pressure > 45) return std::nullopt;
-    return gap(unit, destination(now.battle, unit)) > 40 ? doPose(now.battle, unit, Posture::Stand) : std::nullopt;
+/** Up again to walk, unless too much is flying about. Whoever must not be seen goes bent low. */
+std::optional<Outcome> getUp(const Situation& now, Unit& unit, const Wish& wish) {
+    const Posture upright = wish.stealth > 0 ? Posture::Crouch : Posture::Stand;
+    if (!isSoldier(unit) || unit.moved || wish.stays || unit.posture == upright || unit.pressure > 45) return std::nullopt;
+    return gap(unit, wish.goal) > std::max(40.0, wish.standOff) ? doPose(now.battle, unit, upright) : std::nullopt;
+}
+
+/** Snap shots would give away whoever has to stay unseen. */
+std::optional<Outcome> keepQuiet(const Situation& now, Unit& unit, const Wish& wish) {
+    return isSoldier(unit) && unit.holdsFire != wish.isQuiet ? doHoldFire(now.battle, unit, wish.isQuiet) : std::nullopt;
+}
+
+/** Smoke in front of those who are about to run. */
+std::optional<Outcome> screenTheRush(const Situation& now, Unit& unit, const Wish& wish) {
+    if (!wish.screens || unit.moved || !isSoldier(unit)) return std::nullopt;
+    const std::optional<Shot> screen = smokePlan(now, unit);
+    return screen ? fire(now, unit, *screen) : std::nullopt;
+}
+
+/** A grenade first when the enemy is close enough for one. */
+std::optional<Outcome> throwGrenade(const Situation& now, Unit& unit, const Wish& wish) {
+    if (!isSoldier(unit) || wish.isQuiet) return std::nullopt;
+    const std::optional<Shot> grenade = bestShot(now, unit, WeaponSlot::Bonus);
+    return grenade ? fire(now, unit, *grenade) : std::nullopt;
 }
 
 /** Whoever has not fired covers the ground that the enemy will come over. */
-std::optional<Outcome> coverSector(const Situation& now, Unit& unit) {
+std::optional<Outcome> coverSector(const Situation& now, Unit& unit, const Wish& wish) {
     if (now.battle.rules != RuleSet::Pc || !unit.main || unit.sector) return std::nullopt;
     const std::vector<const Unit*> grounded = onTheGround(now.foes);
     const auto nearest = std::ranges::min_element(grounded, {}, [&](const Unit* foe) { return gap(*foe, unit); });
@@ -116,22 +133,53 @@ std::optional<Outcome> coverSector(const Situation& now, Unit& unit) {
     const Weapon* weapon = sectorWeapon(now.battle, unit, foe);
     if (!weapon) return std::nullopt;
     const Point ahead = facing(0, 100, guardFace(now.battle, unit, unit, &now.known));
-    return doSector(now.battle, unit, *weapon, foe ? Point(*foe) : Point{std::clamp(unit.x + ahead.x, 1.0, MW - 1), std::clamp(unit.z + ahead.z, 1.0, MH - 1)}, false);
+    const Point front = wish.sharesGround ? groundToWatch(now, unit) : Point{std::clamp(unit.x + ahead.x, 1.0, MW - 1), std::clamp(unit.z + ahead.z, 1.0, MH - 1)};
+    return doSector(now.battle, unit, *weapon, foe ? Point(*foe) : front, false);
+}
+
+/** Notes where the enemies in sight are, and forgets the others when their place turns out empty or when too much time has gone by. */
+void remember(const Battle& battle, const std::vector<const Unit*>& foes, const Known& known, Memory& memory) {
+    const auto isViewed = [&](Point place, double within) {
+        return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == battle.side && gap(unit, place) < within && clear(battle, unit, eyeOf(unit), place, 1); });
+    };
+    std::erase_if(memory, [&](const auto& entry) {
+        const auto& [id, sighting] = entry;
+        if (known.contains(id)) return false;
+        const bool isDown = !findUnit(battle, id);
+        return battle.turn - sighting.turn > REMEMBERS_FOR || isViewed(sighting, isDown ? BODY_SEEN_FROM : CLOSE_LOOK);
+    });
+    for (const Unit* foe : foes) {
+        if (kindOf(*foe).air) continue;
+        Sighting& sighting = memory[foe->id];
+        static_cast<Point&>(sighting) = *foe;
+        sighting.turn = battle.turn;
+        if (!foe->loud || sighting.lastShot == battle.turn) continue;
+        sighting.shots++;
+        sighting.lastShot = battle.turn;
+    }
 }
 
 /** First pass: launch a drone, or move, then main weapon, then bonus weapon. */
 std::optional<Outcome> act(const Situation& now, Unit& unit) {
+    const Wish wish = wishFor(now, unit);
     if (auto outcome = changeSeats(now.battle, unit)) return outcome;
-    if (auto outcome = getUp(now, unit)) return outcome;
+    if (auto outcome = keepQuiet(now, unit, wish)) return outcome;
+    if (wish.suppresses) {
+        if (auto outcome = keepHeadsDown(now, unit)) return outcome;
+    }
+    if (auto outcome = throwGrenade(now, unit, wish)) return outcome;
+    if (auto outcome = screenTheRush(now, unit, wish)) return outcome;
+    if (auto outcome = getUp(now, unit, wish)) return outcome;
     if (auto outcome = doLaunch(now.battle, unit)) return outcome;
     if (auto outcome = catchLift(now.battle, unit)) return outcome;
     if (auto outcome = dropOff(now, unit)) return outcome;
     const UnitKind& kind = kindOf(unit);
     const std::optional<Shot> shot = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt;
     const bool isReady = shot && shot->value > strikeBar(now.battle, unit, false);
-    if (!unit.moved && unit.left > 20 && !isGun(kind) && !(kind.air && isReady)) {
+    if (!unit.moved && !wish.stays && unit.left > 20 && !isGun(kind) && !(kind.air && isReady)) {
         if (auto outcome = moveToBetterSpot(now, unit)) return outcome;
     }
+    if (wish.isQuiet) return std::nullopt;
     if (isReady) {
         if (auto outcome = fire(now, unit, *shot)) return outcome;
     }
@@ -143,6 +191,8 @@ std::optional<Outcome> act(const Situation& now, Unit& unit) {
 
 /** Second pass, once everyone has moved and seen what there is to see: late shots and smoke. */
 std::optional<Outcome> finish(const Situation& now, Unit& unit) {
+    const Wish wish = wishFor(now, unit);
+    if (wish.isQuiet) return getLow(now, unit, wish);
     if (auto outcome = dropOff(now, unit)) return outcome;
     const std::optional<Shot> shot = unit.main ? bestShot(now, unit, WeaponSlot::Main) : std::nullopt;
     if (shot && shot->value > strikeBar(now.battle, unit, true)) {
@@ -151,8 +201,8 @@ std::optional<Outcome> finish(const Situation& now, Unit& unit) {
     const std::optional<Shot> screen = smokePlan(now, unit);
     if (screen) return fire(now, unit, *screen);
     if (auto outcome = keepHeadsDown(now, unit)) return outcome;
-    if (auto outcome = getLow(now, unit)) return outcome; // first, since watching a sector takes all the time a soldier has left
-    return coverSector(now, unit);
+    if (auto outcome = getLow(now, unit, wish)) return outcome; // first, since watching a sector takes all the time a soldier has left
+    return coverSector(now, unit, wish);
 }
 
 /** Last of all, a howitzer that was found gets away. */
@@ -177,9 +227,15 @@ std::optional<Outcome> Commander::step(Battle& battle) {
     }
     std::vector<Unit*> group = active(battle);
     if (whose == Whose::Allies) std::erase_if(group, [](const Unit* unit) { return !unit->isAllied; });
-    std::ranges::stable_sort(group, {}, [](const Unit* unit) { return rankInGroup(*unit); });
 
-    const Situation now{battle, foes, known};
+    Mind& mind = minds[static_cast<std::size_t>(battle.side)];
+    remember(battle, foes, known, mind.memory);
+    const Situation now{battle, foes, known, mind.memory, mind.wishes};
+    planBands(now, battle.side, mind.logs, mind.wishes);
+    std::ranges::stable_sort(group, {}, [&](const Unit* unit) {
+        const auto wish = mind.wishes.find(unit->id);
+        return std::pair(wish == mind.wishes.end() ? 0 : wish->second.order, rankInGroup(*unit));
+    });
     for (Unit* unit : group) {
         if (stageOf(battle, *unit) != Stage::Fresh) continue;
         if (auto outcome = act(now, *unit)) return outcome;
