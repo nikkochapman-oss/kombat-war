@@ -186,7 +186,7 @@ bool isSound(const Campaign& campaign) {
     const bool isUnderway = truth.attack && truth.attack->underway;
     if (picture.sortie) {
         const Sortie& sortie = *picture.sortie;
-        if (sortie.people.empty() || !std::ranges::all_of(sortie.people, isPerson) || !std::ranges::all_of(sortie.teams, isTeam) || (sortie.vehicle && !isVehicle(*sortie.vehicle))) return false;
+        if (sortie.people.empty() || sortie.teams.empty() || !std::ranges::all_of(sortie.people, isPerson) || !std::ranges::all_of(sortie.teams, isTeam) || (sortie.vehicle && !isVehicle(*sortie.vehicle))) return false;
         if ((sortie.operation.kind == OperationKind::Hold && !isUnderway) || (sortie.operation.isLast && !picture.last) || (sortie.operation.sought && !isPerson(*sortie.operation.sought))) return false;
     }
     return !isHeld || isUnderway || picture.hasFought || campaign.epilogue;

@@ -130,6 +130,10 @@ TEST("something that is not a saved campaign is turned down, wherever it breaks 
     campaign = quietCampaign();
     campaign.picture.trust.push_back({1, 99, 50});
     CHECK(!load(save(campaign)));
+    campaign = quietCampaign();
+    CHECK(begin(campaign, {.kind = OperationKind::Assault, .target = HirkaKrynytsia}) && load(save(campaign)));
+    campaign.picture.sortie->teams.clear();
+    CHECK(!load(save(campaign)));
 }
 
 TEST("the war changes after a few fights for ground, months pass, and what was cut off is gone") {

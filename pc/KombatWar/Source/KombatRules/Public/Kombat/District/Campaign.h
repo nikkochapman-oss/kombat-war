@@ -177,8 +177,8 @@ struct Picture {
     int exchangeValue = 0;             // of the prisoners we have handed over
 
     Rival rival;
-    std::optional<int> reporterLeaves{}; // the day on which the war reporter goes again who is with us and would like to come along
-    int stories = 0;                   // that he got
+    std::optional<int> reporterLeaves{}; // a war reporter is with us until this day, and would like to come along
+    int stories = 0;                   // about us that people have read
     std::vector<Fought> diary;
     std::vector<News> news;            // of last night
 };

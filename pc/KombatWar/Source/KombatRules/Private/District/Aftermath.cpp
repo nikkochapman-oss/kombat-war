@@ -118,7 +118,7 @@ void succeed(Campaign& campaign, const Sortie& sortie, const BattleResult& resul
             if (result.target != TargetFate::Killed && result.target != TargetFate::Captured) break;
             truth.officer = sourceOf(Holder::Them); // another one takes over
             alarm(campaign, place);
-            behead(campaign, place);
+            loseHeart(campaign, place);
             if (truth.attack) postponeAttack(campaign, 3);
             break;
         case BreakOut:

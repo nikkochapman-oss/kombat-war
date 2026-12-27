@@ -1,11 +1,11 @@
-// The war reporter. What people read about us comes back as equipment, or as blame if he is hurt.
+// The war reporter. What people read about us comes back as equipment and gifts, and whoever lets a civilian get hurt is blamed.
 #include "Internals.h"
 
 namespace kombat::district {
 namespace {
 
 constexpr int COMES = 10, STAYS = 3;               // percent a night, and days
-constexpr int SEES_ENOUGH = 65;                    // percent, from near by. At the front he always does
+constexpr int SEES_ENOUGH = 65;                    // percent, from near by. From the front it is always enough
 constexpr int PRAISE = 3, BLAME = 12;              // standing
 constexpr int PROPER_DRONES = 4, ROCKETS = 3;      // equipment for a clean win
 constexpr int FEWEST_GIFTS = 3, MOST_GIFTS = 6;    // drones that ordinary people pay for

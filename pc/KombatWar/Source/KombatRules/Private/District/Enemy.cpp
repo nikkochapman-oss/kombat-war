@@ -285,7 +285,7 @@ void beginAttack(Campaign& campaign) {
 
 void alarm(Campaign& campaign, PlaceId place) { campaign.truth.wary[place] = campaign.picture.day + WARY_FOR; }
 
-void behead(Campaign& campaign, PlaceId place) {
+void loseHeart(Campaign& campaign, PlaceId place) {
     for (const PlaceId near : allPlaces()) {
         Force& force = campaign.truth.forces[near];
         if (near == place || areNeighbours(near, place)) force.skill = std::max(CONSCRIPT, force.skill - 1);
