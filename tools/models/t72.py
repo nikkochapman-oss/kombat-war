@@ -31,7 +31,7 @@ FENDER, FENDER_OUT = 1.10, 1.74
 FRONT, BACK = -3.43, 3.43                                           # ends of the mudguards
 
 TRACK_X, TRACK_WIDE, PITCH = 1.395, .58, .164
-WHEEL, HALF_LINK = .375, .045
+WHEEL, TYRE, HALF_LINK = .375, .062, .045
 LOW = WHEEL + 2 * HALF_LINK                                         # height of the axles above the ground
 WHEELS_AT = tuple(np.linspace(-2.19, 2.08, 6))
 SPROCKET, IDLER = (2.88, .76, .305), (-2.93, .78, .285)             # y, z, radius
@@ -56,9 +56,9 @@ def t72b3(look, seed=72):
 
 def chassis(tank, look):
     """Hull, wheels and tracks, which other vehicles use as well."""
-    tank.fit('hull')
+    tank.fit('hull', move(z=-TYRE if look.burnt else 0))                                            # without rubber on its wheels it sits lower
     hull(tank, look)
-    running_gear(tank)
+    running_gear(tank, look)
 
 
 # ── Wheels and tracks ──
@@ -66,9 +66,9 @@ def chassis(tank, look):
 LEFT_RIGHT = (1, 'left'), (-1, 'right')
 
 
-def running_gear(tank):
+def running_gear(tank, look):
     path = track_path([(y, LOW, WHEEL + HALF_LINK) for y in WHEELS_AT]
-                      + [(y, z, r + HALF_LINK) for y, z, r in (SPROCKET, *ROLLERS, IDLER)], sag=.02)
+                      + [(y, z, r + HALF_LINK) for y, z, r in (SPROCKET, *ROLLERS, IDLER)], sag=.05 if look.burnt else .02)
     m = tank.part('hull')
     lay_track(tank.part('track'), path, 0, TRACK_WIDE, PITCH)
     road_wheel(tank.part('wheel'), HERE, WHEEL, .46, .10)
@@ -84,13 +84,12 @@ def running_gear(tank):
         for y, z, r in ROLLERS:
             lathe(m, 'TrackRubber', [(.03, -.05), (r, -.05), (r, .05), (.03, .05)], outward(side, 1.22, y, z), 16)
             rod(m, 'Armour', (side * 1.0, y, z), (side * 1.29, y, z), .04)
-        tank.fit(f'track_{name}', move(side * TRACK_X), 'hull', 'track')
+        tank.fit(f'track_{name}', move(side * TRACK_X, z=TYRE if look.burnt else 0), 'hull', 'track')
 
 
 def road_wheel(m, at, radius, wide, gap, ribs=8):
     """Two cast discs with thick rubber tyres. The outer face is hollow, with ribs from the hub to the rim."""
-    disc, tyre, face = (wide - gap) / 2, .062, wide / 2
-    r = radius - tyre
+    disc, face, r = (wide - gap) / 2, wide / 2, radius - TYRE
     for low in (-wide / 2, gap / 2):
         lathe(m, 'TrackRubber', [(r, low), (radius - .012, low), (radius, low + .012), (radius, low + disc - .012), (radius - .012, low + disc),
                                  (r, low + disc)], at, 28)
@@ -775,8 +774,91 @@ def _cover(m):
 
 def regular(tank):
     """As it leaves the depot: complete, with a rolled tarpaulin and the bars all round."""
-    _rear_bars(tank.parts['hull'])
-    armour.roll(tank.parts['turret'], (-.42, 1.28, .77), (.52, 1.22, .77), .085)
+    _rear_bars(tank.part('hull'))
+    armour.roll(tank.part('turret'), (-.42, 1.28, .77), (.52, 1.22, .77), .085)
+
+
+def worn(tank):
+    """After months at the front: a cage against drones over the turret, a jammer, baggage, armour lost here and there."""
+    turret, hull = tank.part('turret'), tank.part('hull')
+    _rear_bars(hull)
+    tank.fit('cage', parent='turret')
+    cage(tank.part('cage'))
+    armour.roll(turret, (-.46, 1.25, .79), (.56, 1.21, .79), .10)
+    for x, y, a in ((-.86, 1.10, .5), (.98, 1.02, -.6)): armour.pack(turret, move(x, y, .58) @ spin(a), .52, .36, .30)
+    armour.log(hull, (-1.52, .75, 1.47), (-1.46, 2.75, 1.47), .085)
+    armour.log(hull, (-1.32, .95, 1.45), (-1.29, 2.62, 1.45), .065)
+    armour.roll(hull, (1.18, 1.96, 1.50), (1.60, 2.70, 1.50), .11)
+    for i, slot in enumerate(('ArmourOther', 'Armour')): armour.canister(hull, move(1.20 + i * .19, 1.80, 1.40) @ spin(QUARTER + .1 * i), slot)
+    armour.spare_links(hull, on_front(0, 1.14, .10), 5, .50, PITCH)
+    armour.drape(hull, [hull], ((-1.10, 1.05), (.95, 1.95)), 'Canvas', .05, 1.4, .014, 1.36, .05)
+    camouflage_strips(tank.part('gun'), .95, 3.9)
+
+
+def cage(m):
+    """The roof against drones: a welded frame of steel tube on six posts, mesh over it and down three sides, patched with what was at hand."""
+    roof = [(-1.50, -1.18, 1.52), (1.46, -1.20, 1.50), (1.50, 1.98, 1.55), (-1.46, 1.96, 1.53)]
+    hem = [(-1.86, -1.30, .84), (1.84, -1.32, .84), (1.88, 2.16, .80), (-1.84, 2.14, .82)]
+    feet = [(-1.18, -.82, .52), (1.18, -.40, .50), (.92, 1.18, .60), (-.88, 1.16, .60)]
+    tubes = armour.ring_lines(roof) + list(zip(feet, roof)) + [((-1.48, .38, 1.525), (1.48, .38, 1.525)), ((0, -1.19, 1.51), (.02, 1.97, 1.54))]
+    for start, end in tubes: _square_tube(m, start, end, .040)
+    for start, end in list(zip(roof, hem)) + armour.ring_lines(hem)[1:]: _square_tube(m, start, end, .025)
+    for k in SIDES:
+        _square_tube(m, (k * 1.30, .30, .55), (k * 1.48, .38, 1.52), .035)
+        rod(m, 'Cage', (k * 1.30, .30, .56), (k * 1.72, .42, 1.08), .010)
+    armour.lattice(m, roof, .10, .0040)
+    for a, b in ((1, 2), (2, 3), (3, 0)):
+        armour.lattice(m, (roof[a], roof[b], hem[b], hem[a]), .10, .0040, loss=.07)
+        middle = [np.add(p, q) / 2 for p, q in ((roof[a], roof[b]), (hem[a], hem[b]))]
+        _square_tube(m, *middle, .025)
+    visor = [(.32, -1.19, 1.505), (1.46, -1.20, 1.50), (1.70, -1.62, 1.18), (.32, -1.60, 1.18)]             # only beside the gun, which must rise
+    for corners in (visor, [(-x, y, z) for x, y, z in visor[::-1]]):
+        armour.lattice(m, corners, .10, .0040, loss=.07)
+        armour.bars(m, armour.ring_lines(corners), .010)
+    for x, y, wide, deep, turn, slot in ((-.74, 1.18, 1.18, 1.30, .02, 'RustySheet'), (.78, 1.12, 1.10, .86, -.05, 'Skirt'), (.66, -.40, 1.26, 1.02, .04, 'ArmourOther')):
+        _dented_sheet(m, move(x, y, 1.556) @ spin(turn), wide, deep, slot)
+    armour.jammer(m, move(-.70, -.72, 1.56) @ spin(.1))
+    m.tube('TrackRubber', [(-.45, -.62, 1.62), (-.1, -.2, 1.57), (-.2, .3, 1.56), (-.42, .42, 1.2), (-.46, .35, .95)], .012, 6)
+    armour.drape(m, [m], ((-1.78, .45), (1.80, 2.32)), 'Net', .06, 2.0, .020, .86, .16)
+
+
+def _square_tube(m, start, end, wide):
+    at, long = along(start, end)
+    block(m, 'Cage', (0, 0, long / 2), (wide, wide, long), at, .004)
+
+
+def _dented_sheet(m, at, wide, deep, slot):
+    """A sheet of steel tied on top of the mesh, no longer flat."""
+    columns, rows = max(3, round(wide / .16)), max(3, round(deep / .16))
+    x, y = np.meshgrid(np.linspace(-wide / 2, wide / 2, columns), np.linspace(-deep / 2, deep / 2, rows))
+    shell(m, slot, np.stack([x, y, m.rng.uniform(0, .014, x.shape)], -1), .003, at)
+    for px, py in ((-.44, -.44), (.44, -.44), (.44, .44), (-.44, .44)):
+        m.tube('BareSteel', [(px * wide - .03, py * deep, -.03), (px * wide, py * deep, .02), (px * wide + .03, py * deep, -.03)], .003, 4, at)
+
+
+def camouflage_strips(m, start, end):
+    """Strips of cloth knotted round the barrel, to break its straight line."""
+    for _ in range(int((end - start) * 150)):
+        y, a, long = -m.rng.uniform(start, end), m.rng.uniform(0, math.tau), m.rng.uniform(.06, .15)
+        place = move(.112 * math.cos(a), y, .112 * math.sin(a)) @ spin(-a + QUARTER, 'y') @ spin(m.rng.uniform(-.9, .9), 'z') @ spin(m.rng.uniform(.1, .8), 'x')
+        half, curl = m.rng.uniform(.012, .024), m.rng.uniform(-.02, .03)
+        points = np.array([[(-half, k * long, curl * k * k), (half, k * long, curl * k * k)] for k in (0, .5, 1)])
+        m.grid(('Canvas', 'Strap')[m.rng.integers(2)], points, points[..., :2], place)
+
+
+def burnt(tank):
+    """After the ammunition has gone up: the turret has been lifted and has come down askew, the gun rests on the front plate, hatches are open."""
+    _rear_bars(tank.part('hull'))
+    tank.fit('cage', parent='turret')
+    cage(tank.part('cage'))
+    tank.burn(('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net', 'RustySheet'))
+    tank.fit('turret', tank.where('turret') @ move(.16, .10, .10) @ spin(.62) @ spin(.075, 'y') @ spin(.05, 'x'), 'hull')
+    for name, wear in (('commander_hatch', -1.95), ('gunner_hatch', -2.05), ('gun', .135)): tank.joints[name].place = tank.joints[name].place @ spin(wear, 'x')
+    del tank.joints['roof_gun']
+    for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):                 # thrown off, lying about
+        tank.fit(f'thrown_{i}', move(x, y, .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x') @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
 
 
 REGULAR = Look('regular', dress=regular)
+WORN = Look('worn', .09, .14, 1.0, dress=worn)
+BURNT = Look('burnt', .30, .0, 2.2, True, burnt)

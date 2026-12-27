@@ -46,6 +46,8 @@ T72_RUTS = Ruts(t72.TRACK_X, t72.TRACK_WIDE, t72.PITCH)
 
 EXHIBITS = {
     't72b3_regular': Exhibit(t72.t72b3, t72.REGULAR, Finish(('#3d4833',), '#3d4833', .40, .40, .20, .70), T72_RUTS, aimed(.10, .03, .12)),
+    't72b3_worn': Exhibit(t72.t72b3, t72.WORN, Finish(('#414a35',), '#6f6a4c', .85, .62, .55, 1.35), T72_RUTS, aimed(-.12, .02, .05)),
+    't72b3_burnt': Exhibit(t72.t72b3, t72.BURNT, Finish(('#3d4833',), '#3d4833', 0, .10, .10, .30, True), T72_RUTS),
 }
 
 
@@ -140,7 +142,7 @@ VIEWS = {                                                           # turn, heig
 
 def take(name, view, draft=False):
     exhibit = EXHIBITS[name]
-    field_road([0], exhibit.ruts, 42000, 30)
+    field_road([0], exhibit.ruts, 42000, 30, scorched=exhibit.finish.burnt)
     _far_country()
     stand(exhibit.vehicle(), exhibit.finish, turned=exhibit.turned if view != 'side' else {})
     if view == 'side': _put_figure(2.3, 4.6)
@@ -150,7 +152,7 @@ def take(name, view, draft=False):
     bpy.context.scene.cycles.adaptive_threshold = .05                                  # stop early where the picture is calm already
     folder = OUT / 'draft' if draft else OUT
     folder.mkdir(parents=True, exist_ok=True)
-    render(folder / f'{name}_{view}.png', *((1600, 12) if draft else (1920, 32)), .75, (16, 10), 64)
+    render(folder / f'{name}_{view}.png', *((1100, 10) if draft else (1920, 32)), .75, (16, 10), 64)
     print('picture', folder / f'{name}_{view}.png')
 
 

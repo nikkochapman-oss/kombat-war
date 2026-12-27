@@ -567,6 +567,7 @@ class Look:
     missing: float = 0.0                                            # share of bricks that are gone
     mismatched: float = 0.0                                         # share taken from other vehicles
     battered: float = 0.0                                           # 0 straight from the depot, 1 knocked about
+    burnt: bool = False                                             # rubber, cloth and wood are gone
     dress: Callable = lambda tank: None                             # adds what the crew has added
 
 
@@ -596,6 +597,11 @@ class Vehicle:
         carrier = self.where(joint.parent, turned) if joint.parent else HERE
         return carrier @ joint.place @ turned.get(name, HERE)
 
+    def burn(self, slots=('Canvas', 'Pouch', 'Strap', 'Skirt', 'TrackRubber', 'Lens', 'LampRed', 'WoodBrown', 'LogEnd', 'Net')):
+        """Takes away everything a fire eats."""
+        for m in self.parts.values():
+            for slot in slots: m._parts.pop(slot, None)
+
     def triangle_count(self): return sum(self.parts[joint.part].triangle_count() for joint in self.joints.values())
 
     def corners(self):
@@ -606,7 +612,7 @@ class Vehicle:
     def lighter(self, budget, smallest):
         """The same vehicle for a view from further away: nothing smaller than `smallest` metres, and about `budget` triangles."""
         light = Vehicle()
-        light.joints, light.parts = self.joints, {name: _without_small(m, smallest) for name, m in self.parts.items()}
+        light.joints, light.parts = {k: j for k, j in self.joints.items() if self.parts[j.part].slots}, {name: _without_small(m, smallest) for name, m in self.parts.items()}
         share = min(1, budget / light.triangle_count())
         light.parts = {name: _simplified(m, share) for name, m in light.parts.items()}
         return light

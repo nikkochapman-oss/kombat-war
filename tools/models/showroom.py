@@ -239,8 +239,8 @@ class Ruts:
     pitch: float
 
 
-def _field_road():
-    """The kit's grass and dirt road, blended by the painted share."""
+def _field_road(scorched):
+    """The kit's grass and dirt road, blended by the painted share. `scorched` blackens it where a vehicle has burnt."""
     m = bpy.data.materials.new('field road')
     m.use_nodes = True
     n, layers = Nodes(m.node_tree), []
@@ -249,11 +249,17 @@ def _field_road():
         place = n.new('UVMap', uv_map=layer).node
         layers.append(_copied(material(slot).node_tree, m.node_tree, place, tile_of(slot)))
     out = next(node for node in m.node_tree.nodes if node.type == 'OUTPUT_MATERIAL')
-    n.give(out.inputs['Surface'], n.new('MixShader', n.new('VertexColor', layer_name='share'), *layers))
+    ground = n.new('MixShader', n.new('VertexColor', layer_name='share'), *layers)
+    if scorched:
+        where = n.tree.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+        away = n.new('VectorMath', n.vector('MULTIPLY', where, (1, .62, 0)), operation='LENGTH', out=1)
+        edge = n.math('ADD', away, n.math('MULTIPLY_ADD', n.noise(where, 1.1, 6, .65), 3.4, -1.7))
+        ground = n.new('MixShader', n.math('MULTIPLY', n.step(edge, 3.9, 2.3), .93), ground, n.new('BsdfDiffuse', linear('#1b1917')))
+    n.give(out.inputs['Surface'], ground)
     return m
 
 
-def _land(roads, ruts, half=34, step=.10):
+def _land(roads, ruts, scorched, half=34, step=.10):
     """Grass with field roads along y, and in each road the two ruts that the tank has made."""
     axis = np.arange(-half, half + step, step)
     x, y = np.meshgrid(axis, axis)
@@ -276,18 +282,19 @@ def _land(roads, ruts, half=34, step=.10):
         mesh.uv_layers.new(name=layer).data.foreach_set('uv', np.stack([across, y], -1).reshape(-1, 2)[corners].ravel())
     share = np.clip((ROAD - .10 - off - .45 * wander + rng.normal(0, .12, x.shape)) / .45, 0, 1)
     mesh.color_attributes.new('share', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.repeat(share.ravel(), 4))
-    mesh.materials.append(_field_road())
+    mesh.materials.append(_field_road(scorched))
     mesh.shade_smooth()
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('land', mesh))
 
 
-def _grass(roads, count, reach=26, middle=(0, 0)):
+def _grass(roads, count, reach=26, middle=(0, 0), scorched=False):
     """Tufts thick beside the road, thin on its crown, none where tracks run or tanks stand."""
     rng, spots = np.random.default_rng(9), {name: [] for name in ('grass_dry', 'grass_green', 'grass_tall')}
     for x, y in rng.uniform(-reach, reach, (count, 2)) + middle:
         off = min(abs(x - road) for road in roads)
         patch = noise.noise((x * .16, y * .16, 2))
         if off < 1.95 + .5 * rng.random() and not (off < .6 and rng.random() < .12 and abs(y) > 3.6): continue
+        if scorched and math.hypot(x, y * .62) < 3.6: continue
         green = noise.noise((x * .1, y * .1, 8)) > .05
         kind = 'grass_tall' if patch > .12 and off > 2.7 and rng.random() < .5 else 'grass_green' if green else 'grass_dry'
         spots[kind].append((x, y, rng.uniform(0, 6.3), rng.uniform(.4, .85) * (.7 if off < 2.6 else 1)))
@@ -306,6 +313,6 @@ def _clods(roads, ruts):
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('clods', _object('clods', m, material)))
 
 
-def field_road(roads, ruts, tufts, reach=26, middle=(0, 0)):
-    """An empty scene with field roads along y through dry grass."""
-    fresh(); _land(roads, ruts); _grass(roads, tufts, reach, middle); _clods(roads, ruts)
+def field_road(roads, ruts, tufts, reach=26, middle=(0, 0), scorched=False):
+    """An empty scene with field roads along y through dry grass, burnt black round the middle if `scorched`."""
+    fresh(); _land(roads, ruts, scorched); _grass(roads, tufts, reach, middle, scorched); _clods(roads, ruts)
