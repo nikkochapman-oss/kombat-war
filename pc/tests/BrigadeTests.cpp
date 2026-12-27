@@ -222,7 +222,7 @@ TEST("an order to hold at any cost cannot be slept through, if somebody could ha
         campaign.picture.teams[0].at = campaign.picture.teams[1].at = isNear ? SovynyiHai : DovhiSady;
         campaign.picture.holders[RachyiBrid] = Holder::Them;
         attackNow(campaign, SokolynaMohyla, SovynyiHai, 12);
-        campaign.picture.operations = {{.kind = Hold, .target = SovynyiHai, .order = HoldOrder::AtAnyCost}};
+        campaign.picture.operations.push_back({.kind = Hold, .target = SovynyiHai, .order = HoldOrder::AtAnyCost});
         const int day = campaign.picture.day;
         CHECK(fight(campaign, {.kind = Raid, .target = ChornyiTerykon}, {}, 1)); // fighting somewhere else is no excuse
         CHECK(endDay(campaign) && campaign.picture.holders[SovynyiHai] == Holder::Them && (campaign.truth.deafUntil > day) == isNear);
