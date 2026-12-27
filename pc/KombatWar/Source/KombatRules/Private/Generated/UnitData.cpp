@@ -174,6 +174,7 @@ constexpr Item uaPilotGear[] = {Item::Helmet, Item::Vest, Item::Plates, Item::Ra
 constexpr Weapon ruRifleWeapons[] = {
     {.id = WeaponId::Ak, .name = "AK-12", .shortName = "AK-12", .tip = "The closer, the better.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5, .magazine = 30, .spares = 6, .spends = 10, .reload = 2, .kg = 3.3, .kgEach = 0.551},
     {.id = WeaponId::Frag, .name = "RGN fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{4, 9, 14}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4, .kgEach = 0.31},
+    {.id = WeaponId::Smokeg, .name = "RDG-2 smoke grenade", .shortName = "Smoke", .tip = "Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Bonus, .need = Need::Any, .range = 32, .ammo = 2, .clouds = 1, .cloudR = 11, .area = true, .arc = true, .points = 3, .kgEach = 0.54},
 };
 constexpr std::string_view ruRifleJobs[] = {"Rifleman"};
 constexpr Item ruRifleGear[] = {Item::Helmet, Item::Vest, Item::Plates, Item::Radio};

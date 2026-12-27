@@ -18,21 +18,65 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         dead: 'killed',
         missing: 'left behind on the field',
     };
+    const NO_LIMIT = 1000; // rounds, as in TestBattle.cpp
     const LEADER = 1; // uid
     const MEDIC = 4;
     const firstName = name => name.split(' ')[0];
     const jobOf = kind => book.kinds[kind].name;
 
+    // ── The missions ──
+
+    const squareNews = state => (state.held > 0 ? `Enemy on the square, ${state.held} of ${book.goal.hold} rounds` : 'The square is clear of the enemy');
+    /** `news` is the line at the top. The headings and `reasons` are for the end. */
+    const MISSIONS = [
+        {
+            id: 'assault',
+            name: 'Take the square',
+            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
+            news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
+            won: 'The village is yours',
+            lost: 'The attack has failed',
+            reasons: {},
+        },
+        {
+            id: 'hold',
+            name: 'Hold the square',
+            text: 'You are dug in. Hold for eight rounds, then you may go. He sends untrained men first, a few at a time, to find out who shoots. The ones who follow know what they are doing. Until you may go, he takes the village if he stands on the square alone for three rounds. You may also stay: he has only so many people, and when three quarters of them are lost the rest give up. A T-64 and a squad on your left are led by the computer. They stay where they are and let the enemy come close, unless you call them.',
+            news: state => (state.mayLeave ? 'You have held long enough. Go, or stay and beat them' : squareNews(state)),
+            won: 'The village held',
+            lost: 'The village is lost',
+            reasons: { goal: 'He stands on the square, and you are gone from it.', away: 'You held as long as you were asked to, and everybody who lives is out.' },
+        },
+        {
+            id: 'raid',
+            name: 'Raid on a howitzer',
+            text: 'A howitzer stands in a yard behind the houses, under a net, while its crew sleeps. A few men guard it. Destroy it with a rocket or a drone, or end a round inside the ring round it with no enemy near, and then get everybody out: along your own edge of the map or the near part of either side. Better men will be here from round 12 on, and you have no tank with you.',
+            news: state => (state.mayLeave ? 'The howitzer is gone. Get everybody out' : 'Destroy the howitzer'),
+            won: 'The howitzer is gone',
+            lost: 'The raid has failed',
+            reasons: { time: 'It took too long. The village is full of them now.', away: 'Everybody who lives is out.' },
+        },
+        {
+            id: 'contact',
+            name: 'First contact',
+            text: 'The first morning of the war. There are four of you, and none has been in a fight before. A reconnaissance vehicle is coming down the road ahead of the column, with a few men on foot beside it. They do not expect anybody here. The one with the launcher should watch the road.',
+            news: squareNews,
+            won: 'They will not report back',
+            lost: 'The road is open',
+            reasons: { broken: 'Most of them are down, and the rest have turned back.', time: 'They did not get through.', goal: 'They stand on the square, and you are gone from it.' },
+        },
+    ];
+    const missionOf = state => MISSIONS.find(({ id }) => id === state.mission);
+
     // ── Top ──
 
     function showRound(state) {
         const { goal } = book;
-        byId('round').textContent = state.assault ? `Round ${state.turn}` : `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}`;
+        byId('round').textContent = goal.limit < NO_LIMIT ? `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}` : `Round ${state.turn}`;
         const square = byId('square');
-        square.classList.toggle('bad', !state.assault && state.held > 0);
-        square.classList.toggle('news', Boolean(state.beaten));
-        if (state.assault) square.textContent = state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village';
-        else square.textContent = state.held > 0 ? `Enemy on the square, ${state.held} of ${goal.hold} rounds` : 'The square is clear of the enemy';
+        square.classList.toggle('bad', goal.hold > 0 && !state.mayLeave && state.held > 0);
+        square.classList.toggle('news', Boolean(state.beaten) || state.mayLeave);
+        square.textContent = missionOf(state).news(state);
     }
 
     function banner(text, isEnemy = false) {
@@ -44,7 +88,8 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     // ── The six ──
 
-    function lineFor(unit, casualty) {
+    function lineFor(unit, casualty, isAway) {
+        if (isAway) return 'Out';
         if (casualty) return casualty.dead ? 'Dead' : casualty.safe ? 'Safe in the rear' : casualty.collected ? 'At the collection point' : casualty.carrier ? 'Being carried' : casualty.stable ? 'Down, bleeding stopped' : 'Down, bleeding';
         if (!unit) return 'Dead';
         if (unit.flying) return 'Flying';
@@ -66,7 +111,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 { type: 'button', class: `${look} ${unit && unit.id === selectedId ? 'on' : ''}`, onclick: () => onSelect(unit || casualty) },
                 element('b', {}, firstName(person.name)),
                 element('small', {}, jobOf(person.kind)),
-                element('small', {}, lineFor(unit, casualty))
+                element('small', {}, lineFor(unit, casualty, state.away.some(({ uid }) => uid === i + 1)))
             );
             if (unit) {
                 const bar = element('span', { class: 'press', title: 'Pressure: fire that passes close' }, element('i'));
@@ -187,12 +232,12 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         node.classList.toggle('bad', isBad);
     }
 
-    function showCalls(mode, current) {
-        const CALLS = ['Allies: hold here', 'Allies: push here'];
+    function showCalls(mode, state) {
+        const CALLS = state.units.some(unit => unit.allied) ? ['Allies: hold here', 'Allies: push here'] : [];
         byId('calls').replaceChildren(
             ...CALLS.map((text, kind) => {
                 const isOn = mode.kind === 'call' && mode.call === kind;
-                const isStanding = current?.kind === kind;
+                const isStanding = state.call?.kind === kind;
                 return element('button', { type: 'button', class: isOn ? 'on' : '', onclick: () => onCall(kind) }, isStanding ? `${text} ✓` : text);
             })
         );
@@ -230,19 +275,6 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
     }
     const closeSheet = () => (byId('sheet').hidden = true);
 
-    const MISSIONS = [
-        {
-            id: 'assault',
-            name: 'Take the square',
-            text: 'The enemy is dug in round the village square, and everybody he has is there from the start. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready.',
-        },
-        {
-            id: 'hold',
-            name: 'Hold the square',
-            text: 'He comes at you for ten rounds, untrained men first, sent over the open ground to find out where you are. The ones who follow know what they are doing. He takes the village if he stands on the square alone for three rounds. A T-64 and a squad on your left are led by the computer.',
-        },
-    ];
-
     const goButton = (text, onclick) => element('button', { type: 'button', onclick }, text);
 
     const howTo = () => [
@@ -258,7 +290,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you: Bohdan carries a second NLAW for Taras.'),
             element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
-            element('li', {}, 'The tank and the squad next to you think for themselves. You can only call to them.')
+            element('li', {}, 'Where a tank and a squad are next to you, they think for themselves. You can only call to them.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];
@@ -276,15 +308,15 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
 
     function showEnd(state) {
         const { won, why, fates } = state.over;
+        const mission = missionOf(state);
         const reasons = {
             broken: 'He has lost too many, and the rest of them are falling back.',
-            time: 'The square is still yours, and he has nobody left to send tonight.',
-            wiped: won ? 'None of them is left in the village.' : 'None of your six is left standing.',
-            goal: 'He stands on the square, and you are gone from it.',
+            wiped: won ? 'None of them is left in the village.' : 'None of your people is left standing.',
+            ...mission.reasons,
         };
-        const kills = state.units.concat().filter(({ uid }) => uid);
+        const survivors = [...state.units, ...state.away];
         const report = [
-            `Test battle, ${state.assault ? 'assault' : 'defence'}: ${won ? 'won' : 'lost'} in round ${state.turn}`,
+            `Test battle, ${mission.name}: ${won ? 'won' : 'lost'} in round ${state.turn}`,
             ...book.people.map((person, i) => `${person.name}: ${FATES[fates[i]]}`),
         ].join('\n');
         const copy = goButton('Copy the result', async () => {
@@ -296,19 +328,19 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             }
         });
         sheet(
-            element('h1', {}, state.assault ? (won ? 'The village is yours' : 'The attack has failed') : won ? 'The village held' : 'The village is lost'),
+            element('h1', {}, won ? mission.won : mission.lost),
             element('p', {}, reasons[why]),
             element(
                 'dl',
                 {},
                 book.people.map((person, i) => {
-                    const count = kills.find(({ uid }) => uid === i + 1)?.kills || 0;
+                    const count = survivors.find(({ uid }) => uid === i + 1)?.kills || 0;
                     return element('div', { class: ['unhurt', 'light'].includes(fates[i]) ? '' : 'lost' }, element('dt', {}, person.name), element('dd', {}, `${FATES[fates[i]]}${count ? `, ${count} put out of action` : ''}`));
                 })
             ),
             element('h2', {}, 'What I would like to know'),
             element('ul', {}, element('li', {}, 'Did you care who got hit?'), element('li', {}, 'Was there a moment when you had to think about what to do next?'), element('li', {}, 'What felt slow, unfair or confusing?')),
-            element('div', { class: 'go' }, goButton('Play again', () => onStart(state.assault ? 'assault' : 'hold')), goButton('The other battle', () => onStart(state.assault ? 'hold' : 'assault')), copy, goButton('Look at the field', closeSheet))
+            element('div', { class: 'go' }, goButton('Play again', () => onStart(mission.id)), goButton('Another battle', () => showBriefing()), copy, goButton('Look at the field', closeSheet))
         );
     }
 

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "Kombat/Bands.h"
 #include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
@@ -108,6 +109,8 @@ struct Unit : Point {
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
+    int band = 0;                      // number in Plan::bands, from 1
+    bool isTarget = false;             // what the player has come for, see Leaving.h
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
@@ -203,6 +206,9 @@ struct PlannedUnit : Point {
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
+    bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
+    int band = 0;                      // number in Plan::bands, from 1
+    bool isTarget = false;             // what the player has come for, see Leaving.h
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -221,17 +227,19 @@ struct Plan {
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
     std::vector<Wave> waves;           // of side 1
+    std::vector<Band> bands;           // units that the computer leads together
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
+    int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
 /** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
 enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
-enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken };
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they were sent for, and have left
 struct Verdict {
     int winner = 0;
     Ending why{};
@@ -260,6 +268,7 @@ struct Battle {
     std::vector<Fallen> fallen;
     std::vector<Escaped> escaped;
     std::vector<Casualty> casualties;
+    std::list<Unit> away;              // the player's people who have left, see Leaving.h
     std::vector<CollectionPoint> collectionPoints;
     std::vector<ServiceRecord> service; // what each of the player's own soldiers has done
     std::optional<Call> call;

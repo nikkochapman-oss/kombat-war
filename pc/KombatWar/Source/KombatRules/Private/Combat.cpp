@@ -83,7 +83,7 @@ double blastOnMan(const Field& field, const Weapon& weapon, Point at, bool cameI
     const Map& map = field.map;
     const Point spot = spotOf(squad, man);
     const double stopped = std::max(manCover(map, spot, weapon.airburst) * .85, stopsBlast(field, spot, squad.posture, at, weapon.airburst, cameIn));
-    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - stopped);
+    return 100 * ringDamage(*weapon.blast, gap(spot, at)) * pastWalls(map, at, spot) * (1 - stopped) * splintersOn(squad);
 }
 
 /** What a blast does to the hull of a vehicle or drone. */

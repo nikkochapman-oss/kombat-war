@@ -274,7 +274,7 @@ TEST("the service record tells what really happened to each of ours, and nobody 
     double metres = 0;
     for (std::uint32_t seed = 1; seed <= 6; seed++) {
         Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, seed);
-        CHECK(battle.service.size() == testGroup().size() && !serviceOf(battle, 99));
+        CHECK(battle.service.size() == testGroup(TestMission::Hold).size() && !serviceOf(battle, 99));
         playOut(battle);
         for (const ServiceRecord& record : battle.service) {
             CHECK((record.wounds > 0) == (fateOf(battle, record.uid) != Fate::Unhurt));

@@ -32,7 +32,7 @@ add_library(KombatRules STATIC ${RULE_SOURCES})
 target_include_directories(KombatRules PUBLIC ${RULES}/Public PRIVATE ${RULES}/Private)
 
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS *.cpp)
-list(FILTER TEST_SOURCES EXCLUDE REGEX "Campaigns.cpp$") # programs of their own
+list(FILTER TEST_SOURCES EXCLUDE REGEX "(Campaigns|Skirmishes).cpp$") # programs of their own
 add_executable(kombat-tests ${TEST_SOURCES})
 target_include_directories(kombat-tests PRIVATE ${RULES}/Private) # the tests also look inside
 target_link_libraries(kombat-tests PRIVATE KombatRules)
@@ -43,6 +43,10 @@ target_compile_definitions(kombat-tests PRIVATE
 add_executable(kombat-campaigns Campaigns.cpp Maps.cpp)
 target_link_libraries(kombat-campaigns PRIVATE KombatRules)
 target_compile_definitions(kombat-campaigns PRIVATE MAP_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Content/MapData")
+
+add_executable(kombat-missions Skirmishes.cpp Players.cpp Maps.cpp)
+target_link_libraries(kombat-missions PRIVATE KombatRules)
+target_compile_definitions(kombat-missions PRIVATE MAP_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Content/MapData")
 
 add_executable(kombat-district DistrictCampaigns.cpp DistrictPlayers.cpp PaperBattle.cpp)
 target_include_directories(kombat-district PRIVATE ${RULES}/Private)
