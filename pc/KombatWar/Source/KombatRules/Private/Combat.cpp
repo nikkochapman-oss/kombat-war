@@ -336,6 +336,7 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
         const bool isLegend = has(unit, SoldierTrait::SticksLegend);
         const auto past = [&](double guard) { return isLegend ? std::lerp(guard, 1, SLIPS_BY) : guard; };
         chance *= signalAt(battle, unit, target) * (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1);
+        chance *= traitFactor(target, &Effects::fromAbove);
         for (const Unit& other : battle.units) {
             if (guardsAir(other, unit.side, target)) chance *= past(AIR_GUARD);
             else if (screens(other, unit.side, target)) chance *= past(MG_SCREEN);
@@ -469,6 +470,7 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     order::Fire given{unit.id, weapon.id, Point(target), weapon.mode};
     if (target.unit) given.target = target.unit->id;
     battle.orders.push_back(given);
+    const bool isAmbush = isAmbushing(battle, unit);
     spendTime(unit, weapon);
     unit.aim = math::atan2(target.x - unit.x, unit.z - target.z);
     spendRound(battle, unit, weapon);
@@ -476,7 +478,7 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     Action action;
     const Point at = target;
     shoot(battle, unit, weapon, target, 1, false, action);
-    answerFire(battle, given.unit, at, action);
+    startle(battle, given.unit, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }

@@ -284,6 +284,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     const auto& [planned, stopped] = *walked;
     Action action;
     std::vector<Point> points = planned;
+    const double left = unit.left;
     if (battle.rules == RuleSet::Pc && !kindOf(unit).air) points = runGauntlet(battle, unit, planned, action);
     else action.events.push_back(event::Moved{unit.id, planned});
     if (!isOnField(battle, unit)) {
@@ -298,6 +299,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     unit.z = end.z;
     unit.face = math::atan2(end.x - before.x, before.z - end.z);
     if (!unit.men.empty()) placeSquad(*battle.map, unit, end, guardFace(battle, unit, end), shape.value_or(unit.shape)); // everyone finds his place
+    unit.left = left; // the way was as long as it looked before he was shot at
     spendMetres(unit, spent);
     noteWalk(battle, unit, spent);
     unit.moved = true;

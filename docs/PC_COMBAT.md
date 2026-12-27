@@ -103,22 +103,29 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way.
 - **Sector of fire.** Watching a sector takes all the points that are left. The more there were, the more often he fires.
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
-- **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row of factors, for instance on his pace or his aim far away, and a few are asked for by name in the rules. A soldier has any number of them, and the factors multiply. `PlannedUnit::traits` brings them into a battle.
+- **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row with what it gives and what it costs, in factors, for instance on his pace or his aim far away. A few are asked for by name in the rules. Hardly any is only good or only bad. A soldier has any number of them, and the factors multiply. No trait takes an order away from the player. `PlannedUnit::traits` brings them into a battle.
+- **First reaction.** When fire comes within 30 m for the first time in a battle, or from an enemy nobody had seen, everybody there does something by himself (`Instincts.cpp`). Most hit the deck. From seasoned soldiers on, whoever has good cover only crouches. Some traits decide otherwise. It costs no points, and it ends a walk. On his own turn he does what the player says.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. When somebody gives up is decided elsewhere.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
 
-| Trait | Effect |
-| --- | --- |
-| Calm under fire | Fires a burst back in the enemy's turn when the enemy shoots at anybody within 30 m of him, once until his next turn |
-| Range washout, range star | Aim up to 30 m and from 100 m: 120% and 60%, or 75% and 130%. The washout covers a sector to 100 m at most |
-| Ox, runner, drag him | Pace, and pace with a casualty |
-| Eagle eyes | Beside a pilot: the drone finds hidden people half as far again and hits a tenth more often |
-| Legend on the sticks | His drones hit 15% more often, and are hit 40% less |
-| Old hand, tourniquet, hunter | Less pressure. Treats like a medic, 90% sure. 35% more aim after a turn of keeping still |
-| Jumpy (flaw) | Snap shot at the first glimpse, at any distance, badly aimed. Never holds his fire |
-| Hothead (flaw) | Pressure slows him less, but he is easier to hit. Holds neither a sector nor his fire |
-| Freezes (flaw) | From 45 pressure he does not react, and loses half of his next turn |
-| Glass jaw, tunnel vision (flaws) | Half of his light wounds are serious. Notices 40% of the usual arc |
+| Trait | Gives | Costs |
+| --- | --- | --- |
+| Calm under fire | First reaction: stays up and fires a burst back, which rattles the enemy | Stays up |
+| Range washout | 20% more aim up to 30 m | 40% less from 100 m, and a sector of 100 m at most |
+| Range star | 30% more aim from 100 m | 25% less up to 30 m |
+| Ox | 80% faster with a casualty | 12% slower |
+| Runner | 18% faster | 30% slower with a casualty |
+| Eagle eyes | Beside a pilot: the drone finds hidden people half as far again and hits a tenth more often | Does not notice an enemy who moves within 15 m |
+| Legend on the sticks | His drones hit 15% more often, and are hit 40% less | |
+| Old hand | A third less pressure | Drones hit him 15% more often |
+| Tourniquet, drag him | Treats like a medic, 90% sure. Lifts a casualty for one point and carries him faster | |
+| Hunter | 35% more aim after a turn of keeping still | 10% less after walking |
+| Jumpy | Finds hidden people 40% sooner | First reaction: fires wildly. Snap shot at the first glimpse, at any distance, badly aimed, even when he should hold his fire |
+| Hothead | 10% more aim up close | Stays up. 30% less aim when he covers a sector |
+| Reckless | Pressure hardly slows him, and a friend who goes down clears his head | Stays up. A fifth easier to hit |
+| Freezes | Does not give himself away | Stays as he is. From 45 pressure he does not react and loses a third of his next turn |
+| Glass jaw | Half as many deadly wounds | Half as many light ones |
+| Tunnel vision | 10% more aim | Notices 40% of the usual arc |
 
 `TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.

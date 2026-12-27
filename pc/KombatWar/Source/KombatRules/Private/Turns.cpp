@@ -3,7 +3,7 @@
 namespace kombat {
 namespace {
 
-constexpr double HALF_FROZEN = .5;   // share of his turn that is left to somebody who froze
+constexpr double FROZEN = .7;        // share of his turn that is left to somebody who froze
 constexpr double UNDER_FIRE = 20;    // pressure from more than a stray round
 
 std::size_t indexOf(int side) { return static_cast<std::size_t>(side); }
@@ -296,7 +296,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
 }
 
 void refresh(Unit& unit) {
-    const double ready = isFrozen(unit) ? HALF_FROZEN : 1;
+    const double ready = isFrozen(unit) ? FROZEN : 1;
     unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
     unit.left = moveOf(unit);

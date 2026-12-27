@@ -19,6 +19,12 @@ double manHides(const Map& map, const Unit& unit, Point at, bool fromAir, double
     return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir) * keenness;
 }
 
+/** Factor on the distance at which somebody finds what is hidden. */
+double keennessOf(const Field& field, const Unit& observer) {
+    if (isSoldier(observer)) return traitFactor(observer, &Effects::nose);
+    return field.units && isGuided(*field.units, observer) ? KEEN : 1;
+}
+
 } // namespace
 
 double bodyHeight(const UnitKind& kind) { return kind.high ? 60 : kind.air ? 20 : kind.inf ? 1.3 : 2; }
@@ -65,12 +71,12 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
     const auto isFound = [&](Point spot, double limit, double height) {
         return std::ranges::any_of(eyes, [&](Point eye) { return gap(eye, spot) <= limit && clear(field, eye, eyeOf(observer), spot, height); });
     };
-    const double keenness = field.units && observer.pilot && isGuided(*field.units, observer) ? KEEN : 1;
+    const double keenness = keennessOf(field, observer);
     if (target.men.empty()) {
         const double hidden = hides(field.map, target, kind.air) * keenness;
         return isFound(target, hidden > 0 ? std::min(range, hidden) : range, bodyHeight(targetKind));
     }
-    const double low = foundWithin(target) > 0 && !kind.air ? foundWithin(target) : std::numeric_limits<double>::infinity();
+    const double low = foundWithin(target) > 0 && !kind.air ? foundWithin(target) * keenness : std::numeric_limits<double>::infinity();
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);

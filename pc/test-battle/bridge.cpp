@@ -187,7 +187,7 @@ void writeBook(Json& json) {
         json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).key("traits").open('[');
         for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
             const auto trait = static_cast<SoldierTrait>(i);
-            if (person.traits[trait]) json.open('{').pair("name", detailsOf(trait).name).pair("tip", detailsOf(trait).tip).pair("flaw", detailsOf(trait).isFlaw).close('}');
+            if (person.traits[trait]) json.open('{').pair("name", detailsOf(trait).name).pair("tip", detailsOf(trait).tip).close('}');
         }
         json.close(']').close('}');
     }
@@ -241,6 +241,7 @@ public:
     void operator()(const event::Launched& launched) { json.open('{').pair("t", "launch").pair("id", launched.drone).pair("by", launched.team).close('}'); }
     void operator()(const event::Recalled& recalled) { json.open('{').pair("t", "recall").pair("id", recalled.drone).close('}'); }
     void operator()(const event::Posed& posed) { json.open('{').pair("t", "pose").pair("id", posed.unit).close('}'); }
+    void operator()(const event::Reacted& reacted) { json.open('{').pair("t", "react").pair("id", reacted.unit).pair("what", keyOf(reacted.instinct)).close('}'); }
     void operator()(const event::Grazed& grazed) { json.open('{').pair("t", "graze").pair("id", grazed.unit).close('}'); }
     void operator()(const event::Suppressed& fire) { json.open('{').pair("t", "suppress").pair("id", fire.unit).pair("weapon", keyOf(fire.weapon)).at(fire.at).close('}'); }
     void operator()(const event::Aid& aid) {

@@ -1,9 +1,12 @@
-// What only this person does. A trait is a row of numbers in Traits.cpp, and the rules ask for it by name in the few places
-// where a number is not enough. A soldier carries any number of them. The crews of vehicles have a Trait of their own, see Crews.h.
+// What only this person does. A trait is a row in Traits.cpp: what it gives, what it costs, and what he does by himself when
+// he comes under fire. Hardly any is only good or only bad. The rules ask for a trait by name in the few places where a
+// number is not enough. On his own turn the player can always order everything, whatever the traits.
+// A soldier carries any number of them. The crews of vehicles have a Trait of their own, see Crews.h.
 #pragma once
 
 #include <cstdint>
 #include <initializer_list>
+#include <optional>
 #include <string_view>
 
 #include "Kombat/Api.h"
@@ -16,11 +19,11 @@ struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
     CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter,
-    Jumpy, Hothead, Freezes, GlassJaw, TunnelVision,
+    Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision,
 };
-template <> inline constexpr std::array<std::string_view, 16> KEYS<SoldierTrait> = {
+template <> inline constexpr std::array<std::string_view, 17> KEYS<SoldierTrait> = {
     "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter",
-    "jumpy", "hothead", "freezes", "glassJaw", "tunnelVision",
+    "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision",
 };
 
 /** Which ones somebody has. */
@@ -31,18 +34,30 @@ constexpr Traits traitsOf(std::initializer_list<SoldierTrait> list) {
     return traits;
 }
 
-struct TraitKind {
-    std::string_view name, tip;
-    bool isFlaw = false;
-    // Factors, so 1 changes nothing.
+/** What somebody does by himself in the moment when he comes under fire, before anybody can tell him what to do. */
+enum class Instinct : std::uint8_t { HitTheDeck, GetDown, StayUp, FireBack, FireWildly, Freeze }; // GetDown: behind the cover he has
+template <> inline constexpr std::array<std::string_view, 6> KEYS<Instinct> = {"hitTheDeck", "getDown", "stayUp", "fireBack", "fireWildly", "freeze"};
+
+/** Factors, so 1 changes nothing. */
+struct Effects {
     double pace = 1;                   // how far he walks
     double laden = 1;                  // how far he walks with a casualty, on top of that
     double near = 1, far = 1;          // his aim up to 30 m, and from 100 m
+    double moving = 1;                 // his aim after he has walked
+    double watching = 1;               // his aim when he covers a sector
     double exposed = 1;                // how easily he is hit
+    double fromAbove = 1;              // how easily a drone hits him
     double shock = 1;                  // the pressure that fire puts on him
-    double rushed = 1;                 // how much of that pressure slows him down
+    double grief = 1;                  // the pressure when a friend goes down. Below 0 it clears his head
+    double rushed = 1;                 // how much of all that pressure slows him down
     double view = 1;                   // how far to either side he notices somebody crossing his front
-    double luck = 1;                   // share of his light wounds that stay light
+    double nose = 1;                   // how far off he finds somebody who is hidden
+    double light = 1, deadly = 1;      // share of his light and of his deadly wounds that are no more, or no less, than that
+};
+struct TraitKind {
+    std::string_view name, tip;
+    Effects gift{}, cost{};
+    std::optional<Instinct> instinct{};
 };
 KOMBATRULES_API const TraitKind& detailsOf(SoldierTrait trait);
 

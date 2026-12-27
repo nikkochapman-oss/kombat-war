@@ -183,8 +183,8 @@ void giveUp(Battle& battle, Unit& unit, Action& action);
 // ── Traits.cpp ──
 
 bool has(const Unit& unit, SoldierTrait trait);
-/** One of the factors of TraitKind, from everything that the soldier has. */
-double traitFactor(const Unit& unit, double TraitKind::* which);
+/** One of the factors of Effects, from everything that the soldier has. */
+double traitFactor(const Unit& unit, double Effects::* which);
 /** Factor on a soldier's aim at this distance, from his traits. */
 double knackOf(const Unit& unit, double distance);
 /** Does somebody with a good eye watch the picture of this drone beside its pilot? */
@@ -221,12 +221,21 @@ void holdPoints(Battle& battle, Outcome& outcome);
 
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */
 void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon);
-/** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped. */
+/** Moves a unit along a path, and lets its enemies fire at it on the way. Returns how far it got: the whole path, unless it was stopped or threw itself down. */
 std::vector<Point> runGauntlet(Battle& battle, Unit& mover, const std::vector<Point>& path, Action& action);
 std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon, Point at, bool isFinal);
-/** Somebody fires, from inside or outside his own turn. Whoever keeps calm near the place he fires at fires back at once. */
-void answerFire(Battle& battle, int shooter, Point at, Action& action);
+/** The rifle or machine gun with which a soldier could fire at this enemy at once, or null. */
+const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target);
+/** Fires it, outside his own turn. */
+void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action);
 std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
+
+// ── Instincts.cpp ──
+
+/** Is this unit about to fire from where its enemies have not seen it? */
+bool isAmbushing(const Battle& battle, const Unit& unit);
+/** A unit has fired at this place. Whoever is near it and did not expect that does something by himself. */
+void startle(Battle& battle, int shooter, Point at, bool isAmbush, Action& action);
 
 // ── Upgrades.cpp ──
 

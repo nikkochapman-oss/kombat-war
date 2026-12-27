@@ -43,38 +43,6 @@ double paceWith(std::initializer_list<SoldierTrait> list, bool carries = false) 
 
 } // namespace
 
-TEST("somebody who keeps calm fires back in the enemy's turn, for himself and for whoever is beside him") {
-    for (const bool isCalm : {true, false}) {
-        Battle battle = scene({{0, KindId::UaRifle, openField().x, openField().z}, {0, KindId::UaGunner, openField().x, openField().z + 12}, {1, KindId::RuRifle, openField().x + 120, openField().z}});
-        Unit &target = unitAt(battle, 0), &friendly = unitAt(battle, 1), &enemy = unitAt(battle, 2);
-        friendly.traits[CalmUnderFire] = isCalm;
-        friendly.uid = 1;
-        enlist(battle);
-        applyOrder(battle, order::End{});
-        const int id = friendly.id, foe = enemy.id;
-        const std::optional<Outcome> outcome = applyOrder(battle, order::Fire{foe, WeaponId::Ak, target.id});
-        CHECK((shotsBy(outcome, id) > 0) == isCalm && serviceOf(battle, 1)->answers == isCalm);
-        if (!isCalm || !findUnit(battle, foe)) continue;
-        CHECK(findUnit(battle, foe)->pressure > 0);
-        findUnit(battle, foe)->points = 10;
-        const std::optional<Outcome> again = applyOrder(battle, order::Fire{foe, WeaponId::Ak, id});
-        CHECK(!again || shotsBy(again, id) == 0); // once until his next turn
-    }
-}
-
-TEST("walking into an ambush is answered as well, but not by somebody who is pinned") {
-    for (const double pressure : {0., 90.}) {
-        Duel duel(120, traitsOf({CalmUnderFire}));
-        const int ours = duel.ours().id;
-        duel.theirs().skill = ELITE;
-        duel.theirs().sector = sectorFor(duel.theirs(), weapon(KindId::RuRifle, WeaponId::Ak), duel.ours(), false);
-        duel.ours().pressure = pressure;
-        duel.ours().left = 60;
-        const std::optional<Outcome> outcome = applyOrder(duel.battle, order::Move{ours, {openField().x + 15, openField().z}});
-        CHECK(outcome && shotsBy(outcome, duel.theirs().id) > 0 && (shotsBy(outcome, ours) > 0) == (pressure == 0));
-    }
-}
-
 TEST("range star and range washout are each other's opposite") {
     CHECK(aimOf(RangeWashout, 20) > 1.1 && aimOf(RangeWashout, 150) < .7);
     CHECK(aimOf(RangeStar, 20) < .85 && aimOf(RangeStar, 150) > 1.2);
@@ -118,7 +86,7 @@ TEST("a hunter is deadly after a turn in which he kept still, until he moves") {
     const double after = duel.chance();
     CHECK(isNear(after / before, 1.35, .01));
     duel.ours().moved = true;
-    CHECK(isNear(duel.chance(), before));
+    CHECK(duel.chance() < before);
 }
 
 TEST("an old hand feels less pressure, and somebody with a glass jaw goes down sooner") {
@@ -126,56 +94,105 @@ TEST("an old hand feels less pressure, and somebody with a glass jaw goes down s
     press(plain.ours(), 40);
     press(old.ours(), 40);
     CHECK(old.ours().pressure < plain.ours().pressure * .7);
-    int light[2] = {};
+    int light[2] = {}, dead[2] = {};
     for (const bool isGlass : {false, true}) {
         for (std::uint32_t seed = 0; seed < 300; seed++) {
             Duel duel(150, isGlass ? traitsOf({GlassJaw}) : Traits{});
             duel.battle.rng = seed * 7919;
             Action action;
             injure(duel.battle, duel.ours(), weapon(KindId::RuRifle, WeaponId::Ak), action);
-            light[isGlass] += duel.battle.casualties.empty() && duel.battle.fallen.empty();
+            const bool isUp = duel.battle.units.size() == 2;
+            light[isGlass] += isUp;
+            dead[isGlass] += !isUp && duel.battle.casualties.empty();
         }
     }
-    CHECK(light[1] > 0 && light[1] < light[0] * .7);
+    CHECK(light[1] > 0 && light[1] < light[0] * .7 && dead[1] < dead[0]);
 }
 
-TEST("the jumpy one fires far too early and will not hold his fire") {
+TEST("the jumpy one fires far too early even when he should hold his fire, and finds hidden people sooner") {
     for (const bool isJumpy : {true, false}) {
         Duel duel(190, isJumpy ? traitsOf({Jumpy}) : Traits{});
         const int ours = duel.ours().id;
-        CHECK(applyOrder(duel.battle, order::HoldFire{ours, true}).has_value() != isJumpy);
-        duel.ours().holdsFire = false;
-        duel.theirTurn();
-        const std::optional<Outcome> outcome = applyOrder(duel.battle, order::Move{duel.theirs().id, {openField().x + 175, openField().z}});
-        CHECK(outcome && (shotsBy(outcome, ours) > 0) == isJumpy);
+        for (const bool holds : {false, true}) {
+            Battle battle = duel.battle;
+            if (holds) CHECK(applyOrder(battle, order::HoldFire{ours, true}));
+            applyOrder(battle, order::End{});
+            const std::optional<Outcome> outcome = applyOrder(battle, order::Move{duel.theirs().id, {openField().x + 175, openField().z}});
+            CHECK(outcome && (shotsBy(outcome, ours) > 0) == isJumpy);
+        }
+        duel.theirs().posture = Posture::Prone;
+        duel.theirs().x = openField().x + 110;
+        CHECK(seen(duel.battle, 0, duel.theirs()) == isJumpy);
     }
 }
 
-TEST("a hothead runs through fire and will not sit still") {
-    Duel plain(150), hothead(150, traitsOf({Hothead}));
-    plain.ours().pressure = hothead.ours().pressure = 70;
-    CHECK(moveOf(hothead.ours()) > moveOf(plain.ours()) * 1.3 && exposureOf(hothead.ours()) > exposureOf(plain.ours()));
-    const Weapon& rifle = weapon(KindId::UaRifle, WeaponId::Ak);
-    CHECK(whyNoSector(hothead.ours(), rifle, false) == Refusal::WillNotWait && whyNoSector(plain.ours(), rifle, false) == Refusal::Allowed);
-    CHECK(whyNoHoldingFire(hothead.ours()) == Refusal::WillNotWait);
+TEST("a hothead is good up close and a bad guard, and the reckless one runs when nobody else does") {
+    CHECK(aimOf(Hothead, 20) > 1.05 && isNear(aimOf(Hothead, 150), 1));
+    int hits[2] = {};
+    for (const bool isHothead : {false, true}) {
+        for (std::uint32_t seed = 0; seed < 200; seed++) {
+            Duel duel(100, isHothead ? traitsOf({Hothead}) : Traits{});
+            duel.battle.rng = seed * 7919;
+            CHECK(applyOrder(duel.battle, order::Sector{duel.ours().id, WeaponId::Ak, duel.theirs(), false}));
+            applyOrder(duel.battle, order::End{});
+            const std::optional<Outcome> outcome = applyOrder(duel.battle, order::Move{duel.theirs().id, {openField().x + 90, openField().z}});
+            for (const Event& event : outcome->events) {
+                const event::Shot* shot = std::get_if<event::Shot>(&event);
+                hits[isHothead] += shot && shot->hit;
+            }
+        }
+    }
+    CHECK(hits[1] < hits[0] * .85);
+    Duel plain(150), reckless(150, traitsOf({Reckless}));
+    CHECK(exposureOf(reckless.ours()) > exposureOf(plain.ours()));
+    for (Duel* duel : {&plain, &reckless}) {
+        duel->ours().pressure = 60;
+        CHECK((moveOf(duel->ours()) > 35) == (duel == &reckless));
+        Unit& friendly = addUnit(duel->battle, 0, KindId::UaRifle, {openField().x, openField().z + 10});
+        while (isOnField(duel->battle, friendly)) {
+            Action action;
+            injure(duel->battle, friendly, weapon(KindId::T90, WeaponId::Hmg), action);
+        }
+        CHECK((duel->ours().pressure < 60) == (duel == &reckless)); // somebody has to go and get him
+    }
 }
 
-TEST("whoever freezes loses half of his next turn, and only under heavy fire") {
+TEST("whoever freezes loses part of his next turn, and only under heavy fire") {
     for (const double pressure : {0., 60.}) {
         Duel duel(150, traitsOf({Freezes}));
         duel.ours().pressure = pressure;
         refresh(duel.ours());
-        CHECK(isNear(duel.ours().points, pressure > 0 ? 5 : 10));
+        CHECK(isNear(duel.ours().points, pressure > 0 ? 7 : 10));
     }
 }
 
-TEST("tunnel vision misses what crosses from the side") {
+TEST("tunnel vision misses what crosses from the side, and eagle eyes what is right in front") {
     for (const bool isNarrow : {true, false}) {
         Duel duel(60, isNarrow ? traitsOf({TunnelVision}) : Traits{});
         duel.ours().face = EAST - .8;
         const auto watchers = whoCovers(duel.battle, 1, duel.theirs());
         CHECK(watchers.empty() == isNarrow);
     }
+    for (const bool isEagle : {true, false}) {
+        Duel duel(18, isEagle ? traitsOf({EagleEyes}) : Traits{});
+        duel.ours().skill = ELITE;
+        const int ours = duel.ours().id;
+        duel.theirTurn();
+        const std::optional<Outcome> outcome = applyOrder(duel.battle, order::Move{duel.theirs().id, {openField().x + 10, openField().z}});
+        CHECK(outcome && (shotsBy(outcome, ours) > 0) != isEagle);
+    }
+}
+
+TEST("an old hand learned the war under an empty sky") {
+    Battle battle = scene({{0, KindId::UaPilot, 60, 60}, {1, KindId::RuRifle, 200, 60}});
+    applyOrder(battle, order::Launch{unitAt(battle, 0).id});
+    const Unit& drone = unitAt(battle, 2);
+    const Weapon& dive = kindOf(drone).weapons[0];
+    addUnit(battle, 1, KindId::RuGunner, {205, 60}).posture = Posture::Prone;
+    unitAt(battle, 1).posture = Posture::Prone;
+    const double before = hitChance(battle, drone, dive, unitAt(battle, 1));
+    unitAt(battle, 1).traits[OldHand] = true;
+    CHECK(hitChance(battle, drone, dive, unitAt(battle, 1)) > before * 1.1);
 }
 
 TEST("a legend on the sticks flies better, and so does anybody with eagle eyes beside him") {

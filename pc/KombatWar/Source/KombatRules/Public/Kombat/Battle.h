@@ -20,6 +20,7 @@
 #include "Kombat/Commander.h"
 #include "Kombat/Crews.h"
 #include "Kombat/Deploy.h"
+#include "Kombat/Instincts.h"
 #include "Kombat/Map.h"
 #include "Kombat/Movement.h"
 #include "Kombat/Pilots.h"

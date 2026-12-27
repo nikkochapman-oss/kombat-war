@@ -80,6 +80,7 @@ struct Unit : Point {
     int carrying = 0;                  // the id of a casualty
     Traits traits;                     // his own, and in a drone those of its pilot
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
+    bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
