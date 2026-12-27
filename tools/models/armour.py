@@ -5,13 +5,12 @@ its turret and gun turn: each is built around its own pivot and saved as its own
 A part says which slot it wants (paint, track steel, canvas ...). Colour, wear, dust and mud belong to the material, not to the shape,
 so one model can wear any look.
 """
-import json
 import math
 from dataclasses import dataclass
 from itertools import product
 from typing import Callable
 
-import bpy                                                          # must come before bmesh, which it provides
+import bpy  # noqa: F401 (must come before bmesh, which it provides)
 import bmesh
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -22,6 +21,7 @@ from mesh import HERE, Mesh, along, basis, move, spin
 from props import _bag as soft_bag
 
 SIDES = -1, 1
+GEAR = 'wheel', 'idler', 'sprocket', 'track'                         # parts that turn or run round while a vehicle drives
 QUARTER = math.pi / 2
 
 
@@ -107,15 +107,19 @@ def shell(m, slot, points, thick=.006, at=HERE):
     normals = np.cross(np.gradient(points, axis=1), np.gradient(points, axis=0))
     normals /= np.maximum(np.linalg.norm(normals, axis=2), 1e-9)[..., None]
     back = points - normals * thick
-    far = [np.concatenate([np.zeros_like(points[:1, :, 0] if a == 0 else points[:, :1, 0]), np.linalg.norm(np.diff(points, axis=a), axis=2)],
-                          a).cumsum(a)
-           for a in (1, 0)]
-    uvs = np.stack([far[0], -far[1]], -1) / tile_of(slot)
+    uvs = _along_sheet(points) / tile_of(slot)
     m.grid(slot, points, uvs, at)
     m.grid(slot, back[:, ::-1], uvs[:, ::-1], at)
     for front, behind in ((points[0], back[0]), (points[-1][::-1], back[-1][::-1]), (points[:, 0][::-1], back[:, 0][::-1]),
                           (points[:, -1], back[:, -1])):
         m.grid(slot, np.stack([behind, front]), np.zeros((2, len(front), 2)), at, smooth=False)
+
+
+def _along_sheet(points):
+    """UVs in metres for a grid of points: how far each lies along its row and up its column, whatever way the sheet bends."""
+    far = [np.concatenate([np.zeros_like(points[:1, :, 0] if a == 0 else points[:, :1, 0]), np.linalg.norm(np.diff(points, axis=a), axis=2)],
+                          a).cumsum(a) for a in (1, 0)]
+    return np.stack([far[0], -far[1]], -1)
 
 
 def weld(m, path, radius=.007, slot='Armour'):
@@ -469,6 +473,30 @@ def dented_sheet(m, at, wide, deep, slot):
         m.tube('BareSteel', [(px * wide - .03, py * deep, -.03), (px * wide, py * deep, .02), (px * wide + .03, py * deep, -.03)], .003, 4, at)
 
 
+def torn_sheet(m, slot, at, wide, deep, curl):
+    """What is left where a sheet has been ripped off: it still holds along the x axis of its place, reaches along y as far as it can and
+    bends up by `curl` metres."""
+    u, v = np.meshgrid(np.linspace(-1, 1, max(4, round(wide / .07))), np.linspace(0, 1, 5))
+    reach = deep * np.interp(u[0], np.linspace(-1, 1, 7), m.rng.uniform(.25, 1, 7)) * m.rng.uniform(.85, 1.1, u.shape[1])
+    lift = curl * (reach / deep) ** 2 * v ** 2 + m.rng.normal(0, .008, u.shape) * v
+    shell(m, slot, np.stack([u * wide / 2, v * reach, lift], -1), .006, at)
+
+
+def shot_hole(m, start, towards, radius=.035):
+    """A hole where a line from `start` in the direction `towards` first meets the model: dark inside, with a ragged lip of metal round it."""
+    corners = m.corners()
+    tree = BVHTree.FromPolygons(corners.reshape(-1, 3).tolist(), np.arange(len(corners) * 3).reshape(-1, 3).tolist())
+    spot, normal, *_ = tree.ray_cast(start, towards)
+    if np.dot(normal, towards) > 0: normal = -normal
+    at, _ = along(spot, np.add(spot, normal))
+    a = np.linspace(0, math.tau, 15)
+    ragged = lambda low, high: np.append(line := m.rng.uniform(low, high, 14), line[0])
+    rings = [(ragged(1.6, 2.2), ragged(.0005, .001)), (ragged(1.1, 1.3), ragged(.008, .022)), (ragged(.8, 1.0), ragged(.001, .004))]
+    points = np.array([np.stack([radius * far * np.cos(a), radius * far * np.sin(a), high], -1) for far, high in rings])
+    m.grid('BareSteel', points, points[..., :2] / tile_of('BareSteel'), at)
+    m.turned('ArmourInside', [(radius * 1.05, .003), (.001, .003)], at, 14)
+
+
 def ring_lines(corners): return list(zip(corners, corners[1:] + corners[:1]))
 
 
@@ -548,7 +576,7 @@ def drape(m, under, area, slot, step=.07, steep=1.1, lift=.02, lowest=0.0, ragge
     points = np.stack([x, y, z], -1)
     torn = ragged * _blotches(m.rng, x, y)
     keep = ((z > lowest + torn) & (y > y0 + ragged + torn) & (y < y1 - ragged - torn))[:-1, :-1]
-    m.grid(slot, points, points[..., :2] / tile_of(slot) + z[..., None] * .5, keep=keep)
+    m.grid(slot, points, _along_sheet(points) / tile_of(slot), keep=keep)
 
 
 def _tented(z, fall):
@@ -606,7 +634,7 @@ class Vehicle:
 
     def burn(self, *more):
         """Takes away everything a fire eats, and `more` slots."""
-        slots = 'Canvas', 'Pouch', 'Strap', 'Skirt', 'PaintedRubber', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', *more
+        slots = 'Canvas', 'GunCover', 'Pouch', 'Strap', 'Skirt', 'PaintedRubber', 'TrackRubber', 'Lens', 'LampRed', 'WoodDark', 'LogEnd', 'Net', *more
         for m in self.parts.values():
             for slot in slots: m._parts.pop(slot, None)
         self.joints = {name: joint for name, joint in self.joints.items() if self.parts[joint.part].slots}
@@ -617,75 +645,6 @@ class Vehicle:
         """Every triangle of the whole vehicle, n x 3 x 3."""
         places = [(self.where(name), self.parts[joint.part].corners()) for name, joint in self.joints.items()]
         return np.concatenate([corners @ at[:3, :3].T + at[:3, 3] for at, corners in places])
-
-    def lighter(self, budget, smallest):
-        """The same vehicle for a view from further away: nothing smaller than `smallest` metres, and about `budget` triangles."""
-        light = Vehicle()
-        light.parts = {name: _without_small(m, smallest) for name, m in self.parts.items()}
-        light.joints = self.joints
-        full, share = light.parts, min(1, budget / light.triangle_count())
-        # links of chain cannot get simpler, so the rest has to
-        for _ in range(7):
-            light.parts = {name: _simplified(m, share) for name, m in full.items()}
-            if light.triangle_count() <= budget: break
-            share *= .97 * budget / light.triangle_count()
-        light.joints = {name: joint for name, joint in light.joints.items() if light.parts[joint.part].slots}
-        return light
-
-    def save(self, folder, name):
-        """One file for each part, and a list of the joints. Places are the rows of a matrix in metres, in the axes
-        in which the parts were built: x left, -y forward, z up."""
-        for part in {joint.part for joint in self.joints.values()}: self.parts[part].save(folder / f'SM_{name}_{part}.glb')
-        joints = {own: {'file': f'SM_{name}_{joint.part}.glb', 'parent': joint.parent, 'place': joint.place.round(5).tolist()}
-                  for own, joint in self.joints.items()}
-        (folder / f'{name}.json').write_text(json.dumps(joints, indent=1) + '\n')
-
-
-def _without_small(m, smallest):
-    """The model without its small pieces and without wires too thin to be seen, which show too little surface."""
-    def seen(part):
-        points, _, _, triangles = part
-        if not len(triangles) or np.ptp(points, axis=0).max() < smallest: return False
-        a, b, c = (points[triangles[:, k]] for k in range(3))
-        return np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2 > smallest ** 2 / 3
-    kept = Mesh(m.name)
-    for slot, parts in m._parts.items(): kept._parts[slot] = [part for part in parts if seen(part)]
-    return kept
-
-
-def _take_over(m, slot, mesh):
-    """Adds the triangles of a Blender mesh, with one corner wherever place, normal and spot on the picture are the same."""
-    loops = np.array([t.loops for t in mesh.loop_triangles]).ravel()
-    places = np.array([v.co for v in mesh.vertices])[[mesh.loops[i].vertex_index for i in loops]]
-    normals = np.array([mesh.corner_normals[i].vector for i in loops])
-    spots = np.array([mesh.uv_layers[0].data[i].uv for i in loops])
-    rows, number = np.unique(np.hstack([places, normals, spots]).round(6), axis=0, return_inverse=True)
-    m.raw(slot, rows[:, :3], rows[:, 3:6], rows[:, 6:], number.reshape(-1, 3))
-
-
-def _simplified(m, share, crease=math.radians(38)):
-    """The model with about this share of its triangles, slot by slot."""
-    small = Mesh(m.name)
-    for slot in m.slots:
-        points, _, uvs, triangles = m.joined(slot)
-        mesh = bpy.data.meshes.new(slot)
-        mesh.from_pydata(points.tolist(), [], triangles.tolist())
-        mesh.uv_layers.new().data.foreach_set('uv', uvs[triangles.ravel()].ravel())
-        shape = bmesh.new()
-        shape.from_mesh(mesh)
-        bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=5e-4)
-        shape.to_mesh(mesh)
-        shape.free()
-        body = bpy.data.objects.new(slot, mesh)
-        bpy.context.scene.collection.objects.link(body)
-        body.modifiers.new('fewer', 'DECIMATE').ratio = share
-        done = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        done.set_sharp_from_angle(angle=crease)
-        done.calc_loop_triangles()
-        if done.loop_triangles: _take_over(small, slot, done)
-        bpy.data.objects.remove(body)
-        for used in (mesh, done): bpy.data.meshes.remove(used)
-    return small
 
 
 DECK, BELLY, TUB = 1.32, .46, 1.02                                  # height of the hull roof and floor, half the width between the tracks

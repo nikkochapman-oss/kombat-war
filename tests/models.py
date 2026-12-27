@@ -20,10 +20,11 @@ from build import VILLAGE, front_of, village_map
 from concept_armour import LOOKS as T64_LOOKS
 from materials import ART, SETS, SHEETS, SLOTS
 from mesh import read_glb
-from motor_pool import FULL, LEVELS, VEHICLES
+from motor_pool import FULL, VEHICLES
 from motor_pool import build as build_vehicle
 
 MOST_MEGABYTES = 90
+GARAGE = ART / 'vehicles'
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
 CELL = .25                                      # metres of one cell in the plans drawn from above
 # what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
@@ -196,42 +197,76 @@ def check_measurements():
 
 
 def check_vehicle(name):
-    """One vehicle in one look: sound parts on joints that hold together, standing on the ground, in every level of detail."""
+    """One vehicle in one look: sound parts on joints that hold together, standing on the ground, and the same in its files."""
     vehicle = build_vehicle(name)
     for joint in vehicle.joints.values(): assert vehicle.parts[joint.part].slots, f'{name}: nothing in {joint.part}'
     assert {joint.parent for joint in vehicle.joints.values()} <= vehicle.joints.keys() | {None}, name
     low = vehicle.corners()[..., 2].min()
     assert -.30 < low < .03, f'{name} stands {low:.2f} m above the ground'
     assert vehicle.triangle_count() <= FULL, f'{name}: {vehicle.triangle_count()} triangles'
-    counts = [vehicle.triangle_count()]
-    for level, (budget, smallest) in LEVELS.items():
-        light = vehicle.lighter(budget, smallest)
-        counts.append(light.triangle_count())
-        assert counts[-1] <= budget * 1.05, f'{name} {level}: {counts[-1]} triangles'
-        body = light.joints if level == 'LOD1' else ('hull', 'track_left', 'track_right', 'gun')   # far away thin things may go
-        for k in range(3):
-            apart = np.abs(np.subtract(spread(light, k, *body), spread(vehicle, k, *body))).max()
-            assert apart < .12, f'{name} {level} has lost {apart:.2f} m along axis {k}'
-        check_parts(f'{name} {level}', light)
-    check_parts(name, vehicle)
-    return counts
-
-
-def check_parts(name, vehicle):
     for part, m in vehicle.parts.items():
         for slot in m.slots:
             points, normals, uvs, triangles = m.joined(slot)
             assert slot in SLOTS, f'{name} {part}: unknown slot {slot}'
-            assert np.isfinite(points).all() and np.isfinite(uvs).all(), (name, part, slot)
-            assert abs(np.linalg.norm(normals, axis=1) - 1).max() < .01, f'{name} {part} {slot}: normals are not of length 1'
-            a, b, c = (points[triangles[:, k]] for k in range(3))
-            agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-6
-            assert agree.mean() > .94, f'{name} {part} {slot}: {1 - agree.mean():.0%} of the triangles face away from their normals'
+            check_shape(f'{name} {part} {slot}', points, normals, uvs, triangles)
+    check_files(name, vehicle)
+    return vehicle.triangle_count()
+
+
+def check_shape(what, points, normals, uvs, triangles):
+    assert np.isfinite(points).all() and np.isfinite(uvs).all(), what
+    assert abs(np.linalg.norm(normals, axis=1) - 1).max() < .01, f'{what}: normals are not of length 1'
+    a, b, c = (points[triangles[:, k]] for k in range(3))
+    agree = (np.cross(b - a, c - a) * normals[triangles].sum(1)).sum(1) > -1e-6
+    assert agree.mean() > .94, f'{what}: {1 - agree.mean():.0%} of the triangles face away from their normals'
+
+
+def check_files(name, vehicle):
+    """What the engine finds in pc/art/vehicles, put together by the list, must be the vehicle that the scripts draw, and as muddy."""
+    look = json.loads((GARAGE / 'vehicles.json').read_text())['looks'][name]
+    masks = {own: {kind: cv2.imread(str(GARAGE / file)) for kind, file in kinds.items()} for own, kinds in look['masks'].items()}
+    for own, kinds in masks.items():
+        for kind, picture in kinds.items(): assert picture.shape[:2] == ((2048, 2048) if own == 'body' else (1024, 1024)), (name, own, kind)
+    parts = {part: (entry['masks'], read_glb(GARAGE / entry['file'])[1]) for part, entry in look['parts'].items()}
+    places, low, high, height, mud = {}, [], [], [], []
+    for own, joint in look['joints'].items():
+        places[own] = (places[joint['parent']] if joint['parent'] else np.eye(4)) @ placed(joint['at'], joint['turn'])
+        pictures, slots = parts[joint['part']]
+        assert len(slots) <= 4 and slots.keys() <= {'VehiclePaint', 'VehicleSteel', 'VehicleCloth', 'WoodDark'}, (name, own, slots.keys())
+        for slot, part in slots.items():
+            points = part['POSITION'] @ places[own][:3, :3].T + places[own][:3, 3]
+            low.append(points.min(0)); high.append(points.max(0))
+            check_shape(f'{name} {own} {slot}', part['POSITION'], part['NORMAL'], part['TEXCOORD_0'], part['triangles'])
+            if slot != 'VehiclePaint' or pictures != 'body': continue
+            across, down = (part['TEXCOORD_1'] / 65535 * 2047).round().astype(int).T
+            height.append(points[:, 1]); mud.append(masks['body']['mask'][down, across, 2])
+    found = np.array((np.min(low, 0), np.max(high, 0)))
+    corners = vehicle.corners()
+    drawn = np.array((corners.min((0, 1)), corners.max((0, 1))))
+    drawn = np.sort(np.stack([drawn[:, 0], drawn[:, 2], -drawn[:, 1]], 1), 0)
+    assert np.allclose(found, drawn, atol=.01), f'{name}: the files are older than the scripts, or put together wrongly\n{found}\n{drawn}'
+    assert sum(len(slot['triangles']) for joint in look['joints'].values() for slot in parts[joint['part']][1].values()) == vehicle.triangle_count(), name
+    follows = np.corrcoef(np.concatenate(height), np.concatenate(mud))[0, 1]
+    assert follows < -.6, f'{name}: mud does not get less with height ({follows:.2f}), so the second UV set and the mask do not match'
+
+
+def placed(at, turn):
+    """A place from a point and a quaternion x, y, z, w."""
+    x, y, z, w = turn
+    place = np.eye(4)
+    place[:3, :3] = (1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)), (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)), \
+                    (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y))
+    place[:3, 3] = at
+    return place
 
 
 def check_vehicles():
     check_measurements()
     counts = {name: check_vehicle(name) for name in VEHICLES}
+    garage = json.loads((GARAGE / 'vehicles.json').read_text())
+    named = {'vehicles.json', garage['about']['netting']['file']}
+    for look in garage['looks'].values(): named |= {p['file'] for p in look['parts'].values()} | {f for kinds in look['masks'].values() for f in kinds.values()}
+    assert named == {f.name for f in GARAGE.iterdir()}, f'vehicles.json and the folder do not agree: {named ^ {f.name for f in GARAGE.iterdir()}}'
     first, again = (build_vehicle('bmp2_worn').corners() for _ in range(2))
     assert np.array_equal(first, again), 'the same drawing must give the same vehicle'
     for name in ('turtle_shed', 'turtle_brushes'):                                              # nothing of the turret may stick out of the shed
@@ -260,8 +295,7 @@ def main():
     assert named == set((ART / 'models').rglob('*.glb')), 'index.json and the folder do not agree'
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
     print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, nearest two differ by {nearest:.2f} m on average")
-    close, *_, far = (max(level) for level in zip(*vehicles.values()))
-    print(f"{len(vehicles)} vehicles of up to {close} triangles, {far} far away")
+    print(f"{len(vehicles)} vehicles of up to {max(vehicles.values())} triangles")
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")
 
 

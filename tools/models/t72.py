@@ -154,7 +154,7 @@ def hull(tank, look):
     _front_plate(m)
     _lower_front(m)
     _driver(tank)
-    for side in SIDES: _fender(m, side)
+    for side in SIDES: _fender(m, side, look)
     _stowage(m)
     _exhaust(m)
     _engine_deck(m)
@@ -267,10 +267,11 @@ def _driver(tank):
         bolts(m, 'BareSteel', [(side * .10, .13)], .014, place)
 
 
-def _fender(m, side):
+def _fender(m, side, look):
     middle, wide = side * (HALF + FENDER_OUT) / 2, FENDER_OUT - HALF
     block(m, 'Armour', (middle, .18, FENDER), (wide, 5.10, .016), edge=.003)
-    _front_mudguard(m, side)
+    if look.burnt and side < 0: armour.torn_sheet(m, 'Armour', move(-1.38, -2.38, 1.36) @ spin(math.pi), .66, .42, -.10)
+    else: _front_mudguard(m, side)
     _rear_mudguard(m, side)
     slab(m, 'PaintedRubber', [(-2.42, .74), (-2.42, 1.18), (2.86, 1.18), (2.86, .84), (1.95, .72), (.95, .59), (.6, .60)],
          *sorted((side * 1.735, side * 1.745)))
@@ -828,7 +829,7 @@ def _cover(m):
     power = .62 + .38 * t
     points = np.stack([wide * folds * bulge(np.cos(a), power), .02 - .70 * t,
                        .01 - .02 * np.sin(math.pi * t) + high * folds * bulge(np.sin(a), power)], -1)
-    m.grid('Canvas', points, np.stack([a * .3, t * .7], -1) / tile_of('Canvas'))
+    m.grid('GunCover', points, np.stack([a * .3, t * .7], -1) / tile_of('GunCover'))
     armour.band(m, 'BareSteel', spin(QUARTER, 'x'), .665, .134, .142, .016, .002, 28)
 
 
@@ -922,10 +923,20 @@ def burnt(tank):
     for name, turn in (('commander_hatch', -1.95), ('gunner_hatch', -2.05), ('gun', .135)):
         tank.joints[name].place = tank.joints[name].place @ spin(turn, 'x')
     del tank.joints['roof_gun']
+    hull = tank.part('hull')
+    for start, towards, radius in (((3, -1.6, .98), (-1, 0, 0), .07), ((3, .3, 1.24), (-1, .1, 0), .05), ((-3, -.8, 1.25), (1, 0, 0), .07),
+                                   ((.55, -6, 1.02), (0, 1, 0), .045), ((-.30, -6, 1.12), (0, 1, .02), .045), ((3, 2.2, 1.25), (-1, 0, 0), .05)):
+        armour.shot_hole(hull, start, towards, radius)
+    for start, towards in (((.72, -4, .28), (0, 1, 0)), ((-4, .2, .40), (1, 0, 0)), ((3, .9, .38), (-1, 0, 0))):
+        armour.shot_hole(tank.part('turret'), start, towards, .055)
+    hull.box('ArmourInside', (0, 1.36, ROOF + .055), (1.70, .60, .010))                                              # the cover over the engine has burst
+    for side in SIDES: armour.torn_sheet(hull, 'Armour', basis((side * .86, 1.36, ROOF + .055), (0, side, 0), (-side, 0, 0), (0, 0, 1)), .62, .60, .34)
     # thrown off, lying about
-    for i, (x, y, part, turn) in enumerate(((2.9, -2.1, 'beak', .4), (-2.7, 1.2, 'box', 2.0), (2.6, 1.9, 'panel_1', .3))):
-        tank.fit(f'thrown_{i}', move(x, y, -.05 if part == 'beak' else .07) @ spin(turn) @ spin(-QUARTER if part != 'beak' else .3, 'x')
-                 @ (move(z=-1.0) if part == 'panel_1' else HERE), None, part)
+    for i, (x, y, part, turn, tilt) in enumerate(((2.9, -2.1, 'beak', .4, .3), (-2.7, 1.2, 'box', 2.0, -QUARTER), (2.6, 1.9, 'panel_1', .3, -QUARTER))):
+        lying = spin(turn) @ spin(tilt, 'x')
+        corners = tank.part(part).corners() @ lying[:3, :3].T
+        middle = corners.mean((0, 1))
+        tank.fit(f'thrown_{i}', move(x - middle[0], y - middle[1], -corners[..., 2].min() - .03) @ lying, None, part)
 
 
 REGULAR = Look('regular', dress=regular)

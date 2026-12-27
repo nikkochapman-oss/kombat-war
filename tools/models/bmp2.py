@@ -47,7 +47,7 @@ def bmp2(look, seed=2):
     running_gear(vehicle, look)
     vehicle.fit('turret', move(*RING), 'hull')
     vehicle.fit('gun', move(*TRUNNIONS), 'turret')
-    turret(vehicle)
+    turret(vehicle, look)
     gun(vehicle.part('gun'))
     look.dress(vehicle)
     return vehicle
@@ -348,7 +348,10 @@ def floats(m, look):
     """Hollow boxes along the sides that carry the vehicle in water: four pieces with three pressed grooves, a pointed front, a sloping end."""
     for side in SIDES:
         for i, (a, b) in enumerate(zip(PIECES, PIECES[1:])):
-            if 0 < i < 3 and m.rng.random() < look.missing: continue
+            if 0 < i < 3 and m.rng.random() < look.missing:
+                if look.burnt: armour.torn_sheet(m, 'Armour', basis((side * 1.29, (a + b) / 2, WAIST), (0, side, 0), (side * .8, 0, -.6), (side * -.6, 0, -.8)),
+                                                 b - a - .3, .30, -.12)
+                continue
             dent = m.rng.normal(0, .010, 3) * look.battered
             line = [(1.28, WAIST + .02), (1.42, WAIST + .012), (1.525 + dent[0], WAIST - .035), (FLOAT_OUT + dent[1], WAIST - .10),
                     (FLOAT_OUT + dent[1], 1.02), (FLOAT_OUT - .02 + dent[2], .965)]
@@ -375,7 +378,7 @@ def floats(m, look):
 
 # ── The turret ──
 
-def turret(vehicle):
+def turret(vehicle, look):
     m = vehicle.part('turret')
     _shape(m)
     _front(m)
@@ -385,7 +388,7 @@ def turret(vehicle):
         foot = move(side * .52, .92, .16)                                                                            # aerials
         lathe(m, 'Armour', [(.001, -.07), (.05, -.05), (.062, 0), (.050, .05), (.050, .10)], foot, 14)
         lathe(m, 'TrackRubber', [(.050, .10), (.044, .13), (.036, .26), (.020, .28), (.016, .40), (.001, .40)], foot, 12)
-    m.tube('BareSteel', [(.52, .92, .52), (.52, 1.0, 1.4), (.52, 1.16, 2.5)], [.007, .005, .003], 5)
+    if not look.burnt: m.tube('BareSteel', [(.52, .92, .52), (.52, 1.0, 1.4), (.52, 1.16, 2.5)], [.007, .005, .003], 5)
     for x in np.linspace(-.38, .38, 5):                                                                               # straps for the tarpaulin
         spot = _wall(QUARTER - x * .9, .5)
         block(m, 'Strap', (0, -.006, 0), (.030, .008, .34), spot, .002)
@@ -536,7 +539,7 @@ def gun(m):
     wide, high = np.interp(t, (0, .4, 1), (.30, .24, .080)), np.interp(t, (0, .4, 1), (.17, .17, .105))
     points = np.stack([wide * folds * np.copysign(np.abs(np.cos(a)) ** .7, np.cos(a)), .10 - .42 * t,
                        -.03 + high * folds * np.copysign(np.abs(np.sin(a)) ** .7, np.sin(a))], -1)
-    m.grid('Canvas', points, np.stack([a * .2, t * .5], -1) / tile_of('Canvas'))
+    m.grid('GunCover', points, np.stack([a * .2, t * .5], -1) / tile_of('GunCover'))
     # machine gun
     lathe(m, 'BareSteel', [(.030, .20), (.030, .42), (.022, .43), (.022, .30)], move(.17, 0, -.03) @ at, 12)
 
@@ -601,6 +604,12 @@ def burnt(vehicle):
     vehicle.fit('cage', parent='hull')
     cage(vehicle.part('cage'))
     vehicle.burn('RustySheet', 'Canister')
+    for start, towards, radius in (((3, 1.15, 1.56), (-1, 0, 0), .07), ((3, -.62, .92), (-1, .1, 0), .05), ((-3, 1.7, 1.55), (1, -.2, 0), .05),
+                                   ((.35, -5, 1.62), (0, 1, 0), .045), ((-.55, -5, 1.50), (.1, 1, 0), .045), ((-3, .3, 1.0), (1, 0, 0), .07)):
+        armour.shot_hole(vehicle.part('hull'), start, towards, radius)
+    for start, towards in (((.9, -3, .25), (-.1, 1, 0)), ((3, .3, .25), (-1, 0, 0))): armour.shot_hole(vehicle.part('turret'), start, towards)
+    armour.torn_sheet(vehicle.part('hull'), 'Armour', move(-.36, -.52, ROOF + .02) @ spin(math.pi), .80, .55, .32)                 # the cover over the engine
+    vehicle.part('hull').box('ArmourInside', (-.36, -.86, ROOF + .022), (.80, .62, .006))
     turned = {'turret': spin(-.75) @ spin(.03, 'y'), 'gun': spin(.13, 'x'), 'commander_hatch': spin(-1.95, 'x'), 'gunner_hatch': spin(-1.80, 'x'),
               'driver_hatch': spin(-2.0, 'x'), 'door_left': spin(-1.75), 'door_right': spin(1.1),
               'roof_hatch_left': spin(2.0, 'y'), 'roof_hatch_right': spin(-1.7, 'y'), 'launcher': spin(.9) @ spin(.2, 'x')}

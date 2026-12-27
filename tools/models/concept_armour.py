@@ -1,9 +1,9 @@
 """The T-64BV in three looks, to choose from. The chosen one then sets the style of all vehicles.
 
-Run:  python3 tools/models/concept_armour.py                    builds the three models, then takes all four pictures
+Run:  python3 tools/models/concept_armour.py                    takes all four pictures
       python3 tools/models/concept_armour.py lineup --draft     only the named pictures, small and quick
 
-Models and pictures go to /home/claude/models/concepts/vehicles, or to the folder named in KOMBAT_CONCEPTS.
+Pictures go to /home/claude/models/concepts/vehicles, or to the folder named in KOMBAT_CONCEPTS.
 """
 import math
 import os
@@ -18,7 +18,8 @@ from armour import DECK, FENDER, FENDER_OUT, NOSE, PITCH, SIDES, TRACK_WIDE, TRA
 from mesh import move, spin
 from picture import camera, evening, put, render
 from scene import PROPS
-from showroom import Finish, Ruts, field_road, stand
+from paint import Finish
+from showroom import Ruts, field_road, stand
 from walls import loose
 
 OUT = Path(os.environ.get('KOMBAT_CONCEPTS', '/home/claude/models/concepts/vehicles'))
@@ -132,10 +133,9 @@ LOOKS = {
 
 
 def build(name):
-    """Builds one look's tank, saves its parts and returns it."""
+    """Builds one look's tank."""
     look, *_ = LOOKS[name]
     tank = armour.t64bv(look)
-    tank.save(OUT / 'models', f'T64BV_{look.name}')
     print(f'{name}: {tank.triangle_count()} triangles', {part: m.triangle_count() for part, m in tank.parts.items()})
     return tank
 
