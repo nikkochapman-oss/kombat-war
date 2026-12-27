@@ -1,13 +1,16 @@
-"""The turtle tank: an old T-72 under a shed of welded scrap, in three looks.
+"""The turtle tank: a T-72 under a shed of welded scrap, in three looks.
 
-The tank is the one in t72.py, with its measurements and their sources. The shed is home-made and no two are alike, so there are no real
-measurements of it. It was scaled by eye from a photograph of a captured one against the men in front of it (Wikimedia Commons, 'Ukrainian
-soldiers captured Russian "turtle" tank'): about 3.1 to the roof, a front of heavy sheet above a grating, sides that lean inwards, lamps and a
-gun wrapped in strips of cloth. The roof of corrugated sheet and the netting are on 'Russian "Turtle" Tank'.
-Eight aerials in a ring, and a mine plough on the first of them: The War Zone, 16 April 2024.
-Bundles of stiff wire welded to the cages: Trench Art, "First the Russians Invented Turtle Tanks", 31 May 2025.
-Steel cable cut and frayed into "daisies" and welded on, and chains to snag drones: RFE/RL, photographs of "hedgehog armor", January 2026.
-How far apart they sit and how long they are is our own guess.
+The tank is the T-72B3 in t72.py, with its measurements and their sources. Most turtle tanks are T-72s (Euromaidan Press, 14 January 2026), some
+with reactive armour on the front plate (The War Zone, 6 May 2024). T-62s and T-80s have been seen as well (Armourer's Bench, April to July 2024).
+The shed is home-made and no two are alike, so there are no real measurements of it. It was scaled by eye from a photograph of the first captured
+one against the men in front of it (Wikimedia Commons, 'Ukrainian soldiers captured Russian "turtle" tank'): about 3.1 to the roof, a front of
+heavy sheet above a grating, sides that lean inwards, lamps and a gun wrapped in strips of cloth. Armourer's Bench names the tank under that one a
+T-62M.
+Corrugated roof, eight aerials in a ring, a mine plough on the first of them: The War Zone, 16 April 2024.
+Camouflage netting over the shed: Armourer's Bench, 12 May 2024.
+The plough is the KMT-6 as on the T-72 of the Tucson Military Vehicle Museum: a slanted board each side with three knives and a rack of bars.
+Steel cable cut, frayed and welded on in rows, and chains to snag drones: RFE/RL, photographs of "hedgehog armor", January 2026.
+The strands there are about half a metre long and stand a hand's breadth or two apart; the number of them is our own guess.
 """
 import math
 
@@ -16,6 +19,7 @@ import numpy as np
 import armour
 import t72
 from armour import QUARTER, SIDES, Look, Vehicle, bars, block, forged, lathe, prism, rod, shell, square_tube, weld
+from materials import tile_of
 from mesh import along, move, spin
 
 LOW, HIGH = .98, 3.08                                               # lower edge of the walls, and the roof
@@ -197,46 +201,49 @@ def chains(m):
     for x in np.arange(-.36, .37, .09): chain(m, (x, FRONT - .03, SILL), 3)
 
 
-def brush(m, at, count, long, spread=.85):
-    """Steel rope welded on at one end, its strands frayed out in all directions."""
-    lathe(m, 'BareSteel', [(.012, -.01), (.012, .05), (.001, .06)], at, 6)
-    for _ in range(count):
-        a, lean, far = m.rng.uniform(0, math.tau), spread * m.rng.random() ** .6, long * m.rng.uniform(.65, 1.1)
-        out, up = math.sin(lean), math.cos(lean)
-        tip = np.array((out * math.cos(a), out * math.sin(a), up)) * far
-        m.tube('BareSteel', [(0, 0, .03), tip * (.5, .5, .56), tip], [.0036, .0032, .0022], 3, at)
+def brush(m, at, long, strands=18, spread=.70):
+    """Steel cable welded on at one end and frayed out. Each strand is a narrow blade, bent once, as there are thousands of them."""
+    m.tube('Cage', [(0, 0, -.01), (0, 0, .07)], .011, 4, at)
+    for _ in range(strands):
+        a, lean, far, facing = m.rng.uniform(0, math.tau), spread * m.rng.random() ** .6, long * m.rng.uniform(.65, 1.1), m.rng.uniform(0, math.pi)
+        tip = np.array((math.sin(lean) * math.cos(a), math.sin(lean) * math.sin(a), math.cos(lean))) * far
+        half = np.array((math.cos(facing), math.sin(facing), 0)) * .0035
+        foot, bend = np.array((0, 0, .05)), tip * (.40, .40, .56)
+        blade = np.array([(foot - half, foot + half, bend + half), (foot - half, bend + half, bend - half), (bend - half, bend + half, tip)])
+        m.soup('Cage', blade, blade[..., [0, 2]] / tile_of('Cage'), at)
 
 
 def brushes(m):
-    """Brushes all over the roof and the upper walls, on lengths of angle steel."""
-    for wall, across, rows, long in ((ROOF_WALL, 6, 9, .52), (SIDE_WALLS[1], 9, 3, .46), (SIDE_WALLS[-1], 9, 3, .46), (FRONT_WALL, 5, 1, .42),
-                                     (BACK_WALL, 5, 2, .42)):
+    """Brushes all over the roof and the walls, a third of a metre apart, on lengths of angle steel."""
+    for wall, across, rows, long in ((ROOF_WALL, 9, 17, .55), (SIDE_WALLS[1], 18, 5, .50), (SIDE_WALLS[-1], 18, 5, .50), (FRONT_WALL, 9, 3, .45),
+                                     (BACK_WALL, 9, 3, .45)):
         us, vs = (np.arange(across) + .5) / across, (np.arange(rows) + .6) / rows
         for v in vs:
             start, end = wall.at(.02, v, .045), wall.at(.98, v, .045)
-            bars(m, [(start, end)], .014, 'Cage', 5)
+            bars(m, [(start, end)], .014, 'Cage', 4)
             for u in us:
                 foot = wall.at(u + m.rng.normal(0, .012), v, .05)
                 place, _ = along(foot, foot + wall.normal + m.rng.normal(0, .08, 3))
-                brush(m, place, 13, long)
+                brush(m, place, long)
 
 
 def plough(m):
-    """The mine plough in front of the tracks: arms from the nose, a slanted blade with teeth each side, a chain between them."""
+    """The mine plough in front of the tracks, let down: a board each side that slants outwards and back, three knives along its foot, a rack of
+    bars at its outer end, two arms to the nose, and a chain from board to board."""
     for k in SIDES:
-        x0, x1 = k * 1.02, k * 1.86
-        for x in (k * 1.18, k * 1.62): forged(m, 'ShedGrey', prism([(t72.NOSE + .1, .98), (t72.NOSE + .1, .84), (-3.95, .50), (-4.05, .56)], x - .035,
+        inner, outer = np.array((k * 1.00, -4.12)), np.array((k * 1.72, -3.70))
+        spot = lambda t, ahead=0.0: inner + (outer - inner) * t - (0, ahead)                                        # along the board, and before it
+        for x in (k * 1.18, k * 1.54): forged(m, 'ShedGrey', prism([(t72.NOSE + .1, .98), (t72.NOSE + .1, .84), (-3.86, .42), (-3.96, .50)], x - .035,
                                                                    x + .035), edge=.010)
-        blade = [(x, y + d, z) for x, y in ((x0, -4.02), (x1, -3.78)) for d, z in ((0, .16), (.04, .16), (-.10, .40), (-.02, .70), (.03, .70))]
-        forged(m, 'ShedRust', blade, edge=.008)
-        for t in (.08, .36, .64, .92):
-            x, y = x0 + (x1 - x0) * t, -4.02 + .24 * t
-            forged(m, 'BareSteel', prism([(y + .05, .30), (y - .03, .30), (y - .30, .02), (y - .26, -.02), (y - .10, .06)], x - .028, x + .028),
-                   edge=.008)
-        block(m, 'ShedGrey', (k * 1.40, -3.62, .60), (.62, .10, .12), edge=.012)
-        block(m, 'BareSteel', (k * 1.94, -3.92, .14), (.06, .70, .16), edge=.02)
-    for x in np.linspace(-.95, .95, 24): chain(m, (x, -3.86, .52 - .16 * (1 - x * x)), 3)
-    m.tube('BareSteel', [(x, -3.86, .54 - .16 * (1 - x * x)) for x in np.linspace(-1.05, 1.05, 13)], .018, 6)
+        board = [(*spot(t, ahead), z) for t in (0, 1) for ahead, z in ((.02, .14), (-.02, .14), (.05, .34), (-.10, .62), (-.14, .62))]
+        forged(m, 'ShedRust', board, edge=.008)
+        for t in (.12, .50, .88):                                                                                    # the knives
+            knife = [(*spot(t + side * .11, ahead), z) for side in SIDES for ahead, z in ((.0, .30), (-.03, .16), (.10, .12))]
+            forged(m, 'BareSteel', knife + [(*spot(t, .30), -.03), (*spot(t, .20), .10)], edge=.006)
+        for z in (.18, .32, .46): rod(m, 'ShedGrey', (*spot(1), z), (*spot(1.42), z), .014)
+        for t in (1.14, 1.28, 1.42): rod(m, 'ShedGrey', (*spot(t), .14), (*spot(t), .50), .014)
+    for x in np.linspace(-.95, .95, 24): chain(m, (x, -3.96, .52 - .16 * (1 - x * x)), 3)
+    m.tube('BareSteel', [(x, -3.96, .54 - .16 * (1 - x * x)) for x in np.linspace(-1.05, 1.05, 13)], .018, 6)
 
 
 # ── Looks ──
@@ -250,7 +257,7 @@ def shed(tank):
 
 
 def with_brushes(tank):
-    """The later kind: brushes of steel rope all round, logs and mesh carried outside."""
+    """The later kind: brushes of steel cable all round, and logs carried outside."""
     tank.fit('brushes', parent='hull')
     brushes(tank.part('brushes'))
     m = tank.part('walls')
