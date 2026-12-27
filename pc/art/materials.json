@@ -134,6 +134,12 @@
    "normal": "textures/T_Rubble_N.jpg",
    "orm": "textures/T_Rubble_ORM.jpg"
   },
+  "Debris": {
+   "tile": 1.6,
+   "baseColour": "textures/T_Debris_BC.jpg",
+   "normal": "textures/T_Debris_N.jpg",
+   "orm": "textures/T_Debris_ORM.jpg"
+  },
   "Straw": {
    "tile": 1.2,
    "baseColour": "textures/T_Straw_BC.jpg",
@@ -231,8 +237,15 @@
    "orm": "textures/T_Litter_ORM.jpg",
    "opacity": "textures/T_Litter_O.jpg"
   },
+  "GrassesDull": {
+   "tile": 1.0,
+   "baseColour": "textures/T_GrassesDull_BC.jpg",
+   "normal": "textures/T_GrassesDull_N.jpg",
+   "orm": "textures/T_GrassesDull_ORM.jpg",
+   "opacity": "textures/T_GrassesDull_O.jpg"
+  },
   "Netting": {
-   "tile": 1.6,
+   "tile": 2.4,
    "baseColour": "textures/T_Netting_BC.jpg",
    "normal": "textures/T_Netting_N.jpg",
    "orm": "textures/T_Netting_ORM.jpg",
@@ -767,6 +780,19 @@
     0.3763,
     0.5972,
     0.7157
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Wood_Faded": {
+   "set": "WoodPainted",
+   "tile": 1.8,
+   "tint": [
+    0.2122,
+    0.3231,
+    0.3813
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
@@ -1319,6 +1345,19 @@
    "cutOut": true,
    "blend": false
   },
+  "GrassesDull": {
+   "set": "GrassesDull",
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": true,
+   "cutOut": true,
+   "blend": false
+  },
   "LeavesVine": {
    "set": "LeavesVine",
    "tile": 1.0,
@@ -1360,7 +1399,7 @@
   },
   "Netting": {
    "set": "Netting",
-   "tile": 1.6,
+   "tile": 2.4,
    "tint": [
     1.0,
     1.0,
@@ -1440,9 +1479,9 @@
    "set": "GrassDry",
    "tile": 4.0,
    "tint": [
-    0.4508,
-    0.5089,
-    0.3467
+    0.3095,
+    0.3613,
+    0.2346
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
@@ -1453,26 +1492,65 @@
    "set": "Asphalt",
    "tile": 5.0,
    "tint": [
-    0.3968,
-    0.3916,
-    0.3813
+    0.3663,
+    0.3372,
+    0.2961
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
    "cutOut": false,
    "blend": false
   },
-  "Grasses_Dull": {
-   "set": "Grasses",
-   "tile": 1.0,
+  "Debris": {
+   "set": "Debris",
+   "tile": 1.6,
    "tint": [
-    0.4851,
-    0.5333,
-    0.3813
+    1.0,
+    1.0,
+    1.0
    ],
    "roughnessScale": 1.0,
-   "twoSided": true,
-   "cutOut": true,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "BrickSilicate_Old": {
+   "set": "BrickSilicate",
+   "tile": 3.12,
+   "tint": [
+    0.9647,
+    0.8714,
+    0.7231
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "FloorBoards_Old": {
+   "set": "FloorBoards",
+   "tile": 1.8,
+   "tint": [
+    0.4508,
+    0.4793,
+    0.4342
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Burlap_Grey": {
+   "set": "Burlap",
+   "tile": 1.0,
+   "tint": [
+    0.6724,
+    0.7157,
+    0.7011
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
    "blend": false
   },
   "LeavesBirch": {
