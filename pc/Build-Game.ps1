@@ -2,16 +2,40 @@
 Compiles Kombat-War, builds the village if it is not there yet, and opens it in Unreal. Run it by double-clicking Build-Game.bat.
     Build-Game.bat           compile and open
     Build-Game.bat -Rebuild  also build the village again, after its files in pc/art have changed
+    Build-Game.bat -Unreal "D:\Epic Games\UE_5.9"  if it does not find Unreal by itself
 #>
-param([switch] $Rebuild, [string] $Map = 'village')
+param([switch] $Rebuild, [string] $Map = 'village', [string] $Unreal)
 $ErrorActionPreference = 'Stop'
 $Version = '5.9'
 $Project = Join-Path $PSScriptRoot 'KombatWar\KombatWar.uproject'
 
+# Every folder in which Unreal may lie. Newer launchers no longer write the registry key that older ones did, so ask everywhere.
+function Get-UnrealFolders {
+    if ($Unreal) { $Unreal }
+    Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\*' -ErrorAction SilentlyContinue | ForEach-Object { $_.InstalledDirectory }
+    $list = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
+    if (Test-Path $list) { (Get-Content $list -Raw | ConvertFrom-Json).InstallationList | Where-Object { $_.AppName -like 'UE_*' } | ForEach-Object { $_.InstallLocation } }
+    $builds = Get-Item 'HKCU:\Software\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue
+    if ($builds) { $builds.Property | ForEach-Object { $builds.GetValue($_) } }
+    foreach ($drive in Get-PSDrive -PSProvider FileSystem) {
+        foreach ($parent in 'Program Files\Epic Games', 'Epic Games', 'Games', 'Unreal', '') {
+            Get-ChildItem (Join-Path $drive.Root $parent) -Directory -Filter 'UE_*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+        }
+    }
+}
+
 function Find-Unreal {
-    $entry = Get-ItemProperty "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$Version" -ErrorAction SilentlyContinue
-    if (-not $entry) { throw "Unreal Engine $Version is not installed. Run Setup-PC.bat first and follow its last lines." }
-    Join-Path $entry.InstalledDirectory 'Engine'
+    $others = @()
+    foreach ($folder in Get-UnrealFolders | Where-Object { $_ } | Select-Object -Unique) {
+        $about = Join-Path $folder 'Engine\Build\Build.version'
+        if (-not (Test-Path $about)) { continue }
+        $number = Get-Content $about -Raw | ConvertFrom-Json
+        $found = "$($number.MajorVersion).$($number.MinorVersion)"
+        if ($found -eq $Version) { Write-Host "Unreal Engine $Version is in $folder"; return Join-Path $folder 'Engine' }
+        $others += "$found in $folder"
+    }
+    if ($others) { throw "This game needs Unreal Engine $Version, and here is only: $($others -join ', '). Install $Version in the Epic Games Launcher: Unreal Engine > Library > +." }
+    throw "Unreal Engine $Version was not found. In the Epic Games Launcher, look under Unreal Engine > Library whether $Version is there and finished. If it is, tell this script where: Build-Game.bat -Unreal `"D:\some folder\UE_$Version`""
 }
 
 function Invoke-Step($Title, $Program, $Arguments) {
