@@ -127,7 +127,7 @@
         ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
         if (!isBusy) ui.showActions(unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
-        ui.showCalls(mode, state.call);
+        ui.showCalls(mode, state);
         figures.highlight(selected);
         const canPlan = isRunning && !isBusy && !state.over;
         terrain.setReach(canPlan && unit && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);

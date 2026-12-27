@@ -150,7 +150,7 @@ void writeState(Json& json) {
         json.pair("beaten", std::max(0, static_cast<int>(sent) - static_cast<int>(left)));
     }
     json.key("away").open('[');
-    for (const Unit& unit : battle.away) json.value(unit.uid.value_or(0));
+    for (const Unit& unit : battle.away) json.open('{').pair("uid", unit.uid.value_or(0)).pair("kills", unit.kills).close('}');
     json.close(']').key("units").open('[');
     for (const Unit& unit : battle.units) {
         if (isVisible(unit)) write(json, unit);

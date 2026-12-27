@@ -110,7 +110,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 { type: 'button', class: `${look} ${unit && unit.id === selectedId ? 'on' : ''}`, onclick: () => onSelect(unit || casualty) },
                 element('b', {}, firstName(person.name)),
                 element('small', {}, jobOf(person.kind)),
-                element('small', {}, lineFor(unit, casualty, state.away.includes(i + 1)))
+                element('small', {}, lineFor(unit, casualty, state.away.some(({ uid }) => uid === i + 1)))
             );
             if (unit) {
                 const bar = element('span', { class: 'press', title: 'Pressure: fire that passes close' }, element('i'));
@@ -224,12 +224,12 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
         node.classList.toggle('bad', isBad);
     }
 
-    function showCalls(mode, current) {
-        const CALLS = ['Allies: hold here', 'Allies: push here'];
+    function showCalls(mode, state) {
+        const CALLS = state.units.some(unit => unit.allied) ? ['Allies: hold here', 'Allies: push here'] : [];
         byId('calls').replaceChildren(
             ...CALLS.map((text, kind) => {
                 const isOn = mode.kind === 'call' && mode.call === kind;
-                const isStanding = current?.kind === kind;
+                const isStanding = state.call?.kind === kind;
                 return element('button', { type: 'button', class: isOn ? 'on' : '', onclick: () => onCall(kind) }, isStanding ? `${text} ✓` : text);
             })
         );
@@ -280,7 +280,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             element('li', {}, 'A loaded gun fires at whoever moves in front of it, on both sides. Tags say who is reloading or has fired: that is the moment to cross.'),
             element('li', {}, 'Fire that passes close puts pressure on people. Under pressure they aim and move worse, and in the end they are pinned.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
-            element('li', {}, 'The tank and the squad next to you think for themselves. You can only call to them.')
+            element('li', {}, 'Where a tank and a squad are next to you, they think for themselves. You can only call to them.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];
@@ -304,7 +304,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
             wiped: won ? 'None of them is left in the village.' : 'None of your people is left standing.',
             ...mission.reasons,
         };
-        const kills = state.units.concat().filter(({ uid }) => uid);
+        const survivors = [...state.units, ...state.away];
         const report = [
             `Test battle, ${mission.name}: ${won ? 'won' : 'lost'} in round ${state.turn}`,
             ...book.people.map((person, i) => `${person.name}: ${FATES[fates[i]]}`),
@@ -324,7 +324,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart }) => 
                 'dl',
                 {},
                 book.people.map((person, i) => {
-                    const count = kills.find(({ uid }) => uid === i + 1)?.kills || 0;
+                    const count = survivors.find(({ uid }) => uid === i + 1)?.kills || 0;
                     return element('div', { class: ['unhurt', 'light'].includes(fates[i]) ? '' : 'lost' }, element('dt', {}, person.name), element('dd', {}, `${FATES[fates[i]]}${count ? `, ${count} put out of action` : ''}`));
                 })
             ),
