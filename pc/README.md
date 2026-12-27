@@ -21,8 +21,9 @@ To get the newest version later, close Unreal and double-click `pc\Update-Game.b
 | `KombatWar/Content/Python` | Builds a whole battlefield inside Unreal from the files in `art` |
 | `art/terrain` | Heights, ground layers, buildings, things, fields and trees of a map. Made by `node tools/export-maps.js` and `python3 tools/pc/terrain.py` |
 | `art/textures`, `art/models` | Our own textures and models, made by `python3 tools/models/build.py` |
-| `words` | Everything the player reads: equipment cards with their sources, people, the first morning, radio and shouts, prisoners, names. `python3 pc/words/check.py` checks all of it |
+| `words` | Everything the player reads: equipment cards with their sources, people, the first morning, the campaign, radio and shouts, prisoners, names. `python3 pc/words/check.py` checks all of it |
 | `test-battle` | One small battle to play in a browser, by the same C++ rules, to find out whether they are fun. A quick view that will be thrown away: `sh pc/test-battle/build.sh` makes it in `build/test-battle`, `smoke.py` plays it |
+| `test-campaign` | The whole campaign to click through in a browser, on a phone too, with battles decided on paper. Another quick view: `sh pc/test-campaign/build.sh` makes it in `build/test-campaign`, `smoke.py` plays it to the end |
 | `tests` | Checks that need no Unreal, see below |
 
 Everything Unreal builds from `art` (levels, materials, imported models) is not kept in Git. Change the source files or the scripts, not the results.

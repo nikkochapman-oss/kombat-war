@@ -45,3 +45,9 @@ KOMBATRULES_API bool hasUseOf(const Holders& holders, Holder side, PlaceUse use)
 KOMBATRULES_API bool isAtFront(const Holders& holders, PlaceId id);
 
 } // namespace kombat::district
+
+namespace kombat {
+
+template <> inline constexpr std::array<std::string_view, 11> KEYS<district::PlaceUse> = {"depot", "hospital", "repairYard", "droneWorkshop", "railStop", "crossroads", "highGround", "bridge", "village", "commandPost", "railhead"};
+
+} // namespace kombat

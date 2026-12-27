@@ -69,3 +69,9 @@ enum class CommanderFault : std::uint8_t { None, NoTrait, TooManyTraits, FlawAmo
 KOMBATRULES_API CommanderFault whyNoCommander(const CommanderPlan& plan);
 
 } // namespace kombat::district
+
+namespace kombat {
+
+template <> inline constexpr std::array<std::string_view, 7> KEYS<district::CommanderFault> = {"none", "noTrait", "tooManyTraits", "flawAmongTraits", "noFlaw", "chosenTwice", "flawsDoNotPay"};
+
+} // namespace kombat

@@ -231,13 +231,13 @@ def main():
     sources, equipment = load('sources.json'), load('equipment.json')
     if '--count' in sys.argv:
         return count_sources(equipment, sources)
-    people, morning, radio, prisoners, names = (load(f'{name}.json') for name in ('people', 'first_morning', 'radio', 'prisoners', 'names'))
-    for name, data in (('equipment', equipment), ('people', people), ('first_morning', morning), ('radio', radio), ('prisoners', prisoners), ('names', names)):
+    people, morning, radio, prisoners, names, campaign = (load(f'{name}.json') for name in ('people', 'first_morning', 'radio', 'prisoners', 'names', 'campaign'))
+    for name, data in (('equipment', equipment), ('people', people), ('first_morning', morning), ('radio', radio), ('prisoners', prisoners), ('names', names), ('campaign', campaign)):
         check_style(name, data)
     check_equipment(equipment, sources)
     check_people(people)
     check_first_morning(morning, people)
-    for name, data in (('radio', radio), ('prisoners', prisoners)):
+    for name, data in (('radio', radio), ('prisoners', prisoners), ('campaign', campaign)):
         check_placeholders(name, data)
     check_radio(radio)
     check_prisoners(prisoners)

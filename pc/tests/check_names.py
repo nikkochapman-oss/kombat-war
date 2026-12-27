@@ -1,4 +1,4 @@
-"""Checks that the people and places in the C++ of the district campaign are those of pc/words.
+"""Checks that the people and places in the C++ of the district campaign are those of pc/words, and that there are words for everything in it.
 
     python3 pc/tests/check_names.py [folder with the words = pc/words]
 
@@ -12,7 +12,13 @@ from pathlib import Path
 PC = Path(__file__).resolve().parents[1]
 RULES = PC / 'KombatWar/Source/KombatRules'
 PERSON = re.compile(r'\{"(\w+)", "([^"]+)", "([^"]+)", (\d+), (?:PlaceId::(\w+)|\{\}), (true|false), ')
+KEYS = re.compile(r'KEYS<(?:district::)?(\w+)> = \{(.*?)\}', re.S)
 PLACE = re.compile(r'\{"([^"]+)", PlaceUse::')
+# Where the words for a list of names stand in campaign.json, if not under the name of the list.
+ELSEWHERE = {'OperationKind': ['operation'], 'NeighbourKind': ['neighbour'], 'NewsKind': ['news'], 'TraitName': ['trait'], 'FrontEnd': ['ending/front'], 'Fame': ['ending/fame'], 'Opinion': ['opinion', 'ending/opinion'],
+             'Weather': ['weather', 'weatherMeans']}
+NO_WORDS = {'PlaceId', 'PrisonerNature'}                                    # places have names, and what a prisoner is like the player finds out
+HAS_NONE = {('Tie', 'none')}
 problems = []
 
 
@@ -52,15 +58,32 @@ def check_names(code, names):
     expect(set(taken) == drawn, f'names of people known to the public, on one list only: {sorted(set(taken) ^ drawn)}')
 
 
+def check_campaign(campaign, headers, traits_of_battle):
+    """Every key of every list has words, and no words are left over. The battle has its own words for the traits it knows."""
+    lists = {name: re.findall(r'"(\w+)"', keys) for header in headers for name, keys in KEYS.findall(header)}
+    for name, keys in lists.items():
+        if name in NO_WORDS:
+            continue
+        for path in ELSEWHERE.get(name, [name[0].lower() + name[1:]]):
+            words = campaign
+            for part in path.split('/'):
+                words = words.get(part, {})
+            needed = {key for key in keys if (name, key) not in HAS_NONE} - (set(traits_of_battle) if name == 'TraitName' else set())
+            expect(set(words) == needed, f'campaign.json, {path}: missing or left over: {sorted(set(words) ^ needed)}')
+
+
 def main(words):
-    people, names = (json.loads((words / f'{name}.json').read_text('utf-8')) for name in ('people', 'names'))
+    people, names, campaign = (json.loads((words / f'{name}.json').read_text('utf-8')) for name in ('people', 'names', 'campaign'))
     code = (RULES / 'Private/District/People.cpp').read_text('utf-8')
     places = {name.replace(' ', ''): name for name in PLACE.findall((RULES / 'Private/District/Places.cpp').read_text('utf-8'))}
     check_people(code, people, places)
     check_places(places, people, names)
     check_names(code, names)
+    headers = [path.read_text('utf-8') for path in sorted((RULES / 'Public/Kombat/District').glob('*.h'))]
+    traits_of_battle = dict(KEYS.findall((RULES / 'Public/Kombat/Traits.h').read_text('utf-8')))['SoldierTrait']
+    check_campaign(campaign, headers, re.findall(r'"(\w+)"', traits_of_battle))
     print(*problems, sep='\n', end='\n' if problems else '')
-    print(f'{len(problems)} problems' if problems else 'all names are those of the words')
+    print(f'{len(problems)} problems' if problems else 'all names are those of the words, and nothing in the campaign is without words')
     return 1 if problems else 0
 
 
