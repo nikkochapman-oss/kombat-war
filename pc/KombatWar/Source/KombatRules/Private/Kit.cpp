@@ -10,7 +10,7 @@ namespace {
 constexpr double FIGHTING_LOAD = 24.5, ONE_POINT_MORE = 4.5; // kilograms
 constexpr int LEAST_POOL = 5;         // points that anybody has left, whatever he carries
 
-constexpr double HANDOVER_REACH = 6;  // metres. Whoever is sent right up to a friend comes to a stop as far away as that
+constexpr double HANDOVER_REACH = 1.5 * CELL; // metres. Whoever is sent right up to a friend stops in the middle of a cell beside him
 
 // Class 4 plates stop rifle bullets up to 7.62 x 54 mm LPS and are tested with three shots (DSTU 8782:2018, rarog.ua, read on
 // 26 December 2026). Ours give way sooner, since nobody aims beside the last hit.

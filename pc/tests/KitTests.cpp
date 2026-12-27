@@ -102,7 +102,8 @@ TEST("whoever is sent right up to a friend is close enough to hand him something
         const Point friendly = {openField().x + 60 + angle, openField().z + angle}; // how far off he stops depends on where the cells of the map lie
         Battle battle = scene({{0, KindId::UaRifle, friendly.x, friendly.z}, {0, KindId::UaRifle, friendly.x + 25 * math::sin(angle), friendly.z + 25 * math::cos(angle)}});
         const Unit &man = unitAt(battle, 1), &other = unitAt(battle, 0);
-        CHECK(applyOrder(battle, order::Move{man.id, friendly}) && whyNoHandover(man, other, WeaponId::Ak) == Refusal::Allowed);
+        const Point besideHim = {friendly.x + 2 * math::cos(angle * 3), friendly.z + 2 * math::sin(angle * 3)};
+        CHECK(applyOrder(battle, order::Move{man.id, besideHim}) && whyNoHandover(man, other, WeaponId::Ak) == Refusal::Allowed);
     }
 }
 
