@@ -228,23 +228,23 @@ def check_files(name, vehicle):
     for own, kinds in masks.items():
         for kind, picture in kinds.items(): assert picture.shape[:2] == ((2048, 2048) if own == 'body' else (1024, 1024)), (name, own, kind)
     parts = {part: (entry['masks'], read_glb(GARAGE / entry['file'])[1]) for part, entry in look['parts'].items()}
-    places, low, high, height, mud = {}, [], [], [], []
+    assert look['joints'].keys() == vehicle.joints.keys(), name
+    upright = np.array([(1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)])                    # from the axes of the scripts to those of the files
+    places, height, mud = {}, [], []
     for own, joint in look['joints'].items():
         places[own] = (places[joint['parent']] if joint['parent'] else np.eye(4)) @ placed(joint['at'], joint['turn'])
+        assert np.allclose(places[own], upright @ vehicle.where(own) @ upright.T, atol=.001), f'{name}: {own} stands elsewhere than in the scripts'
         pictures, slots = parts[joint['part']]
         assert len(slots) <= 4 and slots.keys() <= {'VehiclePaint', 'VehicleSteel', 'VehicleCloth', 'WoodDark'}, (name, own, slots.keys())
+        found = np.concatenate([slot['POSITION'][slot['triangles']] for slot in slots.values()]).reshape(-1, 3)
+        drawn = vehicle.parts[joint['part']].corners().reshape(-1, 3) @ upright[:3, :3].T
+        for measure in (np.min, np.max, np.mean):
+            assert np.allclose(measure(found, 0), measure(drawn, 0), atol=.001), f'{name}: the file of {joint["part"]} is older than the scripts'
         for slot, part in slots.items():
-            points = part['POSITION'] @ places[own][:3, :3].T + places[own][:3, 3]
-            low.append(points.min(0)); high.append(points.max(0))
             check_shape(f'{name} {own} {slot}', part['POSITION'], part['NORMAL'], part['TEXCOORD_0'], part['triangles'])
             if slot != 'VehiclePaint' or pictures != 'body': continue
             across, down = (part['TEXCOORD_1'] / 65535 * 2047).round().astype(int).T
-            height.append(points[:, 1]); mud.append(masks['body']['mask'][down, across, 2])
-    found = np.array((np.min(low, 0), np.max(high, 0)))
-    corners = vehicle.corners()
-    drawn = np.array((corners.min((0, 1)), corners.max((0, 1))))
-    drawn = np.sort(np.stack([drawn[:, 0], drawn[:, 2], -drawn[:, 1]], 1), 0)
-    assert np.allclose(found, drawn, atol=.01), f'{name}: the files are older than the scripts, or put together wrongly\n{found}\n{drawn}'
+            height.append((part['POSITION'] @ places[own][:3, :3].T + places[own][:3, 3])[:, 1]); mud.append(masks['body']['mask'][down, across, 2])
     count = sum(len(slot['triangles']) for joint in look['joints'].values() for slot in parts[joint['part']][1].values())
     assert count == vehicle.triangle_count(), f'{name}: {count} triangles in the files'
     follows = np.corrcoef(np.concatenate(height), np.concatenate(mud))[0, 1]
