@@ -569,7 +569,7 @@ def worn(vehicle):
     for x, y, a in ((-.55, 2.20, .3), (.50, 2.25, -.2), (.0, 2.62, 1.5)): armour.pack(hull_, move(x, y, ROOF + .04) @ spin(a), .62, .42, .34)
     armour.roll(hull_, (.98, .10, ROOF + .10), (1.00, 1.45, ROOF + .10), .10)
     for i, slot in enumerate(('Armour', 'ArmourOther')): armour.canister(hull_, move(-.98, -.15 + .20 * i, ROOF + .01) @ spin(.1 * i), slot)
-    armour.spare_links(hull_, on_glacis(0, 1.72, .07), 8, .28, PITCH)
+    armour.spare_links(hull_, on_glacis(0, 1.72, .07), 8, TRACK_WIDE, PITCH, track_link(TRACK_WIDE, PITCH))
     armour.drape(turret_, [turret_], ((-1.15, -.95), (1.15, -.25)), 'Net', .055, 1.7, .02, .10, .10)
 
 

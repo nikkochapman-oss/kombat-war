@@ -420,9 +420,9 @@ def tow_hook(m, at):
     m.tube('BareSteel', [(0, 0, -.05), (0, -.09, -.06), (0, -.15, -.02), (0, -.14, .05), (0, -.09, .07)], [.034, .034, .030, .026, .018], 8, at, caps=True)
 
 
-def spare_links(m, at, count, wide, pitch):
+def spare_links(m, at, count, wide, pitch, link=None):
     """Track links carried as extra armour: side by side along x, outer faces out."""
-    link = track_link(wide, pitch)
+    link = link or track_link(wide, pitch)
     for i in range(count): m.add(link, at @ move((i - (count - 1) / 2) * pitch) @ spin(QUARTER) @ spin(m.rng.normal(0, .012)))
     block(m, 'BareSteel', (0, 0, .052), (count * pitch, .035, .010), at, .003)
 
