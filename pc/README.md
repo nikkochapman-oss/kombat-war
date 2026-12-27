@@ -10,7 +10,7 @@ The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phon
 4. Double-click `pc\Build-Game.bat`. It compiles the game, builds the village and opens it.
 5. Press **Play** (Alt+P). WASD or the edge of the screen moves the view, Q and E or the middle mouse button turn it, the wheel zooms.
 
-After changes from GitHub, run `Build-Game.bat` again. If files in `pc\art` have changed, use `Build-Game.bat -Rebuild`, or **Tools > Kombat-War: build the village again** inside Unreal.
+To get the newest version later, close Unreal and double-click `pc\Update-Game.bat`. It fetches the changes, compiles and opens the game. If files in `pc\art` have changed, use `Update-Game.bat -Rebuild`, or **Tools > Kombat-War: build the village again** inside Unreal.
 
 ## What is where
 
