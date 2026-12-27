@@ -53,6 +53,15 @@ class Nodes:
     def number(self, value):
         return self.add(unreal.MaterialExpressionConstant, r=value)
 
+    def mix(self, a, b, share):
+        """`a` where the share is 0, `b` where it is 1."""
+        return self.add(unreal.MaterialExpressionLinearInterpolate, [('A', *as_wire(a)), ('B', *as_wire(b)), ('Alpha', *as_wire(share))])
+
+    def custom(self, title, code, output, **inputs):
+        """A node that runs a few lines of shader code on the named wires."""
+        return self.add(unreal.MaterialExpressionCustom, [(name, *as_wire(source)) for name, source in inputs.items()], description=title, code=code,
+                        output_type=output, inputs=[custom_input(name) for name in inputs])
+
 
 def as_wire(source):
     return source if isinstance(source, tuple) else (source,)
@@ -121,8 +130,7 @@ def make_leafy(material, nodes, colour, roughness, opacity):
     nodes.result(nodes.multiply(dusty, nodes.number(.12)), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     nodes.result(nodes.number(.2), unreal.MaterialProperty.MP_SPECULAR)
     place, time = nodes.add(unreal.MaterialExpressionWorldPosition), nodes.add(unreal.MaterialExpressionTime)
-    sway = nodes.add(unreal.MaterialExpressionCustom, [('Place', place, 'XYZ'), ('Time', time)], description='Wind', code=WIND,
-                     output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[custom_input('Place'), custom_input('Time')])
+    sway = nodes.custom('Wind', WIND, unreal.CustomMaterialOutputType.CMOT_FLOAT3, Place=(place, 'XYZ'), Time=time)
     nodes.result(sway, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     return dusty, dull
 
