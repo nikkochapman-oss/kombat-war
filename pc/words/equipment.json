@@ -2,13 +2,14 @@
   "t72b3": {
     "name": "T-72B3",
     "side": "RU",
-    "short": "T-72B3, main battle tank, reactive armour, weak roof",
+    "short": "T-72B3, main battle tank, wedges of reactive armour, weak roof",
     "card": {
       "specs": [
-        {"name": "Weight", "value": "45 t", "sources": ["odin-t72b3"]},
+        {"name": "Version", "value": "model of 2016", "sources": ["odin-t72b3", "ar-t72b3m"]},
+        {"name": "Weight", "value": "45 t", "sources": ["odin-t72b3", "ar-t72b3m"]},
         {"name": "Crew", "value": "3", "sources": ["odin-t72b3"]},
         {"name": "Size", "value": "9.53 m with the gun, 3.59 m wide, 2.23 m high", "sources": ["odin-t72b3"]},
-        {"name": "Engine", "value": "1,130 hp", "sources": ["odin-t72b3"]},
+        {"name": "Engine", "value": "1,130 hp, the first T-72B3 had 840", "sources": ["odin-t72b3", "ar-t72b3m", "ar-t72b3"]},
         {"name": "Speed", "value": "70 km/h on roads, 35 to 45 km/h off them", "sources": ["odin-t72b3"]},
         {"name": "Range", "value": "500 km", "sources": ["odin-t72b3"]},
         {"name": "Main gun", "value": "2A46M-5, 125 mm, loads itself, 8 rounds a minute", "sources": ["odin-t72b3"]},
@@ -16,11 +17,13 @@
         {"name": "Dart", "value": "about 500 mm of steel at 2 km", "sources": ["odin-t72b3", "rusi-afv"]},
         {"name": "Missile", "value": "100 to 4,000 m, up to 700 mm of steel", "sources": ["odin-t72b3"]},
         {"name": "Front armour", "value": "worth 440 mm against darts, about 950 mm against shaped charges", "sources": ["odin-t72b3"]},
-        {"name": "Night sight", "value": "thermal, about 1,000 m", "sources": ["odin-t72b3"]}
+        {"name": "Night sight", "value": "thermal, about 1,000 m", "sources": ["odin-t72b3"]},
+        {"name": "Smoke", "value": "8 launchers, all on the left of the turret", "sources": ["ar-t72b3m", "ar-t72b3", "commons-t72b3"]},
+        {"name": "Turret", "value": "five wedge-shaped boxes on each side of the gun, with gaps between them", "sources": ["commons-t72b3", "odin-t64bv"]}
       ],
       "history": [
         {"text": "It is an older T-72B with new sights, radios and reactive armour, in service since 2013.", "sources": ["odin-t72b3"]},
-        {"text": "Together with the T-72BM it is the backbone of the Russian army.", "sources": ["odin-t72b3"]},
+        {"text": "This version, with a stronger engine and more armour on the sides, reached the army in 2017.", "sources": ["ar-t72b3m"]},
         {"text": "Like its older brothers it keeps shells and charges in a ring under the crew.", "sources": ["rusi-afv"]}
       ],
       "goodAt": [
@@ -37,7 +40,7 @@
     },
     "manual": {
       "first": [
-        "Low, round turret with bricks of reactive armour on the front.",
+        "Low, round turret with a collar of large wedges, five on each side of the gun. Rows of small bricks mean a T-64BV, one of ours.",
         "Look for the extra sight box on the left of the turret and the thin wind sensor at the back."
       ],
       "some": [
@@ -925,8 +928,8 @@
         {"name": "Lasts", "value": "about 60 seconds", "sources": ["odin-t72b3", "odin-2s19m2"]},
         {
           "name": "Fitted",
-          "value": "12 on a T-72B3, 6 on a BTR-82A, BMP-2 or Msta",
-          "sources": ["odin-t72b3", "odin-btr82", "odin-bmp2", "odin-2s19m2"]
+          "value": "8 on a T-72B3, 6 on a BTR-82A, BMP-2 or Msta",
+          "sources": ["ar-t72b3m", "commons-t72b3", "odin-btr82", "odin-bmp2", "odin-2s19m2"]
         }
       ],
       "history": [
