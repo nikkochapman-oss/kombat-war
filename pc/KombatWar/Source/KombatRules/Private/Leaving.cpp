@@ -10,7 +10,7 @@ namespace {
 constexpr double EDGE = 15;           // metres from the edge
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 
-bool isOwnPerson(const Unit& unit) { return unit.side == 0 && !unit.isAllied && !kindOf(unit).air; }
+bool isOwnPerson(const Unit& unit) { return unit.side == 0 && isFighting(unit) && !unit.isAllied && !kindOf(unit).air; }
 
 } // namespace
 

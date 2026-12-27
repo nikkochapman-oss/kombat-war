@@ -27,6 +27,7 @@
 #include "Kombat/Leaders.h"
 #include "Kombat/Map.h"
 #include "Kombat/Movement.h"
+#include "Kombat/ParkedVehicles.h"
 #include "Kombat/Pilots.h"
 #include "Kombat/Prisoners.h"
 #include "Kombat/Reactions.h"

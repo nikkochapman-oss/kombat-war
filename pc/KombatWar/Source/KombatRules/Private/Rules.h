@@ -50,6 +50,8 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
 
 // ── Squads.cpp ──
 
+/** Can somebody on foot stand here? */
+bool canWalkOn(const Map& map, Point at);
 /** Lists the shelter on a map that is being loaded. */
 void findShelter(Map& map);
 /** The places a unit looks from: itself, or two men of a squad. */
@@ -100,7 +102,7 @@ void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& a
 /** Poor troops may run from their vehicle now. */
 void startPanic(Battle& battle, Unit& unit, Action& action);
 /** Kills about this share of everyone in a vehicle. */
-void killInside(Battle& battle, Unit& unit, double share);
+void killInside(Battle& battle, Unit& unit, double share, Action& action);
 std::optional<Outcome> doSwap(Battle& battle, Unit& unit, std::size_t from, std::size_t to);
 /** Factor on the chance to hit from whoever pulls the trigger. */
 double handsOf(const Unit& unit);
@@ -159,6 +161,8 @@ void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
 /** Puts down the casualty that a soldier carries, if there is one. */
 void letGo(Battle& battle, Unit& unit);
+/** This casualty dies. */
+void die(Battle& battle, Casualty& casualty);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** A round has gone by for everybody who is bleeding. */
@@ -188,6 +192,23 @@ std::optional<Outcome> doLeaveBe(Battle& battle, Unit& unit);
 void leadAlong(Battle& battle, Unit& guard, const std::vector<Point>& path, Action& action);
 /** At the end of a round: prisoners whom nobody looks after go off with their own people, if those are nearest. */
 void fetchPrisoners(Battle& battle, Outcome& outcome);
+
+// ── ParkedVehicles.cpp ──
+
+std::optional<Outcome> doGetIn(Battle& battle, Unit& unit, Unit& vehicle, std::optional<std::size_t> job);
+std::optional<Outcome> doGetOut(Battle& battle, Unit& vehicle, int rider, Point at);
+std::optional<Outcome> doTell(Battle& battle, Unit& unit);
+/** Has whoever does this job in a vehicle that was taken learned it? */
+bool knowsJob(const Unit& vehicle, std::size_t job);
+/** Would this unit take a vehicle of its own side for one of the enemy's? */
+bool mistakes(const Unit& unit, const Unit& other);
+/** Whoever is inside goes where the vehicle goes. */
+void carryRiders(Battle& battle, Unit& vehicle, Action& action);
+/** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */
+void hurtAboard(Battle& battle, Unit& vehicle, Plate plate, Action& action);
+void tearAboard(Battle& battle, Unit& vehicle, double share, Action& action);
+/** The vehicle is destroyed, and everybody who can gets out. */
+void climbOut(Battle& battle, Unit& vehicle, Action& action);
 
 // ── Traits.cpp ──
 

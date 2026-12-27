@@ -40,8 +40,8 @@ double effectOf(const Battle& battle, const Unit& unit, const Weapon& weapon, co
     return weapon.dart ? 0 : weapon.acc * rounds; // a burst, for men on the move
 }
 
-bool endangersFriends(const Battle& battle, const Unit& unit, const Weapon& weapon, Point at) {
-    return weapon.blast && std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side == unit.side && !kindOf(other).air && gap(other, at) < weapon.blast->severe + kindOf(other).size; });
+bool endangersFriends(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
+    return weapon.blast && std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side == unit.side && other.id != target.id && !kindOf(other).air && gap(other, target) < weapon.blast->severe + kindOf(other).size; });
 }
 
 /** The weapon that a gunner grabs. Missiles and rockets take too long. */
@@ -121,7 +121,7 @@ public:
         for (const Unit& unit : battle.units) {
             const bool isAwake = (unit.sector && unit.sector->shots > 0) || mightSnap(battle, unit);
             const double reach = std::max(SNAP_REACH, unit.sector ? unit.sector->reach : 0);
-            if (unit.side != mover.side && isAwake && gap(unit, mover) < reach + length) inView[unit.id] = 0;
+            if ((unit.side != mover.side || mistakes(unit, mover)) && isAwake && gap(unit, mover) < reach + length) inView[unit.id] = 0;
         }
     }
 
@@ -134,7 +134,7 @@ public:
                 continue;
             }
             const bool isNear = gap(*unit, mover) < std::max(SNAP_REACH, unit->sector ? unit->sector->reach : 0) + SQUAD_REACH;
-            const bool isSeen = isNear && hasLine(battle, *unit, mover) && seen(battle, unit->side, mover);
+            const bool isSeen = isNear && hasLine(battle, *unit, mover) && (mistakes(*unit, mover) ? spotsFrom(battle, *unit, *unit, mover) : seen(battle, unit->side, mover));
             watcher->second = isSeen ? watcher->second + step : 0;
             const std::optional<Reaction> reaction = isSeen ? reactionTo(battle, *unit, mover, watcher->second) : std::nullopt;
             if (!reaction) {

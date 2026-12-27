@@ -140,12 +140,16 @@ void fetchPrisoners(Battle& battle, Outcome& outcome) {
 std::vector<const Unit*> prisonersOf(const Battle& battle) {
     const bool isOurField = battle.over && battle.over->winner == 0 && battle.over->why != Ending::Away;
     std::vector<const Unit*> prisoners;
-    for (const Unit& unit : battle.units) {
-        if (unit.side == 1 && unit.hasGivenUp && (isOurField || guardOf(battle, unit) || isHeld(battle, unit))) prisoners.push_back(&unit);
-    }
-    for (const Unit& unit : battle.away) {
-        if (unit.side == 1 && unit.hasGivenUp) prisoners.push_back(&unit);
-    }
+    const auto addAll = [&](const std::list<Unit>& units, auto isCertain) {
+        for (const Unit& unit : units) {
+            if (unit.side == 1 && unit.hasGivenUp && isCertain(unit)) prisoners.push_back(&unit);
+            for (const Unit& rider : unit.riders) {
+                if (rider.side == 1 && rider.hasGivenUp) prisoners.push_back(&rider);
+            }
+        }
+    };
+    addAll(battle.units, [&](const Unit& unit) { return isOurField || guardOf(battle, unit) || isHeld(battle, unit); });
+    addAll(battle.away, [](const Unit&) { return true; });
     return prisoners;
 }
 

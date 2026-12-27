@@ -139,6 +139,13 @@ struct Unit : Point {
     bool hasWaited = false;            // neither moved nor fired in his last turn
     bool hasLeftTracks = false;        // in the snow, see Weather.h
     bool isAllied = false;             // on the player's side, but the computer gives its orders
+    bool drives = false, guns = false; // has learned to drive a vehicle, and to fire its gun
+    std::optional<std::size_t> seat;   // of somebody who works in a vehicle that has been taken: a number in its `wounds`
+
+    // Of a vehicle that belongs to nobody, see ParkedVehicles.h.
+    bool isParked = false;             // nobody sits in it
+    bool isTaken = false;              // single soldiers do, and they are its riders
+    bool isIdentified = false;         // the allies have been told
 
     int drones = 0;                    // that a team has left
     std::optional<KindId> flies;       // of which kind
@@ -204,7 +211,7 @@ struct Casualty : Point {
     int rounds = 0;                    // until he bleeds to death
     bool isStable = false, isSafe = false; // the bleeding has stopped; he is at the point in the rear, and nothing can happen to him
     bool isCollected = false;          // lies at a forward collection point
-    int carrier = 0;                   // id of the unit that carries him
+    int carrier = 0;                   // id of the unit that carries him, or of the vehicle that he lies in
 };
 
 /** Where casualties are brought. */
@@ -214,7 +221,7 @@ struct CollectionPoint : Point {
 
 /** One reason for a unit's place in the turn order. */
 struct Reason {
-    enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted };
+    enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted, Manned };
     Cause cause{};
     int points = 0;                    // 0 for a unit that joined a group
 };
@@ -243,6 +250,7 @@ struct PlannedUnit : Point {
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
     std::vector<int> friends{};
+    bool drives = false, guns = false; // see Unit
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
     bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
     int band = 0;                      // number in Plan::bands, from 1
@@ -269,6 +277,7 @@ struct Plan {
     std::vector<std::string> absent;   // names that must not turn up
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
+    std::vector<PlannedUnit> parked;   // vehicles that belong to nobody, as they lie on the map
     std::vector<Wave> waves;           // of side 1
     std::vector<Band> bands;           // units that the computer leads together
     std::optional<Area> area;          // the part of the map that is fought over

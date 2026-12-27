@@ -24,7 +24,7 @@ constexpr double BY_ROUND = 7, BY_HIT = 25, BY_FRIEND_DOWN = 15, BY_BLAST = 45;
 constexpr double WORST_AIM = .55, WORST_MOVE = .7; // what full pressure takes away
 constexpr double HURT_AIM = .2, HURT_MOVE = .3;    // and a light wound
 
-constexpr double REACH = 5;              // metres to a casualty
+constexpr double REACH = 5;              // metres to a casualty, or to the vehicle that he lies in
 constexpr double LAY_HANDS = .5, SKILLED_HANDS = .9; // chance that somebody who is not a medic stops the bleeding
 constexpr double FREEZING = 45;          // pressure that is too much for some
 constexpr double CARRYING = .5;          // share of his pace that is left with somebody on his shoulders
@@ -95,10 +95,14 @@ void hurt(Battle& battle, Unit& unit, const Odds& usual, Action& action) {
     action.events.push_back(event::Grazed{unit.id});
 }
 
-void die(Battle& battle, Casualty& casualty) {
-    casualty.severity = Severity::Deadly;
-    casualty.carrier = 0;
-    battle.fallen.push_back({0, casualty.kind, casualty.name, kindOf(casualty.kind).jobs[0]});
+/** The vehicle that he lies in, or null. */
+const Unit* vehicleOf(const Battle& battle, const Casualty& casualty) {
+    const Unit* carrier = findUnit(battle, casualty.carrier);
+    return carrier && carrier->men.empty() ? carrier : nullptr;
+}
+double reachTo(const Battle& battle, const Casualty& casualty) {
+    const Unit* vehicle = vehicleOf(battle, casualty);
+    return REACH + (vehicle ? kindOf(*vehicle).size : 0);
 }
 
 /** Suppression is a long burst. */
@@ -258,6 +262,12 @@ void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action) {
 
 // ── Casualties ──
 
+void die(Battle& battle, Casualty& casualty) {
+    casualty.severity = Severity::Deadly;
+    casualty.carrier = 0;
+    battle.fallen.push_back({0, casualty.kind, casualty.name, kindOf(casualty.kind).jobs[0]});
+}
+
 const Casualty* findCasualty(const Battle& battle, int id) {
     const auto casualty = std::ranges::find(battle.casualties, id, &Casualty::id);
     return id == 0 || casualty == battle.casualties.end() ? nullptr : &*casualty;
@@ -267,7 +277,7 @@ Refusal whyNoTreatment(const Battle& battle, const Unit& unit, const Casualty& c
     if (!isSoldier(unit) || casualty.severity == Severity::Deadly || casualty.isStable || casualty.isSafe) return Refusal::NotNow;
     if (!canPay(unit, costOf(unit, Deed::Treat))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
-    return gap(unit, casualty) > REACH ? Refusal::TooFarAway : Refusal::Allowed;
+    return gap(unit, casualty) > reachTo(battle, casualty) ? Refusal::TooFarAway : Refusal::Allowed;
 }
 
 std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
@@ -284,11 +294,11 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
 }
 
 Refusal whyNoLift(const Battle& battle, const Unit& unit, const Casualty& casualty) {
-    if (!isSoldier(unit) || unit.carrying || casualty.carrier || casualty.severity == Severity::Deadly || casualty.isSafe) return Refusal::NotNow;
+    if (!isSoldier(unit) || unit.carrying || (casualty.carrier && !vehicleOf(battle, casualty)) || casualty.severity == Severity::Deadly || casualty.isSafe) return Refusal::NotNow;
     if (!unit.prisoners.empty()) return Refusal::HandsFull;
     if (!canPay(unit, costOf(unit, Deed::Lift))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
-    return gap(unit, casualty) > REACH ? Refusal::TooFarAway : Refusal::Allowed;
+    return gap(unit, casualty) > reachTo(battle, casualty) ? Refusal::TooFarAway : Refusal::Allowed;
 }
 
 std::optional<Outcome> doLift(Battle& battle, Unit& unit, int id) {
@@ -345,11 +355,19 @@ void bleed(Battle& battle, Outcome& outcome) {
     std::ranges::move(action.events, std::back_inserter(outcome.events));
 }
 
-Fate fateOf(const Battle& battle, int uid) {
+const Unit* findPerson(const Battle& battle, int uid) {
     for (const std::list<Unit>* units : {&battle.units, &battle.away}) {
-        const auto unit = std::ranges::find_if(*units, [&](const Unit& other) { return other.uid == uid; });
-        if (unit != units->end()) return unit->isHurt ? Fate::LightWound : Fate::Unhurt;
+        for (const Unit& unit : *units) {
+            if (unit.uid == uid) return &unit;
+            const auto rider = std::ranges::find_if(unit.riders, [&](const Unit& other) { return other.uid == uid; });
+            if (rider != unit.riders.end()) return &*rider;
+        }
     }
+    return nullptr;
+}
+
+Fate fateOf(const Battle& battle, int uid) {
+    if (const Unit* unit = findPerson(battle, uid)) return unit->isHurt ? Fate::LightWound : Fate::Unhurt;
     const auto casualty = std::ranges::find(battle.casualties, uid, &Casualty::uid);
     if (casualty == battle.casualties.end() || casualty->severity == Severity::Deadly) return Fate::Dead;
     const bool isLost = battle.over && (battle.over->winner != 0 || battle.over->why == Ending::Away) && !casualty->isSafe; // nobody can go back for him

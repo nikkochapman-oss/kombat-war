@@ -20,7 +20,7 @@ bool canHitDrones(const Weapon& weapon) { return weapon.antiAir || (!weapon.suic
 /** What only matters for a shot at a unit. */
 Refusal whyNotAtUnit(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target, const Known* known) {
     if (target.side == unit.side && !weapon.clouds) return Refusal::OwnUnit;
-    if (!isFighting(target)) return Refusal::HasGivenUp;
+    if (target.hasGivenUp) return Refusal::HasGivenUp;
     if (!sees(battle, unit.side, target, known)) return Refusal::NotInSight;
     if (weapon.clouds) return Refusal::Allowed;
     if (const Refusal mismatch = whyNoMatch(weapon, kindOf(target)); mismatch != Refusal::Allowed) return mismatch;
@@ -432,6 +432,7 @@ void wound(Battle& battle, Unit& target, double amount, Action& action, std::siz
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
     transfer(battle.units, unit, action.gone);
     const bool isVehicle = unit.men.empty();
+    if (isVehicle) climbOut(battle, unit, action);
     if (!unit.riders.empty()) bailOut(battle, unit, action);
     if (isVehicle) abandon(battle, unit, action);
     if (isVehicle && !kindOf(unit).air) battle.wrecks.push_back({unit, unit.kind, unit.face});

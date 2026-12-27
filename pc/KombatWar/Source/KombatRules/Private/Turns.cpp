@@ -24,6 +24,8 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.traits = planned.traits;
     unit.leads |= planned.leads;
     unit.friends = planned.friends;
+    unit.drives = planned.drives;
+    unit.guns = planned.guns;
     if (planned.kit) equip(unit, *planned.kit);
     unit.holdsFire = planned.holdsFire;
     unit.band = planned.band;
@@ -47,6 +49,14 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     }
     for (std::size_t man = veteran.crew.size(); man < unit.men.size(); man++) unit.men[man].hp = 0;
     return unit;
+}
+
+/** Its side counts for nothing while nobody is in it, except that the player can fire at it. */
+void addParked(Battle& battle, const PlannedUnit& planned) {
+    Unit& vehicle = addPlanned(battle, 0, planned);
+    takeSeats(vehicle, 0);
+    vehicle.isParked = true;
+    vehicle.side = 1;
 }
 
 void addForces(Battle& battle, int side) {
@@ -150,7 +160,9 @@ void endRound(Battle& battle, Outcome& outcome) {
 /** Rounds of holding the goal first, then whoever has more left. */
 double standing(const Battle& battle, int side) {
     double left = 0;
-    for (const Unit& unit : battle.units) left += unit.side == side && isFighting(unit) ? health(unit) : 0;
+    for (const Unit& unit : battle.units) {
+        if (unit.side == side && isFighting(unit)) left += unit.isTaken ? static_cast<double>(std::ranges::count_if(unit.riders, isFighting)) : health(unit); // the vehicle itself is a windfall
+    }
     return battle.hold[indexOf(side)] * 100 + left;
 }
 
@@ -250,6 +262,18 @@ public:
         Unit* unit = find(left.unit);
         return unit ? doLeaveBe(battle, *unit) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::GetIn& in) const {
+        Unit *unit = find(in.unit), *vehicle = find(in.vehicle);
+        return unit && vehicle ? doGetIn(battle, *unit, *vehicle, in.job) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::GetOut& out) const {
+        Unit* vehicle = find(out.vehicle);
+        return vehicle ? doGetOut(battle, *vehicle, out.rider, out.at) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::TellAllies& told) const {
+        Unit* unit = find(told.unit);
+        return unit ? doTell(battle, *unit) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::Establish& establish) const {
         Unit* unit = find(establish.unit);
         return unit ? doEstablish(battle, *unit) : std::nullopt;
@@ -323,6 +347,7 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     for (const int side : {0, 1}) {
         for (const PlannedUnit& planned : plan.forces[indexOf(side)]) addPlanned(battle, side, planned);
     }
+    for (const PlannedUnit& planned : plan.parked) addParked(battle, planned);
     battle.works = plan.works;
     battle.support = plan.support;
     battle.conditions = plan.conditions;
@@ -500,6 +525,7 @@ std::string describe(const Reason& reason) {
             case Reason::HighGround: return "High ground";
             case Reason::Launched: return "Launched";
             case Reason::Dismounted: return "Dismounted";
+            case Reason::Manned: return "Manned";
         }
         return "";
     }();

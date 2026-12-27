@@ -126,6 +126,7 @@ void noteWalk(Battle& battle, const Unit& unit, double metres) {
 }
 
 void noteKill(Battle& battle, Unit& unit, const Unit& foe) {
+    if (foe.isParked) return; // nobody was in it
     Unit* pilot = findUnit(battle, unit.pilot); // a drone's success is its pilot's
     (pilot ? *pilot : unit).kills++;
     if (kindOf(foe).air) return note(battle, unit, &ServiceRecord::dronesDowned);

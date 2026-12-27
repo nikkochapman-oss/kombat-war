@@ -308,6 +308,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     if (kindOf(unit).air && losesControl(battle, unit, action)) return Outcome{std::move(action.events), true};
     bringAlong(battle, unit, action);
     leadAlong(battle, unit, points, action);
+    carryRiders(battle, unit, action);
     guide(battle);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });

@@ -10,6 +10,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
 | What the computer does | `Tactics.cpp`, `Commanding.h` |
+| Weather, prisoners, parked vehicles | `Weather.h`, `Prisoners.h`, `ParkedVehicles.h` |
 
 ## Fire in the enemy's turn
 
@@ -225,6 +226,15 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
+
+**Parked vehicles.** `ParkedVehicles.h`. `Plan::parked` puts vehicles on the map that belong to nobody. They see nothing, are no enemy, and count for nobody.
+
+- `order::GetIn` puts one soldier into it for 3 points: at the wheel, at the gun, in another seat of the crew, or along for the ride. It drives in the same turn, half as far, and fires from the next one on.
+- Anybody can take the wheel or the gun. Whoever has not learned it (`PlannedUnit::drives`, `guns`) does it almost as badly as somebody with a serious wound: a regular ends up as much as a quarter of the way off, 31 m at most, and aims 40% worse.
+- Somebody with a casualty or a prisoner can only ride along, and they come with him. At a collection point the casualty is safe, and `order::Lift` takes him out from beside the vehicle.
+- The people inside stay who they are. What comes through the armour wounds one of them by the usual hidden roll, and whoever goes down lies in there. If the vehicle is destroyed they climb out, half of them hit. If it blows up, hardly anybody does.
+- The player's allies fire at it when it moves in front of them, until `order::TellAllies`: 2 points and a radio that no jammer drowns.
+- When the last one gets out it belongs to nobody again. Driven to a way out it is gone with everybody in it, and the campaign finds it in `takenVehicles()`.
 
 ## The enemy
 

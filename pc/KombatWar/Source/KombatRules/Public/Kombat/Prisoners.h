@@ -13,8 +13,8 @@
 
 namespace kombat {
 
-/** Is this unit still in the fight? */
-inline bool isFighting(const Unit& unit) { return !unit.hasGivenUp; }
+/** Is this unit in the fight? Not if it has given up, nor is a vehicle in which nobody sits. */
+inline bool isFighting(const Unit& unit) { return !unit.hasGivenUp && !unit.isParked; }
 
 /** Who looks after this prisoner, or null. */
 KOMBATRULES_API const Unit* guardOf(const Battle& battle, const Unit& prisoner);

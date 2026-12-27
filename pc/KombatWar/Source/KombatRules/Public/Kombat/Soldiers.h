@@ -34,6 +34,8 @@ KOMBATRULES_API const Casualty* findCasualty(const Battle& battle, int id);
 KOMBATRULES_API Refusal whyNoTreatment(const Battle& battle, const Unit& unit, const Casualty& casualty);
 KOMBATRULES_API Refusal whyNoLift(const Battle& battle, const Unit& unit, const Casualty& casualty);
 
+/** Somebody of the player's group who is on his feet: on the field, away, or in a vehicle on either. Null if there is nobody with this uid. */
+KOMBATRULES_API const Unit* findPerson(const Battle& battle, int uid);
 /** How it went for somebody of the player's group. */
 enum class Fate : std::uint8_t { Unhurt, LightWound, SeriousWound, Crippled, Dead, Missing };
 KOMBATRULES_API Fate fateOf(const Battle& battle, int uid);
