@@ -11,6 +11,7 @@ namespace kombat {
 /** Metres within which a drone's camera shows a soldier at this place, with a clear line to him. */
 KOMBATRULES_API double shownWithin(const Field& field, const Unit& drone, const Unit& soldier, Point at);
 
+inline constexpr double JAMMER_REACH = 70; // metres
 /** Is there a jammer at work so close that radio is of no use? */
 KOMBATRULES_API bool isJammed(const Battle& battle, Point at);
 /** May he switch his jammer on or off? */

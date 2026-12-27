@@ -5,7 +5,6 @@
 namespace kombat {
 namespace {
 
-constexpr double JAMMER_REACH = 70;   // metres
 constexpr double FALLS = .5;          // chance that a radio drone which hovers in there comes down before its pilot has it back
 constexpr double LAST_MOMENT = 25;    // metres from a drone's target within which somebody with a shotgun still gets a shot at it
 constexpr double DOWNS = .3;          // chance of such a shot, for a regular
