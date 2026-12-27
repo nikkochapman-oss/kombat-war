@@ -2734,7 +2734,7 @@
     },
     "roof": {
      "file": "models/finished/SM_school_roof.glb",
-     "triangles": 15552,
+     "triangles": 15516,
      "bounds": {
       "min": [
        -17.781,

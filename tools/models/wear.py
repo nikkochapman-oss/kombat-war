@@ -212,6 +212,8 @@ def mend(h, w, much):
                 place = place @ turned @ move(-xs[9], -.012, -course * roofs.COURSE - h.rng.uniform(.1, .3))
             low = np.full(19, course * roofs.COURSE + .01)
             slot = h.rng.choice(('Shifer', 'Shifer', 'RustySheet', 'Shifer_Red')) if not slip else 'Shifer'
+            ends = [roofs.width_at(plane.outline, z_) for z_ in (low[0], low[0] + roofs.COURSE)]
+            if xs[0] < max(e[0] for e in ends) or xs[-1] > min(e[1] for e in ends): continue            # it would stand out over a hip
             roofs.corrugated_sheet(h.mesh, place, slot, xs, low, low + roofs.COURSE + .10, course, .004, tile_of(slot))
 
 
