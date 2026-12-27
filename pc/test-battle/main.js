@@ -71,9 +71,10 @@
     const audio = Client.createAudio({ camera, settings });
     const marks = Client.createGroundMarks({ scene, requestFrame });
     const plans = Client.createGroundMarks({ scene, requestFrame }); // cleared with every new preview, the rings are not
+    const standing = Client.createGroundMarks({ scene, requestFrame });
     labels = Client.createLabels({ layer: byId('tags'), camera, requestFrame });
     figures = Client.createFigures({ scene, camera, labels, marks, effects, book, requestFrame });
-    const aiming = Client.createAiming({ rules, scene, marks: plans, labels, figures, requestFrame });
+    const aiming = Client.createAiming({ rules, scene, marks: plans, standing, labels, figures, requestFrame });
     const playback = Client.createPlayback({ timeline, camera, effects, audio, labels, figures, terrain, book, requestFrame, pace: () => (isFast ? 0.45 : 1) });
     const ui = Client.createScreen({ book, onSelect: choose, onAction: act, onCall: call, onEnd: endTurn, onStart: start });
 
@@ -107,6 +108,7 @@
         const unit = current();
         if (mode.kind === 'call') return HINTS.call;
         if (!unit) return 'Choose one of your people.';
+        if (unit.wild) return `${unit.name.split(' ')[0]} is off the leash and listens to nobody. The red line shows the way he will run.`;
         if (mode.kind === 'fire') {
             const weapon = weaponOf(unit, mode.weapon);
             return weapon.arc ? 'Choose where it should land.' : 'Choose a target. The numbers are your chances to hit.';
@@ -126,14 +128,15 @@
         ui.showGroup(state, selected);
         ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
-        if (!isBusy) ui.showActions(unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
+        if (!isBusy) ui.showActions(unit?.wild ? null : unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
         ui.showCalls(mode, state.call);
         figures.highlight(selected);
         const canPlan = isRunning && !isBusy && !state.over;
-        terrain.setReach(canPlan && unit && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
+        terrain.setReach(canPlan && unit && !unit.wild && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
         const weapon = canPlan && unit && mode.kind === 'fire' ? weaponOf(unit, mode.weapon) : null;
         figures.showOdds(weapon ? aiming.oddsFor(unit, weapon, mode.way, state) : undefined);
         aiming.showSectors(state);
+        aiming.showStanding(state);
         ui.hint(canPlan ? hintFor() : '');
         fitDock();
         requestFrame();
@@ -163,7 +166,7 @@
 
     function chooseNext() {
         const mine = state.units.filter(isMine);
-        const waiting = mine.filter(unit => (unit.uid ? unit.points >= 1 && !unit.flying : unit.main));
+        const waiting = mine.filter(unit => (unit.uid ? unit.points >= 1 && !unit.flying && !unit.wild : unit.main));
         const list = waiting.length ? waiting : mine;
         const at = list.findIndex(unit => unit.id === selected);
         choose(list[(at + 1) % list.length]);
@@ -202,7 +205,7 @@
         const at = camera.groundAt(screenX, screenY);
         const foe = figures.pick(screenX, screenY, figure => figure.unit.side === 1)?.unit;
         if (mode.kind === 'call') return at && { ...aiming.call(mode.call, at), at };
-        if (!unit) return null;
+        if (!unit || unit.wild) return null;
         const weapon = mode.weapon && weaponOf(unit, mode.weapon);
         const spot = foe || at;
         if (!spot) return null;
@@ -237,7 +240,7 @@
         if (isPlainTap && figure?.unit.side === 1) {
             const unit = current();
             const [weapon] = unit ? book.kinds[unit.kind].weapons : [];
-            const way = weapon && firstWay(unit, weapon);
+            const way = weapon && !unit.wild && firstWay(unit, weapon);
             if (!way) return void ui.showCard(figure.unit);
             mode = { kind: 'fire', weapon: weapon.id, way };
             refresh();

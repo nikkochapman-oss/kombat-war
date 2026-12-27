@@ -10,7 +10,7 @@
 namespace kombat {
 
 KOMBATRULES_API bool usesPoints(const Unit& unit);
-/** Action points that a soldier of this rank has each turn. */
+/** Action points that a soldier of this rank has each turn, if he does not carry too much: see poolOf() in Kit.h. */
 KOMBATRULES_API int pointsAt(int skill);
 /** Metres that he walks for one point, as he is now. */
 KOMBATRULES_API double strideOf(const Unit& unit);
@@ -24,7 +24,7 @@ KOMBATRULES_API bool hasMode(const Weapon& weapon, FireMode mode);
 KOMBATRULES_API Weapon inMode(const Weapon& weapon, FireMode mode);
 
 /** What takes time but no weapon. */
-enum class Deed : std::uint8_t { Pose, Treat, Lift, Launch, Establish };
+enum class Deed : std::uint8_t { Pose, Treat, Lift, Launch, Establish, HandOver };
 KOMBATRULES_API int costOf(const Unit& unit, Deed deed);
 
 } // namespace kombat

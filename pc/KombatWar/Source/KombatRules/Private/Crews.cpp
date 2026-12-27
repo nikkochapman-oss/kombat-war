@@ -96,7 +96,7 @@ void nameCrews(Battle& battle) {
         if (!unit.crew.empty() || kindOf(unit).jobs.empty()) continue;
         auto [crew, trait] = fillCrew(dice, battle.sides[static_cast<std::size_t>(unit.side)], unit.kind, taken);
         unit.crew = std::move(crew);
-        unit.trait = trait;
+        if (!isSoldier(unit)) unit.trait = trait; // a soldier has traits of his own
     }
 }
 

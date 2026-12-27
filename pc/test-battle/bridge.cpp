@@ -29,6 +29,8 @@ Commander allies(Commander::Whose::Allies), enemy;
 Grid<float> reachCost(static_cast<float>(NO_WAY));
 Grid<std::uint8_t> light(0);
 
+constexpr double WITHIN_CALL = 12; // metres within which the page offers to hand somebody something
+
 // ── JSON ──
 
 /** Writes one JSON value after another, and the commas between them. */
@@ -93,11 +95,17 @@ std::string_view keyOfAlert(Alert alert) {
 
 void write(Json& json, const Sector& sector) { json.open('{').pair("face", sector.face).pair("half", sector.half).pair("reach", sector.reach).pair("shots", sector.shots).pair("final", sector.isFinal).close('}'); }
 
+void writePath(Json& json, const std::vector<Point>& path) {
+    json.open('[');
+    for (const Point at : path) json.open('[').value(at.x).value(at.z).close(']');
+    json.close(']');
+}
+
 void write(Json& json, const Unit& unit) {
     json.open('{').pair("id", unit.id).pair("side", unit.side).pair("kind", keyOf(unit.kind)).at(unit).pair("face", unit.face).pair("aim", unit.aim);
     json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied);
     json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud);
-    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt);
+    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp).pair("wild", unit.wild);
     if (unit.men.empty()) {
         json.pair("hp", unit.hp / kindOf(unit).hp).key("faults").open('[');
         for (const Fault fault : {Fault::Drive, Fault::Sights, Fault::Gun}) {
@@ -107,10 +115,11 @@ void write(Json& json, const Unit& unit) {
     }
     if (unit.sector) write(json.key("sector"), *unit.sector);
     if (unit.side == 0) {
-        if (usesPoints(unit)) json.pair("points", unit.points).pair("pool", pointsAt(unit.skill));
+        if (usesPoints(unit)) json.pair("points", unit.points).pair("pool", poolOf(unit)).pair("load", loadOf(unit)).pair("plates", unit.plates);
         json.pair("left", unit.left).pair("main", unit.main).pair("bonus", unit.bonus).pair("carrying", unit.carrying).pair("drones", unit.drones).pair("pilot", unit.pilot);
         json.pair("holdsFire", unit.holdsFire).pair("kills", unit.kills);
         json.pair("flying", isFlying(battle, unit));
+        if (isOffTheLeash(unit)) writePath(json.key("charge"), chargeOf(battle, unit).path);
     }
     json.close('}');
 }
@@ -130,8 +139,10 @@ std::string_view keyOfFate(Fate fate) {
 void writeState(Json& json) {
     json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("assault", battle.plan->breaksAt > 0);
     if (battle.plan->breaksAt > 0) {
-        const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !kindOf(unit).air; });
-        json.pair("beaten", battle.plan->forces[1].size() - static_cast<std::size_t>(left));
+        const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
+        std::size_t sent = battle.plan->forces[1].size();
+        for (const Wave& wave : battle.plan->waves) sent += wave.round <= battle.turn ? wave.units.size() : 0;
+        json.pair("beaten", std::max(0, static_cast<int>(sent) - static_cast<int>(left)));
     }
     json.key("units").open('[');
     for (const Unit& unit : battle.units) {
@@ -146,6 +157,8 @@ void writeState(Json& json) {
     for (const Smoke& smoke : battle.smokes) json.open('{').at(smoke).pair("r", smoke.r).pair("ttl", smoke.rounds).close('}');
     json.close(']').key("wrecks").open('[');
     for (const Wreck& wreck : battle.wrecks) json.open('{').at(wreck).pair("kind", keyOf(wreck.kind)).pair("face", wreck.face).close('}');
+    json.close(']').key("works").open('[');
+    for (const Work& work : battle.works) json.open('{').at(work).pair("kind", keyOf(work.kind)).pair("r", detailsOf(work.kind).r).pair("left", work.left).close('}');
     json.close(']').key("points").open('[');
     for (const CollectionPoint& point : battle.collectionPoints) json.open('{').at(point).pair("rear", point.isRear).close('}');
     json.close(']');
@@ -183,7 +196,14 @@ void writeBook(Json& json) {
         json.close(']').close('}');
     }
     json.close('}').key("people").open('[');
-    for (const Person& person : testGroup()) json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).close('}');
+    for (const Person& person : testGroup()) {
+        json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).key("traits").open('[');
+        for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
+            const auto trait = static_cast<SoldierTrait>(i);
+            if (person.traits[trait]) json.open('{').pair("name", detailsOf(trait).name).pair("tip", detailsOf(trait).tip).close('}');
+        }
+        json.close(']').close('}');
+    }
     json.close(']').key("postures").open('[');
     for (const Posture posture : {Posture::Stand, Posture::Crouch, Posture::Prone}) json.open('{').pair("id", keyOf(posture)).pair("name", detailsOf(posture).name).pair("tip", detailsOf(posture).tip).close('}');
     json.close(']').key("goal").open('{').pair("name", battle.goal.name).at(battle.goal).pair("r", battle.goal.r).pair("limit", battle.goal.limit).pair("hold", battle.goal.win[1]).close('}');
@@ -209,9 +229,8 @@ public:
         if (std::ranges::none_of(moved.path, isInSight)) return;
         json.open('{').pair("t", "move").pair("id", moved.unit);
         write(json.key("unit"), *unit);
-        json.key("path").open('[');
-        for (const Point at : moved.path) json.open('[').value(at.x).value(at.z).close(']');
-        json.close(']').key("seen").open('[');
+        writePath(json.key("path"), moved.path);
+        json.key("seen").open('[');
         for (const Point at : moved.path) json.value(isInSight(at));
         json.close(']').close('}');
     }
@@ -234,6 +253,14 @@ public:
     void operator()(const event::Launched& launched) { json.open('{').pair("t", "launch").pair("id", launched.drone).pair("by", launched.team).close('}'); }
     void operator()(const event::Recalled& recalled) { json.open('{').pair("t", "recall").pair("id", recalled.drone).close('}'); }
     void operator()(const event::Posed& posed) { json.open('{').pair("t", "pose").pair("id", posed.unit).close('}'); }
+    void operator()(const event::Reacted& reacted) {
+        const Unit* unit = findUnit(std::as_const(battle), reacted.unit);
+        if (!unit || !isVisible(*unit)) return; // he must not give away that he is there
+        json.open('{').pair("t", "react").pair("id", reacted.unit).pair("what", keyOf(reacted.instinct)).close('}');
+    }
+    void operator()(const event::OffTheLeash& wild) { json.open('{').pair("t", "wild").pair("id", wild.unit).close('}'); }
+    void operator()(const event::CalledBack& back) { json.open('{').pair("t", "calledback").pair("id", back.unit).pair("turns", back.turns).close('}'); }
+    void operator()(const event::Stopped& stopped) { json.open('{').pair("t", "stopped").pair("id", stopped.unit).close('}'); }
     void operator()(const event::Grazed& grazed) { json.open('{').pair("t", "graze").pair("id", grazed.unit).close('}'); }
     void operator()(const event::Suppressed& fire) { json.open('{').pair("t", "suppress").pair("id", fire.unit).pair("weapon", keyOf(fire.weapon)).at(fire.at).close('}'); }
     void operator()(const event::Aid& aid) {
@@ -269,11 +296,34 @@ void writeOutcome(Json& json, const std::optional<Outcome>& outcome) {
 
 // ── What can be done ──
 
+/** What he could give to people close by who are short of it. */
+void writeHandovers(Json& json, const Unit& unit) {
+    json.key("handovers").open('[');
+    for (const Unit& to : battle.units) {
+        if (!isSoldier(unit) || !isSoldier(to) || !isOurs(to) || to.id == unit.id || gap(unit, to) > WITHIN_CALL) continue;
+        for (const Weapon& weapon : kindOf(to).weapons) {
+            if (unit.ammo[weapon.id] == 0 || to.ammo[weapon.id] >= kitOf(to.kind).ammo[weapon.id]) continue;
+            json.open('{').pair("to", to.id).pair("name", to.crew[0]).pair("weapon", keyOf(weapon.id)).pair("short", weapon.shortName).pair("why", describe(whyNoHandover(unit, to, weapon.id))).close('}');
+        }
+    }
+    json.close(']');
+}
+
+/** People off the leash whom a leader could call back. */
+void writeRunaways(Json& json, const Unit& unit) {
+    json.key("runaways").open('[');
+    for (const Unit& other : battle.units) {
+        if (unit.leads && isOffTheLeash(other)) json.open('{').pair("id", other.id).pair("name", other.crew[0]).pair("why", describe(whyNoCallingBack(battle, unit, other))).close('}');
+    }
+    json.close(']');
+}
+
 void writeOptions(Json& json, const Unit& unit) {
     const auto reason = [&](std::string_view name, Refusal refusal, const Weapon* weapon = nullptr) { json.pair(name, describe(refusal, weapon)); };
     json.open('{').key("weapons").open('[');
     for (const Weapon& weapon : kindOf(unit).weapons) {
         json.open('{').pair("id", keyOf(weapon.id)).pair("ammo", weapon.ammo ? unit.ammo[weapon.id] : -1);
+        if (weapon.magazine) json.pair("loaded", unit.loaded[weapon.id]).pair("magazines", unit.ammo[weapon.id]).pair("full", unit.loaded[weapon.id] == weapon.magazine).pair("reload", describe(whyNoReload(unit, weapon))).pair("reloadCost", reloadCost(unit, weapon));
         reason("why", whyNoWeapon(unit, weapon), &weapon);
         json.key("modes").open('[');
         for (const FireMode mode : {FireMode::Snap, FireMode::Burst, FireMode::Aimed}) {
@@ -282,6 +332,7 @@ void writeOptions(Json& json, const Unit& unit) {
         json.close(']');
         reason("sector", whyNoSector(unit, weapon, false), &weapon);
         reason("final", whyNoSector(unit, weapon, true), &weapon);
+        reason("suppress", whyNoSuppression(battle, unit, weapon, unit), &weapon); // the aim is not known yet, so it asks about his own feet
         json.pair("suppresses", smallArmOf(weapon).has_value() && weapon.slot == WeaponSlot::Main && isSoldier(unit)).close('}');
     }
     json.close(']').key("postures").open('[');
@@ -296,10 +347,13 @@ void writeOptions(Json& json, const Unit& unit) {
         json.close('}');
     }
     json.close(']');
+    writeHandovers(json, unit);
+    writeRunaways(json, unit);
+    reason("dig", whyNoDigging(battle, unit));
     reason("launch", whyNoLaunch(battle, unit));
     reason("establish", whyNoCollectionPoint(battle, unit));
     if (isSoldier(unit)) {
-        json.key("costs").open('{').pair("pose", costOf(unit, Deed::Pose)).pair("treat", costOf(unit, Deed::Treat)).pair("lift", costOf(unit, Deed::Lift)).pair("launch", costOf(unit, Deed::Launch)).pair("establish", costOf(unit, Deed::Establish)).close('}');
+        json.key("costs").open('{').pair("pose", costOf(unit, Deed::Pose)).pair("treat", costOf(unit, Deed::Treat)).pair("lift", costOf(unit, Deed::Lift)).pair("launch", costOf(unit, Deed::Launch)).pair("establish", costOf(unit, Deed::Establish)).pair("handover", costOf(unit, Deed::HandOver)).close('}');
     }
     if (unit.pilot) reason("recall", whyNoRecall(battle, unit));
     json.close('}');
@@ -309,7 +363,7 @@ void writeForecast(Json& json, const Unit& unit, const Weapon& weapon, const Tar
     const Forecast result = forecast(battle, unit, weapon, target);
     json.open('{').pair("why", describe(result.why, &weapon)).pair("p", result.p.value_or(-1)).pair("shots", weapon.shots).pair("dmg", result.dmg).pair("kill", result.kill).pair("men", result.men);
     if (result.plate) json.pair("plate", *result.plate == Plate::Front ? "front" : *result.plate == Plate::Side ? "side" : *result.plate == Plate::Rear ? "rear" : "roof");
-    if (target.unit && isSoldier(*target.unit)) json.pair("cover", coverFrom(*battle.map, target, unit));
+    if (target.unit && isSoldier(*target.unit)) json.pair("cover", coverFrom(battle, target, unit, target.unit->posture));
     json.key("own").open('[');
     for (const Harm& harm : result.own) json.value(harm.unit->id);
     json.close(']').pair("foes", result.foes.size()).close('}');
@@ -317,11 +371,8 @@ void writeForecast(Json& json, const Unit& unit, const Weapon& weapon, const Tar
 
 void writeRoute(Json& json, const Unit& unit, Point to) {
     const std::optional<Route> path = isInArea(battle, to) && whyNoDriving(unit) == Refusal::Allowed ? route(battle, unit, flood(battle, unit, unit.left), to) : std::nullopt;
-    json.open('{').key("path").open('[');
-    if (path) {
-        for (const Point at : path->points) json.open('[').value(at.x).value(at.z).close(']');
-    }
-    json.close(']').pair("cost", path ? path->cost : 0.0).pair("left", unit.left).pair("points", path && unit.left > 0 ? path->cost / unit.left * unit.points : 0.0).key("danger").open('[');
+    writePath(json.open('{').key("path"), path ? path->points : std::vector<Point>{});
+    json.pair("cost", path ? path->cost : 0.0).pair("left", unit.left).pair("points", path && unit.left > 0 ? path->cost / unit.left * unit.points : 0.0).key("danger").open('[');
     if (path) {
         std::set<int> danger; // enemies who could fire at some place along the way
         for (std::size_t i = 1; i < path->points.size(); i++) {
@@ -340,9 +391,9 @@ void writeRoute(Json& json, const Unit& unit, Point to) {
         for (const Unit& foe : battle.units) { // cover from the nearest enemy in sight
             if (foe.side == 0 || kindOf(foe).air || gap(foe, end) >= nearest || !seen(battle, 0, foe)) continue;
             nearest = gap(foe, end);
-            cover = coverFrom(*battle.map, end, foe);
+            cover = coverFrom(battle, end, foe);
         }
-        if (cover < 0) cover = coverFrom(*battle.map, end, {end.x, end.z - 200}); // or from the enemy's end
+        if (cover < 0) cover = coverFrom(battle, end, {end.x, end.z - 200}); // or from the enemy's end
         json.pair("cover", cover);
     }
     json.close('}');
@@ -400,6 +451,8 @@ std::optional<Order> orderFrom(Words& words) {
     if (what == "recall") return order::Recall{unit};
     if (what == "treat") return order::Treat{unit, words.number()};
     if (what == "lift") return order::Lift{unit, words.number()};
+    if (what == "dig") return order::Dig{unit};
+    if (what == "callback") return order::CallBack{unit, words.number()};
     if (what == "setdown") return order::SetDown{unit};
     if (what == "establish") return order::Establish{unit};
     if (what == "hold") return order::HoldFire{unit, words.number() != 0};
@@ -409,6 +462,8 @@ std::optional<Order> orderFrom(Words& words) {
     }
     const std::optional<WeaponId> weapon = fromKey<WeaponId>(words.word());
     if (!weapon) return std::nullopt;
+    if (what == "reload") return order::Reload{unit, *weapon};
+    if (what == "handover") return order::HandOver{unit, words.number(), *weapon};
     if (what == "fire") {
         const int target = words.number();
         return order::Fire{unit, *weapon, target, fromKey<FireMode>(words.word()).value_or(FireMode::Burst)};

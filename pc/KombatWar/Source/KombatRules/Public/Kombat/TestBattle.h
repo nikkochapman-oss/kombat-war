@@ -14,6 +14,9 @@ struct Person {
     std::string_view name;
     int skill = 0;
     std::string_view story;
+    Traits traits{};
+    bool leads = false;
+    std::optional<WeaponId> bringsOne{}; // for whoever has such a weapon
 };
 KOMBATRULES_API std::span<const Person> testGroup();
 

@@ -103,7 +103,7 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
 /** What the unit's main weapon could do from here once it has its action back. */
 double nextShotValue(const Situation& now, Unit& unit) {
     const bool hasAction = std::exchange(unit.main, true);
-    const double points = std::exchange(unit.points, pointsAt(unit.skill));
+    const double points = std::exchange(unit.points, poolOf(unit));
     const std::optional<Shot> shot = bestShot(now, unit, WeaponSlot::Main);
     unit.main = hasAction;
     unit.points = points;
@@ -320,7 +320,7 @@ double shelterAt(const Situation& now, const Unit& unit) {
     for (const Unit* foe : now.foes) {
         if (!kindOf(*foe).air && (!nearest || gap(*foe, unit) < gap(*nearest, unit))) nearest = foe;
     }
-    return coverFrom(*now.battle.map, unit, nearest ? Point(*nearest) : Point{unit.x, unit.side ? unit.z + 200 : unit.z - 200});
+    return coverFrom(now.battle, unit, nearest ? Point(*nearest) : Point{unit.x, unit.side ? unit.z + 200 : unit.z - 200});
 }
 
 /** How good is it to be where the unit stands now? */

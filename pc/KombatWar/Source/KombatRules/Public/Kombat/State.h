@@ -16,6 +16,7 @@
 #include "Kombat/Orders.h"
 #include "Kombat/Profiles.h"
 #include "Kombat/Ranks.h"
+#include "Kombat/Traits.h"
 #include "Kombat/Upgrades.h"
 
 namespace kombat {
@@ -37,6 +38,20 @@ struct Sector {
     bool isFinal = false;              // a final protective line: a machine gun's narrow lane, held to the last
 };
 
+/** What his leader does for a soldier now, see Leaders.h. */
+struct Guidance {
+    int leader = 0;                    // his id, or 0 if there is none
+    bool isNear = false;
+    double grip = 0;                   // how much he softens what the soldier's traits cost him, 0 to 1
+    Effects help;
+};
+
+/** What a soldier takes along, see Kit.h. */
+struct Kit {
+    EnumArray<Item, bool> gear;
+    EnumArray<WeaponId, int> ammo;     // spare magazines, or pieces of what has none. He can carry some for others
+};
+
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
@@ -45,9 +60,10 @@ struct Unit : Point {
     double hp = 0;                     // of a vehicle or a drone; soldiers have their own
     double left = 0;                   // metres it can still move
     double points = 0;                 // action points of a single soldier, who pays for his metres with them too
+    double allotted = 0;               // those that his turn began with
     bool main = true, bonus = true;    // has its action and its bonus action
     bool moved = false, loud = false;  // loud: has given itself away by firing
-    EnumArray<WeaponId, int> ammo;     // for weapons that have a limit
+    EnumArray<WeaponId, int> ammo;     // for weapons that have a limit; magazines for those that have some
     int acted = 0;                     // the last round it had a turn in
     int kills = 0;
 
@@ -77,12 +93,31 @@ struct Unit : Point {
     double pressure = 0;               // from fire that passes close, 0 to 100
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
+    Traits traits;                     // his own, and in a drone those of its pilot
+    EnumArray<Item, bool> gear;
+    int plates = 0;                    // hits that his plates can still take
+    EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
+    bool leads = false;                // is a leader
+    Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
+    int wild = 0;                      // turns for which he is off the leash
+    bool hasGivenUp = false;           // out of the fight, see Prisoners.h
+    bool hasBeenShotAt = false;        // in this battle
+    bool hasWaited = false;            // neither moved nor fired in his last turn
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
     int drones = 0;                    // that a team has left
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     std::optional<int> uid;            // which unit of a campaign's army this is
+};
+
+/** Places that people have dug, from the least shelter to the most. See Works.h. */
+enum class WorkKind : std::uint8_t { Scrape, Trench, Dugout };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<WorkKind> = {"scrape", "trench", "dugout"};
+struct Work : Point {
+    WorkKind kind{};
+    double face = 0;                   // where the entrance of a dugout looks: radians
+    double left = 0;                   // action points until a scrape is finished
 };
 
 struct Smoke : Point {
@@ -165,6 +200,9 @@ struct PlannedUnit : Point {
     };
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
+    Traits traits{};                   // of a single soldier
+    bool leads = false;                // has been made a leader. A squad leader always is one
+    std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -186,6 +224,7 @@ struct Plan {
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
+    std::vector<Work> works;           // trenches and dugouts besides those of the map
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
@@ -215,25 +254,30 @@ struct Battle {
 
     std::list<Unit> units;             // living ones on the field. A list, so that a unit stays where it is in memory when others come and go
     std::vector<Smoke> smokes;
+    std::vector<Work> works;
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;
     std::vector<Escaped> escaped;
     std::vector<Casualty> casualties;
     std::vector<CollectionPoint> collectionPoints;
+    std::vector<ServiceRecord> service; // what each of the player's own soldiers has done
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal
+    int running = 0;                   // id of the soldier off the leash who is acting at this moment, against anybody's orders
     std::vector<Order> orders;         // every order carried out so far
     std::optional<Verdict> over;
 };
 
-/** What a sight line passes: the land and the smoke on it. A battle can be used wherever this is asked for. */
+/** What a sight line passes: the land, the smoke on it and what people have dug. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
 struct Field {
     const Map& map;
     std::span<const Smoke> smokes;
-    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes) {}
+    std::span<const Work> works{};
+    const std::list<Unit>* units = nullptr;
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units) {}
     Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
 };
 

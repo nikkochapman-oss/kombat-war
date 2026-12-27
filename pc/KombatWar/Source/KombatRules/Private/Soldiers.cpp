@@ -24,14 +24,18 @@ constexpr double WORST_AIM = .55, WORST_MOVE = .7; // what full pressure takes a
 constexpr double HURT_AIM = .2, HURT_MOVE = .3;    // and a light wound
 
 constexpr double REACH = 5;              // metres to a casualty
-constexpr double LAY_HANDS = .5;         // chance that somebody who is not a medic stops the bleeding
+constexpr double LAY_HANDS = .5, SKILLED_HANDS = .9; // chance that somebody who is not a medic stops the bleeding
+constexpr double FREEZING = 45;          // pressure that is too much for some
+constexpr double CARRYING = .5;          // share of his pace that is left with somebody on his shoulders
 constexpr double SIDE_ROOM = 2.5;
+constexpr double SOLID = .6;             // share of fire that a wall stops
 
 /** Chances that a hit wounds lightly, seriously, or for good. What is left kills. */
 struct Odds {
     double light = 0, serious = 0, crippling = 0;
 };
 constexpr Odds RIFLE_BULLET = {.48, .32, .08}, MACHINE_GUN = {.38, .36, .11}, HEAVY_BULLET = {.08, .3, .25};
+constexpr double VEST = .5;               // share of the deadly wounds by splinters that a vest and a helmet leave deadly
 constexpr Odds LETHAL_RING = {0, .15, .15}, SEVERE_RING = {.35, .38, .14}, LIGHT_RING = {.78, .18, .03};
 
 Odds oddsOf(const Weapon& weapon) {
@@ -49,25 +53,17 @@ Severity rollSeverity(Battle& battle, const Odds& odds) {
 
 int roundsLeft(Severity severity) { return severity == Severity::Crippling ? 3 : 4; }
 
-/** The player's own people can be saved. For everybody else it is enough that they are out of the fight. */
-bool isSaveable(const Unit& unit) { return unit.uid && !unit.isAllied; }
-
 Casualty* casualtyOf(Battle& battle, int id) { return const_cast<Casualty*>(findCasualty(std::as_const(battle), id)); }
-
-void letGo(Battle& battle, Unit& unit) {
-    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
-    unit.carrying = 0;
-    settle(unit); // he walks at his own pace again
-}
 
 void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     const std::string name = unit.crew.empty() ? "" : unit.crew[0];
     action.events.push_back(event::Down{unit.id, 0, name});
     letGo(battle, unit);
+    loseLeader(battle, unit, action);
     for (Unit& other : battle.units) {
-        if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN);
+        if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN * traitFactor(other, &Effects::grief));
     }
-    if (severity != Severity::Deadly && isSaveable(unit)) {
+    if (severity != Severity::Deadly && isOurs(unit)) { // for everybody else it is enough that they are out of the fight
         battle.casualties.push_back({unit, unit.id, *unit.uid, unit.kind, name, severity, roundsLeft(severity), false, false, false, 0});
         tell(action, event::Aid::Down, battle.casualties.back());
         unit.men[0].hp = 0;
@@ -75,9 +71,19 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
         fall(battle, unit, 0);
     }
     destroy(battle, unit, action);
+    guide(battle);
 }
 
-void hurt(Battle& battle, Unit& unit, const Odds& odds, Action& action) {
+/** Turns some of the light wounds and some of the deadly ones into serious ones. */
+Odds shifted(const Odds& usual, double light, double deadly) {
+    const double stillLight = usual.light * light, stillDeadly = (1 - usual.light - usual.serious - usual.crippling) * deadly;
+    return {stillLight, 1 - stillLight - usual.crippling - stillDeadly, usual.crippling};
+}
+
+void hurt(Battle& battle, Unit& unit, const Odds& usual, Action& action) {
+    if (!isFighting(unit)) return;
+    const Odds odds = shifted(usual, traitFactor(unit, &Effects::light), traitFactor(unit, &Effects::deadly));
+    note(battle, unit, &ServiceRecord::wounds);
     Severity severity = rollSeverity(battle, odds);
     if (severity == Severity::Light && unit.isHurt) severity = Severity::Serious;
     if (severity != Severity::Light) return goDown(battle, unit, severity, action);
@@ -93,6 +99,13 @@ void die(Battle& battle, Casualty& casualty) {
     battle.fallen.push_back({0, casualty.kind, casualty.name, kindOf(casualty.kind).jobs[0]});
 }
 
+/** Suppression is a long burst. */
+Weapon inSuppression(const Weapon& weapon) {
+    Weapon changed = weapon;
+    changed.spends *= 2;
+    return changed;
+}
+
 /** Does something solid stand here, big enough to hide behind? */
 bool isSolidAt(const Map& map, Point at) {
     if (!isPoint(at)) return false;
@@ -103,6 +116,7 @@ bool isSolidAt(const Map& map, Point at) {
 } // namespace
 
 bool isSoldier(const Unit& unit) { return kindOf(unit).men == 1; }
+bool isOurs(const Unit& unit) { return unit.uid && !unit.isAllied; }
 bool isMedic(const Unit& unit) { return !kindOf(unit).jobs.empty() && kindOf(unit).jobs[0] == "Medic"; }
 
 void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int by) { action.events.push_back(event::Aid{what, casualty.id, by, casualty, casualty.name}); }
@@ -125,7 +139,9 @@ double foundWithin(const Unit& unit) { return isSoldier(unit) && !unit.loud ? PO
 double paceOf(const Unit& unit) {
     if (!isSoldier(unit)) return 1;
     const double shock = rankAt(unit.skill).shock;
-    return POSTURES[unit.posture].move * (unit.isHurt ? 1 - std::min(.6, HURT_MOVE * shock) : 1) * (1 - WORST_MOVE * unit.pressure / 100) * (unit.carrying ? .5 : 1);
+    const double hurt = unit.isHurt ? 1 - std::min(.6, HURT_MOVE * shock) : 1, pressed = 1 - WORST_MOVE * traitFactor(unit, &Effects::rushed) * unit.pressure / 100;
+    const double laden = unit.carrying ? CARRYING * traitFactor(unit, &Effects::laden) : 1;
+    return POSTURES[unit.posture].move * hurt * pressed * laden * traitFactor(unit, &Effects::pace);
 }
 
 double nerveOf(const Unit& unit) {
@@ -133,7 +149,7 @@ double nerveOf(const Unit& unit) {
     return (1 - WORST_AIM * unit.pressure / 100) * (unit.isHurt ? 1 - std::min(.5, HURT_AIM * rankAt(unit.skill).shock) : 1);
 }
 
-double exposureOf(const Unit& unit) { return isSoldier(unit) ? POSTURES[unit.posture].exposed : 1; }
+double exposureOf(const Unit& unit) { return isSoldier(unit) ? POSTURES[unit.posture].exposed * traitFactor(unit, &Effects::exposed) : 1; }
 
 Refusal whyNoPosture(const Unit& unit, Posture posture) {
     if (!isSoldier(unit) || unit.posture == posture) return Refusal::NotNow;
@@ -152,15 +168,14 @@ std::optional<Outcome> doPose(Battle& battle, Unit& unit, Posture posture) {
 
 // ── Cover ──
 
-double coverFrom(const Map& map, Point at, Point from) {
-    const Ground under = map.kindAt(at);
-    if (under == Ground::Trench) return .6;
-    const double distance = gap(at, from), natural = under == Ground::Woods ? .35 : 0;
-    if (distance < 1) return 0;
+double coverFrom(const Field& field, Point at, Point from, Posture posture) {
+    const Map& map = field.map;
+    const double distance = gap(at, from), natural = std::max(map.kindAt(at) == Ground::Woods ? .35 : 0, stopsFire(field, at, posture));
+    if (distance < 1 || natural >= SOLID) return natural;
     const double dx = (from.x - at.x) / distance, dz = (from.z - at.z) / distance;
     for (const double ahead : {1.5, 3.0, 4.5}) {
         for (const double aside : {0.0, -SIDE_ROOM, SIDE_ROOM}) {
-            if (ahead < distance && isSolidAt(map, {at.x + dx * ahead - dz * aside, at.z + dz * ahead + dx * aside})) return aside == 0 ? .6 : .5;
+            if (ahead < distance && isSolidAt(map, {at.x + dx * ahead - dz * aside, at.z + dz * ahead + dx * aside})) return aside == 0 ? SOLID : .5;
         }
     }
     return std::max(natural, manCover(map, at) * .5); // low things that do not block the way: a crater, a pile of logs
@@ -169,9 +184,10 @@ double coverFrom(const Map& map, Point at, Point from) {
 // ── Pressure ──
 
 bool isPinned(const Unit& unit) { return unit.pressure >= PINNED; }
+bool isFrozen(const Unit& unit) { return isAtMercyOf(unit, SoldierTrait::Freezes) && unit.pressure >= FREEZING; }
 
 void press(Unit& unit, double amount) {
-    if (isSoldier(unit)) unit.pressure = std::min(100.0, unit.pressure + amount * rankAt(unit.skill).shock);
+    if (isSoldier(unit)) unit.pressure = std::clamp(unit.pressure + amount * rankAt(unit.skill).shock * traitFactor(unit, &Effects::shock), 0.0, 100.0);
 }
 
 void pressByRound(Unit& unit) { press(unit, BY_ROUND); }
@@ -182,11 +198,11 @@ void pressAround(Battle& battle, Point at, double reach) {
     }
 }
 
-void calmDown(Unit& unit) { unit.pressure = std::max(0.0, unit.pressure - FORGOTTEN) * KEPT; }
+void calmDown(Unit& unit) { unit.pressure = std::max(0.0, unit.pressure - FORGOTTEN * traitFactor(unit, &Effects::recovery)) * KEPT; }
 
 Refusal whyNoSuppression(const Battle& battle, const Unit& unit, const Weapon& weapon, Point at) {
     if (!smallArmOf(weapon) || weapon.slot != WeaponSlot::Main || !isSoldier(unit)) return Refusal::NoMachineGun;
-    if (const Refusal refusal = whyNoWeapon(unit, weapon); refusal != Refusal::Allowed) return refusal;
+    if (const Refusal refusal = whyNoWeapon(unit, inSuppression(weapon)); refusal != Refusal::Allowed) return refusal;
     if (!isPoint(at)) return Refusal::OffTheMap;
     if (gap(unit, at) > weapon.range) return Refusal::OutOfRange;
     return hasLine(battle, unit, at) ? Refusal::Allowed : Refusal::LineBlocked;
@@ -195,9 +211,11 @@ Refusal whyNoSuppression(const Battle& battle, const Unit& unit, const Weapon& w
 std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weapon, Point at) {
     if (battle.over || !isActive(battle, unit) || whyNoSuppression(battle, unit, weapon, at) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Suppress{unit.id, weapon.id, at});
+    const bool isAmbush = isAmbushing(battle, unit);
     spendTime(unit, weapon);
     unit.aim = math::atan2(at.x - unit.x, unit.z - at.z);
-    spendRound(battle, unit, weapon);
+    spendRound(battle, unit, inSuppression(weapon));
+    note(battle, unit, &ServiceRecord::shots);
     Action action;
     action.events.push_back(event::Suppressed{unit.id, weapon.id, at});
     std::vector<int> under;
@@ -212,18 +230,26 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
         const bool isInView = hasLine(battle, unit, *other);
         if (isInView && random(battle.rng) < hitChance(battle, unit, weapon, *other) * weight) injure(battle, *other, weapon, action); // somebody is always unlucky
     }
-    for (const int id : under) unit.kills += findUnit(battle, id) == nullptr;
+    for (const Unit& foe : action.gone) noteKill(battle, unit, foe);
+    startle(battle, unit.id, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }
 
 // ── Wounds ──
 
-void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action) { hurt(battle, unit, oddsOf(weapon), action); }
+void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action) {
+    if (!isFighting(unit)) return;
+    if (!plateStops(battle, unit, weapon)) return hurt(battle, unit, oddsOf(weapon), action);
+    press(unit, BY_HIT);
+    action.events.push_back(event::Stopped{unit.id});
+}
 
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action) {
     if (random(battle.rng) * 60 > damage) return; // splinters are few further out
-    hurt(battle, unit, damage >= 85 ? LETHAL_RING : damage > 40 ? SEVERE_RING : LIGHT_RING, action);
+    if (damage >= 85) return hurt(battle, unit, LETHAL_RING, action);
+    const Odds& odds = damage > 40 ? SEVERE_RING : LIGHT_RING;
+    hurt(battle, unit, unit.gear[Item::Vest] ? shifted(odds, 1, VEST) : odds, action);
 }
 
 // ── Casualties ──
@@ -245,8 +271,9 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
     if (battle.over || !casualty || !isActive(battle, unit) || whyNoTreatment(battle, unit, *casualty) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Treat{unit.id, id});
     pay(unit, costOf(unit, Deed::Treat));
-    casualty->isStable = isMedic(unit) || random(battle.rng) < LAY_HANDS;
-    if (!casualty->isStable) casualty->rounds++; // it helps a little
+    casualty->isStable = isMedic(unit) || random(battle.rng) < (has(unit, SoldierTrait::Tourniquet) ? SKILLED_HANDS : LAY_HANDS);
+    if (casualty->isStable) note(battle, unit, &ServiceRecord::treated);
+    else casualty->rounds++; // it helps a little
     Action action;
     tell(action, casualty->isStable ? event::Aid::Treated : event::Aid::Failed, *casualty, unit.id);
     return Outcome{std::move(action.events)};
@@ -284,12 +311,20 @@ std::optional<Outcome> doSetDown(Battle& battle, Unit& unit) {
     return Outcome{std::move(action.events)};
 }
 
+void letGo(Battle& battle, Unit& unit) {
+    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
+    unit.carrying = 0;
+    settle(unit); // he walks at his own pace again
+}
+
 void bringAlong(Battle& battle, Unit& unit, Action& action) {
     Casualty* casualty = casualtyOf(battle, unit.carrying);
     if (!casualty) return;
     casualty->x = unit.x;
     casualty->z = unit.z;
-    if (takeIn(battle, *casualty, action, unit.id)) letGo(battle, unit);
+    if (!takeIn(battle, *casualty, action, unit.id)) return;
+    note(battle, unit, &ServiceRecord::broughtIn);
+    letGo(battle, unit);
 }
 
 void bleed(Battle& battle, Outcome& outcome) {

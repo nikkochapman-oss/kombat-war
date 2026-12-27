@@ -10,12 +10,8 @@ namespace {
 constexpr double APART = 30;        // metres between two points
 constexpr int BLEEDING_AGAIN = 3;   // rounds that somebody lasts once his point is lost
 
-bool isLeader(const Unit& unit) { return unit.kind == KindId::UaLeader; }
-/** One of the player's own people. */
-bool isOurs(const Unit& unit) { return unit.uid && !unit.isAllied; }
-
 bool hasNear(const Battle& battle, Point at, int side, double within) {
-    return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && !kindOf(unit).air && gap(unit, at) < within; });
+    return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, at) < within; });
 }
 
 } // namespace
@@ -23,11 +19,11 @@ bool hasNear(const Battle& battle, Point at, int side, double within) {
 Refusal whyNoCollectionPoint(const Battle& battle, const Unit& unit) {
     if (!isOurs(unit)) return Refusal::NotNow;
     const bool hasMedic = std::ranges::any_of(battle.units, [](const Unit& other) { return isOurs(other) && isMedic(other); });
-    if (!isMedic(unit) && !(isLeader(unit) && !hasMedic)) return Refusal::NeedsMedic;
+    if (!isMedic(unit) && !(unit.leads && !hasMedic)) return Refusal::NeedsMedic;
     if (unit.carrying) return Refusal::HandsFull;
     if (!canPay(unit, costOf(unit, Deed::Establish))) return Refusal::NotEnoughTime;
     if (std::ranges::any_of(battle.collectionPoints, [&](const CollectionPoint& point) { return gap(point, unit) < APART; })) return Refusal::PointCloseBy;
-    const bool isThreatened = std::ranges::any_of(battle.units, [&](const Unit& foe) { return foe.side != unit.side && !kindOf(foe).air && gap(foe, unit) < OVERRUN_WITHIN && seen(battle, unit.side, foe); });
+    const bool isThreatened = std::ranges::any_of(battle.units, [&](const Unit& foe) { return foe.side != unit.side && isFighting(foe) && !kindOf(foe).air && gap(foe, unit) < OVERRUN_WITHIN && seen(battle, unit.side, foe); });
     return isThreatened ? Refusal::EnemyTooClose : Refusal::Allowed;
 }
 
