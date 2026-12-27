@@ -480,7 +480,7 @@
     },
     "manual": {
       "first": ["Tank hull, a gun on each side of the turret, a turning radar at the back.", "Ours."],
-      "some": ["A second or two of fire is enough. Longer, and it runs dry in minutes.", "It hears a drone long before you do."],
+      "some": ["A second or two of fire is enough. Longer, and it runs dry in minutes.", "Its radar finds a drone long before you hear one."],
       "known": ["They look for its radar before they attack. Keep it back and keep it moving."]
     }
   },
