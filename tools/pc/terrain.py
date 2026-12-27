@@ -31,6 +31,9 @@ MIDDLE_HEIGHT_M, SCALE_Z = 45, 20  # Unreal stores heights from the middle, 256 
 LAYERS = ['Grass', 'Sunflower', 'Wheat', 'Stubble', 'Ploughed', 'Garden', 'Mud', 'Dirt', 'Asphalt']  # later ones lie on top
 CROP_LAYER = {'sun': 'Sunflower', 'wheat': 'Wheat', 'stubble': 'Stubble', 'plough': 'Ploughed'}      # everything else is grass
 
+# The phone maps are full of sunflowers. From close by that is too much, so three of four of those plots are something duller here.
+INSTEAD_OF_SUNFLOWERS = ('sun', 'stubble', 'grass', 'plough')
+
 ROAD_HALF_M, LANE_HALF_M, RUT_M, RUT_DEPTH_M = 3.6, 2.2, .85, .09
 TRENCH_HALF_M, TRENCH_DEPTH_M, BANK_M, BANK_HEIGHT_M = 1.1, 1.7, 1.5, .45
 CRATER_M, CRATER_DEPTH_M, CRATER_LIP_M = 2.4, 1.1, .3
@@ -144,6 +147,12 @@ def stored(height):
 
 # ── Ground layers ──
 
+def thin_out_sunflowers(fields):
+    plots = [field for field in fields if field['crop'] == 'sun']
+    for index, field in enumerate(plots):
+        field['crop'] = INSTEAD_OF_SUNFLOWERS[index % len(INSTEAD_OF_SUNFLOWERS)]
+
+
 def field_masks(world, grid):
     """How much of each crop grows at a point. A plot counts only in its own quarter of the map."""
     east_line, south_line = (np.float32(world['borders'][name]) for name in ('eastOf', 'southOf'))
@@ -215,6 +224,7 @@ def craters_of(world):
 
 def build(name):
     world = json.loads((MAPS / f'{name}.json').read_text())
+    thin_out_sunflowers(world['fields'])
     grid, folder = Grid((world['size']['x'], world['size']['z'])), ART / name
     paved, dirt = roads_of(world)
     from_road, from_lane = grid.distance_to(paved, 40), grid.distance_to(dirt, 40)
