@@ -77,6 +77,9 @@ if ($Rebuild -or -not (Test-Path $Level)) {
     try {
         Invoke-Step "Building the $Map (the first time takes a while: Unreal prepares every picture and material)" $Editor `
             "`"$Project`" -ExecutePythonScript=`"$script $Map`""
+        # Unreal ends without a complaint even when the script has failed, so ask its log.
+        $log = Join-Path $PSScriptRoot 'KombatWar\Saved\Logs\KombatWar.log'
+        if (-not (Select-String 'Kombat-War: .* is ready' $log -Quiet)) { Save-Report "Building the $Map"; throw "Building the $Map failed." }
     } catch {
         if (-not (Test-Path $Level)) { throw }
         Write-Warning "The $Map is not complete, but there is something to look at. Please send Claude what is on the clipboard."
