@@ -258,8 +258,7 @@ class Mesh:
         of the sheet, `spots` are (x0, z0, x1, z1, (left, top, right, bottom) of the area that this piece shows)."""
         x0, y0, x1, y1 = area if not mirrored else (area[2], area[1], area[0], area[3])
         for a, low, b, high, (l, t, r, f) in spots:
-            u, v = (x0 + (x1 - x0) * s for s in (l, r)), (y0 + (y1 - y0) * s for s in (f, t))
-            (u0, u1), (v0, v1) = u, v
+            u0, u1, v0, v1 = x0 + (x1 - x0) * l, x0 + (x1 - x0) * r, y0 + (y1 - y0) * f, y0 + (y1 - y0) * t
             self.raw(slot, [(a, -out, low), (b, -out, low), (b, -out, high), (a, -out, high)], [(0, -1, 0)] * 4,
                      [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], [(0, 1, 2), (0, 2, 3)], at)
 

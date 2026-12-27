@@ -88,11 +88,10 @@ def build_props():
     return entries
 
 
-def build_finished(names=()):
+def build_finished():
     """The buildings one can go into: a file for each layer, and a floor plan for the rules."""
     entries = []
     for name, make in finished.FINISHED.items():
-        if names and name not in names: continue
         h, folder, layers = make(), ART / 'models' / 'finished', {}
         for layer, mesh in h.models(make.front).items():
             mesh.name = f'SM_{name}_{layer}'

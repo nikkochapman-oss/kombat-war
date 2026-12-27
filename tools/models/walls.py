@@ -274,8 +274,11 @@ def heap(m, at, rx, ry, tall, slot, rings=5, sides=14):
 def strew(m, at, rx, ry, tall, slot, count, size, **more):
     """Pieces lying all over a `heap` of the same measures."""
     far, a = np.sqrt(m.rng.random(count)) * .98, m.rng.uniform(0, 6.3, count)
-    items = [((rx * t * math.cos(b), ry * t * math.sin(b), tall * 1.03 * (1 - t ** 1.4) + size[2] * .35), np.array(size) * m.rng.uniform(.55,
-              1.05, 3), spin(m.rng.uniform(0, 6.3)) @ spin(m.rng.normal(0, .4), 'x') @ spin(m.rng.normal(0, .3), 'y')) for t, b in zip(far, a)]
+    items = []
+    for t, b in zip(far, a):
+        spot = rx * t * math.cos(b), ry * t * math.sin(b), tall * 1.03 * (1 - t ** 1.4) + size[2] * .35
+        turn = spin(m.rng.uniform(0, 6.3)) @ spin(m.rng.normal(0, .4), 'x') @ spin(m.rng.normal(0, .3), 'y')
+        items.append((spot, np.array(size) * m.rng.uniform(.55, 1.05, 3), turn))
     m.boxes(slot, items, at, **more)
 
 
