@@ -159,6 +159,8 @@ bool isFrozen(const Unit& unit);
 /** A bullet, or a blast that would do so much damage, has hit a soldier. */
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
+/** Somebody falls, wounded this badly. */
+void goDown(Battle& battle, Unit& unit, Severity severity, Action& action);
 /** Puts down the casualty that a soldier carries, if there is one. */
 void letGo(Battle& battle, Unit& unit);
 /** This casualty dies. */
@@ -209,6 +211,11 @@ void hurtAboard(Battle& battle, Unit& vehicle, Plate plate, Action& action);
 void tearAboard(Battle& battle, Unit& vehicle, double share, Action& action);
 /** The vehicle is destroyed, and everybody who can gets out. */
 void climbOut(Battle& battle, Unit& vehicle, Action& action);
+
+// ── ScriptedHit.cpp ──
+
+/** At the start of a round: the hit that the plan lays down, if this is the one. */
+void strikeAsWritten(Battle& battle, Outcome& outcome);
 
 // ── Traits.cpp ──
 

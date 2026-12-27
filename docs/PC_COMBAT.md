@@ -236,6 +236,8 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 - The player's allies fire at it when it moves in front of them, until `order::TellAllies`: 2 points and a radio that no jammer drowns.
 - When the last one gets out it belongs to nobody again. Driven to a way out it is gone with everybody in it, and the campaign finds it in `takenVehicles()`.
 
+**The scripted hit.** `Plan::scriptedHit` names the round, the person and the place of the shot. When that round begins he goes down with a serious wound that nobody rolls for, and `event::HitAsWritten` comes first so that the camera can stay on him. He bleeds for four rounds and can be saved like anybody else. If he is down already, nothing happens. It is the only one in the game, for the first mission.
+
 ## The enemy
 
 The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a howitzer's shot is heard, so a drone that hunts them knows where one has fired this round. A gun that moves after its shot is safe from that.

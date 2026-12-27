@@ -57,25 +57,6 @@ int roundsLeft(Severity severity) { return severity == Severity::Crippling ? 3 :
 
 Casualty* casualtyOf(Battle& battle, int id) { return const_cast<Casualty*>(findCasualty(std::as_const(battle), id)); }
 
-void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
-    const std::string name = unit.crew.empty() ? "" : unit.crew[0];
-    action.events.push_back(event::Down{unit.id, 0, name});
-    letGo(battle, unit);
-    lose(battle, unit, action);
-    for (Unit& other : battle.units) {
-        if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN * traitFactor(other, &Effects::grief));
-    }
-    if (severity != Severity::Deadly && isOurs(unit)) { // for everybody else it is enough that they are out of the fight
-        battle.casualties.push_back({unit, unit.id, *unit.uid, unit.kind, name, severity, roundsLeft(severity), false, false, false, 0});
-        tell(action, event::Aid::Down, battle.casualties.back());
-        unit.men[0].hp = 0;
-    } else {
-        fall(battle, unit, 0);
-    }
-    destroy(battle, unit, action);
-    guide(battle);
-}
-
 /** Turns some of the light wounds and some of the deadly ones into serious ones. */
 Odds shifted(const Odds& usual, double light, double deadly) {
     const double stillLight = usual.light * light, stillDeadly = (1 - usual.light - usual.serious - usual.crippling) * deadly;
@@ -245,6 +226,25 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
 }
 
 // ── Wounds ──
+
+void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
+    const std::string name = unit.crew.empty() ? "" : unit.crew[0];
+    action.events.push_back(event::Down{unit.id, 0, name});
+    letGo(battle, unit);
+    lose(battle, unit, action);
+    for (Unit& other : battle.units) {
+        if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN * traitFactor(other, &Effects::grief));
+    }
+    if (severity != Severity::Deadly && isOurs(unit)) { // for everybody else it is enough that they are out of the fight
+        battle.casualties.push_back({unit, unit.id, *unit.uid, unit.kind, name, severity, roundsLeft(severity), false, false, false, 0});
+        tell(action, event::Aid::Down, battle.casualties.back());
+        unit.men[0].hp = 0;
+    } else {
+        fall(battle, unit, 0);
+    }
+    destroy(battle, unit, action);
+    guide(battle);
+}
 
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action) {
     if (!isFighting(unit)) return;

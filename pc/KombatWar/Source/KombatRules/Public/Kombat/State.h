@@ -270,6 +270,12 @@ struct Conditions {
     district::Weather weather{};
     bool isMuddy = false;              // from the rain of the days before
 };
+/** The one hit of the game that is decided beforehand, in the first mission. Nobody else is ever doomed, and he is not either. */
+struct ScriptedHit {
+    int round = 0;                     // it comes when this one begins, from the second on
+    int uid = 0;                       // of somebody of the player's group
+    Point from;                        // the place of the shot, as it lies on the map
+};
 /** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
@@ -288,6 +294,7 @@ struct Plan {
     Conditions conditions;
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
+    std::optional<ScriptedHit> scriptedHit;
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
