@@ -27,7 +27,15 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Freezes", .tip = "When it gets loud, he goes quiet and does not move.", .instinct = Instinct::Freeze},
     {.name = "Glass jaw", .tip = "Goes down from wounds that others walk off, and gets up again in hospital.", .gift = {.deadly = .5}, .cost = {.light = .5}},
     {.name = "Tunnel vision", .tip = "Sees what is in front of him, and nothing else.", .gift = {.near = 1.1, .far = 1.1}, .cost = {.view = .4}},
+    {.name = "Lone wolf", .tip = "Never needed anybody to tell him what to do, and does not like it either.", .cost = {.listens = .3}},
+    {.name = "Leads from the front", .tip = "Is always the first round the corner, and the others follow.", .cost = {.exposed = 1.15}, .leading = {.isLeading = true, .near = {.recovery = 1.6}}},
+    {.name = "Steady voice", .tip = "Sounds the same on the radio whatever is happening.", .leading = {.isLeading = true, .near = {.shock = .8}, .byRadio = {.shock = .8}}},
+    {.name = "Knows his people", .tip = "Knows who needs a word and who needs a shove.", .leading = {.isLeading = true, .grip = .3}},
+    {.name = "Hard but fair", .tip = "Nobody likes him in the first week. Nobody wants another one later.", .leading = {.isLeading = true, .near = {.grief = .4}, .byRadio = {.grief = .7}}},
 }}};
+
+constexpr Effects ON_HIS_OWN = {.shock = .6};                                                          // a lone wolf without a leader beside him
+constexpr Effects WILD = {.near = 1.15, .far = 1.1, .exposed = 1.2, .shock = .2, .grief = 0, .rushed = 0}; // somebody off the leash
 
 ServiceRecord* recordOf(Battle& battle, const Unit& unit) { return isOurs(unit) && isSoldier(unit) ? const_cast<ServiceRecord*>(serviceOf(battle, *unit.uid)) : nullptr; }
 
@@ -35,15 +43,43 @@ ServiceRecord* recordOf(Battle& battle, const Unit& unit) { return isOurs(unit) 
 
 const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
+Effects Effects::operator*(const Effects& other) const {
+    return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
+        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, listens * other.listens};
+}
+
+std::vector<SoldierTrait> traitsIn(const Traits& traits) {
+    std::vector<SoldierTrait> list;
+    for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
+        if (traits.values[i]) list.push_back(static_cast<SoldierTrait>(i));
+    }
+    return list;
+}
+
 bool has(const Unit& unit, SoldierTrait trait) { return unit.traits[trait]; }
 
-double traitFactor(const Unit& unit, double Effects::* which) {
+bool isAtMercyOf(const Unit& unit, SoldierTrait trait) { return has(unit, trait) && !isInHand(unit); }
+
+namespace {
+
+/** A good leader takes away some of what a trait costs, never what it gives. */
+double factorOf(const Unit& unit, double Effects::* which, double grip) {
     double factor = 1;
     for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
         const auto trait = static_cast<SoldierTrait>(i);
-        if (has(unit, trait)) factor *= DETAILS[trait].gift.*which * DETAILS[trait].cost.*which;
+        if (has(unit, trait)) factor *= DETAILS[trait].gift.*which * std::lerp(DETAILS[trait].cost.*which, 1, grip);
     }
     return factor;
+}
+
+} // namespace
+
+double ownFactor(const Unit& unit, double Effects::* which) { return factorOf(unit, which, 0); }
+
+double traitFactor(const Unit& unit, double Effects::* which) {
+    if (!isSoldier(unit)) return 1;
+    const bool isInHisElement = has(unit, SoldierTrait::LoneWolf) && !unit.guidance.isNear;
+    return factorOf(unit, which, unit.guidance.grip) * unit.guidance.help.*which * (isInHisElement ? ON_HIS_OWN.*which : 1) * (isOffTheLeash(unit) ? WILD.*which : 1);
 }
 
 double knackOf(const Unit& unit, double distance) {

@@ -21,6 +21,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     unit.boost = planned.boost;
     unit.isAllied = planned.isAllied;
     unit.traits = planned.traits;
+    unit.leads |= planned.leads;
     if (planned.isGuard) {
         unit.guards = Point(unit);
         if (isSoldier(unit)) unit.posture = Posture::Prone; // dug in, and hard to find until he fires
@@ -77,12 +78,15 @@ std::size_t groupEnd(const Battle& battle) {
     return end;
 }
 
-/** Works on a battle that may be changed and on one that may not. */
-template <class AnyBattle> auto activeUnits(AnyBattle& battle) {
+/** Can it do anything at all in its turn? */
+bool isFit(const Battle& battle, const Unit& unit) { return isFighting(unit) && !isFlying(battle, unit); }
+
+/** Does it do what it is told in its turn? Works on a battle that may be changed and on one that may not. */
+template <class AnyBattle> auto groupOf(AnyBattle& battle, bool withWild) {
     std::vector<decltype(findUnit(battle, 0))> group;
     for (std::size_t i = battle.at; i < groupEnd(battle); i++) {
         const auto unit = findUnit(battle, battle.order[i].id);
-        if (unit && isFighting(*unit) && !isFlying(battle, *unit)) group.push_back(unit);
+        if (unit && isFit(battle, *unit) && (withWild || !isOffTheLeash(*unit))) group.push_back(unit);
     }
     return group;
 }
@@ -224,6 +228,10 @@ public:
         Unit* unit = find(establish.unit);
         return unit ? doEstablish(battle, *unit) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::CallBack& back) const {
+        Unit *leader = find(back.unit), *soldier = find(back.soldier);
+        return leader && soldier ? doCallBack(battle, *leader, *soldier) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::Call& call) const { return doCall(battle, call.call); }
 
 private:
@@ -281,6 +289,7 @@ Unit& addUnit(Battle& battle, int side, KindId id, Point at) {
     unit.hp = kind.hp;
     unit.left = kind.move;
     unit.drones = kind.drones ? kind.drones->count : 0;
+    unit.leads = isSoldier(unit) && kind.jobs[0] == "Squad leader";
     for (const Weapon& weapon : kind.weapons) unit.ammo[weapon.id] = weapon.ammo;
     if (kind.inf) {
         unit.men.resize(static_cast<std::size_t>(kind.men));
@@ -369,12 +378,12 @@ void rollOrder(Battle& battle) {
     if (!battle.order.empty()) battle.side = battle.order[0].side;
 }
 
-std::vector<const Unit*> active(const Battle& battle) { return activeUnits(battle); }
-std::vector<Unit*> active(Battle& battle) { return activeUnits(battle); }
+std::vector<const Unit*> active(const Battle& battle) { return groupOf(battle, false); }
+std::vector<Unit*> active(Battle& battle) { return groupOf(battle, false); }
 
 bool isActive(const Battle& battle, const Unit& unit) {
     const auto group = std::span(battle.order).subspan(battle.at, groupEnd(battle) - battle.at);
-    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && isFighting(unit) && !isFlying(battle, unit);
+    return std::ranges::find(group, unit.id, &Entry::id) != group.end() && isOnField(battle, unit) && isFit(battle, unit) && (!isOffTheLeash(unit) || battle.running == unit.id);
 }
 
 void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause why) {
@@ -390,7 +399,8 @@ void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause 
 
 std::size_t startGroup(Battle& battle) {
     if (battle.at < battle.order.size()) battle.side = battle.order[battle.at].side;
-    const std::vector<Unit*> group = active(battle);
+    guide(battle);
+    const std::vector<Unit*> group = groupOf(battle, true);
     for (Unit* unit : group) {
         if (unit->pressure > UNDER_FIRE) note(battle, *unit, &ServiceRecord::roundsUnderFire);
         if (isPinned(*unit)) note(battle, *unit, &ServiceRecord::roundsPinned);
@@ -404,6 +414,8 @@ std::size_t startGroup(Battle& battle) {
 Outcome endSide(Battle& battle) {
     battle.orders.push_back(order::End{});
     Outcome outcome;
+    runWild(battle, outcome);
+    if (battle.over) return outcome;
     do {
         const bool isEnemyNext = battle.side == 0;
         battle.at = groupEnd(battle);

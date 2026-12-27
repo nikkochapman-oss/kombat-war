@@ -19,14 +19,16 @@ struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
     CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter,
-    Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision,
+    Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision, LoneWolf,
+    LeadsFromTheFront, SteadyVoice, KnowsHisPeople, HardButFair,
 };
-template <> inline constexpr std::array<std::string_view, 17> KEYS<SoldierTrait> = {
+template <> inline constexpr std::array<std::string_view, 22> KEYS<SoldierTrait> = {
     "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter",
-    "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision",
+    "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision", "loneWolf",
+    "leadsFromTheFront", "steadyVoice", "knowsHisPeople", "hardButFair",
 };
 
-/** Which ones somebody has. */
+/** Which ones somebody has. traitsIn() lists them. */
 using Traits = EnumArray<SoldierTrait, bool>;
 constexpr Traits traitsOf(std::initializer_list<SoldierTrait> list) {
     Traits traits;
@@ -38,7 +40,7 @@ constexpr Traits traitsOf(std::initializer_list<SoldierTrait> list) {
 enum class Instinct : std::uint8_t { HitTheDeck, GetDown, StayUp, FireBack, FireWildly, Freeze }; // GetDown: behind the cover he has
 template <> inline constexpr std::array<std::string_view, 6> KEYS<Instinct> = {"hitTheDeck", "getDown", "stayUp", "fireBack", "fireWildly", "freeze"};
 
-/** Factors, so 1 changes nothing. */
+/** Factors on what a soldier does, so 1 changes nothing. */
 struct Effects {
     double pace = 1;                   // how far he walks
     double laden = 1;                  // how far he walks with a casualty, on top of that
@@ -49,15 +51,25 @@ struct Effects {
     double fromAbove = 1;              // how easily a drone hits him
     double shock = 1;                  // the pressure that fire puts on him
     double grief = 1;                  // the pressure when a friend goes down. Below 0 it clears his head
+    double recovery = 1;               // how much of it he forgets before his next turn
     double rushed = 1;                 // how much of all that pressure slows him down
     double view = 1;                   // how far to either side he notices somebody crossing his front
     double nose = 1;                   // how far off he finds somebody who is hidden
     double light = 1, deadly = 1;      // share of his light and of his deadly wounds that are no more, or no less, than that
+    double listens = 1;                // how much a leader does for him
+    Effects operator*(const Effects& other) const;
+};
+/** What a trait of somebody who leads does for the others. */
+struct Leading {
+    bool isLeading = false;            // counts for how good a leader he is
+    Effects near{}, byRadio{};         // for those beside him, and for the rest
+    double grip = 0;                   // how much more he softens what their own traits cost them
 };
 struct TraitKind {
     std::string_view name, tip;
     Effects gift{}, cost{};
     std::optional<Instinct> instinct{};
+    Leading leading{};
 };
 KOMBATRULES_API const TraitKind& detailsOf(SoldierTrait trait);
 

@@ -182,8 +182,13 @@ void giveUp(Battle& battle, Unit& unit, Action& action);
 
 // ── Traits.cpp ──
 
+std::vector<SoldierTrait> traitsIn(const Traits& traits);
 bool has(const Unit& unit, SoldierTrait trait);
-/** One of the factors of Effects, from everything that the soldier has. */
+/** Does he have this trait, with no leader near enough to keep it in check? */
+bool isAtMercyOf(const Unit& unit, SoldierTrait trait);
+/** One of the factors of Effects, from his own traits alone. */
+double ownFactor(const Unit& unit, double Effects::* which);
+/** The same with what his leader and his temper make of it. */
 double traitFactor(const Unit& unit, double Effects::* which);
 /** Factor on a soldier's aim at this distance, from his traits. */
 double knackOf(const Unit& unit, double distance);
@@ -196,6 +201,18 @@ void note(Battle& battle, const Unit& unit, int ServiceRecord::* what);
 void noteWalk(Battle& battle, const Unit& unit, double metres);
 /** The unit has put this enemy out of the fight. */
 void noteKill(Battle& battle, Unit& unit, const Unit& foe);
+
+// ── Leaders.cpp, OffTheLeash.cpp ──
+
+/** Has a leader so much hold on him that he does what he should? */
+bool isInHand(const Unit& unit);
+/** Works out anew what the leaders do for everybody. Call it when somebody has moved or is gone. */
+void guide(Battle& battle);
+/** A leader goes down. If he was a really good one, his people go off the leash. */
+void loseLeader(Battle& battle, const Unit& leader, Action& action);
+std::optional<Outcome> doCallBack(Battle& battle, Unit& leader, Unit& soldier);
+/** Everybody off the leash in the acting group does what he wants. */
+void runWild(Battle& battle, Outcome& outcome);
 
 // ── ActionPoints.cpp ──
 

@@ -61,6 +61,7 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     const std::string name = unit.crew.empty() ? "" : unit.crew[0];
     action.events.push_back(event::Down{unit.id, 0, name});
     letGo(battle, unit);
+    loseLeader(battle, unit, action);
     for (Unit& other : battle.units) {
         if (&other != &unit && other.side == unit.side && gap(other, unit) < 25) press(other, BY_FRIEND_DOWN * traitFactor(other, &Effects::grief));
     }
@@ -72,6 +73,7 @@ void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
         fall(battle, unit, 0);
     }
     destroy(battle, unit, action);
+    guide(battle);
 }
 
 /** A soldier's traits can turn light and deadly wounds into serious ones. */
@@ -179,7 +181,7 @@ double coverFrom(const Map& map, Point at, Point from) {
 // ── Pressure ──
 
 bool isPinned(const Unit& unit) { return unit.pressure >= PINNED; }
-bool isFrozen(const Unit& unit) { return has(unit, SoldierTrait::Freezes) && unit.pressure >= FREEZING; }
+bool isFrozen(const Unit& unit) { return isAtMercyOf(unit, SoldierTrait::Freezes) && unit.pressure >= FREEZING; }
 
 void press(Unit& unit, double amount) {
     if (isSoldier(unit)) unit.pressure = std::clamp(unit.pressure + amount * rankAt(unit.skill).shock * traitFactor(unit, &Effects::shock), 0.0, 100.0);
@@ -193,7 +195,7 @@ void pressAround(Battle& battle, Point at, double reach) {
     }
 }
 
-void calmDown(Unit& unit) { unit.pressure = std::max(0.0, unit.pressure - FORGOTTEN) * KEPT; }
+void calmDown(Unit& unit) { unit.pressure = std::max(0.0, unit.pressure - FORGOTTEN * traitFactor(unit, &Effects::recovery)) * KEPT; }
 
 Refusal whyNoSuppression(const Battle& battle, const Unit& unit, const Weapon& weapon, Point at) {
     if (!smallArmOf(weapon) || weapon.slot != WeaponSlot::Main || !isSoldier(unit)) return Refusal::NoMachineGun;

@@ -44,12 +44,13 @@ struct Treat { int unit = 0; int casualty = 0; };
 struct Lift { int unit = 0; int casualty = 0; };                       // carries a casualty from now on
 struct SetDown { int unit = 0; };
 struct Establish { int unit = 0; };                                    // sets up a collection point for casualties where he stands
+struct CallBack { int unit = 0; int soldier = 0; };                    // a leader spends his turn on somebody who is off the leash
 struct Call { kombat::Call call; };                                    // to the allies
 struct End {};                                                         // ends the acting group's turn
 struct Retreat {};                                                     // campaign only
 } // namespace order
 
-using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::Call, order::End, order::Retreat>;
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::CallBack, order::Call, order::End, order::Retreat>;
 
 /** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
 namespace event {
@@ -100,12 +101,14 @@ struct Unloaded { int unit = 0, carrier = 0; Point at; };
 struct Bailed { int unit = 0, side = 0; Point at; int men = 0; };      // men of a squad who got out of its destroyed vehicle
 struct Surrendered { int unit = 0; KindId kind{}; int side = 0; Point at; int men = 0; }; // a squad of poor troops has had enough
 struct Reacted { int unit = 0; Instinct instinct{}; };                 // what a soldier did by himself when he came under fire
+struct OffTheLeash { int unit = 0; int turns = 0; };                   // his leader is down, and nobody can hold him for so many turns
+struct CalledBack { int unit = 0; int by = 0; int turns = 0; };        // turns: that he will still be off the leash
 struct GaveUp { int unit = 0; };                                       // a soldier has put his hands up
 struct Arrived { std::vector<int> units; };                            // a wave of enemies has come onto the field
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::GaveUp, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::OffTheLeash, event::CalledBack, event::GaveUp, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

@@ -9,12 +9,12 @@ using enum KindId;
 using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
-    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, EagleEyes})},
-    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox})},
+    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true},
+    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true},
     {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision})},
     {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner})},
     {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
-    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({Freezes})},
+    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes})},
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
@@ -47,6 +47,7 @@ void addGroup(std::vector<PlannedUnit>& units, const std::array<Point, std::size
         const std::optional<DroneLoad>& load = kindOf(GROUP[i].kind).drones;
         unit.veteran = PlannedUnit::Veteran{static_cast<int>(i) + 1, kindOf(GROUP[i].kind).hp, {std::string(GROUP[i].name)}, std::nullopt, load ? load->count : 0};
         unit.traits = GROUP[i].traits;
+        unit.leads = GROUP[i].leads;
         units.push_back(std::move(unit));
     }
 }

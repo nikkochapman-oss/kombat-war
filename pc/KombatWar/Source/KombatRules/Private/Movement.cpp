@@ -304,6 +304,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     noteWalk(battle, unit, spent);
     unit.moved = true;
     bringAlong(battle, unit, action);
+    guide(battle);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
     Outcome outcome{std::move(action.events)};

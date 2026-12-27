@@ -30,6 +30,8 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::TooFarAway: return "Too far away";
         case Refusal::NotEnoughTime: return "Not enough action points left";
         case Refusal::HasGivenUp: return "Has given up";
+        case Refusal::NeedsWholeTurn: return "Takes his whole turn";
+        case Refusal::ActsTooLate: return "The other one acts before him";
         case Refusal::NeedsMedic: return "Takes the medic, or the leader once the medic is down";
         case Refusal::PointCloseBy: return "There is a collection point close by";
         case Refusal::EnemyTooClose: return "The enemy is too close";

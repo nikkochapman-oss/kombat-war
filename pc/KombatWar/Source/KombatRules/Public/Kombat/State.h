@@ -38,6 +38,14 @@ struct Sector {
     bool isFinal = false;              // a final protective line: a machine gun's narrow lane, held to the last
 };
 
+/** What his leader does for a soldier now, see Leaders.h. */
+struct Guidance {
+    int leader = 0;                    // his id, or 0 if there is none
+    bool isNear = false;
+    double grip = 0;                   // how much he softens what the soldier's traits cost him, 0 to 1
+    Effects help;
+};
+
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
@@ -79,6 +87,9 @@ struct Unit : Point {
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
     Traits traits;                     // his own, and in a drone those of its pilot
+    bool leads = false;                // is a leader
+    Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
+    int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
     bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
@@ -171,6 +182,7 @@ struct PlannedUnit : Point {
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
+    bool leads = false;                // has been made a leader. A squad leader always is one
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -232,6 +244,7 @@ struct Battle {
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal
+    int running = 0;                   // id of the soldier off the leash who is acting at this moment, against anybody's orders
     std::vector<Order> orders;         // every order carried out so far
     std::optional<Verdict> over;
 };

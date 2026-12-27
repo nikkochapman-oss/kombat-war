@@ -57,7 +57,7 @@ const Weapon* snapWeapon(const Battle& battle, const Unit& unit, const Unit& tar
     for (const Weapon& weapon : kindOf(unit).weapons) {
         const bool isQuick = isDirect(weapon) && weapon.setup == 0 && !weapon.still && (weapon.ammo == 0 || weapon.shots > 1);
         const bool isWaste = !target.men.empty() && isBigGun(weapon);
-        const double share = has(unit, SoldierTrait::Jumpy) ? 1 : SNAP_SHARE;
+        const double share = isAtMercyOf(unit, SoldierTrait::Jumpy) ? 1 : SNAP_SHARE;
         if (!isQuick || isWaste || !isLoaded(unit, weapon) || gap(unit, target) > std::min(SNAP_REACH, weapon.range * share)) continue;
         if (const double effect = effectOf(battle, unit, weapon, target); effect > most) {
             best = &weapon;
@@ -68,7 +68,7 @@ const Weapon* snapWeapon(const Battle& battle, const Unit& unit, const Unit& tar
 }
 
 /** Some fire all the same when somebody turns up. */
-bool isHoldingFire(const Unit& unit) { return unit.holdsFire && !has(unit, SoldierTrait::Jumpy); }
+bool isHoldingFire(const Unit& unit) { return unit.holdsFire && !isOffTheLeash(unit) && !isAtMercyOf(unit, SoldierTrait::Jumpy); }
 
 /** Drone pilots and missile teams stay hidden; for the latter there is the sector of fire. */
 bool mightSnap(const Battle& battle, const Unit& unit) {
@@ -99,9 +99,9 @@ std::optional<Reaction> reactionTo(const Battle& battle, const Unit& unit, const
         if (isUseful) return Reaction{&weapon, traitFactor(unit, &Effects::watching), true};
     }
     const Rank& rank = rankAt(unit.skill);
-    const bool isJumpy = has(unit, SoldierTrait::Jumpy);
+    const bool isJumpy = isAtMercyOf(unit, SoldierTrait::Jumpy);
     const double late = isJumpy ? 0 : rank.late + DAZED * troubleAt(unit, Station::Command);
-    const bool isOverlooked = has(unit, SoldierTrait::EagleEyes) && gap(unit, mover) < OVERLOOKED;
+    const bool isOverlooked = isAtMercyOf(unit, SoldierTrait::EagleEyes) && gap(unit, mover) < OVERLOOKED;
     if (!mightSnap(battle, unit) || !isAcrossFront(unit, mover) || isOverlooked || inView < late) return std::nullopt;
     const Weapon* weapon = snapWeapon(battle, unit, mover);
     if (!weapon || endangersFriends(battle, unit, *weapon, mover)) return std::nullopt;

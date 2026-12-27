@@ -10,10 +10,11 @@ constexpr double GOOD_COVER = .5;     // behind which somebody who knows his job
 constexpr double ROUND_PRESSURE = 5;  // that each round fired back puts on the enemy
 constexpr double WILD_AIM = .5;
 
-std::optional<Instinct> traitInstinct(const Unit& unit) {
-    for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
-        const auto trait = static_cast<SoldierTrait>(i);
-        if (has(unit, trait) && detailsOf(trait).instinct) return detailsOf(trait).instinct;
+/** What his traits make him do, unless his leader has him in hand. */
+std::optional<Instinct> ownInstinct(const Unit& unit) {
+    if (isInHand(unit)) return std::nullopt;
+    for (const SoldierTrait trait : traitsIn(unit.traits)) {
+        if (detailsOf(trait).instinct) return detailsOf(trait).instinct;
     }
     return std::nullopt;
 }
@@ -47,7 +48,8 @@ void react(Battle& battle, Unit& unit, int shooter, Point from, Action& action) 
 } // namespace
 
 Instinct instinctOf(const Battle& battle, const Unit& unit, Point from) {
-    if (const std::optional<Instinct> own = traitInstinct(unit)) return *own;
+    if (const std::optional<Instinct> own = ownInstinct(unit)) return *own;
+    if (isOffTheLeash(unit)) return Instinct::StayUp;
     const bool usesCover = unit.skill >= SEASONED && coverFrom(*battle.map, unit, from) >= GOOD_COVER;
     return usesCover ? Instinct::GetDown : Instinct::HitTheDeck;
 }

@@ -97,7 +97,7 @@ void write(Json& json, const Unit& unit) {
     json.open('{').pair("id", unit.id).pair("side", unit.side).pair("kind", keyOf(unit.kind)).at(unit).pair("face", unit.face).pair("aim", unit.aim);
     json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied);
     json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud);
-    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp);
+    if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp).pair("wild", unit.wild);
     if (unit.men.empty()) {
         json.pair("hp", unit.hp / kindOf(unit).hp).key("faults").open('[');
         for (const Fault fault : {Fault::Drive, Fault::Sights, Fault::Gun}) {
@@ -242,6 +242,8 @@ public:
     void operator()(const event::Recalled& recalled) { json.open('{').pair("t", "recall").pair("id", recalled.drone).close('}'); }
     void operator()(const event::Posed& posed) { json.open('{').pair("t", "pose").pair("id", posed.unit).close('}'); }
     void operator()(const event::Reacted& reacted) { json.open('{').pair("t", "react").pair("id", reacted.unit).pair("what", keyOf(reacted.instinct)).close('}'); }
+    void operator()(const event::OffTheLeash& wild) { json.open('{').pair("t", "wild").pair("id", wild.unit).close('}'); }
+    void operator()(const event::CalledBack& back) { json.open('{').pair("t", "calledback").pair("id", back.unit).pair("turns", back.turns).close('}'); }
     void operator()(const event::Grazed& grazed) { json.open('{').pair("t", "graze").pair("id", grazed.unit).close('}'); }
     void operator()(const event::Suppressed& fire) { json.open('{').pair("t", "suppress").pair("id", fire.unit).pair("weapon", keyOf(fire.weapon)).at(fire.at).close('}'); }
     void operator()(const event::Aid& aid) {
@@ -408,6 +410,7 @@ std::optional<Order> orderFrom(Words& words) {
     if (what == "recall") return order::Recall{unit};
     if (what == "treat") return order::Treat{unit, words.number()};
     if (what == "lift") return order::Lift{unit, words.number()};
+    if (what == "callback") return order::CallBack{unit, words.number()};
     if (what == "setdown") return order::SetDown{unit};
     if (what == "establish") return order::Establish{unit};
     if (what == "hold") return order::HoldFire{unit, words.number() != 0};

@@ -11,6 +11,7 @@ void giveUp(Battle& battle, Unit& unit, Action& action) {
     unit.sector.reset();
     unit.points = unit.left = 0;
     action.events.push_back(event::GaveUp{unit.id});
+    guide(battle);
     checkVictory(battle);
 }
 

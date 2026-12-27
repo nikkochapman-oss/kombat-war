@@ -105,6 +105,8 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
 - **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row with what it gives and what it costs, in factors, for instance on his pace or his aim far away. A few are asked for by name in the rules. Hardly any is only good or only bad. A soldier has any number of them, and the factors multiply. No trait takes an order away from the player. `PlannedUnit::traits` brings them into a battle.
 - **First reaction.** When fire comes within 30 m for the first time in a battle, or from an enemy nobody had seen, everybody there does something by himself (`Instincts.cpp`). Most hit the deck. From seasoned soldiers on, whoever has good cover only crouches. Some traits decide otherwise. It costs no points, and it ends a walk. On his own turn he does what the player says.
+- **Leaders.** `Unit::leads`, for squad leaders and for whoever has been promoted (`Leaders.cpp`). Authority comes from rank and from the traits that help him lead. Near him (30 m), and half as much over the radio, he softens what the others' traits cost them. From half of a full grip on he also corrects a bad first reaction. What a trait gives always stays.
+- **Off the leash.** When a leader of the player with an authority of .7 or more goes down, everybody he led runs wild for three turns, or four if he was outstanding. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, lone wolves and whoever carries a casualty stay sensible.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. When somebody gives up is decided elsewhere.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
@@ -127,5 +129,13 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Freezes | Does not give himself away | Stays as he is. From 45 pressure he does not react and loses a third of his next turn |
 | Glass jaw | Half as many deadly wounds | Half as many light ones |
 | Tunnel vision | 10% more aim | Notices 40% of the usual arc |
+| Lone wolf | 40% less pressure when no leader is near | A leader has a third of the usual hold on him |
+
+| Trait of a leader | What the others get |
+| --- | --- |
+| Leads from the front | Those beside him forget pressure faster. He is 15% easier to hit |
+| Steady voice | A fifth less pressure for everybody, also over the radio |
+| Knows his people | A much firmer grip on their flaws |
+| Hard but fair | A friend who goes down shakes them less, most of all beside him |
 
 `TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.
