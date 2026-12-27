@@ -13,6 +13,7 @@ constexpr double TOGETHER = 22;                    // metres round the middle of
 constexpr double VEHICLE_ROOM = 7;                 // metres
 constexpr double STANDING_EYE = 1.6, STANDING_BODY = 1.5, LOW_EYE = 1.1;
 constexpr double SEES = 260;                       // metres, a little more than any soldier
+constexpr double CHANCE = .4;                       // how much luck there is in the choice of a place
 constexpr double SIDEWAYS = .6;                    // radians to either side of straight ahead
 
 /** Ahead, and half to the left and right. */
@@ -71,14 +72,14 @@ bool Battlefield::isHidden(Point at, std::span<const Point> watchers) const {
     return std::ranges::none_of(watchers, [&](Point from) { return gap(from, at) < SEES && clear(Field(map, {}), from, STANDING_EYE, at, STANDING_BODY); });
 }
 
-std::vector<Point> Battlefield::watch(Holder side, Point centre, double within, std::size_t count) {
+std::vector<Point> Battlefield::choose(Point centre, double within, std::size_t count, const std::function<double(Point)>& worthOf) {
     struct Choice {
         Point at;
         double worth = 0;
     };
     std::vector<Choice> choices;
     for (const Point at : open) {
-        if (gap(at, centre) < within) choices.push_back({at, 2 * shelterAt(side, at) + viewFrom(side, at) - .5 * gap(at, centre) / within + .4 * random(rng)});
+        if (gap(at, centre) < within) choices.push_back({at, worthOf(at) + CHANCE * random(rng)});
     }
     std::ranges::stable_sort(choices, std::ranges::greater{}, &Choice::worth);
     std::vector<Point> places;
@@ -90,6 +91,14 @@ std::vector<Point> Battlefield::watch(Holder side, Point centre, double within, 
     }
     while (places.size() < count) places.push_back(nearest(centre)); // more people than good places
     return places;
+}
+
+std::vector<Point> Battlefield::watch(Holder side, Point centre, double within, std::size_t count) {
+    return choose(centre, within, count, [&](Point at) { return 2 * shelterAt(side, at) + viewFrom(side, at) - .5 * gap(at, centre) / within; });
+}
+
+std::vector<Point> Battlefield::idle(Point centre, double within, std::size_t count) {
+    return choose(centre, within, count, [&](Point at) { return -viewFrom(Holder::Them, at); });
 }
 
 std::vector<Point> Battlefield::cluster(Point at, std::size_t count) {

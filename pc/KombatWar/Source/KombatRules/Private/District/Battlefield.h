@@ -2,6 +2,7 @@
 // is the lower end and the enemy's the upper one.
 #pragma once
 
+#include <functional>
 #include <span>
 
 #include "Dice.h"
@@ -19,6 +20,8 @@ public:
 
     /** Places from which somebody watches the other side's end, close to `centre`: cover first, then a view. `side`: who stands there. Never two in the same place, whoever asks. */
     std::vector<Point> watch(Holder side, Point centre, double within, std::size_t count);
+    /** Where guards of the enemy's stand on a quiet day: out of the wind, where they do not see much. */
+    std::vector<Point> idle(Point centre, double within, std::size_t count);
     /** Places at our end, all close together, that nobody can see from any of these. */
     std::vector<Point> gather(std::size_t count, std::span<const Point> watchers);
     /** Places at the enemy's edge. `lane`: 0 is the left end of it and 1 the right one. */
@@ -27,6 +30,8 @@ public:
     Point nearest(Point at, bool isForVehicle = false);
 
 private:
+    /** The best places near `centre`, by what each is worth. */
+    std::vector<Point> choose(Point centre, double within, std::size_t count, const std::function<double(Point)>& worthOf);
     bool isTaken(Point at, double apart) const;
     /** The free places nearest to a point. */
     std::vector<Point> cluster(Point at, std::size_t count);

@@ -3,6 +3,7 @@
 #include <set>
 
 #include "DistrictPlayers.h"
+#include "PaperBattle.h"
 #include "DistrictScene.h"
 #include "Testing.h"
 
@@ -11,16 +12,16 @@ using enum PlaceId;
 
 namespace {
 
-constexpr std::array PLAYERS = {Player::Careful, Player::Greedy, Player::Raider, Player::Passive, Player::Random};
+constexpr std::array PLAYERS = {Campaigner::Careful, Campaigner::Greedy, Campaigner::Raider, Campaigner::Passive, Campaigner::Random};
 constexpr int CAMPAIGNS = 12, LONGEST = 100;
 
 /** Plays a campaign to its end, and looks at every morning. */
-template <class Look> Campaign play(Player player, std::uint32_t seed, Look look) {
+template <class Look> Campaign play(Campaigner player, std::uint32_t seed, Look look) {
     Campaign campaign = beginAs(player, seed);
     std::uint32_t rng = seed;
     for (int day = 0; day < LONGEST && !campaign.epilogue; day++) {
         look(campaign);
-        if (!playDay(campaign, player, rng)) break;
+        if (!playDay(campaign, player, rng, fightOnPaper)) break;
     }
     return campaign;
 }
@@ -45,7 +46,7 @@ Campaign beforeTheEnd(std::span<const PlaceId> held) {
 } // namespace
 
 TEST("whatever the player does, every morning offers a choice with a cheap operation, everything stays in order, and every campaign ends") {
-    for (const Player player : PLAYERS) {
+    for (const Campaigner player : PLAYERS) {
         for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
             const Campaign campaign = play(player, seed, [](const Campaign& now) {
                 const Picture& picture = now.picture;
@@ -77,14 +78,14 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
 TEST("a usual campaign has 12 to 15 battles") {
     constexpr int MANY = 40;
     std::size_t battles = 0;
-    for (const Player player : {Player::Careful, Player::Greedy, Player::Raider}) {
+    for (const Campaigner player : {Campaigner::Careful, Campaigner::Greedy, Campaigner::Raider}) {
         for (std::uint32_t seed = 1; seed <= MANY; seed++) battles += play(player, seed, [](const Campaign&) {}).picture.diary.size();
     }
     CHECK(battles >= 12 * 3 * MANY && battles <= 15 * 3 * MANY);
 }
 
 TEST("the one who commands over there turns up on the radio three times in every campaign, whoever plays") {
-    for (const Player player : PLAYERS) {
+    for (const Campaigner player : PLAYERS) {
         for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
             int heard = 0;
             const Campaign campaign = play(player, seed, [&](const Campaign& now) { heard += isInNews(now, NewsKind::HeardRival); });
@@ -94,16 +95,16 @@ TEST("the one who commands over there turns up on the radio three times in every
 }
 
 TEST("the same seed and the same decisions make the same campaign, and another seed another one") {
-    const auto story = [](std::uint32_t seed) { return save(play(Player::Careful, seed, [](const Campaign&) {})); };
+    const auto story = [](std::uint32_t seed) { return save(play(Campaigner::Careful, seed, [](const Campaign&) {})); };
     CHECK(story(5) == story(5) && story(5) != story(6));
 }
 
 TEST("a campaign that was saved and loaded goes on as if nothing had happened, also in the middle of a battle") {
-    for (const Player player : PLAYERS) {
+    for (const Campaigner player : PLAYERS) {
         Campaign played = beginAs(player, 9), reloaded = played;
         std::uint32_t rng = 4, sameRng = 4;
         while (!played.epilogue) {
-            CHECK(playDay(played, player, rng) && playDay(reloaded, player, sameRng));
+            CHECK(playDay(played, player, rng, fightOnPaper) && playDay(reloaded, player, sameRng, fightOnPaper));
             const std::optional<Campaign> loaded = load(save(reloaded));
             CHECK(loaded);
             if (!loaded) return;
@@ -118,7 +119,7 @@ TEST("a campaign that was saved and loaded goes on as if nothing had happened, a
 }
 
 TEST("something that is not a saved campaign is turned down, wherever it breaks off") {
-    const std::string whole = save(play(Player::Greedy, 2, [](const Campaign&) {}));
+    const std::string whole = save(play(Campaigner::Greedy, 2, [](const Campaign&) {}));
     CHECK(load(whole) && !load("") && !load("kombat-district-0 " + whole.substr(18)) && !load(whole + "1 "));
     for (std::size_t size = 0; size < whole.size(); size += 7) CHECK(!load(std::string_view(whole).substr(0, size)));
     Campaign campaign = quietCampaign();
@@ -155,7 +156,7 @@ TEST("the war changes after a few fights for ground, months pass, and what was c
 
 TEST("after months have gone by nobody speaks of what was shelled or promised the night before") {
     int phases = 0;
-    for (const Player player : {Player::Careful, Player::Passive}) {
+    for (const Campaigner player : {Campaigner::Careful, Campaigner::Passive}) {
         for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
             play(player, seed, [&](const Campaign& now) {
                 if (!isInNews(now, NewsKind::PhaseBegan)) return;
@@ -286,8 +287,8 @@ TEST("the epilogue knows whether any of us were there in the last battle") {
 }
 
 TEST("campaigns end differently, for one player and even more so between two") {
-    std::map<Player, std::set<std::string>> endings;
-    for (const Player player : {Player::Careful, Player::Raider, Player::Passive}) {
+    std::map<Campaigner, std::set<std::string>> endings;
+    for (const Campaigner player : {Campaigner::Careful, Campaigner::Raider, Campaigner::Passive}) {
         for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
             const Epilogue end = *play(player, seed, [](const Campaign&) {}).epilogue;
             std::string words = std::string(kombat::keyOf(end.front)) + std::string(kombat::keyOf(end.last.target)) + std::string(kombat::keyOf(end.opinion));
@@ -296,7 +297,7 @@ TEST("campaigns end differently, for one player and even more so between two") {
         }
         CHECK(endings[player].size() > CAMPAIGNS / 3);
     }
-    for (const std::string& ending : endings[Player::Careful]) CHECK(!endings[Player::Passive].contains(ending));
+    for (const std::string& ending : endings[Campaigner::Careful]) CHECK(!endings[Campaigner::Passive].contains(ending));
 }
 
 TEST("a campaign has about as many operations as the plan says, few in the opening and most in the war as it is now") {
@@ -304,7 +305,7 @@ TEST("a campaign has about as many operations as the plan says, few in the openi
     int before = 0, now = 0; // days
     for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
         kombat::EnumArray<Phase, int> days{};
-        fights += play(Player::Careful, seed, [&](const Campaign& campaign) { days[campaign.picture.phase]++; }).picture.diary.size();
+        fights += play(Campaigner::Careful, seed, [&](const Campaign& campaign) { days[campaign.picture.phase]++; }).picture.diary.size();
         CHECK(days[Phase::Armour] <= 4);
         before += days[Phase::Armour] + days[Phase::Drones];
         now += days[Phase::SmallGroups];
@@ -316,8 +317,8 @@ TEST("a campaign has about as many operations as the plan says, few in the openi
 TEST("whoever only waits holds the front less often than whoever goes out and looks") {
     kombat::EnumArray<FrontEnd, int> careful{}, passive{};
     for (std::uint32_t seed = 1; seed <= 100; seed++) {
-        careful[play(Player::Careful, seed, [](const Campaign&) {}).epilogue->front]++;
-        passive[play(Player::Passive, seed, [](const Campaign&) {}).epilogue->front]++;
+        careful[play(Campaigner::Careful, seed, [](const Campaign&) {}).epilogue->front]++;
+        passive[play(Campaigner::Passive, seed, [](const Campaign&) {}).epilogue->front]++;
     }
     CHECK(careful[FrontEnd::Holds] > passive[FrontEnd::Holds] + 10);
 }

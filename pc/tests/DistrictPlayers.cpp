@@ -3,7 +3,6 @@
 #include <algorithm>
 
 #include "District/Dice.h"
-#include "PaperBattle.h"
 
 using namespace kombat;
 using namespace kombat::district;
@@ -23,7 +22,7 @@ struct Style {
     CommanderPlan commander;
 };
 //   the numbers: assault, hold, raid, snatch, reconnaissance, kill or capture, break out, rescue
-const Style& styleOf(Player player) {
+const Style& styleOf(Campaigner player) {
     using enum Capability;
     using enum TraitName;
     static const std::array<Style, 5> STYLES = {{
@@ -165,27 +164,23 @@ void doAnything(Campaign& campaign, std::uint32_t& rng) {
     decide(campaign, pick(rng, ideas));
 }
 
-void fight(Campaign& campaign) {
-    if (const std::optional<BattleOrder> order = battleOrderOf(campaign)) settle(campaign, fightOnPaper(*order));
-}
-
 } // namespace
 
-Campaign beginAs(Player player, std::uint32_t seed) { return *newCampaign(seed, styleOf(player).commander); }
+Campaign beginAs(Campaigner player, std::uint32_t seed) { return *newCampaign(seed, styleOf(player).commander); }
 
-bool playDay(Campaign& campaign, Player player, std::uint32_t& rng) {
+bool playDay(Campaign& campaign, Campaigner player, std::uint32_t& rng, const Fight& fight) {
     const Style& style = styleOf(player);
-    if (player == Player::Random) {
+    if (player == Campaigner::Random) {
         for (int i = 0; i < 25; i++) doAnything(campaign, rng);
     } else {
         nameCommander(campaign, style.commander.school);
         keepHouse(campaign);
-        if (player != Player::Greedy) lookAfterPeople(campaign);
+        if (player != Campaigner::Greedy) lookAfterPeople(campaign);
         askBrigade(campaign, style);
         launchBest(campaign, style);
     }
-    fight(campaign);
-    if (player != Player::Random) postTeams(campaign, style);
+    if (const std::optional<BattleOrder> order = battleOrderOf(campaign)) settle(campaign, fight(*order));
+    if (player != Campaigner::Random) postTeams(campaign, style);
     nameCommander(campaign, style.commander.school); // he may have fallen
     return campaign.epilogue || endDay(campaign);
 }

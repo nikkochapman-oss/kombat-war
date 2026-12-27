@@ -127,6 +127,8 @@ void reportOn(Campaign& campaign, PlaceId place, Source source, int right, int d
 /** Somebody has noticed something about the coming attack. The more often, the more is known. */
 void warn(Campaign& campaign, Source source, int steps = 1);
 void listenAtDawn(Campaign& campaign);
+/** How strong this seems to somebody who sees it all. */
+Strength strengthOf(const Force& force);
 /** How somebody asks. It suits one prisoner and not the other. */
 enum class Manner : std::uint8_t { Usual, Calm, Talker, Hothead };
 Manner mannerOf(const Campaign& campaign, const Person& person);

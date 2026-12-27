@@ -58,7 +58,7 @@ struct BattleOrder {
     Stores stores;                     // what they can take along, the 60 mm mortar and its rounds among it
     std::optional<FireSupport> fireSupport;
     std::optional<Vehicle> vehicle;    // the player stages it where he likes
-    int allies = 0;                    // soldiers of brigade who hold this place already
+    int allies = 0;                    // soldiers of brigade who hold this place already, or who storm it with us
     Works works{};                     // our own, for Hold: starting positions, dugouts with a roof
     Force enemy;
     Works enemyWorks{};
@@ -112,7 +112,7 @@ struct BattleResult {
     std::vector<Fared> people{};       // whoever is not named came back unhurt and did nothing special. A rescued man is on the list as well
     std::vector<Incident> incidents{};
     int soldiersLost = 0, vehiclesLost = 0, dronesLost = 0; // by the enemy, prisoners included
-    int alliesLost = 0;                // of those who held the place with us
+    int alliesLost = 0;                // of brigade's soldiers
     Stores used{};
     int vehicleCondition = 0;          // of the vehicle that came along, 0 if it is lost
     std::vector<Vehicle> taken{};      // from the enemy and brought home; ids do not matter

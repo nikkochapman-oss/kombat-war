@@ -13,6 +13,7 @@ constexpr int WORTH_THE_COST = 4;                  // brigade orders to hold a p
 constexpr int GIVES_ORDER = 30;                    // percent
 constexpr std::size_t IN_TIME = 2;                 // roads that a team can cover to help a place under attack
 constexpr int CAN_BE_FOUND = 2;                    // days in which somebody left behind can still be reached
+constexpr int COME_ALONG = 6;                      // soldiers of brigade from next door who storm a place with us
 constexpr int FRESH = 5;                           // days that a report is good enough to plan a raid on
 
 /** How often each of these is offered. */
@@ -201,6 +202,7 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
         order.allies = picture.garrisons[operation.target].allies;
         order.works = worksOf(picture.garrisons[operation.target].dug);
     }
+    if (operation.kind == Assault) order.allies = std::min(COME_ALONG, picture.garrisons[sortie.from].allies);
     order.enemy = enemyFor(campaign.truth, operation);
     order.enemyWorks = worksOf(order.enemy.dug);
     order.neighbour = operation.neighbour;

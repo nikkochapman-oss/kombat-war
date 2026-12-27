@@ -1,6 +1,7 @@
 #include "Players.h"
 
 #include "Kombat/Leaving.h"
+#include "Rules.h"
 
 using namespace kombat;
 
@@ -30,6 +31,7 @@ public:
         }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
         for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
+        if (isGoing()) walkOut();
     }
 
 private:
@@ -53,9 +55,25 @@ private:
 
     static constexpr double NEAR_ENOUGH = 60; // metres, one turn on foot
 
+    /** The last stretch. The computer likes a good place too much to leave it for the edge. */
+    void walkOut() {
+        std::vector<int> ids;
+        for (const Unit& unit : battle.units) {
+            if (isOwn(unit) && !isWayOut(battle, unit)) ids.push_back(unit.id);
+        }
+        const double edge = areaOf(battle).bottom - 6;
+        for (const int id : ids) {
+            const Unit* unit = findUnit(battle, id); // somebody may have been hit while another one went
+            if (!unit || edge - unit->z > NEAR_ENOUGH) continue;
+            const Point out = {unit->x, edge};
+            applyOrder(battle, order::Pose{id, Posture::Stand});
+            applyOrder(battle, order::Move{id, out});
+        }
+    }
+
     /** Whoever is nearest goes and stops the bleeding. On the way out, he carries him. */
     void help(int id) {
-        const Casualty& casualty = *findCasualty(battle, id);
+        const Casualty casualty = *findCasualty(battle, id); // a copy, because others may go down before he is there
         const bool isCarriedHome = isGoing() && !casualty.carrier && !isWayOut(battle, casualty);
         if (casualty.severity == Severity::Deadly || casualty.isSafe || (casualty.isStable && !isCarriedHome)) return;
         const Unit* helper = nullptr;
@@ -65,7 +83,13 @@ private:
         if (!helper) return;
         const int who = helper->id;
         const auto give = [&](const Order& order) { return findUnit(battle, who) && applyOrder(battle, order); };
-        if (gap(*helper, casualty) > 4) give(order::Move{who, {casualty.x + 2, casualty.z}});
+        const std::vector<int> watchers = whoCovers(battle, 0, casualty);
+        if (!watchers.empty() && gap(*helper, casualty) > 4) { // nobody runs into the same fire without smoke
+            const Point foe = *findUnit(battle, watchers.front());
+            const double away = 9 / std::max(9.0, gap(casualty, foe));
+            if (!give(order::Fire{who, WeaponId::Smokeg, Point{casualty.x + (foe.x - casualty.x) * away, casualty.z + (foe.z - casualty.z) * away}, FireMode::Burst})) return;
+        }
+        if (const Unit* going = findUnit(battle, who); going && gap(*going, casualty) > 4) give(order::Move{who, {casualty.x + 2, casualty.z}});
         if (!casualty.isStable) give(order::Treat{who, id});
         if (isCarriedHome) give(order::Lift{who, id});
         const Unit* there = findUnit(battle, who);
