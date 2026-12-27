@@ -12,9 +12,10 @@ GROUND = {  # ground layer: texture set, tint. Wheat stands on stubble, sunflowe
     'Mud': ('DirtRoad', (.42, .38, .34)), 'Dirt': ('DirtRoad', (1, 1, 1)), 'Asphalt': ('Asphalt', (1, 1, 1)),
 }
 # Ground layer: start of the model names, plants per 100 square metres, size from and to, drawn up to (m), in rows.
+# Sunflowers and wheat stand as close as in a real field. Grass leaves the ground to be seen between its tufts.
 # The furthest view of the game is 220 m from what it looks at: plants that end sooner leave bare ground when the player zooms out.
 GROWS = {
-    'Sunflower': ('SM_sunflower', 160, (.85, 1.2), 300, True),
+    'Sunflower': ('SM_sunflower', 1200, (.85, 1.2), 300, True),
     'Wheat': ('SM_wheat', 420, (.85, 1.15), 300, True),
     'Grass': ('SM_grass', 260, (.6, 1.3), 300, False),
 }
@@ -65,7 +66,7 @@ def build_material(folder, world, meshes):
     nodes.result(normal, unreal.MaterialProperty.MP_NORMAL)
     nodes.result(channel(nodes, orm, 'r'), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     nodes.result(channel(nodes, orm, 'g'), unreal.MaterialProperty.MP_ROUGHNESS)
-    grow(nodes, folder, meshes, {'Grass': nodes.add(unreal.MaterialExpressionOneMinus, [('', worn)])})
+    grow(nodes, folder, meshes, {'Grass': nodes.multiply(nodes.add(unreal.MaterialExpressionOneMinus, [('', worn)]), sparse(nodes, flat))})
     edit.recompile_material(material)
     return material
 
@@ -123,6 +124,13 @@ def worn_away(nodes, flat):
     return nodes.add(unreal.MaterialExpressionSaturate, [('', rough)])
 
 
+def sparse(nodes, flat):
+    """The share of the grass that is left: most of it nearly everywhere, and only a few tufts in patches some metres wide."""
+    rough = nodes.add(unreal.MaterialExpressionNoise, [('', flat)], scale=.0007, levels=3, output_min=.15, output_max=2.0,
+                      noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
+    return nodes.add(unreal.MaterialExpressionSaturate, [('', rough)])
+
+
 def patches(nodes, flat):
     """Lighter and darker areas 20 to 60 m wide, so that the eye does not find the tiles."""
     # The first input is the position. Its name says which kind of position it takes, so ask for it by place, not by name.
@@ -158,9 +166,9 @@ def plant_type(folder, layer, plants, density, sizes, drawn_to, in_rows):
     for mesh in plants:
         variety = unreal.GrassVariety()
         variety.set_editor_property('grass_mesh', mesh)
-        variety.set_editor_property('grass_density_quality', per_quality(unreal.PerQualityLevelFloat, density / len(plants)))
-        variety.set_editor_property('start_cull_distance_quality', per_quality(unreal.PerQualityLevelInt, int(drawn_to * 80)))
-        variety.set_editor_property('end_cull_distance_quality', per_quality(unreal.PerQualityLevelInt, drawn_to * 100))
+        variety.set_editor_property('grass_density', everywhere(unreal.PerPlatformFloat, density / len(plants)))
+        variety.set_editor_property('start_cull_distance_quality', everywhere(unreal.PerQualityLevelInt, int(drawn_to * 80)))
+        variety.set_editor_property('end_cull_distance_quality', everywhere(unreal.PerQualityLevelInt, drawn_to * 100))
         variety.set_editor_property('placement_jitter', .25 if in_rows else 1)
         variety.set_editor_property('scaling', unreal.GrassScaling.UNIFORM)
         variety.set_editor_property('scale_x', unreal.FloatInterval(*sizes))
@@ -170,7 +178,8 @@ def plant_type(folder, layer, plants, density, sizes, drawn_to, in_rows):
     return kind
 
 
-def per_quality(kind, value):
+def everywhere(kind, value):
+    """A setting that Unreal keeps for each platform or each quality, the same on all of them."""
     setting = kind()
     setting.set_editor_property('default', value)
     return setting

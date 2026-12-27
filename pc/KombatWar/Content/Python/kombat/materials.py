@@ -21,8 +21,10 @@ SAMPLER = {
 }
 CUT_AT = .4  # leaves are solid where the opacity picture is above this
 DUST = (.33, .31, .27)  # what lies on every leaf at the end of a dry summer
-DRY = {'Faded': .3, 'Dust': .22, 'Light': 1}  # a leaf: how far its colour has gone, how much of it is under dust, how light it is
-DRY_GRASS = {'Faded': 0, 'Dust': .1, 'Light': .8}  # grass is drawn dull already, and is a little darker than the ground it stands on
+# A leaf: how far its colour has gone, how much of it is under dust, how light it is, and how much finer (below 0) its pictures are read than Unreal would.
+LEAF = {'Faded': .3, 'Dust': .22, 'Light': 1, 'MipBias': 0}
+# Grass is drawn dull already, and is a little darker than the ground it stands on. Read as coarsely as Unreal would from above, its blades run into one lump.
+GRASS = {'Faded': 0, 'Dust': .1, 'Light': .8, 'MipBias': -1.5}
 UPWARD = {'Grasses'}  # slots of plants that are lit like the ground they stand on: tools/models/plants.py turns their normals up
 
 edit = unreal.MaterialEditingLibrary
@@ -81,9 +83,10 @@ def import_textures(sets):
     return {(name, kind): texture for texture, (name, kind, _) in zip(textures, wanted)}
 
 
-def picture(nodes, parameter, texture):
-    return nodes.add(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name=parameter, texture=texture,
-                     sampler_type=SAMPLER.get(parameter, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))
+def picture(nodes, parameter, texture, mip_bias=None):
+    reading = {'mip_value_mode': unreal.TextureMipValueMode.TMVM_MIP_BIAS} if mip_bias else {}
+    return nodes.add(unreal.MaterialExpressionTextureSampleParameter2D, [('MipBias', mip_bias)] if mip_bias else [], parameter_name=parameter, texture=texture,
+                     sampler_type=SAMPLER.get(parameter, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), **reading)
 
 
 def build_parent(name, example, two_sided=False, cut_out=False):
@@ -98,7 +101,8 @@ def fill_parent(material, example, two_sided, cut_out):
     material.set_editor_property('two_sided', two_sided)
     nodes = Nodes(material)
 
-    colour, orm = picture(nodes, 'BaseColour', example['baseColour']), picture(nodes, 'ORM', example['orm'])
+    leaf = {name: nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=value) for name, value in LEAF.items()} if cut_out else {}
+    colour, orm = picture(nodes, 'BaseColour', example['baseColour'], leaf.get('MipBias')), picture(nodes, 'ORM', example['orm'])
     tint = nodes.add(unreal.MaterialExpressionVectorParameter, parameter_name='Tint', default_value=unreal.LinearColor(1, 1, 1, 1))
     mask = picture(nodes, 'TintMask', example['tintMask'])
     paint = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('B', tint), ('Alpha', mask, 'R')], const_a=1)
@@ -107,7 +111,7 @@ def fill_parent(material, example, two_sided, cut_out):
 
     normal = picture(nodes, 'Normal', example['normal']), 'RGB'
     if cut_out:
-        tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'])
+        tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'], leaf)
         normal = same_on_both_sides(nodes, normal)
     nodes.result(tinted, unreal.MaterialProperty.MP_BASE_COLOR)
     nodes.result(normal[0], unreal.MaterialProperty.MP_NORMAL, *normal[1:])
@@ -119,19 +123,18 @@ def fill_parent(material, example, two_sided, cut_out):
     edit.recompile_material(material)
 
 
-def make_leafy(material, nodes, colour, roughness, opacity):
-    """Cut out, dry and dusty, and moving in the wind. Returns the colour and the roughness of the leaf as it is shown.
+def make_leafy(material, nodes, colour, roughness, opacity, leaf):
+    """Cut out, dry and dusty, and moving in the wind. Returns the colour and the roughness of the leaf as it is shown. `leaf` holds the wires of LEAF.
 
     Fresh leaves let much light through and shine, which makes a whole field glow. These are faded, dull under their dust, and let little through.
     """
     material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
     material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     material.set_editor_property('opacity_mask_clip_value', CUT_AT)
-    nodes.result(picture(nodes, 'Opacity', opacity), unreal.MaterialProperty.MP_OPACITY_MASK, 'R')
-    dry = {name: nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=value) for name, value in DRY.items()}
-    faded = nodes.add(unreal.MaterialExpressionDesaturation, [('', colour), ('Fraction', dry['Faded'])])
+    nodes.result(picture(nodes, 'Opacity', opacity, leaf['MipBias']), unreal.MaterialProperty.MP_OPACITY_MASK, 'R')
+    faded = nodes.add(unreal.MaterialExpressionDesaturation, [('', colour), ('Fraction', leaf['Faded'])])
     dust = nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*DUST, 1))
-    dusty = nodes.multiply(nodes.mix(faded, dust, dry['Dust']), dry['Light'])
+    dusty = nodes.multiply(nodes.mix(faded, dust, leaf['Dust']), leaf['Light'])
     dull = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', roughness)], const_b=1, const_alpha=.7)
     nodes.result(nodes.multiply(dusty, nodes.number(.12)), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     nodes.result(nodes.number(.2), unreal.MaterialProperty.MP_SPECULAR)
@@ -176,7 +179,7 @@ def build_instance(slot, values, parent, textures):
     edit.set_material_instance_scalar_parameter_value(instance, 'RoughnessScale', values['roughnessScale'])
     if slot in UPWARD:
         edit.set_material_instance_static_switch_parameter_value(instance, 'SameNormalOnBothSides', True, update_material_instance=False)
-        for name, value in DRY_GRASS.items():
+        for name, value in GRASS.items():
             edit.set_material_instance_scalar_parameter_value(instance, name, value)
     edit.update_material_instance(instance)
     return instance
