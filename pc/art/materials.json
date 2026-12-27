@@ -1297,6 +1297,18 @@
    "twoSided": true,
    "cutOut": false
   },
+  "GunCover": {
+   "set": "Burlap",
+   "tile": 1.0,
+   "tint": [
+    0.0723,
+    0.0908,
+    0.0595
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": true,
+   "cutOut": false
+  },
   "Lens": {
    "set": "Glass",
    "tile": 1.0,

@@ -258,6 +258,10 @@ class Mesh:
     @property
     def slots(self): return sorted(slot for slot, parts in self._parts.items() if any(len(p[3]) for p in parts))
 
+    def pieces(self, slot):
+        """What each call has added to a slot, as (positions, normals, uvs, triangles)."""
+        return self._parts[slot]
+
     def joined(self, slot):
         """All parts of one slot as (positions, normals, uvs, triangles)."""
         parts = self._parts[slot]
@@ -302,6 +306,12 @@ class Mesh:
     def save(self, path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots]))
+
+
+def save_dressed(path, name, parts):
+    """Writes [(slot, positions, normals, UVs, triangles, second UVs, colours)]: a model whose corners have a place in a mask and a colour."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_glb(name, parts))
 
 
 def _filled(loops, flat):
@@ -355,13 +365,15 @@ def _glb(name, parts):
                           'type': kind, **limits})
         return len(accessors) - 1
 
-    for number, (slot, points, normals, uvs, triangles) in enumerate(parts):
+    for number, (slot, points, normals, uvs, triangles, *more) in enumerate(parts):
         points, normals = (np.column_stack([a[:, 0], a[:, 2], -a[:, 1]]).astype('<f4') for a in (points, normals))
         wide = len(points) > 65535
         primitives.append({'material': number, 'indices': store(triangles.astype('<u4' if wide else '<u2').ravel(), 'SCALAR',
                                                                 INT if wide else SHORT, ELEMENTS), 'attributes': {
             'POSITION': store(points, 'VEC3', FLOAT, ARRAY, min=points.min(0).tolist(), max=points.max(0).tolist()),
             'NORMAL': store(normals, 'VEC3', FLOAT, ARRAY), 'TEXCOORD_0': store(uvs.astype('<f4'), 'VEC2', FLOAT, ARRAY)}})
+        for key, kind, values in zip(('TEXCOORD_1', 'COLOR_0'), ('VEC2', 'VEC4'), more):                    # shares of 0 to 1 in whole numbers
+            primitives[-1]['attributes'][key] = store((values.clip(0, 1) * 65535 + .5).astype('<u2'), kind, SHORT, ARRAY, normalized=True)
     binary = b''.join(blobs)
     text = json.dumps({
         'asset': {'version': '2.0', 'generator': 'Kombat-War tools/models'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': name,
@@ -381,7 +393,7 @@ def read_glb(path):
 
     def fetch(number):
         a = text['accessors'][number]
-        view, wide = text['bufferViews'][a['bufferView']], {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+        view, wide = text['bufferViews'][a['bufferView']], {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
         kind = {FLOAT: '<f4', SHORT: '<u2', INT: '<u4'}[a['componentType']]
         found = np.frombuffer(binary, kind, a['count'] * wide, view['byteOffset'])
         return found.reshape(-1, wide) if wide > 1 else found
