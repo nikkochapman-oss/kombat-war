@@ -185,15 +185,18 @@ TEST("one rescue makes friends, nearly being shot by somebody does the opposite,
     CHECK(tieBetween(campaign.picture, team[5], team[1]) == Tie::DoesNotGetOn);
 }
 
-TEST("somebody young can be among the best after five good battles, somebody older cannot") {
-    Campaign campaign = quietCampaign();
-    const int young = rookie(campaign, 19);
-    raid(campaign, {.id = young}, 5);
-    CHECK(kombat::skillFor(personOf(campaign.picture, young).xp) == kombat::ELITE);
-    Campaign other = quietCampaign();
-    const int older = rookie(other, 40);
-    raid(other, {.id = older}, 5);
-    CHECK(personOf(other.picture, older).xp > 0 && kombat::skillFor(personOf(other.picture, older).xp) < kombat::VETERAN);
+TEST("somebody young can be among the best after five good battles if he is led well, and nobody else can") {
+    const auto skillAfterFive = [](int age, int leadership, TraitName ofLeader) {
+        Campaign campaign = quietCampaign();
+        const int id = rookie(campaign, age);
+        Person& leader = personIn(campaign.picture, campaign.picture.commander);
+        leader.leadership = leadership;
+        leader.traits = {ofLeader};
+        raid(campaign, {.id = id}, 5);
+        return kombat::skillFor(personOf(campaign.picture, id).xp);
+    };
+    CHECK(skillAfterFive(19, 80, TraitName::Ox) == kombat::ELITE && skillAfterFive(19, 0, TraitName::KnowsHisPeople) == kombat::ELITE);
+    CHECK(skillAfterFive(19, 0, TraitName::Ox) == kombat::VETERAN && skillAfterFive(40, 80, TraitName::Ox) < kombat::VETERAN);
 }
 
 TEST("somebody young learns less when he is worn out") {

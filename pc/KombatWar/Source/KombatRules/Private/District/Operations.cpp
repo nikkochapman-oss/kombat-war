@@ -191,8 +191,10 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
             if (id < other && tie != Tie::None) order.bonds.push_back({id, other, tie});
         }
     }
+    order.teamTraits = picture.records[sortie.teams.front()].traits;
     if (sortie.people.front() == picture.commander) order.school = picture.school;
     if (isSupplied(picture.holders, sortie.from)) order.stores = picture.stores;
+    else order.stores[Supply::Ammunition] = picture.teams[sortie.teams.front()].flownIn;
     order.fireSupport = picture.fireSupport;
     if (sortie.vehicle) order.vehicle = *std::ranges::find(picture.vehicles, *sortie.vehicle, &Vehicle::id);
     if (operation.kind == Hold) {
@@ -202,9 +204,11 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
     order.enemy = enemyFor(campaign.truth, operation);
     order.enemyWorks = worksOf(order.enemy.dug);
     order.neighbour = operation.neighbour;
+    order.reporter = sortie.reporter;
     order.sought = operation.sought;
     order.isSoughtAlive = operation.sought && std::ranges::any_of(campaign.truth.leftBehind, [&](const LeftBehind& lost) { return lost.person == *operation.sought && lost.isAlive; });
     order.isTargetThere = operation.kind == KillOrCapture && campaign.truth.officer == operation.target;
+    order.isExpected = isExpected(picture, sortie);
     return order;
 }
 

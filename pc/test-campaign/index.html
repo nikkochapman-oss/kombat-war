@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The district</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-panel="today">
+<header id="bar">
+    <div id="day"><b id="date"></b><span id="weather"></span><span id="weatherMeans"></span><span id="forecast"></span></div>
+    <button id="endDay" type="button"></button>
+</header>
+<nav id="tabs" role="tablist">
+    <button type="button" role="tab" data-panel="map"></button>
+    <button type="button" role="tab" data-panel="today"></button>
+    <button type="button" role="tab" data-panel="people"></button>
+    <button type="button" role="tab" data-panel="brigade"></button>
+</nav>
+<main>
+    <section id="ground">
+        <svg id="map" role="group"></svg>
+        <div id="key"></div>
+        <div id="place"></div>
+    </section>
+    <div id="panels">
+        <section id="today"></section>
+        <section id="people"></section>
+        <section id="brigade"></section>
+        <p id="unsaved" class="soft" hidden></p>
+        <p id="onPaper" class="soft"></p>
+    </div>
+</main>
+<p id="message" role="status" hidden></p>
+<section id="sheet"><div id="paper"><p id="loading"></p></div></section>
+<script src="core.js"></script>
+<script src="rules.js"></script>
+<script src="wasm-link.js"></script>
+<script src="teller.js"></script>
+<script src="map.js"></script>
+<script src="panels.js"></script>
+<script src="sheets.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

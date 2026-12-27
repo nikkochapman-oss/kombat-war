@@ -9,6 +9,7 @@ constexpr int REPORT_LASTS = 10, WARNING_LASTS = 5, TIP_LASTS = 4;            //
 constexpr int WEAK = 60, HELD = 130, STRONG = 220;                            // might up to which a place seems weak, held and strong
 constexpr int RIGHT_REGION = 85, RIGHT_TARGET = 80, RIGHT_TIME = 65;          // percent
 constexpr int FALSE_ALARM = 5, RUMOUR_OF_OFFICER = 6, RIGHT_BED = 70;
+constexpr int LETS_SLIP = 35, FINDS_THE_TONE = 15;                            // percent, when a prisoner is questioned
 constexpr int NOTICED_ANYWAY = 12, FROM_HIGH_GROUND = 25, BY_SCOUTS = 25, BY_GOOD_LEADER = 20; // chance a day that an attack is noticed
 
 /** How often a source has something to say, and how often it is right. In percent. */
@@ -16,7 +17,7 @@ struct Voice {
     Source source{};
     int speaks = 0, right = 0;
 };
-constexpr Voice LOCALS{Source::Locals, 30, 60}, BRIGADE{Source::Brigade, 25, 70}, DRONES{Source::Drones, 60, 85}, HIGH_GROUND{Source::HighGround, 70, 85}, SCOUTS{Source::Scouts, 90, 90};
+constexpr Voice LOCALS{Source::Locals, 30, 60}, BRIGADE{Source::Brigade, 25, 70}, DRONES{Source::Drones, 60, 85}, HIGH_GROUND{Source::HighGround, 70, 85}, SCOUTS{Source::Scouts, 90, 90}, GHOSTS{Source::Scouts, 100, 100};
 
 Strength strengthOf(const Force& force) {
     const int might = mightOf(force);
@@ -56,6 +57,19 @@ bool hasPilot(const Picture& picture, std::size_t team) {
 bool leadsWith(const Campaign& campaign, std::size_t team, TraitName trait) {
     const int leader = leaderOf(campaign.picture, team);
     return leader && hasTrait(campaign, personOf(campaign.picture, leader), trait);
+}
+
+/** Has he had more than he can take from this one? A frightened man and an officer do not let anybody shout at them. */
+bool shutsUp(const Captive& captive, PrisonerNature nature, Manner manner) { return manner == Manner::Hothead && (nature == PrisonerNature::Frightened || captive.rank == PrisonerRank::Officer); }
+
+/** The chance in percent that he talks. The more he knows, the less he says. */
+int willingness(const Captive& captive, PrisonerNature nature, Manner manner) {
+    if (nature == PrisonerNature::Silent) return manner == Manner::Hothead ? LETS_SLIP : 0;
+    const bool isFrightened = nature == PrisonerNature::Frightened, isSpecialist = captive.role != PrisonerRole::Rifle;
+    int talks = (isFrightened ? 85 : 65) - static_cast<int>(captive.rank) * 8 - (isSpecialist ? 10 : 0);
+    if (manner == Manner::Hothead && nature == PrisonerNature::Tired) talks /= 2;
+    if (manner == Manner::Calm || (manner == Manner::Talker && isFrightened)) talks += FINDS_THE_TONE;
+    return talks;
 }
 
 /** Whoever has a view of what is going on says so, and the more there are, the likelier the attack is noticed. */
@@ -153,28 +167,34 @@ void listenAtDawn(Campaign& campaign) {
         if (membersOf(picture, i).empty()) continue;
         const Team& team = picture.teams[i];
         if (hasPilot(picture, i) && isFlyingWeather(picture.weather)) hear(campaign, DRONES, hisNeighboursOf(picture.holders, team.at));
-        if (team.duty == Duty::Scout && team.scouts && picture.holders[*team.scouts] == Holder::Them && !team.hasActed) hear(campaign, SCOUTS, {*team.scouts});
+        if (team.duty == Duty::Scout && team.scouts && picture.holders[*team.scouts] == Holder::Them && !team.hasActed) hear(campaign, has(picture, i, TeamTrait::Ghosts) ? GHOSTS : SCOUTS, {*team.scouts});
     }
     watchForAttack(campaign);
     if (happens(campaign.truth.rng, RUMOUR_OF_OFFICER)) tipOff(campaign, Source::Locals, RIGHT_BED);
 }
 
-bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature) {
+Manner mannerOf(const Campaign& campaign, const Person& person) {
+    const auto hasOne = [&](std::initializer_list<TraitName> traits) { return std::ranges::any_of(traits, [&](TraitName trait) { return hasTrait(campaign, person, trait); }); };
+    if (hasOne({TraitName::Hothead})) return Manner::Hothead;
+    if (hasOne({TraitName::CalmUnderFire, TraitName::SteadyVoice, TraitName::KnowsHisPeople})) return Manner::Calm;
+    return hasOne({TraitName::Talker}) ? Manner::Talker : Manner::Usual;
+}
+
+Answer question(Campaign& campaign, const Captive& captive, PrisonerNature nature, Manner manner) {
     using enum PrisonerRank;
     std::uint32_t& rng = campaign.truth.rng;
     const Holders& holders = campaign.picture.holders;
-    if (captive.rank == Conscript || nature == PrisonerNature::Silent) return false; // a conscript knows the men he came with, and that fight is over
-    const bool isSpecialist = captive.role != PrisonerRole::Rifle;
-    const int talks = (nature == PrisonerNature::Frightened ? 85 : 65) - static_cast<int>(captive.rank) * 8 - (isSpecialist ? 10 : 0); // the more he knows, the less he says
-    if (!happens(rng, talks)) return false;
+    if (shutsUp(captive, nature, manner)) return Answer::ShutUp;
+    if (!happens(rng, willingness(captive, nature, manner))) return Answer::Nothing;
+    if (captive.rank == Conscript) return Answer::KnowsNothing; // only the men he came with, and that fight is over
     const int age = campaign.picture.day - captive.takenOn, right = nature == PrisonerNature::Liar ? 10 : within(30, 90 - age * 10, 90);
     if (captive.rank == Officer && campaign.truth.attack && !campaign.truth.attack->underway && nature != PrisonerNature::Liar) {
         warn(campaign, Source::Prisoner, 2);
-        return true;
+        return Answer::Talked;
     }
     if (captive.rank == Officer || captive.role == PrisonerRole::Staff) {
         tipOff(campaign, Source::Prisoner, right);
-        return true;
+        return Answer::Talked;
     }
     std::vector<PlaceId> known; // a specialist knows where the others of his trade are, everybody else the next places
     for (const PlaceId place : facingUs(holders)) {
@@ -182,9 +202,9 @@ bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature)
         const bool isNear = place == captive.takenAt || areNeighbours(place, captive.takenAt);
         if (captive.role == PrisonerRole::DronePilot ? force.drones > 0 : captive.role == PrisonerRole::Gunner ? force.hasGuns : isNear) known.push_back(place);
     }
-    if (known.empty()) return false;
+    if (known.empty()) return Answer::KnowsNothing;
     reportOn(campaign, pick(rng, known), Source::Prisoner, right, captive.takenOn);
-    return true;
+    return Answer::Talked;
 }
 
 } // namespace kombat::district

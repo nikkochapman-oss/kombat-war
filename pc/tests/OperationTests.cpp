@@ -29,6 +29,12 @@ TEST("a place that is taken is ours, the team stands in it, and what is left of 
     CHECK(campaign.truth.forces[HirkaKrynytsia].soldiers == 0 && soldiersIn(campaign) == before - 6);
 }
 
+TEST("at a place we have just taken there is nothing left to raid or to look at, but elsewhere there is") {
+    Campaign campaign = quietCampaign();
+    campaign.picture.operations = {{.kind = Raid, .target = HirkaKrynytsia}, {.kind = Reconnaissance, .target = SokolynaMohyla}};
+    CHECK(fight(campaign, TAKE_HIRKA, WON) && campaign.picture.operations.size() == 1 && campaign.picture.operations[0].target == SokolynaMohyla);
+}
+
 TEST("a lost assault costs him people but no ground, and the team is back where it set out") {
     Campaign campaign = quietCampaign();
     campaign.truth.forces[HirkaKrynytsia].soldiers = 10;
@@ -51,6 +57,54 @@ TEST("a raid takes away his guns first, and puts off an attack from there") {
     CHECK(fight(campaign, {.kind = Raid, .target = HirkaKrynytsia}, WON));
     CHECK(!campaign.truth.forces[HirkaKrynytsia].hasGuns && campaign.truth.forces[HirkaKrynytsia].drones == 2);
     CHECK(campaign.truth.attack->day == campaign.picture.day + 5);
+}
+
+TEST("where we have broken in he keeps more people at home for some days, and a look does not do that") {
+    const auto sentAfter = [](OperationKind kind, int daysLater) {
+        Campaign campaign = quietCampaign();
+        for (const PlaceId place : {SokolynaMohyla, HirkaKrynytsia, ChornyiTerykon, HorilyiMlyn}) campaign.truth.forces[place] = {.soldiers = 12};
+        CHECK(fight(campaign, {.kind = kind, .target = HirkaKrynytsia}, WON));
+        campaign.picture.day += daysLater;
+        campaign.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day};
+        beginAttack(campaign);
+        return campaign.truth.attack->underway->soldiers;
+    };
+    CHECK(sentAfter(Reconnaissance, 1) == 9 && sentAfter(Raid, 1) == 6 && sentAfter(Snatch, 1) == 6 && sentAfter(Raid, 5) == 9);
+    const auto gatheredAfter = [](OperationKind kind) {
+        Campaign campaign = quietCampaign();
+        for (const PlaceId place : {SokolynaMohyla, HirkaKrynytsia, ChornyiTerykon, HorilyiMlyn}) campaign.truth.forces[place] = {.soldiers = 12};
+        CHECK(fight(campaign, {.kind = kind, .target = SokolynaMohyla}, WON, 1));
+        planAttack(campaign, HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3);
+        return campaign.truth.forces[HirkaKrynytsia].soldiers;
+    };
+    CHECK(gatheredAfter(Raid) < gatheredAfter(Reconnaissance));
+}
+
+TEST("without the important man his people there and next to it fight less well") {
+    for (const TargetFate fate : {TargetFate::Killed, TargetFate::GotAway}) {
+        Campaign campaign = quietCampaign();
+        campaign.truth.officer = HirkaKrynytsia;
+        for (Force& force : campaign.truth.forces.values) force.skill = kombat::REGULAR;
+        campaign.truth.forces[HorilyiMlyn].skill = kombat::CONSCRIPT;
+        CHECK(fight(campaign, {.kind = KillOrCapture, .target = HirkaKrynytsia}, {.isWon = true, .target = fate}));
+        const int expected = fate == TargetFate::Killed ? kombat::RESERVIST : kombat::REGULAR;
+        CHECK(campaign.truth.forces[HirkaKrynytsia].skill == expected && campaign.truth.forces[SokolynaMohyla].skill == expected);
+        CHECK(campaign.truth.forces[DuboviKolodiazi].skill == kombat::REGULAR && campaign.truth.forces[HorilyiMlyn].skill == kombat::CONSCRIPT);
+    }
+}
+
+TEST("only places that we could get at count as left alone, and more of his troops come for each of them") {
+    const auto arrived = [](std::initializer_list<PlaceId> quiet) {
+        Campaign campaign = quietCampaign();
+        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day;
+        for (const PlaceId place : quiet) campaign.truth.disturbed[place] = campaign.picture.day - 9;
+        const int before = soldiersIn(campaign);
+        plotAtNight(campaign);
+        return soldiersIn(campaign) - before;
+    };
+    const int usual = arrived({});
+    CHECK(usual > 0 && arrived({HorilyiMlyn, MokriKuty, KozachyiZymnyk}) == usual);
+    CHECK(arrived({HirkaKrynytsia}) == usual + 2 && arrived({HirkaKrynytsia, SokolynaMohyla}) == usual + 4);
 }
 
 TEST("whoever attacks comes from a place on the map, and whoever falls is missing there") {
@@ -142,7 +196,7 @@ TEST("he puts more into an attack where he is left alone, and most into the last
         CHECK(soldiersIn(campaign) == before);
         return campaign.truth.forces[campaign.truth.attack->from];
     };
-    CHECK(gathered(true, false).drones == 4 && gathered(false, false).drones == 1 && gathered(true, false).soldiers == gathered(false, false).soldiers);
+    CHECK(gathered(true, false).drones == 3 && gathered(false, false).drones == 1 && gathered(true, false).soldiers == gathered(false, false).soldiers);
     CHECK(gathered(true, true).soldiers > gathered(false, true).soldiers && gathered(false, true).soldiers > gathered(true, false).soldiers);
 }
 
@@ -240,9 +294,10 @@ TEST("the big battles of the first phase have room for two teams and eight peopl
     CHECK(whyNot(campaign.picture, decision::Launch{.support = 1}) == Objection::NoSupport);
     campaign.picture.phase = Phase::Armour;
     CHECK(whyNot(campaign.picture, decision::Launch{.support = 2}) == Objection::NobodyGoes && whyNot(campaign.picture, decision::Launch{.team = 2, .support = 1}) == Objection::NobodyGoes);
+    const std::vector<int> named = whoGoes(campaign.picture, {.support = 1});
     CHECK(decide(campaign, decision::Launch{.support = 1}));
     const BattleOrder order = *battleOrderOf(campaign);
-    CHECK(order.people.size() == EARLY_GROUP && order.people[0].id == campaign.picture.commander);
+    CHECK(order.people.size() == EARLY_GROUP && order.people[0].id == campaign.picture.commander && named == campaign.picture.sortie->people);
 }
 
 TEST("the leader goes first, and whoever is told to stay does not go") {

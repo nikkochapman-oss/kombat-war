@@ -13,7 +13,7 @@ struct Chapter {
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
     {{2022, 4, 10}, {2022, 7, 1}, 3, 4},
     {{2023, 6, 1}, {2024, 1, 15}, 2, 3},
-    {{2025, 10, 1}, {2026, 8, 1}, 4, 6},
+    {{2025, 10, 1}, {2026, 8, 1}, 4, 5},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with
@@ -26,9 +26,11 @@ constexpr int COMMANDER_LEADS = 45;                // his leadership after the t
 constexpr int ALLIES_AT_FRONT = 10, ALLIES_BEHIND = 4; // soldiers of brigade at the start
 constexpr int TRENCHES_AT_FRONT = 40;              // days of work at the start
 constexpr int AHEAD = 9;                           // places held, the depot left out, that make the last operation an assault
-constexpr int LAST_WAITS_LOW = 2, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
+constexpr int LAST_WAITS_LOW = 1, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
 constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
+/** What is still worth telling when months have gone by. Who was shelled last night, or what was promised, is not. */
+constexpr NewsKind STILL_NEWS[] = {NewsKind::PlaceLost, NewsKind::HeadquartersMoved, NewsKind::Joined, NewsKind::FoundDead, NewsKind::FoundCaptured, NewsKind::Exchanged, NewsKind::HeardRival};
 constexpr Stores START_STORES = {{{12, 3, 2, 1, 3, 2, 0, 1, 6, 0}}};
 
 int firstDayOf(std::uint32_t& rng, Phase phase) { return between(rng, dayOf(CHAPTERS[phase].earliest), dayOf(CHAPTERS[phase].latest)); }
@@ -118,7 +120,7 @@ bool leaveItToOthers(Campaign& campaign) {
 void digIn(Picture& picture) {
     for (std::size_t i = 0; i < TEAMS; i++) {
         const Team& team = picture.teams[i];
-        if (team.duty == Duty::Hold && !team.hasActed) picture.garrisons[team.at].dug += static_cast<int>(membersOf(picture, i).size());
+        if (team.duty == Duty::Hold && !team.hasActed) picture.garrisons[team.at].dug += static_cast<int>(membersOf(picture, i).size()) * (has(picture, i, TeamTrait::BridgeHolders) ? 2 : 1);
     }
     for (Garrison& garrison : picture.garrisons.values) garrison.dug = std::min(WELL_DUG, garrison.dug + garrison.allies / 2);
 }
@@ -191,6 +193,7 @@ void letMonthsPass(Campaign& campaign) {
         person.tiredness = 0;
         person.morale = (person.morale + 60) / 2;
     }
+    recoverTogether(picture);
     picture.grief = 0;
     picture.standing = (picture.standing + USUAL_STANDING) / 2; // praise and blame fade
 }
@@ -198,6 +201,7 @@ void letMonthsPass(Campaign& campaign) {
 void beginPhase(Campaign& campaign, Phase phase) {
     Picture& picture = campaign.picture;
     Truth& truth = campaign.truth;
+    std::erase_if(picture.news, [](const News& news) { return std::ranges::find(STILL_NEWS, news.kind) == std::end(STILL_NEWS); });
     straightenFront(campaign);
     truth.attack.reset();
     truth.deliveries.clear();
@@ -206,6 +210,7 @@ void beginPhase(Campaign& campaign, Phase phase) {
     picture.warnings.clear();
     picture.tip.reset();
     picture.fireSupport.reset();
+    picture.reporterLeaves.reset();
     picture.operations.clear();
     picture.phase = phase;
     picture.day = picture.phaseBegan = firstDayOf(truth.rng, phase);
@@ -254,8 +259,10 @@ void keepLastGoing(Campaign& campaign) {
 
 void turnPage(Campaign& campaign) {
     Picture& picture = campaign.picture;
+    const bool isOver = isPhaseOver(campaign);
+    if (!picture.last) hearRival(campaign, isOver);
     if (picture.last) keepLastGoing(campaign);
-    else if (!isPhaseOver(campaign)) return;
+    else if (!isOver) return;
     else if (picture.phase == Phase::SmallGroups) announceLast(campaign);
     else beginPhase(campaign, static_cast<Phase>(static_cast<int>(picture.phase) + 1));
 }
@@ -303,12 +310,14 @@ bool endDay(Campaign& campaign) {
     }
     digIn(picture);
     picture.day++;
+    flySuppliesIn(campaign);
     passNight(campaign);
     seekTheMissing(campaign);
     answerRequests(campaign);
     supplyAtNight(campaign);
     plotAtNight(campaign);
     findPeople(campaign);
+    expectReporter(campaign);
     turnPage(campaign);
     dawn(campaign);
     return true;

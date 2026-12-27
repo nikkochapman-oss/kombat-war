@@ -4,7 +4,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr int REFUSES_BELOW = 20, WANTS_OUT_BELOW = 10;                      // morale
+constexpr int WANTS_OUT_BELOW = 10;                                          // morale
 constexpr int MISSES_HOME_AFTER = 5;                                         // days, if he is homesick
 constexpr int SHORTEST_STAY = 5, LONGEST_STAY = 10;                          // days in hospital with a serious wound
 constexpr int NEVER_RECOVERS = 25;                                           // percent, without a hospital of our own
@@ -18,7 +18,7 @@ constexpr int EXHAUSTED = 80;                                                // 
 struct Night {
     int morale = 0, tiredness = 0;
 };
-constexpr Night AT_HEADQUARTERS{3, -20}, RESTING{6, -25}, ON_DUTY{0, -8}, IN_A_POCKET{-8, 5};
+constexpr Night AT_HEADQUARTERS{3, -20}, RESTING{6, -25}, ON_DUTY{0, -8}, IN_A_POCKET{-8, 5}, HEARS_FROM_US{-4, 0}; // HEARS_FROM_US: in a pocket, but the drones get through
 constexpr int USUAL_MORALE = 50;
 
 /** Those who have seen a lot, and those who are well led, get over it sooner. */
@@ -29,13 +29,14 @@ int shareOfGrief(const Campaign& campaign, const Person& person) {
     const bool isWellLed = leader && leader != person.id && hasTrait(campaign, personOf(picture, leader), TraitName::HardButFair);
     const bool hearsHim = hasCommander(picture) && hasTrait(campaign, personOf(picture, picture.commander), TraitName::SteadyVoice);
     if (isWellLed || hearsHim) share = percentOf(65, share);
+    if (person.team && has(picture, *person.team, TeamTrait::NobodyLeftBehind)) share = percentOf(65, share); // they know that somebody would come for them
     return share;
 }
 
 Night nightFor(const Picture& picture, const Person& person) {
     if (!person.team) return AT_HEADQUARTERS;
     const Team& team = picture.teams[*person.team];
-    if (!isSupplied(picture.holders, team.at)) return IN_A_POCKET;
+    if (!isSupplied(picture.holders, team.at)) return team.flownIn ? HEARS_FROM_US : IN_A_POCKET;
     return team.duty == Duty::Rest && !team.hasActed ? RESTING : ON_DUTY;
 }
 
@@ -47,6 +48,7 @@ void sleep(const Campaign& campaign, Person& person) {
     tire(person, night.tiredness);
     if (person.tiredness >= EXHAUSTED) night.morale -= 4;
     if (hasTrait(campaign, person, TraitName::Homesick) && picture.day - std::max(person.joinedOn, person.backOn) > MISSES_HOME_AFTER) night.morale -= 2;
+    if (person.team && has(picture, *person.team, TeamTrait::WornThin)) night.morale -= 2;
     if (picture.grief > 1) night.morale -= 1; // nobody has said goodbye to them yet
     cheer(person, night.morale);
 }
@@ -187,6 +189,7 @@ void passNight(Campaign& campaign) {
             picture.news.push_back({.kind = NewsKind::CameBack, .person = person.id});
         }
     }
+    recoverTogether(picture);
 }
 
 PlaceId refugeFrom(const Holders& holders, PlaceId from) {

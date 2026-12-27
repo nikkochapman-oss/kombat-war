@@ -11,6 +11,8 @@ constexpr int GETS_ARTILLERY = 50;                 // standing needed for it
 constexpr int SOLID_UNIT = 12, FEW_RIFLES = 5;     // soldiers sent to hold a place
 constexpr int MOST_ALLIES = 14;                    // that a place has room for
 constexpr int VOLUNTEERS_COME = 15;                // percent a night
+constexpr int ONE_FLIGHT = 2;                      // crates that drones carry to a team in one night
+constexpr int GETS_THROUGH = 65, GETS_THROUGH_BAD_WEATHER = 25; // percent
 constexpr int LEARNS_MORE = 12;                    // percent a night, about somebody who was left behind
 constexpr int EXCHANGE_ANYWAY = 1, PER_VALUE = 3, AT_BEST = 30; // percent chance of an exchange
 constexpr int EXCHANGE_COSTS = 2;                  // of the value of the prisoners we handed over
@@ -44,12 +46,22 @@ bool leadsBrigadesWay(const Picture& picture, TraitName trait) { return hasComma
 /** A place is reached only if there is a way, everything else goes to headquarters. */
 bool canArrive(const Picture& picture, const Request& request) { return !request.where || (picture.holders[*request.where] == Holder::Us && isSupplied(picture.holders, *request.where)); }
 
+/** Days that the radio adds: one less with a good operator, one more if we have none who can be reached. */
+int delayByRadio(const Picture& picture) {
+    int delay = 1;
+    for (const Person& person : picture.people) {
+        const bool canTalk = person.speciality == Speciality::Radio && person.whereabouts == Whereabouts::Ready && (!person.team || isSupplied(picture.holders, picture.teams[*person.team].at));
+        if (canTalk) delay = std::min(delay, skillFor(person.xp) >= SEASONED || has(person, TraitName::ClearVoice) ? -1 : 0);
+    }
+    return delay;
+}
+
 int daysUnderway(const Picture& picture) {
-    int days = 1;
+    int days = 1 + delayByRadio(picture);
     if (!hasUseOf(picture.holders, Holder::Us, PlaceUse::Crossroads)) days += 2;
     if (!hasUseOf(picture.holders, Holder::Us, PlaceUse::RailStop)) days++;
     if (picture.school == School::Logistics) days--;
-    return days;
+    return std::max(0, days);
 }
 
 void deliverItems(Campaign& campaign, Capability what) {
@@ -152,6 +164,23 @@ void supplyAtNight(Campaign& campaign) {
         picture.stores[Supply::HomeMadeFpv] += drones;
         for (Person& person : picture.people) cheer(person, 4);
         picture.news.push_back({.kind = NewsKind::VolunteersCame, .item = Supply::HomeMadeFpv, .count = drones});
+    }
+}
+
+void flySuppliesIn(Campaign& campaign) {
+    Picture& picture = campaign.picture;
+    for (std::size_t i = 0; i < TEAMS; i++) {
+        Team& team = picture.teams[i];
+        if (isSupplied(picture.holders, team.at)) {
+            picture.stores[Supply::Ammunition] += std::exchange(team.flownIn, 0); // what is left goes back
+            continue;
+        }
+        if (membersOf(picture, i).empty() || !picture.stores[Supply::Ammunition]) continue;
+        const int crates = std::min(ONE_FLIGHT, picture.stores[Supply::Ammunition]);
+        const bool getsThrough = happens(campaign.truth.rng, isFlyingWeather(picture.weather) ? GETS_THROUGH : GETS_THROUGH_BAD_WEATHER);
+        picture.stores[Supply::Ammunition] -= crates;
+        if (getsThrough) team.flownIn += crates;
+        picture.news.push_back({.kind = getsThrough ? NewsKind::FlownIn : NewsKind::ShotDown, .place = team.at, .count = static_cast<int>(i)});
     }
 }
 

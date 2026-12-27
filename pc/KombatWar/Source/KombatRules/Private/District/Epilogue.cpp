@@ -5,9 +5,8 @@ namespace kombat::district {
 namespace {
 
 constexpr int STANDS_OUT = 45;
+constexpr int IS_A_HABIT = 2;                      // times. Nobody is known for what he did once
 constexpr std::size_t MOST_FAMOUS_FOR = 3, MOST_FRIENDS = 3;
-
-Opinion opinionOf(int standing) { return standing >= 70 ? Opinion::Trusted : standing >= 45 ? Opinion::Respected : standing >= 20 ? Opinion::Doubted : Opinion::WrittenOff; }
 
 /** How strongly something stands out. From STANDS_OUT on people speak of it. */
 struct Claim {
@@ -29,7 +28,7 @@ std::vector<Fame> fameOf(const Picture& picture) {
         helped += fought.helped;
     }
     for (const Garrison& garrison : picture.garrisons) stood = std::max(stood, garrison.stood);
-    const auto shareOf = [&](int number) { return fights ? number * 100 / fights : 0; };
+    const auto shareOf = [&](int number) { return number >= IS_A_HABIT ? number * 100 / fights : 0; };
     std::vector<Claim> claims = {
         {Fame::GroundHolders, shareOf(won[Hold]) + stood * 12},
         {Fame::Stormers, shareOf(won[Assault]) * 2},
@@ -47,18 +46,24 @@ std::vector<Fame> fameOf(const Picture& picture) {
     for (const auto& [what, strength] : claims) {
         if (strength >= STANDS_OUT && fame.size() < MOST_FAMOUS_FOR) fame.push_back(what);
     }
-    if (fame.empty()) fame.push_back(claims.front().fame);
+    if (fame.empty() && claims.front().strength) fame.push_back(claims.front().fame);
     return fame;
+}
+
+/** Dead, or left behind and not heard of since. */
+bool isGone(const Picture& picture, int id) {
+    const Whereabouts whereabouts = personOf(picture, id).whereabouts;
+    return whereabouts == Whereabouts::Dead || whereabouts == Whereabouts::Missing || whereabouts == Whereabouts::Captured;
 }
 
 std::vector<Bond> friendsIn(const Picture& picture) {
     std::vector<Trust> pairs = picture.trust;
-    const auto lives = [&](int id) { return personOf(picture, id).whereabouts != Whereabouts::Dead; };
-    std::erase_if(pairs, [&](const Trust& pair) { return tieBetween(picture, pair.a, pair.b) != Tie::Trusts || !lives(pair.a) || !lives(pair.b); });
+    std::erase_if(pairs, [&](const Trust& pair) { return tieBetween(picture, pair.a, pair.b) != Tie::Trusts || isGone(picture, pair.a) || isGone(picture, pair.b); });
     std::ranges::stable_sort(pairs, std::ranges::greater(), &Trust::value);
     std::vector<Bond> friends;
     for (const Trust& pair : pairs) {
-        if (friends.size() < MOST_FRIENDS) friends.push_back({pair.a, pair.b, Tie::Trusts});
+        const bool isNamed = std::ranges::any_of(friends, [&](const Bond& bond) { return bond.a == pair.a || bond.a == pair.b || bond.b == pair.a || bond.b == pair.b; });
+        if (friends.size() < MOST_FRIENDS && !isNamed) friends.push_back({pair.a, pair.b, Tie::Trusts});
     }
     return friends;
 }
@@ -78,6 +83,7 @@ void conclude(Campaign& campaign, bool isWon) {
     epilogue.day = picture.day;
     epilogue.front = isWon ? FrontEnd::Holds : FrontEnd::FightingRetreat;
     epilogue.last = *picture.last;
+    epilogue.wereThere = !picture.diary.empty() && picture.diary.back().day == picture.day && picture.diary.back().place == picture.last->target;
     for (const PlaceId place : allPlaces()) {
         const bool isOurs = picture.holders[place] == Holder::Us, wasOurs = placeOf(place).start == Holder::Us;
         if (isOurs) epilogue.held.push_back(place);
@@ -96,6 +102,8 @@ void conclude(Campaign& campaign, bool isWon) {
     std::ranges::stable_sort(epilogue.dead, {}, [&](int id) { return personOf(picture, id).since; });
     epilogue.friends = friendsIn(picture);
     epilogue.mementoes = picture.mementoes;
+    std::erase_if(epilogue.mementoes, [&](const Memento& memento) { return isGone(picture, memento.carriedBy); });
+    epilogue.isWrittenUp = picture.stories > 0;
     campaign.epilogue = std::move(epilogue);
 }
 

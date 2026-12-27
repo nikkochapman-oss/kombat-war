@@ -512,7 +512,7 @@
       "She answered with one line: Then he was all right."
     ],
     "arrival": [
-      "Now brigade has given you fifteen places, a front that moves, and whoever is left from the first morning. New people are on their way. They will look at the old ones to see how it is done.",
+      "Now brigade has given you sixteen places, a front that moves, and whoever is left from the first morning. New people are on their way. They will look at the old ones to see how it is done.",
       "The old ones know how you led them. They were there."
     ],
     "question": "What will they say about you?"
@@ -554,7 +554,9 @@
       "loneWolf": "You went alone, and told us afterwards. I am still angry. You were still right.",
       "badKnees": "We waited for you at the top. It was the waiting that saved us.",
       "homesick": "You showed me the photograph so often that I know your kitchen.",
-      "gloryHound": "You wanted that hill. We got you that hill."
+      "gloryHound": "You wanted that hill. We got you that hill.",
+      "reckless": "You ran across to me when nobody else would. You ran across to everything else as well.",
+      "freezes": "That first time you stood there and I had to pull you down. Later, when it was quiet, nobody kept a better watch."
     }
   }
 }

@@ -18,6 +18,7 @@ struct Style {
     int restsFrom = 100;                           // tiredness of a team on average
     int fearsStrength = 0;                         // what each step of a reported strength takes off
     bool goesAtNight = false;
+    Closeness reporterGoes{};
     std::vector<Capability> asksFor;
     CommanderPlan commander;
 };
@@ -26,11 +27,11 @@ const Style& styleOf(Player player) {
     using enum Capability;
     using enum TraitName;
     static const std::array<Style, 5> STYLES = {{
-        {{{{50, 60, 45, 30, 35, 40, 90, 50}}}, 45, 14, true, {HoldGround, Drones, FireSupport}, {School::Fires, {Planner, HardButFair}, {Talker}}},
-        {{{{90, 40, 30, 10, 5, 30, 80, 10}}}, 90, 2, false, {Rockets, Capability::FireSupport, Capability::Vehicle}, {School::Assault, {LeadsFromTheFront, Gambler}, {Hothead}}},
-        {{{{0, 25, 80, 70, 45, 90, 90, 60}}}, 55, 6, true, {Drones, Jamming, MortarRounds}, {School::Manoeuvre, {Pathfinder}, {}}},
-        {{{{0, 50, 0, 0, 0, 0, 60, 0}}}, 30, 0, false, {HoldGround, People, Ammunition}, {School::Logistics, {SteadyVoice}, {}}},
-        {{}, 100, 0, false, {}, {School::Drones, {Ox}, {}}},
+        {{{{50, 60, 45, 30, 35, 40, 90, 50}}}, 45, 14, true, Closeness::Near, {HoldGround, Drones, FireSupport}, {School::Fires, {Planner, HardButFair}, {Talker}}},
+        {{{{90, 40, 30, 10, 5, 30, 80, 10}}}, 90, 2, false, Closeness::Front, {Rockets, Capability::FireSupport, Capability::Vehicle}, {School::Assault, {LeadsFromTheFront, Gambler}, {Hothead}}},
+        {{{{0, 25, 80, 70, 45, 90, 90, 60}}}, 55, 6, true, Closeness::Near, {Drones, Jamming, MortarRounds}, {School::Manoeuvre, {Pathfinder}, {}}},
+        {{{{0, 50, 0, 0, 0, 0, 60, 0}}}, 30, 0, false, Closeness::Back, {HoldGround, People, Ammunition}, {School::Logistics, {SteadyVoice}, {}}},
+        {{}, 100, 0, false, Closeness::Back, {}, {School::Drones, {Ox}, {}}},
     }};
     return STYLES[static_cast<std::size_t>(player)];
 }
@@ -120,7 +121,8 @@ void launchBest(Campaign& campaign, const Style& style) {
     int bestAppeal = 0;
     for (std::size_t i = 0; i < picture.operations.size(); i++) {
         for (std::size_t team = 0; team < TEAMS; team++) {
-            const decision::Launch launch{.operation = i, .team = team, .isNight = style.goesAtNight};
+            decision::Launch launch{.operation = i, .team = team, .isNight = style.goesAtNight};
+            if (picture.reporterLeaves) launch.reporter = style.reporterGoes;
             const int appeal = appealOf(picture, style, team, picture.operations[i]);
             if (appeal <= bestAppeal || whyNot(picture, launch) != Objection::None) continue;
             best = launch;

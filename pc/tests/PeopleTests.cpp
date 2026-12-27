@@ -23,7 +23,7 @@ TEST("a commander's first trait is free, the second costs one point of flaws and
 TEST("a commander cannot pay twice with one flaw, or mix up traits and flaws") {
     using enum CommanderFault;
     CHECK(faultOf({Planner, Ox}, {Talker, Talker}) == ChosenTwice && faultOf({Ox, Ox}, {Talker}) == ChosenTwice);
-    CHECK(faultOf({Jumpy}) == FlawAmongTraits && faultOf({Planner, Ox}, {Runner}) == NoFlaw);
+    CHECK(faultOf({Jumpy}) == FlawAmongTraits && faultOf({Planner, Ox}, {Runner}) == NoFlaw && faultOf({ForeignVolunteer}) == NotFromHere);
     CHECK(faultOf({Planner, Ox, Runner, Ghost}, {Hothead, GlassJaw, WeakVoice}) == TooManyTraits);
 }
 

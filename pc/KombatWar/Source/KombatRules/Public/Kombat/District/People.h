@@ -15,7 +15,7 @@ struct Person {
     int id = 0;
     std::string key;                   // under which his words are found. Empty for somebody who was not written by hand
     std::string name, trade;           // what he did before the war
-    int age = 0;                       // 18 at least. 0 for the player's own man, who can be anybody
+    int age = 0;                       // on the day he joined, 18 at least. 0 for the player's own man, who can be anybody
     bool isWoman = false;
     std::optional<PlaceId> home;       // if he grew up in the district
     Speciality speciality{};
@@ -64,8 +64,14 @@ struct CommanderPlan {
     School school{};
     std::vector<TraitName> traits, flaws;
 };
-enum class CommanderFault : std::uint8_t { None, NoTrait, TooManyTraits, FlawAmongTraits, NoFlaw, ChosenTwice, FlawsDoNotPay };
+enum class CommanderFault : std::uint8_t { None, NoTrait, TooManyTraits, FlawAmongTraits, NotFromHere, NoFlaw, ChosenTwice, FlawsDoNotPay };
 /** One trait is free, a second costs one point of flaws and a third two more. */
 KOMBATRULES_API CommanderFault whyNoCommander(const CommanderPlan& plan);
 
 } // namespace kombat::district
+
+namespace kombat {
+
+template <> inline constexpr std::array<std::string_view, 8> KEYS<district::CommanderFault> = {"none", "noTrait", "tooManyTraits", "flawAmongTraits", "notFromHere", "noFlaw", "chosenTwice", "flawsDoNotPay"};
+
+} // namespace kombat

@@ -6,13 +6,15 @@ namespace {
 
 constexpr int MOST_SOLDIERS = 24;                 // at one place, and in one attack
 constexpr int LEFT_TO_GUARD = 3;                  // soldiers who stay when the others attack
+constexpr int WARY_FOR = 5, WARY_SHARE = 50;      // days after we broke in somewhere, and the percent of the soldiers there who stay as well
 constexpr int TOO_FEW = 6;                        // to attack with
-constexpr int FOR_THE_LAST_ATTACK = 30, MORE_FOR_THE_LAST = 2; // soldiers he brings together if he has them, and more for every place where he is left alone
+constexpr int FOR_THE_LAST_ATTACK = 26, MORE_FOR_THE_LAST = 9; // soldiers he brings together if he has them, and more for every place where he is left alone
 constexpr int MOST_VEHICLES = 4, MOST_DRONES = 6; // in that attack
 constexpr int QUIET_FOR = 2;                      // days without a fight before he digs again
 constexpr int HOME_LOST = -10, HOME_FREE = 15;    // morale of those who grew up there
 constexpr int WORKS_FACE_WRONG = 2;               // so whoever takes a place can use only half of them
 constexpr int LEFT_ALONE_AFTER = 3;               // days without a visit of ours
+constexpr int COME_FOR_IT = 2;                    // soldiers more for the district every night, for each such place
 constexpr int GETS_BETTER = 15, AT_BEST = SEASONED; // percent chance a night there, and how good they become
 constexpr int SHELLS_A_NIGHT = 2;                 // soldiers of brigade who fall opposite such a place, if he has guns or drones there
 constexpr int SHELLS_BREAK = 5;                   // days of work in the ground that go with each of them
@@ -37,7 +39,15 @@ const Style& styleOf(const Campaign& campaign) { return STYLES[campaign.picture.
 bool isHis(const Campaign& campaign, PlaceId place) { return campaign.picture.holders[place] == Holder::Them; }
 bool isHisAndSupplied(const Campaign& campaign, PlaceId place) { return isHis(campaign, place) && isSupplied(campaign.picture.holders, place); }
 int daysLeftAlone(const Campaign& campaign, PlaceId place) { return campaign.picture.day - campaign.truth.disturbed[place]; }
-bool isLeftAlone(const Campaign& campaign, PlaceId place) { return daysLeftAlone(campaign, place) >= LEFT_ALONE_AFTER; }
+/** Nobody has troubled him there for days, though we could have. What lies behind his front does not count, because we cannot get at it. */
+bool isLeftAlone(const Campaign& campaign, PlaceId place) { return isAtFront(campaign.picture.holders, place) && daysLeftAlone(campaign, place) >= LEFT_ALONE_AFTER; }
+
+/** How many soldiers he dares to send away from a place. */
+int canSpare(const Campaign& campaign, PlaceId place) {
+    const int soldiers = campaign.truth.forces[place].soldiers;
+    const int guards = campaign.picture.day < campaign.truth.wary[place] ? std::max(LEFT_TO_GUARD, percentOf(WARY_SHARE, soldiers)) : LEFT_TO_GUARD;
+    return std::max(0, soldiers - guards);
+}
 
 void addSoldiers(Force& force, int number) { force.soldiers = within(0, force.soldiers + number, std::max(MOST_SOLDIERS, force.soldiers)); }
 
@@ -90,7 +100,7 @@ void reinforce(Campaign& campaign) {
     int growth = style.growth;
     for (const PlaceId place : places) {
         if (!isLeftAlone(campaign, place)) continue;
-        growth++;
+        growth += COME_FOR_IT;
         Force& force = truth.forces[place];
         if (force.skill < AT_BEST && happens(truth.rng, GETS_BETTER)) force.skill++;
     }
@@ -116,6 +126,7 @@ void shell(Campaign& campaign) {
         if (!isHis(campaign, place) || !isLeftAlone(campaign, place) || (!force.hasGuns && !force.drones)) continue;
         for (const PlaceId target : neighboursOf(place)) {
             if (isHis(campaign, target)) continue;
+            if (!force.hasGuns && isAnyThere(campaign.picture, target, TeamTrait::DroneHunters)) continue; // his drones do not get through
             Garrison& garrison = campaign.picture.garrisons[target];
             const int hit = std::min(SHELLS_A_NIGHT, garrison.allies);
             garrison.allies -= hit;
@@ -207,7 +218,7 @@ void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day) {
     Truth& truth = campaign.truth;
     for (const PlaceId near : neighboursOf(from)) {
         if (!isHisAndSupplied(campaign, near)) continue;
-        const int number = std::min(truth.forces[near].soldiers / 3, std::max(0, MOST_SOLDIERS - truth.forces[from].soldiers));
+        const int number = std::min(canSpare(campaign, near) / 2, std::max(0, MOST_SOLDIERS - truth.forces[from].soldiers));
         addSoldiers(truth.forces[near], -number);
         addSoldiers(truth.forces[from], number);
         if (isLeftAlone(campaign, near)) sendHeavyThings(truth.forces[near], truth.forces[from]);
@@ -232,7 +243,7 @@ PlaceId planLastAttack(Campaign& campaign, int day) {
     for (const PlaceId place : allPlaces()) { // whatever he still has, and no more than that
         if (place == from || !isHisAndSupplied(campaign, place)) continue;
         Force& other = campaign.truth.forces[place];
-        const int number = within(0, other.soldiers - LEFT_TO_GUARD, std::max(0, wanted - force.soldiers));
+        const int number = std::min(canSpare(campaign, place), std::max(0, wanted - force.soldiers));
         other.soldiers -= number;
         force.soldiers += number;
         if (number) force.skill = std::max(force.skill, other.skill);
@@ -266,10 +277,19 @@ void beginAttack(Campaign& campaign) {
     if (picture.day < attack->day - (slipsThroughFog ? 1 : 0)) return;
     Force& home = campaign.truth.forces[attack->from];
     attack->underway = home;
-    attack->underway->soldiers = std::max(1, home.soldiers - LEFT_TO_GUARD);
+    attack->underway->soldiers = std::max(1, canSpare(campaign, attack->from));
     attack->underway->dug = 0;
     home.soldiers -= std::min(home.soldiers, attack->underway->soldiers);
     home.vehicles = home.drones = 0;
+}
+
+void alarm(Campaign& campaign, PlaceId place) { campaign.truth.wary[place] = campaign.picture.day + WARY_FOR; }
+
+void loseHeart(Campaign& campaign, PlaceId place) {
+    for (const PlaceId near : allPlaces()) {
+        Force& force = campaign.truth.forces[near];
+        if (near == place || areNeighbours(near, place)) force.skill = std::max(CONSCRIPT, force.skill - 1);
+    }
 }
 
 void pushOn(Campaign& campaign, PlaceId from) {

@@ -30,6 +30,14 @@ struct Team {
     Duty duty{};
     std::optional<PlaceId> scouts{};   // the enemy's place it looks at
     bool hasActed = false;             // it marched or fought today
+    int flownIn = 0;                   // crates of ammunition that drones have brought, while the team is cut off
+};
+
+/** What a team has been through together. */
+struct TeamRecord {
+    std::vector<TeamTrait> traits;
+    int nights = 0, unseen = 0, weary = 0, broughtBack = 0; // fights in a row: at night, without being noticed, tired from the start, with everybody hurt brought out
+    int dronesDown = 0;                // in all
 };
 
 /** What stands on a place of ours, apart from our teams. */
@@ -82,6 +90,7 @@ struct Sortie {
     PlaceId from{};                    // where they set out
     bool isNight = false;
     std::optional<int> vehicle{};
+    std::optional<Closeness> reporter{};
     std::uint32_t seed = 0;
 };
 
@@ -99,6 +108,15 @@ struct Captive {
     PrisonerRole role{};
     PlaceId takenAt{};
     int takenOn = 0;
+    std::vector<int> askedBy{};        // ids of those of ours who have questioned him
+    std::optional<PrisonerNature> seems{}; // what he is like, once somebody has got nowhere with him. A liar seems tired: the player is never told that he lies
+    bool isDone = false;               // he has told what he knows, or will not say another word to anybody
+};
+
+/** The one who commands on the other side of the district. He turns up on our radio once in every phase of the war, and says too much. */
+struct Rival {
+    int meetings = 0;
+    Habit expects{};                   // what he has learned about us by then, and is ready for
 };
 
 /** One line in the diary of the company. */
@@ -118,6 +136,7 @@ struct News {
     std::optional<TraitName> trait{};
     std::optional<Capability> request{}; // that brigade refused or could not keep its promise about
     int count = 0;
+    std::optional<TeamTrait> together{}; // of the team with the number `count`
 };
 
 /** Everything that the player may see. */
@@ -135,6 +154,7 @@ struct Picture {
     std::vector<Trust> trust;          // a pair that is not here stands at 0
     std::vector<Memento> mementoes;
     std::array<Team, TEAMS> teams;
+    std::array<TeamRecord, TEAMS> records; // of these teams
     int commander = 0;                 // his id
     School school{};                   // what he is best at
     int commanders = 1;                // how many there have been
@@ -157,6 +177,9 @@ struct Picture {
     std::vector<Captive> captives;
     int exchangeValue = 0;             // of the prisoners we have handed over
 
+    Rival rival;
+    std::optional<int> reporterLeaves{}; // a war reporter is with us until this day, and would like to come along
+    int stories = 0;                   // about us that people have read
     std::vector<Fought> diary;
     std::vector<News> news;            // of last night
 };
@@ -189,6 +212,7 @@ struct Truth {
     Weather tomorrow{};
     EnumArray<PlaceId, Force> forces;
     EnumArray<PlaceId, int> disturbed; // the last day we struck there
+    EnumArray<PlaceId, int> wary;      // the day until which he keeps more people at home, because we broke in there
     std::optional<Attack> attack{};
     int deafUntil = 0;                 // the day from which brigade listens to requests again
     int nextPlan = 0;                  // the day from which he thinks of another attack
@@ -207,6 +231,7 @@ struct Epilogue {
     int day = 0;
     FrontEnd front{};
     Operation last;
+    bool wereThere = false;            // one of our teams fought in it, and not only brigade's soldiers
     std::vector<PlaceId> held, won, lost; // now, and compared with the beginning
     std::optional<PlaceId> heart{};    // the place that was fought over most
     Opinion opinion{};
@@ -214,8 +239,9 @@ struct Epilogue {
     int commander = 0, commanders = 0; // the last one's id, and how many there were
     std::vector<int> firstPeople;      // their ids. Everything about them is in the picture
     std::vector<int> dead;             // in the order they fell
-    std::vector<Bond> friends;         // those who trust each other most and both live
-    std::vector<Memento> mementoes;    // who carries what of whom
+    std::vector<Bond> friends;         // those who trust each other most, without the dead and those left behind. Nobody is named twice
+    std::vector<Memento> mementoes;    // who carries what of whom, if he can still be seen with it
+    bool isWrittenUp = false;          // a reporter has told people about them
 };
 
 struct Campaign {
@@ -242,6 +268,7 @@ KOMBATRULES_API std::vector<int> membersOf(const Picture& picture, std::size_t t
 /** The commander, if he is with the team and well. Otherwise whoever has the highest grade, and then the most leadership. 0 if there is nobody. */
 KOMBATRULES_API int leaderOf(const Picture& picture, std::size_t team);
 KOMBATRULES_API bool hasCommander(const Picture& picture);
+KOMBATRULES_API bool has(const Picture& picture, std::size_t team, TeamTrait trait);
 /** How two people stand to each other. */
 KOMBATRULES_API Tie tieBetween(const Picture& picture, int a, int b);
 /** Morale so low that he does not go on a risky operation. */

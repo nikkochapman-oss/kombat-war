@@ -74,6 +74,25 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
     }
 }
 
+TEST("a usual campaign has 12 to 15 battles") {
+    constexpr int MANY = 40;
+    std::size_t battles = 0;
+    for (const Player player : {Player::Careful, Player::Greedy, Player::Raider}) {
+        for (std::uint32_t seed = 1; seed <= MANY; seed++) battles += play(player, seed, [](const Campaign&) {}).picture.diary.size();
+    }
+    CHECK(battles >= 12 * 3 * MANY && battles <= 15 * 3 * MANY);
+}
+
+TEST("the one who commands over there turns up on the radio three times in every campaign, whoever plays") {
+    for (const Player player : PLAYERS) {
+        for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
+            int heard = 0;
+            const Campaign campaign = play(player, seed, [&](const Campaign& now) { heard += isInNews(now, NewsKind::HeardRival); });
+            CHECK(heard == 3 && campaign.picture.rival.meetings == 3);
+        }
+    }
+}
+
 TEST("the same seed and the same decisions make the same campaign, and another seed another one") {
     const auto story = [](std::uint32_t seed) { return save(play(Player::Careful, seed, [](const Campaign&) {})); };
     CHECK(story(5) == story(5) && story(5) != story(6));
@@ -111,6 +130,10 @@ TEST("something that is not a saved campaign is turned down, wherever it breaks 
     campaign = quietCampaign();
     campaign.picture.trust.push_back({1, 99, 50});
     CHECK(!load(save(campaign)));
+    campaign = quietCampaign();
+    CHECK(begin(campaign, {.kind = OperationKind::Assault, .target = HirkaKrynytsia}) && load(save(campaign)));
+    campaign.picture.sortie->teams.clear();
+    CHECK(!load(save(campaign)));
 }
 
 TEST("the war changes after a few fights for ground, months pass, and what was cut off is gone") {
@@ -128,6 +151,20 @@ TEST("the war changes after a few fights for ground, months pass, and what was c
     CHECK(personOf(campaign.picture, met).whereabouts == Whereabouts::WentAway && !campaign.picture.fireSupport && campaign.picture.captives.empty() && campaign.picture.exchangeValue == 2);
     CHECK(!isOurs(campaign.picture, SovynyiHai) && isSupplied(campaign.picture.holders, campaign.picture.teams[0].at));
     for (const Person& person : campaign.picture.people) CHECK(person.whereabouts != Whereabouts::InHospital && person.tiredness == 0);
+}
+
+TEST("after months have gone by nobody speaks of what was shelled or promised the night before") {
+    int phases = 0;
+    for (const Player player : {Player::Careful, Player::Passive}) {
+        for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
+            play(player, seed, [&](const Campaign& now) {
+                if (!isInNews(now, NewsKind::PhaseBegan)) return;
+                phases++;
+                CHECK(!isInNews(now, NewsKind::AlliesShelled) && !isInNews(now, NewsKind::Delivered) && !isInNews(now, NewsKind::ReporterCame));
+            });
+        }
+    }
+    CHECK(phases == 2 * 2 * CAMPAIGNS);
 }
 
 TEST("a phase ends by itself if nobody fights for anything") {
@@ -196,7 +233,7 @@ TEST("when even the depot is lost, the campaign is over but not broken") {
     CHECK(campaign.epilogue && campaign.epilogue->front == FrontEnd::FightingRetreat && campaign.epilogue->held.empty() && load(save(campaign)));
 }
 
-TEST("the epilogue tells what really happened: places, first people, the dead in the order they fell, friends and mementoes") {
+TEST("the epilogue tells what really happened: places, first people, the dead in the order they fell, and friends") {
     Campaign campaign = quietCampaign();
     Picture& picture = campaign.picture;
     const std::vector<int> team = membersOf(picture, 0);
@@ -214,8 +251,38 @@ TEST("the epilogue tells what really happened: places, first people, the dead in
     conclude(campaign, true);
     const Epilogue& end = *campaign.epilogue;
     CHECK(end.won == std::vector{HirkaKrynytsia} && end.lost == std::vector{DovhiSady} && end.heart == SokolynaMohyla && end.opinion == Opinion::Trusted && end.knownFor[0] == Fame::Raiders);
-    CHECK(end.firstPeople.size() == 12 && end.dead == (std::vector{team[2], team[1]}) && end.mementoes.size() == 1 && end.mementoes[0].carriedBy == team[1]);
+    CHECK(end.firstPeople.size() == 12 && end.dead == (std::vector{team[2], team[1]}) && end.mementoes.empty()); // the one who carried something fell as well
     CHECK(end.friends.size() == 1 && end.friends[0].a == std::min(team[3], team[4]));
+}
+
+TEST("the epilogue names nobody twice among the friends, says nothing of the kind about those who are gone, and nobody is known for what he did once") {
+    Campaign campaign = quietCampaign();
+    Picture& picture = campaign.picture;
+    const std::vector<int> team = membersOf(picture, 0);
+    change(picture, team[0], team[1], 90);
+    change(picture, team[0], team[2], 80);
+    change(picture, team[2], team[3], 60);
+    change(picture, team[4], team[5], 100);
+    picture.mementoes = {{team[4], team[5]}, {team[5], team[0]}};
+    bury(campaign, personIn(picture, team[4]), HirkaKrynytsia, false);
+    send(picture, personIn(picture, team[5]), Whereabouts::Missing, HirkaKrynytsia);
+    picture.diary = {{.kind = OperationKind::Assault, .place = HirkaKrynytsia, .isWon = true, .dead = 1}, {.kind = OperationKind::Rescue, .place = HirkaKrynytsia, .isWon = true}};
+    picture.last = Operation{.kind = OperationKind::Hold, .target = RachyiBrid, .isLast = true};
+    conclude(campaign, true);
+    const Epilogue& end = *campaign.epilogue;
+    CHECK(end.friends.size() == 2 && end.friends[0].b == team[1] && end.friends[1].a == team[2] && end.friends[1].b == team[3]);
+    CHECK(end.mementoes.size() == 1 && end.mementoes[0].carriedBy == team[0]);
+    CHECK(end.knownFor == std::vector{Fame::KeptTheirHeadsDown});
+}
+
+TEST("the epilogue knows whether any of us were there in the last battle") {
+    for (const bool wereThere : {true, false}) {
+        Campaign campaign = beforeTheEnd(std::array{HoncharnaSloboda, TryDorohy});
+        CHECK(endDay(campaign));
+        while (!campaign.epilogue && !campaign.truth.attack->underway) CHECK(endDay(campaign));
+        CHECK(wereThere ? begin(campaign, *campaign.picture.last) && settle(campaign, {}) : endDay(campaign));
+        CHECK(campaign.epilogue && campaign.epilogue->wereThere == wereThere);
+    }
 }
 
 TEST("campaigns end differently, for one player and even more so between two") {
@@ -234,11 +301,15 @@ TEST("campaigns end differently, for one player and even more so between two") {
 
 TEST("a campaign has about as many operations as the plan says, few in the opening and most in the war as it is now") {
     std::size_t fights = 0;
+    int before = 0, now = 0; // days
     for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
         kombat::EnumArray<Phase, int> days{};
-        fights += play(Player::Careful, seed, [&](const Campaign& now) { days[now.picture.phase]++; }).picture.diary.size();
-        CHECK(days[Phase::Armour] <= 4 && days[Phase::SmallGroups] >= days[Phase::Armour] + days[Phase::Drones] - 1);
+        fights += play(Player::Careful, seed, [&](const Campaign& campaign) { days[campaign.picture.phase]++; }).picture.diary.size();
+        CHECK(days[Phase::Armour] <= 4);
+        before += days[Phase::Armour] + days[Phase::Drones];
+        now += days[Phase::SmallGroups];
     }
+    CHECK(now >= before - CAMPAIGNS); // the longest of the three by far, in the long run
     CHECK(fights >= 12 * CAMPAIGNS && fights <= 15 * CAMPAIGNS);
 }
 

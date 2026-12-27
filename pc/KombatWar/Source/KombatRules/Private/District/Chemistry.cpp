@@ -20,7 +20,7 @@ constexpr TraitName HIS_OWN[] = {TraitName::Ox, TraitName::RangeWashout, TraitNa
 struct Lesson {
     int won = 0, lost = 0;
 };
-constexpr Lesson USUAL{2, 1}, GREEN{3, 2}, SHAPED{5, 2};                      // SHAPED: somebody young who is treated well
+constexpr Lesson USUAL{2, 1}, GREEN{3, 1}, CARED_FOR{4, 1}, SHAPED{5, 2};    // the last three for somebody young: worn out, treated well, and led well on top of that
 
 auto isPair(int a, int b) {
     return [=](const Trust& trust) { return trust.a == std::min(a, b) && trust.b == std::max(a, b); };
@@ -64,6 +64,15 @@ void takeOver(Campaign& campaign, Person& person, const Fared& fared) {
     std::erase_if(person.traits, isLost);
     std::erase_if(campaign.truth.secrets, [&](const Secret& secret) { return secret.person == person.id && isLost(secret.trait); });
     for (const TraitName trait : fared.earned) learnTrait(campaign.picture, person, trait);
+}
+
+/** What somebody takes from a battle. Whether the kid becomes one of the best is up to those who look after him and the one who leads him. */
+Lesson lessonFor(const Campaign& campaign, const Person& person, int leaderId) {
+    if (!isMouldable(person)) return USUAL;
+    if (person.morale < WELL_TREATED || person.tiredness > TOO_TIRED) return GREEN;
+    const Person& leader = personOf(campaign.picture, leaderId);
+    const bool isWellLed = leaderId != person.id && (leader.leadership >= LEADS_WELL || hasTrait(campaign, leader, TraitName::KnowsHisPeople));
+    return isWellLed ? SHAPED : CARED_FOR;
 }
 
 /** Somebody young takes after his model, the good and the bad, and a bad day leaves its mark. */
@@ -123,11 +132,10 @@ void teach(Campaign& campaign, const Sortie& sortie, const BattleResult& result)
         Person& person = personIn(picture, id);
         const auto entry = std::ranges::find(result.people, id, &Fared::id);
         const Fared fared = entry == result.people.end() ? Fared{.id = id} : *entry;
-        const bool isYoung = isMouldable(person), isWellTreated = person.morale >= WELL_TREATED && person.tiredness <= TOO_TIRED;
-        const Lesson lesson = !isYoung ? USUAL : isWellTreated ? SHAPED : GREEN;
+        const Lesson lesson = lessonFor(campaign, person, sortie.people.front());
         takeOver(campaign, person, fared);
         practise(person, fared.usedAs.value_or(person.speciality));
-        if (isYoung) shape(campaign, person, sortie, fared.wasOverwhelmed || fared.fate == Fate::SeriousWound);
+        if (isMouldable(person)) shape(campaign, person, sortie, fared.wasOverwhelmed || fared.fate == Fate::SeriousWound);
         person.xp += result.isWon ? lesson.won : lesson.lost;
         person.fights++;
         if (person.fights >= KNOWN_AFTER) reveal(campaign, person, [](TraitName) { return true; });
