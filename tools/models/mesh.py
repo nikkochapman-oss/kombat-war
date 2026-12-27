@@ -253,6 +253,35 @@ class Mesh:
         uvs = np.stack([np.broadcast_to([x0, x1], (rows, 2)), np.repeat((y1 + (y0 - y1) * t)[:, None], 2, 1)], -1)
         self.grid(slot, points, uvs, at, smooth=True)
 
+    def film(self, slot, area, spots, at=HERE, out=.0, mirrored=False):
+        """Flat pieces of one picture from a sheet, looking towards -y: dirt, a poster, a sign. `area` is (left, top, right, bottom) in shares
+        of the sheet, `spots` are (x0, z0, x1, z1, (left, top, right, bottom) of the area that this piece shows)."""
+        x0, y0, x1, y1 = area if not mirrored else (area[2], area[1], area[0], area[3])
+        for a, low, b, high, (l, t, r, f) in spots:
+            u, v = (x0 + (x1 - x0) * s for s in (l, r)), (y0 + (y1 - y0) * s for s in (f, t))
+            (u0, u1), (v0, v1) = u, v
+            self.raw(slot, [(a, -out, low), (b, -out, low), (b, -out, high), (a, -out, high)], [(0, -1, 0)] * 4,
+                     [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], [(0, 1, 2), (0, 2, 3)], at)
+
+    def divide(self, longest):
+        """Cuts edges longer than `longest` in halves until none is left, so that `bend` can move their middles. Neighbours agree on every
+        cut, so no gaps open between them."""
+        for parts in self._parts.values():
+            for i, part in enumerate(parts):
+                while (cut := _halved(*part, longest)) is not None: part = cut
+                parts[i] = part
+
+    def bend(self, moved):
+        """Moves every point to where `moved(points)` says: old houses sag and lean."""
+        for parts in self._parts.values():
+            for i, (points, *rest) in enumerate(parts): parts[i] = (moved(points), *rest)
+
+    def split(self, wanted):
+        """The model as two: one of the slots for which `wanted` is true, and one of the others."""
+        two = Mesh(self.name), Mesh(self.name)
+        for slot, parts in self._parts.items(): two[0 if wanted(slot) else 1]._parts[slot] += parts
+        return two
+
     # finished
 
     @property
@@ -302,6 +331,29 @@ class Mesh:
     def save(self, path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots]))
+
+
+def _halved(points, normals, uvs, triangles, longest):
+    """One round of cutting long edges through the middle. None if there is nothing to cut."""
+    corners = points[triangles]
+    long = np.linalg.norm(corners - np.roll(corners, -1, 1), axis=2) > longest                    # edges 0-1, 1-2, 2-0
+    if not long.any(): return None
+    ends = np.sort(np.stack([triangles, np.roll(triangles, -1, 1)], -1), -1)
+    cuts, number = np.unique(ends[long], axis=0, return_inverse=True)
+    middle = np.zeros(triangles.shape, int); middle[long] = len(points) + number.ravel()
+    more = [np.concatenate([a, (a[cuts[:, 0]] + a[cuts[:, 1]]) / 2]) for a in (points, normals, uvs)]
+    more[1] /= np.maximum(np.linalg.norm(more[1], axis=1), 1e-9)[:, None]
+    made = [triangles[~long.any(1)]]
+    for turn in range(3):                                                                         # every pattern, turned so that edge 0 is cut
+        t, m, l = (np.roll(a, -turn, 1) for a in (triangles, middle, long))
+        one = l[:, 0] & ~l[:, 1] & ~l[:, 2]
+        made += [np.column_stack(c)[one] for c in ((t[:, 0], m[:, 0], t[:, 2]), (m[:, 0], t[:, 1], t[:, 2]))]
+        two = l[:, 0] & l[:, 1] & ~l[:, 2]
+        made += [np.column_stack(c)[two] for c in ((m[:, 0], t[:, 1], m[:, 1]), (t[:, 0], m[:, 0], m[:, 1]), (t[:, 0], m[:, 1], t[:, 2]))]
+    t, m, every = triangles, middle, long.all(1)
+    made += [np.column_stack(c)[every] for c in ((t[:, 0], m[:, 0], m[:, 2]), (m[:, 0], t[:, 1], m[:, 1]), (m[:, 2], m[:, 1], t[:, 2]),
+                                                 (m[:, 0], m[:, 1], m[:, 2]))]
+    return (*more, np.concatenate(made))
 
 
 def _filled(loops, flat):

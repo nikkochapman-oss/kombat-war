@@ -44,6 +44,8 @@ class Look:
     corners: str = ''                    # '', 'boards', 'brick' or a slot for plain pilasters
     cornice: str = ''                    # slot of a moulding under the eaves
     burnt: bool = False
+    glass: str = 'Glass'                 # Pane lets the room behind show
+    bare: float = 0                      # patches of plaster fallen off, for every ten square metres of wall
 
     def but(self, **changes): return replace(self, **changes)
 
@@ -94,7 +96,8 @@ def _opening(letter, x, base, sizes):
 
 def _top(outline, x):
     """Height of a wall at x."""
-    return float(np.interp(x, *zip(*sorted((px, pz) for px, pz in outline if pz > .5))))
+    foot = min(z for _, z in outline) + .5
+    return float(np.interp(x, *zip(*sorted((px, pz) for px, pz in outline if pz > foot))))
 
 
 def _spaced(openings, length):
@@ -116,9 +119,10 @@ def _under_roof(o, outline):
     return o
 
 
-def build_wall(m, at, outline, rows, look, sizes={}, thick=THICK, covered=lambda x, z: False):
+def build_wall(m, at, outline, rows, look, sizes={}, thick=THICK, covered=lambda x, z: False, holes_too=False):
     """Builds one wall. `outline` is its shape, `rows` is a list of (letters, height of the floor they stand on).
-    Openings whose foot is `covered` by a neighbour are left out: nobody would build or see them."""
+    Openings whose foot is `covered` by a neighbour are left out: nobody would build or see them.
+    Returns the openings, and with `holes_too` the outlines of the shell holes as well."""
     length = max(x for x, _ in outline)
     openings, breaches = [], []
     for row, base in rows:
@@ -128,7 +132,10 @@ def build_wall(m, at, outline, rows, look, sizes={}, thick=THICK, covered=lambda
     openings = [o for o in openings if not covered(o.x, o.z + .1)]
     torn = [_shell_hole(m, x, z, outline, openings) for x, z in breaches]
     holes = [o.outline for o in openings]
-    m.polygon(look.wall, outline, holes + torn, at, quarter=look.level)
+    flaked = _flaked(m, outline, openings, torn, look)
+    m.polygon(look.wall, outline, holes + torn + flaked, at, quarter=look.level)
+    for patch in flaked:
+        m.polygon(look.core, _shrunk(patch, 1.08), (), at @ move(y=.018)); m.rim('Concrete', patch, .018, at, inward=True)
     inner = [_shrunk(hole, .80) for hole in torn]
     m.polygon('Burnt' if look.burnt else look.inside, outline, holes + inner, at @ move(y=thick), back=True)
     for hole in holes: m.rim(look.wall, hole, thick, at, inward=True)
@@ -136,7 +143,7 @@ def build_wall(m, at, outline, rows, look, sizes={}, thick=THICK, covered=lambda
         (_splintered if look.wooden else _bricks_bare)(m, at, hole, x, z, look, thick)
         _fallen(m, at @ move(x), look)
     for o in openings: fill(m, at, o, look)
-    return openings
+    return (openings, torn) if holes_too else openings
 
 
 def _shell_hole(m, x, z, outline, openings):
@@ -148,6 +155,31 @@ def _shell_hole(m, x, z, outline, openings):
     hole = ragged(m.rng, x, z, m.rng.uniform(.85, 1.15), m.rng.uniform(.95, 1.15))
     hole = [(min(max(px, left), right), pz) for px, pz in hole]
     return [(px, min(max(pz, .06), _top(outline, px) - .15)) for px, pz in hole]
+
+
+def _flaked(m, outline, openings, torn, look):
+    """Outlines of patches where the plaster has let go of the bricks, clear of the windows, the edges and each other."""
+    if not look.bare: return []
+    xs, zs = zip(*outline)
+    left, right, foot = min(xs) + .2, max(xs) - .2, min(zs) + (look.floor + .12 if min(zs) < .1 else .15)
+    taken = [(o.x, o.z + o.h / 2, o.w / 2 + .16, o.h / 2 + .30) for o in openings]
+    taken += [(*np.mean(hole, 0), *(np.ptp(hole, axis=0) / 2 + .15)) for hole in torn]
+    patches = []
+    for _ in range(round(look.bare * (right - left) * (max(zs) - foot) / 10 * 3)):                 # two in three find no room
+        rx, rz = m.rng.uniform(.10, .55) , m.rng.uniform(.08, .32)
+        x = m.rng.uniform(left + rx, max(left + rx + .01, right - rx))
+        z = foot + rz + (_top(outline, x) - foot - 2 * rz) * m.rng.random() ** 1.8                 # most low down, where the damp is
+        if x + rx > right or z + rz > min(_top(outline, x + k * rx) for k in (-1, 0, 1)) - .12: continue
+        if any(abs(x - a) < rx * 1.3 + w and abs(z - b) < rz * 1.3 + h for a, b, w, h in taken): continue
+        patches.append(_crumbled(m.rng, x, z, rx, rz)); taken.append((x, z, rx, rz))
+    return patches
+
+
+def _crumbled(rng, x, z, rx, rz, points=34):
+    """The outline of a patch of lost plaster: a few large bays and many small teeth."""
+    a = np.linspace(0, 2 * np.pi, points, endpoint=False)
+    reach = 1 + sum(rng.uniform(.04, .16) * np.sin(k * a + rng.uniform(0, 6.3)) for k in (2, 3, 5)) + rng.uniform(-.09, .09, points)
+    return [(x + rx * r * math.cos(b), z + rz * r * math.sin(b)) for b, r in zip(a, np.minimum(reach, 1.28))]
 
 
 def _shrunk(hole, share):
@@ -185,6 +217,28 @@ def _across(loop, z):
     rise = b[:, 1] - a[:, 1]
     xs = a[:, 0] + (b[:, 0] - a[:, 0]) * np.clip((z - a[:, 1]) / np.where(np.abs(rise) < 1e-9, 1, rise), 0, 1)
     return float(xs.min()), float(xs.max())
+
+
+def crumbling(rng, profile):
+    """The top of a wall that has come down, from a rough line of (along, height) points: where the plaster ends, and where the bricks do."""
+    count = max(4, round((profile[-1][0] - profile[0][0]) / BRICK))
+    edges = np.linspace(profile[0][0], profile[-1][0], count + 1)
+    wander = np.convolve(rng.normal(0, .16, count + 4), (.2, .3, .3, .2), 'valid')[:count]
+    tall = np.interp((edges[1:] + edges[:-1]) / 2, *zip(*profile)) + wander
+    tall = np.maximum(np.round(tall / (COURSE * 2)) * COURSE * 2, .12)                             # broken along the courses
+    bricks = [(x, z) for a, b, z in zip(edges, edges[1:], tall) for x in (a, b)]
+    lower = [min(p) for p in zip(tall, np.append(tall[1:], tall[-1]))]
+    plaster = [(edges[0], max(.08, tall[0] - .1))] + [(x, max(.08, z - rng.uniform(.01, .30))) for x, z in zip(edges[1:-1], lower)]
+    return plaster + [(edges[-1], max(.08, tall[-1] - .1))], bricks
+
+
+def bare_bricks(m, at, outline, openings, look, thick=THICK):
+    """The bricks of a broken wall, which stand up higher than what is left of its plaster."""
+    foot = min(z for _, z in outline)
+    openings = [o for o in openings if o.z > foot + .01]                                           # a door is cut out of the lower edge
+    holes = [o.outline for o in openings]
+    m.polygon(look.core, outline, holes, at @ move(y=.02)); m.polygon(look.core, outline, holes, at @ move(y=thick - .02), back=True)
+    m.rim(look.core, outline, thick - .04, at, y=.02)
 
 
 def _splintered(m, at, torn, x, z, look, thick):
@@ -273,9 +327,9 @@ def _sash(m, at, o, look):
         for k in range(5):                                                                        # splinters left in the frame
             px, side = x + m.rng.uniform(-.45, .45) * w, m.rng.choice((-1, 1))
             edge = z + (.02 if side > 0 else h - .02)
-            m.polygon('Glass', [(px - .10, edge), (px + .13, edge), (px + m.rng.uniform(-.1, .1), edge + side * m.rng.uniform(.12, .45))], (),
+            m.polygon(look.glass, [(px - .10, edge), (px + .13, edge), (px + m.rng.uniform(-.1, .1), edge + side * m.rng.uniform(.12, .45))], (),
                       at @ move(y=.13))
-    else: m.polygon('Glass', o.outline, (), at @ move(y=.14))
+    else: m.polygon(look.glass, o.outline, (), at @ move(y=.14))
 
 
 def _boards(m, at, o):
@@ -353,7 +407,7 @@ def _door(m, at, o, look):
         ajar = at if o.state != 'open' else at @ move(cx - leaf / 2, .16) @ spin(1.9) @ move(leaf / 2 - 0, -.16) @ move(-cx)
         m.boxes(look.door, [((cx + (k - 1) * leaf / 3, .16, middle), (leaf / 3 - .004, .04, h)) for k in range(3)], ajar, grain=True)
         m.boxes(look.door, [((cx, .132, z + s * h), (leaf - .10, .025, .10)) for s in (.08, .45, .94)], ajar, grain=True)
-        if glazed: m.box('Glass', (cx, .134, z + h * .69), (leaf * .62, .02, h * .36), at)
+        if glazed: m.box(look.glass, (cx, .134, z + h * .69), (leaf * .62, .02, h * .36), at)
         m.box('Metal_Black', (cx + leaf * .38 * (1 if i == 0 else -1), .115, z + 1.0), (.03, .05, .14), ajar)
     if .10 < z < 1.2: steps(m, at @ move(x), w + .5, z)                  # a door higher up opens on a balcony
 

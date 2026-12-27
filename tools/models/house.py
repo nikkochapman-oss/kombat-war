@@ -97,10 +97,14 @@ class House:
         elif roof == 'flat': self._flat_top(w, cover)
         else:
             for side, along, up, radius in holes: self._hole(w.roof, side, along, up, radius)
-            roofs.finish(self.mesh, w.roof, cover, barge or look.trim)
+            self._cover(w, cover, barge or look.trim)
         if roof != 'burnt' and not holes: w.built = started, self.mesh.mark()
         self.wings.append(w)
         return w
+
+    def _cover(self, w, cover, trim): roofs.finish(self.mesh, w.roof, cover, trim)
+
+    def _small_roof(self, roof, cover, trim): roofs.finish(self.mesh, roof, cover, trim)
 
     @staticmethod
     def _shape(w, roof, ridge, tall, rise, low, reach, share, top, eave):
@@ -268,7 +272,7 @@ class House:
                 m.polygon(look.trim, [(0, w.tall - .05), (w.long(side), w.tall - .05)] + top[::-1], (), w.place(side))
         cx, cy = w.middle
         m.box('FloorBoards', (cx, cy, floor - .03), (w.x1 - w.x0, w.y1 - w.y0, .06), leave_out=('z-',))
-        roofs.finish(m, w.roof, cover or self.cover, look.trim)
+        self._small_roof(w.roof, cover or self.cover, look.trim)
         self.wings.append(w)
         return w
 
@@ -287,7 +291,7 @@ class House:
                 xs = [.07 + (long - .14) * i / count for i in range(count + 1)]
                 m.boxes(posts, [((x, .07, np.interp(x, *zip(*top)) / 2), (.12, .12, np.interp(x, *zip(*top)))) for x in xs], at, grain=True)
                 beam(m, posts, (0, .07, top[0][1] - .10), (long, .07, top[-1][1] - .10), .10, .16, at)
-        roofs.finish(m, w.roof, cover or self.cover, posts)
+        self._small_roof(w.roof, cover or self.cover, posts)
         self._fill_shelter(w, filled, low)
         w.open = True
         self.wings.append(w)
@@ -354,7 +358,7 @@ class House:
             m.boxes(look.trim, bars + [((k * (wide / 2 - .08), -deep / 2, floor + .90), (.07, deep, .06)) for k in (-1, 1)], at, grain=True)
         frame = at @ move(0, -deep / 2) @ spin(math.pi / 2)
         roof = roofs.gable(frame, deep / 2, wide / 2, tall + .05, wide * .28, .15, .20, reach=(0, .35))
-        roofs.finish(m, roof, cover or self.cover, look.trim)
+        self._small_roof(roof, cover or self.cover, look.trim)
         m.polygon(look.trim, [(-wide / 2, tall), (wide / 2, tall), (0, tall + .05 + wide * .28)], (), at @ move(0, -deep + .04))
 
     def canopy(self, w, side, along, wide=1.6, slot='Metal_Green'):

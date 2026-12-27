@@ -57,6 +57,51 @@ def poplar(seed, tall=15.0, wide=1.7):
     return m
 
 
+def birch(seed, tall=11.0, wide=2.1, slot='LeavesBirch'):
+    """A birch that has sown itself: white trunk, thin hanging twigs, and half of its leaves already down."""
+    m = Mesh('birch', seed)
+    rng, spots = m.rng, []
+    trunk = _branch(m, 'Bark_Pale', (0, 0, -.2), (*rng.normal(0, .5, 2), tall), .14, .015, 8, .02)
+    for k in range(34):
+        share = .22 + .74 * k / 34
+        root = np.array([np.interp(share * tall, trunk[:, 2], trunk[:, i]) for i in range(3)])
+        a, reach = k * 2.4 + rng.normal(0, .3), wide * math.sin(math.pi * (.25 + .72 * share)) * rng.uniform(.6, 1.1)
+        path = _branch(m, 'Bark', root, root + (math.cos(a) * reach, math.sin(a) * reach, reach * rng.uniform(.3, .9)), .028 * (1.2 - share), .006, 4)
+        for p in path[1:]:
+            for _ in range(2):
+                d = _unit(np.array([math.cos(a), math.sin(a), rng.uniform(-1.6, .2)]) + rng.normal(0, .4, 3))
+                spots.append((p + rng.normal(0, .15, 3), d))
+    _crown(m, slot, spots, .95, np.array([0, 0, tall * .6]), .5)
+    return m
+
+
+def bush(seed, tall=1.9, wide=1.3, slot='LeavesDull'):
+    """Elder and lilac gone wild: many stems from one root."""
+    m = Mesh('bush', seed)
+    rng, spots = m.rng, []
+    for k in range(11):
+        a, lean = k * 2.4, rng.uniform(.2, .9)
+        path = _branch(m, 'Bark', (0, 0, -.1), (math.cos(a) * wide * lean, math.sin(a) * wide * lean, tall * rng.uniform(.6, 1)), .022, .006, 4)
+        for p in path[2:]:
+            for _ in range(5): spots.append((p + rng.normal(0, .20, 3), _unit(np.array([math.cos(a) * .6, math.sin(a) * .6, .7]) + rng.normal(0, .6, 3))))
+    _crown(m, slot, spots, .62, np.array([0, 0, tall * .3]), .9)
+    return m
+
+
+def weed(seed, slot, area, size, cards=2):
+    """Crossed cards of one weed, lit from above."""
+    m = tuft(seed, area, (size, size), cards, .04)
+    m._parts[slot] = m._parts.pop('Grasses')
+    return m
+
+
+def litter(seed, area, size=1.1):
+    """Dead leaves lying flat."""
+    m = Mesh('litter', seed)
+    m.card('Litter', area, (size, size), move(z=.02) @ spin(-math.pi / 2, 'x') @ move(z=-size / 2))
+    return m
+
+
 def orchard_tree(seed, tall=6.2, wide=3.0, slot='LeavesApple'):
     """An apple or walnut tree in a yard: a short trunk, a few strong boughs, a round crown."""
     m = Mesh('orchard tree', seed)

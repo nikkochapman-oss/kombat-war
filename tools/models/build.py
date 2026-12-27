@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 import church
+import finished
 import landmarks
 import materials
 import props
@@ -87,9 +88,29 @@ def build_props():
     return entries
 
 
+def build_finished(names=()):
+    """The buildings one can go into: a file for each layer, and a floor plan for the rules."""
+    entries = []
+    for name, make in finished.FINISHED.items():
+        if names and name not in names: continue
+        h, folder, layers = make(), ART / 'models' / 'finished', {}
+        for layer, mesh in h.models(make.front).items():
+            mesh.name = f'SM_{name}_{layer}'
+            path = folder / f'{mesh.name}.glb'
+            mesh.save(path)
+            layers[layer] = describe(mesh, path)
+        plan = folder / f'{name}_plan.json'
+        plan.write_text(json.dumps(h.floor_plan(make.front), separators=(',', ':')) + '\n')
+        entries.append({'name': name, 'kind': make.kind, 'footprint': make.size, 'storeys': make.storeys, 'front': make.front, 'about': make.about,
+                        'plan': str(plan.relative_to(ART)), 'layers': layers})
+        print(name, {layer: e['triangles'] for layer, e in layers.items()}, flush=True)
+    return entries
+
+
 def build_models():
-    index = {'about': ABOUT, 'village': build_village(), 'props': build_props()}
+    index = {'about': ABOUT, 'village': build_village(), 'finished': build_finished(), 'props': build_props()}
     kept = {ART / e['file'] for part in ('village', 'props') for e in index[part]}
+    kept |= {ART / layer['file'] for e in index['finished'] for layer in e['layers'].values()}
     for old in (ART / 'models').rglob('*.glb'):
         if old not in kept: old.unlink()
     (ART / 'index.json').write_text(json.dumps(index, indent=1) + '\n')

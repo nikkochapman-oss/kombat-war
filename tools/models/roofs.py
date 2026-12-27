@@ -26,6 +26,11 @@ class Plane:
     outline: list
     name: str                            # front, back, left, right, or upper front ... for the steep and shallow halves of a mansard
     holes: list = field(default_factory=list)      # (x, up, radius) in metres on this plane
+    frayed: list = field(default_factory=list)     # bites out of a torn edge, given like holes
+    torn: list = None                              # the outline with that edge splintered, for boards and flat coverings
+
+    @property
+    def boards(self): return self.torn or self.outline
 
     def height(self, x, y):
         """Height of the plane, carried on for ever, over a point of the building."""
@@ -141,9 +146,9 @@ def mansard(frame, half, depth, tall, rise, out=GABLE_OUT, eave=.30):
 
 # ── Coverings ──
 
-def lay(m, plane, slot):
-    """Covers a plane with its material."""
-    name = slot.split('_')[0]
+def lay(m, plane, slot, plain=False):
+    """Covers a plane with its material. `plain` leaves out waves, seams and tiles, for seeing it from far away."""
+    name = '' if plain else slot.split('_')[0]
     {'Shifer': _corrugated, 'RustySheet': _sheet_iron, 'Metal': _seamed, 'ClayTile': _tiled}.get(name, _smooth)(m, plane, slot)
 
 
@@ -186,7 +191,7 @@ def _corrugated(m, plane, slot):
             slip, lean, lift = m.rng.normal(0, .010), m.rng.normal(0, .006), abs(m.rng.normal(0, .004))
             low = np.maximum(low, course * COURSE + (slip - .02 if course else slip * 2 - .02) + (xs - start) * lean)
             high = np.minimum(high, (course + 1) * COURSE + LAP)
-            low, high = _broken_away(m.rng, xs, low, high, plane.holes)
+            low, high = _broken_away(m.rng, xs, low, high, plane.holes + plane.frayed)
             _sheet(m, plane.place, slot, xs, low, high, course, lift, tile)
 
 
@@ -225,8 +230,8 @@ def _sheet_iron(m, plane, slot):
 
 def _smooth(m, plane, slot):
     """Tar paper, or a sheet of anything."""
-    m.polygon(slot, plane.outline, _torn_holes(m, plane), plane.place @ move(y=-.03))
-    m.rim(slot, plane.outline, .03, plane.place @ move(y=-.03))
+    m.polygon(slot, plane.boards, _torn_holes(m, plane), plane.place @ move(y=-.03))
+    m.rim(slot, plane.boards, .03, plane.place @ move(y=-.03))
 
 
 def _tiled(m, plane, slot):
@@ -242,7 +247,7 @@ def _tiled(m, plane, slot):
     for course in range(math.ceil(top / TILE_LONG - .02)):
         z0, z1 = course * TILE_LONG, min(top, (course + 1) * TILE_LONG)
         (l0, r0), (l1, r1) = (width_at(plane.outline, z) for z in (z0 + 1e-4, z1 - 1e-4))
-        for a, b in _between_holes(m.rng, min(l0, l1), max(r0, r1), (z0 + z1) / 2, plane.holes):
+        for a, b in _between_holes(m.rng, min(l0, l1), max(r0, r1), (z0 + z1) / 2, plane.holes + plane.frayed):
             low, high = (max(a, l0), min(b, r0)), (max(a, l1), min(b, r1))
             if high[1] <= high[0]: high = ((low[0] + low[1]) / 2,) * 2
             if low[1] <= low[0]: continue
@@ -274,7 +279,7 @@ def _between_holes(rng, left, right, z, holes):
 def under_side(m, plane, slot='WoodBrown'):
     """The boards under the covering, seen from below at the eaves, and the bared battens and rafters where a shell went through."""
     wide = [ragged(m.rng, x, z, r * 1.15, r * 1.1, 14, .1) for x, z, r in plane.holes]
-    m.polygon(slot, plane.outline, [_inside(hole, plane.outline) for hole in wide], plane.place @ move(y=.03), back=True)
+    m.polygon(slot, plane.boards, [_inside(hole, plane.outline) for hole in wide], plane.place @ move(y=.03), back=True)
     top, bars = max(p[1] for p in plane.outline), []
     for x, z, r in plane.holes:
         reach = r * 1.4
@@ -301,10 +306,10 @@ def _inside(hole, outline):
     return kept
 
 
-def finish(m, roof, cover, trim, underside='WoodBrown', barge=True):
+def finish(m, roof, cover, trim, underside='WoodBrown', barge=True, plain=False):
     """Covering, boards beneath, ridge caps and the boards along the gable edges."""
     for plane in roof.planes:
-        lay(m, plane, cover); under_side(m, plane, underside)
+        lay(m, plane, cover, plain); under_side(m, plane, underside)
     cap = cover if cover.startswith(('Metal', 'ClayTile')) else 'RustySheet'
     for start, end in roof.caps: m.tube(cap, [np.add(start, (0, 0, .035)), np.add(end, (0, 0, .035))], .085, 6)
     if barge:
@@ -313,6 +318,52 @@ def finish(m, roof, cover, trim, underside='WoodBrown', barge=True):
 
 def _barge_board(m, slot, start, end):
     beam(m, slot, np.add(start, (0, 0, -.05)), np.add(end, (0, 0, -.05)), .035, .19)
+
+
+def between(roof, left, right, rng):
+    """What is left of a roof between two places along x, None for as far as it goes, with torn edges where the rest came down."""
+    planes = []
+    for p in roof.planes:
+        outline, cuts = p.outline, []
+        for inside in _limits(p, left, right):
+            kept = []
+            for a, b in zip(outline, outline[1:] + outline[:1]):
+                if inside(a) >= 0: kept.append(a)
+                if (inside(a) >= 0) != (inside(b) >= 0):
+                    share = inside(a) / (inside(a) - inside(b))
+                    kept.append(tuple(u + (v - u) * share for u, v in zip(a, b))); cuts.append(kept[-1])
+            outline = kept
+        if len(outline) < 3: continue
+        holes = [hole for hole in p.holes if min((inside(hole[:2]) for inside in _limits(p, left, right)), default=1) > hole[2] * 1.3]
+        part = Plane(p.place, outline, p.name, holes)
+        for a, b in zip(cuts[::2], cuts[1::2]):
+            at = lambda share: np.add(a, np.subtract(b, a) * share)
+            part.frayed += [(*at(share), rng.uniform(.18, .75)) for share in np.arange(.06, 1, .13)]
+            inward = np.sign(np.mean(outline, 0)[0] - a[0])
+            teeth = [tuple(at(share) + (inward * rng.uniform(.02, .75), 0)) for share in np.linspace(.03, .97, 15)]
+            first = outline.index(a)
+            part.torn = outline[:first + 1] + teeth + outline[first + 1:] if outline[(first + 1) % len(outline)] == b else outline[:first] + teeth[::-1] + outline[first:]
+        planes.append(part)
+    low, high = -1e9 if left is None else left, 1e9 if right is None else right
+    caps = [(_clipped(a, b, low, high)) for a, b in roof.caps if max(a[0], b[0]) > low and min(a[0], b[0]) < high]
+    return Roof(planes, caps, [(a, b) for a, b in roof.slopes_ends if low < (a[0] + b[0]) / 2 < high])
+
+
+def _limits(plane, left, right):
+    """How far a point of a plane lies inside each of the limits along x, as functions."""
+    across, up, start = plane.place[0, 0], plane.place[0, 2], plane.place[0, 3]
+    limits = []
+    if left is not None: limits.append(lambda q: start + q[0] * across + q[1] * up - left)
+    if right is not None: limits.append(lambda q: right - start - q[0] * across - q[1] * up)
+    return limits
+
+
+def _clipped(a, b, low, high):
+    """A line cut off at two places along x."""
+    a, b = np.array(a, float), np.array(b, float)
+    if abs(b[0] - a[0]) < 1e-6: return a, b
+    at = lambda x: a + (b - a) * (np.clip(x, low, high) - a[0]) / (b[0] - a[0])
+    return at(a[0]), at(b[0])
 
 
 def burnt_rafters(m, frame, half, depth, tall, rise):
