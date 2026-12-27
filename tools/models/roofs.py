@@ -192,10 +192,10 @@ def _corrugated(m, plane, slot):
             low = np.maximum(low, course * COURSE + (slip - .02 if course else slip * 2 - .02) + (xs - start) * lean)
             high = np.minimum(high, (course + 1) * COURSE + LAP)
             low, high = _broken_away(m.rng, xs, low, high, plane.holes + plane.frayed)
-            _sheet(m, plane.place, slot, xs, low, high, course, lift, tile)
+            corrugated_sheet(m, plane.place, slot, xs, low, high, course, lift, tile)
 
 
-def _sheet(m, place, slot, xs, low, high, course, lift, tile):
+def corrugated_sheet(m, place, slot, xs, low, high, course, lift, tile):
     whole = high - low > .04
     if not (whole[:-1] & whole[1:] & (np.diff(xs) > 1e-4)).any(): return
     z = np.stack([low, high])

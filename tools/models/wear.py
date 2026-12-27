@@ -174,8 +174,7 @@ def moss(h, w, much):
             zs = np.array([0, high])
             if z + high > top - .2: continue
             wave = roofs.WAVE_HIGH * np.cos((xs + x) * 2 * np.pi / roofs.WAVE) * waves
-            points = np.stack([np.broadcast_to(xs + x, (2, len(xs))), np.broadcast_to(-wave - .066,
-                              (2, len(xs))), np.repeat(zs[:, None] + z, len(xs), 1)], -1)
+            points = np.stack(np.broadcast_arrays(xs + x, -wave - .066, zs[:, None] + z), -1)
             x0, y0, x1, y1 = STAINS['moss']
             u, v = x0 + (x1 - x0) * (xs / wide + .5), y1 + (y0 - y1) * zs / high
             h.mesh.grid('Stains', points, np.stack(np.meshgrid(u, v), -1), plane.place)
@@ -193,14 +192,12 @@ def roof_leaves(h, w, much):
             found = _slope(h, plane)
             if not found: continue
             x, z, _ = found
-            size = h.rng.uniform(.5, .9)
-            h.mesh.card('Litter', (*SCATTERED, FALLEN[0])[h.rng.integers(3)], (size, size), plane.place @
-                        move(x, -.075, z * .7) @ spin(h.rng.uniform(0, 6.3), 'y') @ move(z=-size / 2))
+            size, area = h.rng.uniform(.5, .9), (*SCATTERED, FALLEN[0])[h.rng.integers(3)]
+            h.mesh.card('Litter', area, (size, size), plane.place @ move(x, -.075, z * .7) @ spin(h.rng.uniform(0, 6.3), 'y') @ move(z=-size / 2))
 
 
 def mend(h, w, much):
     """Sheets put in over the years: some newer and paler, some of tin, one that has slipped."""
-    if w.roof is None or not len(w.roof.planes): return
     for plane in _shown(w):
         for _ in range(round(_area(plane) * much * .075)):
             found = _slope(h, plane, .8)
@@ -215,7 +212,7 @@ def mend(h, w, much):
                 place = place @ turned @ move(-xs[9], -.012, -course * roofs.COURSE - h.rng.uniform(.1, .3))
             low = np.full(19, course * roofs.COURSE + .01)
             slot = h.rng.choice(('Shifer', 'Shifer', 'RustySheet', 'Shifer_Red')) if not slip else 'Shifer'
-            roofs._sheet(h.mesh, place, slot, xs, low, low + roofs.COURSE + .10, course, .004, tile_of(slot))
+            roofs.corrugated_sheet(h.mesh, place, slot, xs, low, low + roofs.COURSE + .10, course, .004, tile_of(slot))
 
 
 def tin(h, w, side, along_, up, wide=1.3, high=1.1, weights=3):

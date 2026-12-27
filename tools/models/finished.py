@@ -259,7 +259,7 @@ def school(h):
                   back='wdwwwww../wwwwwww.w', right='.......d./.......d.', sag=.10)
     annex = h.wing((25.2, 3.6, 35.2, 12.4), 3.75, 'flat', front='.w.w.', left=None, right='.s.G', back='.s.s.',
                    look=BRICK.but(floor=.3, wall='BrickRed'), sizes={'w': (1.3, 1.3, 1.1), 'G': (2.3, 2.5, 0)}, over=1)
-    h.upper_floor(main, 1, 2, holes=[[(1.15, 9.6), (5.6, 9.6), (5.6, 13.05), (1.15, 13.05)]])
+    h.upper_floor(main, 1, holes=[[(1.15, 9.6), (5.6, 9.6), (5.6, 13.05), (1.15, 13.05)]])
     _stairwell(h)
     _school_rooms(h, main, annex)
     h.ceiling((.9, 2.7, 25.1, 13.3), EAVE)
@@ -286,18 +286,18 @@ def _stairwell(h):
 def _school_rooms(h, main, annex):
     green, blue = dict(paint='Plaster_White', dado='Plaster_Green'), dict(paint='Plaster_White', dado='Plaster_Blue')
     for level in (0, 1):
-        facts = dict(w=main, level=level, storeys=2)
+        facts = dict(w=main, level=level)
         doors = ((6.9, 9.14, 14.59, 17.04), (6.9, 10.6, 17.04))[level]
         gaps = [(x, .92, state) for x, state in zip(doors, ('open', 'ajar', 'open', 'open'))] + ([(11.84, 2.3, 'bare')] if level == 0 else [])
-        h.partition((1.16, 9.46), (24.84, 9.46), main, gaps, level, 2, .20)
-        for x in ((9.1, 11.5, 14.5, 17.0), (9.1, 17.0))[level]: h.partition((x, 2.96), (x, 9.36), main, (), level, 2, .20)
+        h.partition((1.16, 9.46), (24.84, 9.46), main, gaps, level, .20)
+        for x in ((9.1, 11.5, 14.5, 17.0), (9.1, 17.0))[level]: h.partition((x, 2.96), (x, 9.36), main, (), level, .20)
         for left, name in ((1.16, ('class 1', 'class 5')[level]), (17.10, ('class 2', 'class 9')[level])):
             _classroom(h, h.room(name, (left, 2.96, left + 7.8, 9.36), **facts, **(green if level == 0 else blue)), left > 9, level)
         h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'FloorBoards_Old')
-    hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, 2, **green, floor='Concrete')
-    cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, 2, **green)
-    sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, 2, paint='Plaster_White', dado='Plaster_Grey')
-    staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, 2, paint='PlasterInside_Ochre')
+    hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, **green, floor='Concrete')
+    cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, **green)
+    sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, paint='Plaster_White', dado='Plaster_Grey')
+    staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, paint='PlasterInside_Ochre')
     works = h.room('workshop', (25.2, 3.96, 34.84, 12.04), annex, paint='PlasterFlaked_White', floor='Concrete', skirting='WoodGrey')
     h.terrace('flat roof', (25.45, 3.85, 34.95, 12.15), 1, 3.95)
     with h.on(0):

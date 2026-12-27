@@ -120,10 +120,11 @@ class Layers(House):
 
     def _wall(self, w, side, row, roof, gable, attic, storeys, sizes):
         look, at, long = w.look, w.place(side), w.long(side)
-        height = (w.tall - look.floor) / storeys
+        w.storeys = storeys
+        height = self._storey(w)
         slope = w.roof.wall_top(*w.ends(side)) if w.roof else [(0, w.tall), (long, w.tall)]
         pointed, broken = max(z for _, z in slope) > w.tall + .05, self._broken.get(side)
-        w.openings[side], w.breaches[side], w.storeys, w.over = [], [], storeys, self._over
+        w.openings[side], w.breaches[side], w.over = [], [], self._over
         w.tops[side] = broken
         for level, letters in enumerate(row.split('/')):
             base = look.floor + level * height
@@ -148,7 +149,8 @@ class Layers(House):
             if broken: bare_bricks(self.mesh, at, [(0, low), (long, low)] + bricks[::-1], openings, look)
             else:
                 for (x0, z0), (x1, z1) in zip(outline[2:], outline[3:]):            # the top of the wall, seen when the roof is off
-                    self.mesh.raw('WoodBrown' if look.wooden else look.core, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
+                    slot = 'WoodBrown' if look.wooden else look.core
+                    self.mesh.raw(slot, [(x1, 0, z1), (x0, 0, z0), (x0, THICK, z0), (x1, THICK, z1)], [(0, 0, 1)] * 4,
                                   [(x1 / 3, 0), (x0 / 3, 0), (x0 / 3, THICK / 3), (x1 / 3, THICK / 3)], [(0, 1, 2), (0, 2, 3)], at)
         with self.on(lods=FARTHEST):
             m = self.mesh
@@ -160,8 +162,8 @@ class Layers(House):
 
     def _gable(self, w, side, top, slot, attic):
         with self.on(lods=NEAR): super()._gable(w, side, top, slot, attic)
-        with self.on(lods=FARTHEST): self.mesh.polygon(slot, [(0, w.tall), (w.long(side), w.tall)
-                     ] + [p for p in top[::-1] if p[1] > w.tall + .02], (), w.place(side))
+        shape = [(0, w.tall), (w.long(side), w.tall)] + [p for p in top[::-1] if p[1] > w.tall + .02]
+        with self.on(lods=FARTHEST): self.mesh.polygon(slot, shape, (), w.place(side))
 
     def _cover(self, w, cover, trim):
         """The roof, with a floor of boards under it that is the ceiling of the rooms below."""
@@ -199,31 +201,30 @@ class Layers(House):
         self.mesh.box('Concrete_Dark', ((x0 + x1) / 2, (y0 + y1) / 2, w.look.floor - .06),
                       (x1 - x0, y1 - y0, .08), leave_out=('x-', 'x+', 'y-', 'y+', 'z-'))
 
-    def upper_floor(self, w, level, storeys, holes=()):
+    def upper_floor(self, w, level, holes=()):
         """The slab between two storeys, open where the stairs come up."""
-        z = w.look.floor + level * (w.tall - w.look.floor) / storeys
-        with self.on(level): self._slab([(w.x0 + .1, w.y0 + .1), (w.x1 - .1, w.y0 + .1), (w.x1 - .1, w.y1 - .1),
-                     (w.x0 + .1, w.y1 - .1)], z - .02, SLAB, 'Concrete_Dark', 'Plaster_White', holes)
+        x0, y0, x1, y1 = w.x0 + .1, w.y0 + .1, w.x1 - .1, w.y1 - .1
+        z = w.look.floor + level * self._storey(w) - .02
+        with self.on(level): self._slab([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, SLAB, 'Concrete_Dark', 'Plaster_White', holes)
 
     # ── Rooms ──
 
-    def room(self, name, rect, w, level=0, storeys=1, paint='PlasterInside', dado=None, floor='FloorBoards_Old', skirting='Wood_Brown',
-             wrecked=False):
+    def room(self, name, rect, w, level=0, paint='PlasterInside', dado=None, floor='FloorBoards_Old', skirting='Wood_Brown', wrecked=False):
         """A room by the clear space between its walls. Its paint, floor and skirting boards are drawn when the building is finished."""
-        height = (w.tall - w.look.floor) / storeys
-        made = Room(name, *rect, level, w.look.floor + level * height, height - (SLAB if level < storeys - 1 else 0),
+        made = Room(name, *rect, level, w.look.floor + level * self._storey(w), self._headroom(w, level),
                     dict(paint=paint, dado=dado, floor=floor, skirting=skirting, wrecked=wrecked))
         self.rooms.append(made)
         return made
+
+    def _headroom(self, w, level): return self._storey(w) - (SLAB if level < w.storeys - 1 else 0)
 
     def terrace(self, name, rect, level, z, floor='Roofing'):
         """A flat roof that people step out on."""
         self.rooms.append(Room(name, *rect, level, z, 9.0, dict(floor=floor, wrecked=True)))
 
-    def partition(self, start, end, w, doors=(), level=0, storeys=1, thick=.14, high=None, trim='Wood_White', leaf='Wood_White'):
+    def partition(self, start, end, w, doors=(), level=0, thick=.14, trim='Wood_White', leaf='Wood_White'):
         """A wall between rooms from `start` to `end`. `doors` are (metres along, width, state), state being open, shut, or bare without a leaf."""
-        height = (w.tall - w.look.floor) / storeys
-        z, high = w.look.floor + level * height, high or height - (SLAB if level < storeys - 1 else 0)
+        z, high = w.look.floor + level * self._storey(w), self._headroom(w, level)
         long = math.dist(start, end)
         at = move(*start, z) @ spin(math.atan2(end[1] - start[1], end[0] - start[0]))
         outline = [(0, 0)]
@@ -240,13 +241,13 @@ class Layers(House):
 
     def _inner_door(self, at, wide, tall, thick, state, trim, leaf):
         m = self.mesh
-        m.boxes(trim, [((k * (wide / 2 + .03), 0, tall / 2), (.08, thick + .05, tall))
-                for k in (-1, 1)] + [((0, 0, tall + .03), (wide + .14, thick + .05, .08))], at, grain=True)
+        m.boxes(trim, [((k * (wide / 2 + .03), 0, tall / 2), (.08, thick + .05, tall)) for k in (-1, 1)]
+                + [((0, 0, tall + .03), (wide + .14, thick + .05, .08))], at, grain=True)
         if state == 'bare': return
         swing = at @ move(-wide / 2 + .02) @ spin({'open': 1.75, 'shut': 0}.get(state, .7))
         half = wide / 2 - .03
-        m.boxes(leaf, [((half, 0, tall / 2), (2 * half, .035, tall - .03))] + \
-                [((half, 0, tall * s), (2 * half - .2, .055, tall * .36)) for s in (.25, .72)], swing)
+        m.boxes(leaf, [((half, 0, tall / 2), (2 * half, .035, tall - .03))]
+                + [((half, 0, tall * s), (2 * half - .2, .055, tall * .36)) for s in (.25, .72)], swing)
         m.boxes('Metal_Grey', [((2 * half - .07, 0, 1.0), (.10, .13, .025))], swing)
 
     def _paint_rooms(self):
@@ -254,9 +255,8 @@ class Layers(House):
         for r in self.rooms:
             with self.on(r.level, CLOSE):
                 m = self.mesh
-                x0, y0, x1, y1 = r.x0, r.y0, r.x1, r.y1
-                m.polygon(r.look['floor'], [(x0 - .08, y0 - .08), (x1 + .08, y0 - .08),
-                          (x1 + .08, y1 + .08), (x0 - .08, y1 + .08)], (), move(z=r.z + .012) @ LEVEL_UP)
+                x0, y0, x1, y1 = r.x0 - .08, r.y0 - .08, r.x1 + .08, r.y1 + .08                 # a little under the walls
+                m.polygon(r.look['floor'], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], (), move(z=r.z + .012) @ LEVEL_UP)
                 if r.look['wrecked']: continue
                 for side in SIDES:
                     at, long = r.at(side, 0), r.long(side)
@@ -335,9 +335,9 @@ class Layers(House):
             (ax, ay, _), (bx, by, _) = w.roof.caps[0]
             along = (x - w.x0) / (w.x1 - w.x0) if abs(bx - ax) > abs(by - ay) else (y - w.y0) / (w.y1 - w.y0)
             over = (x > w.x0 - .6) & (x < w.x1 + .6) & (y > w.y0 - .6) & (y < w.y1 + .6)
-            hang = np.sin(np.pi * np.clip(along, 0, 1)) ** .8 * (1 + .35 * np.sin(along * 9 + 1)) * \
-                          np.clip((z - w.tall + .2) / (ridge - w.tall + .2), 0, 1)
-            moved[:, 2] -= deep * hang * over
+            up = np.clip((z - w.tall + .2) / (ridge - w.tall + .2), 0, 1)                         # 0 at the eave, 1 at the ridge
+            hang = np.sin(np.pi * np.clip(along, 0, 1)) ** .8 * (1 + .35 * np.sin(along * 9 + 1))
+            moved[:, 2] -= deep * hang * up * over
         return moved
 
     def _merged(self, layer, lod):
