@@ -191,6 +191,11 @@ bool takeIn(const Battle& battle, Casualty& casualty, Action& action, int by);
 /** At the end of a round: points that the enemy has taken are lost. */
 void holdPoints(Battle& battle, Outcome& outcome);
 
+// ── Leaving.cpp ──
+
+/** At the end of a round: people who stand beside an empty target with no enemy near blow it up, even if their rockets are gone. */
+void destroyByHand(Battle& battle, Outcome& outcome);
+
 // ── Reactions.cpp ──
 
 /** What a unit's shot takes: a round, and with a big gun the time to load the next one. */

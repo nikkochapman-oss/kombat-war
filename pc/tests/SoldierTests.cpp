@@ -198,8 +198,8 @@ TEST("the battle ends when the player's own people are gone, and replays from it
 }
 
 TEST("nobody starts in a wall or off the battlefield") {
-    CHECK(testGroup().size() == 6);
-    for (const TestMission mission : {TestMission::Hold, TestMission::Assault}) {
+    CHECK(testGroup(TestMission::Hold).size() == 6 && testGroup(TestMission::FirstContact).size() == 4);
+    for (const TestMission mission : {TestMission::Hold, TestMission::Assault, TestMission::Raid, TestMission::FirstContact}) {
         const Battle battle = fight(1, mission);
         for (const Unit& unit : battle.units) {
             const Ground under = battle.map->kindAt(unit);

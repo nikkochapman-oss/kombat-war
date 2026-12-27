@@ -75,6 +75,8 @@ std::vector<const Unit*> onTheGround(const std::vector<const Unit*>& units) {
 // ── What is a shot worth? ──
 
 std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot slot) {
+    const auto wish = now.wishes.find(unit.id);
+    const double reach = wish == now.wishes.end() || wish->second.opensWithin == 0 ? MW + MH : wish->second.opensWithin;
     std::vector<bool> inView;
     for (const Unit* foe : now.foes) inView.push_back(hasLine(now.battle, unit, *foe));
     std::optional<Shot> best;
@@ -87,12 +89,12 @@ std::optional<Shot> bestShot(const Situation& now, const Unit& unit, WeaponSlot 
         if (weapon.slot != slot || weapon.clouds || (whyNoWeapon(unit, weapon) != Refusal::Allowed && !canSnap)) continue;
         for (std::size_t i = 0; i < now.foes.size(); i++) {
             const Unit& foe = *now.foes[i];
-            if ((weapon.need == Need::Los && !inView[i]) || gap(unit, foe) > weapon.range + .5) continue;
+            if ((weapon.need == Need::Los && !inView[i]) || gap(unit, foe) > std::min(weapon.range + .5, reach)) continue;
             const double grudge = grudgeAgainst(now, unit, foe);
             if (!usesPoints(unit)) consider(weapon, foe, 1);
             else {
                 for (const FireMode mode : {FireMode::Burst, FireMode::Snap, FireMode::Aimed}) {
-                    if (!hasMode(weapon, mode)) continue;
+                    if (!hasMode(weapon, mode) || (mode == FireMode::Aimed && unit.skill < REGULAR)) continue; // poor soldiers just let fly
                     const Weapon way = inMode(weapon, mode);
                     if (canPay(unit, way.points)) consider(way, foe, worthOfVolleys(unit, way) * grudge);
                 }

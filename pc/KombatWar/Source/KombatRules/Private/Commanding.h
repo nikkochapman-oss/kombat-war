@@ -23,6 +23,8 @@ struct Situation {
     const Known& known;
     const Memory& memory;
     const std::map<int, Wish>& wishes; // of those who fight in a band, by unit id
+    int lastContact = 0;               // round in which this side last saw an enemy on the ground, or 0
+    bool isEnemyLeaving = false;       // all that is known of him has drawn back
 };
 
 /** A weapon, what to aim it at, and what that is worth. */

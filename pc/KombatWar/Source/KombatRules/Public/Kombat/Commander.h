@@ -25,6 +25,7 @@ struct Wish {
     double standOff = 0;     // near enough to the goal, in metres
     double stride = 0;       // metres that are worth as much as one point
     double stealth = 0;      // weight of being seen, there and on the way
+    double opensWithin = 0;  // metres at which he opens fire, or 0 for as far as the weapon reaches
     int order = 0;           // the lowest act first
     bool stays = false;      // does not move
     bool suppresses = false; // fires to keep heads down, so that others can move
@@ -62,6 +63,8 @@ private:
     /** What one side knows and wants. */
     struct Mind {
         Memory memory;
+        int lastContact = 0;          // round
+        double nearest = MW + MH;     // metres that the enemy has been from the goal at his closest
         std::map<int, BandLog> logs;  // by number of the band
         std::map<int, Wish> wishes;   // by unit id, for those who fight in a band
     };

@@ -84,6 +84,7 @@ struct Unit : Point {
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     int band = 0;                      // number in Plan::bands, from 1
+    bool isTarget = false;             // what the player has come for, see Leaving.h
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
 
@@ -168,6 +169,7 @@ struct PlannedUnit : Point {
     std::optional<Veteran> veteran{};
     bool isGuard = false;              // stays near the place where it starts
     int band = 0;                      // number in Plan::bands, from 1
+    bool isTarget = false;             // what the player has come for, see Leaving.h
 };
 /** Enemies who come onto the field at their end of the map when a round begins. */
 struct Wave {
@@ -190,13 +192,14 @@ struct Plan {
     std::optional<Area> area;          // the part of the map that is fought over
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
+    int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
 /** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
 enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
-enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken };
+enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they came for, and have left
 struct Verdict {
     int winner = 0;
     Ending why{};

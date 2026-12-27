@@ -9,6 +9,7 @@ constexpr std::array<double, 6> HOLDS_UNTIL = {.3, .4, .5, .6, .7, .85}; // shar
 constexpr double WITHOUT_LEADER = .75;  // and the share of that when the leader is gone
 constexpr double APART = 14;            // metres between people who fall back to the same place
 constexpr double TAKEN_WITHIN = 30;     // an enemy this close to where somebody fell has taken his position
+constexpr double OPENS_WITHIN = 150;    // metres at which they give their positions away, unless they are under fire already
 constexpr double IN_REACH = 90;         // metres that good soldiers go to take it back
 
 // Probe and assault
@@ -19,9 +20,13 @@ constexpr double TRAILS_BY = 80;        // metres behind them
 constexpr double IN_CONTACT = 220, CLOSE_COMBAT = 60; // metres to an enemy
 constexpr double LEAD = 50;             // metres that one half gets ahead before it covers the other
 constexpr double RUSH = .7;             // factor on the fear of those who move while others fire
+constexpr double ONWARD = 35;           // metres that are worth one point to an attacker, who must leave cover to get anywhere
+constexpr double MARCHING = 20;         // the same for those who expect nobody
+constexpr double IN_COLUMN = 15, WALKING_PACE = 45; // metres that men on foot keep behind a vehicle, and that it drives in a round so as not to lose them
 
 // Infiltrate
 constexpr double UNSEEN = 1.4;          // weight of being noticed
+constexpr double CREEPING = 25;         // metres that are worth one point to somebody who has time
 constexpr double GATHERED_WITHIN = 30;  // metres
 constexpr double ENOUGH_GATHERED = .6;  // share of those who are left
 constexpr int HIDES_FOR = 9;            // rounds, and then they strike with whoever is there
@@ -73,6 +78,10 @@ const Sighting* nearestSighting(const Memory& memory, Point at, double within) {
 /** Can he keep the enemy's heads down while others move? */
 bool isGunner(const Unit& unit) { return !isSoldier(unit) || weaponOf(kindOf(unit), WeaponId::Pk); }
 
+bool isGood(const Council& council) { return rankOf(council.people) >= SEASONED; }
+
+void attack(const Council& council, Point objective);
+
 // ── Defend ──
 
 Point beside(Point place, std::size_t index, std::size_t count) { return {place.x + (static_cast<double>(index) - static_cast<double>(count - 1) / 2) * APART, place.z}; }
@@ -98,14 +107,16 @@ const Sighting* intruder(const Council& council) {
 
 void defend(const Council& council) {
     const auto& [now, band, log, people, wishes] = council;
+    if (now.isEnemyLeaving && isGood(council)) return attack(council, now.battle.goal); // not without a parting shot
     if (mustFallBack(council)) council.begin(log.stage + 1);
     const bool isFallingBack = log.stage > 0 && council.roundsInStage() == 0;
-    const Sighting* target = rankOf(people) >= SEASONED && !isFallingBack ? intruder(council) : nullptr;
+    const Sighting* target = isGood(council) && !isFallingBack ? intruder(council) : nullptr;
     for (std::size_t i = 0; i < people.size(); i++) {
         const Unit& unit = *people[i];
         Wish wish = ownWish(now, unit);
         wish.prize = 0;
         wish.sharesGround = true;
+        if (isSoldier(unit) && unit.pressure == 0) wish.opensWithin = OPENS_WITHIN;
         wish.suppresses = isGunner(unit) && (isFallingBack || target);
         wish.stays = isGunner(unit) && isFallingBack; // the machine guns leave last
         wish.order = wish.suppresses ? 0 : 1;
@@ -127,6 +138,7 @@ void probe(const Council& council) {
     for (std::size_t i = 0; i < council.people.size(); i++) {
         Wish wish = ownWish(council.now, *council.people[i]);
         wish.fear = RECKLESS;
+        wish.stride = MARCHING;
         wish.stays = i >= sent;
         council.wishes[council.people[i]->id] = wish;
     }
@@ -160,12 +172,19 @@ void trail(const Council& council, const std::vector<const Unit*>& vanguard) {
     }
 }
 
-/** Those with machine guns, or half of the band, fire while the others move. When the others are well ahead, they change over. */
+/**
+ * Those with machine guns, or half of the band, fire while the others move. When the others are well ahead, they change over.
+ * If the enemy leaves, good soldiers go after him. The others take the ground and stay there.
+ */
 void attack(const Council& council, Point objective) {
     const auto& [now, band, log, people, wishes] = council;
     const Sighting* contact = nullptr;
     for (const Unit* unit : people) {
         if (!contact) contact = nearestSighting(now.memory, *unit, IN_CONTACT);
+    }
+    if (contact && now.isEnemyLeaving) {
+        if (isGood(council)) objective = *contact;
+        else contact = nullptr;
     }
     const bool goesTogether = contact && isLed(council) && people.size() > 1;
     std::vector<const Unit*> cover, movers;
@@ -177,6 +196,7 @@ void attack(const Council& council, Point objective) {
     for (const Unit* unit : people) {
         Wish wish = ownWish(now, *unit);
         wish.goal = objective;
+        wish.stride = contact ? ONWARD : MARCHING;
         if (gap(objective, now.battle.goal) > 1) wish.prize = 0;
         if (goesTogether) {
             const bool covers = std::ranges::find(cover, unit) != cover.end();
@@ -191,13 +211,37 @@ void attack(const Council& council, Point objective) {
     }
 }
 
+Point objectiveOf(const Council& council) { return council.band.places.empty() ? Point(council.now.battle.goal) : council.band.places.front(); }
+
 void assault(const Council& council) {
     if (council.log.stage == WAITING) {
         const std::vector<const Unit*> vanguard = council.band.behind ? peopleOf(council.now.battle, council.people.front()->side, council.band.behind) : std::vector<const Unit*>{};
         if (canWait(council, vanguard)) return trail(council, vanguard);
         council.begin(ATTACKING);
     }
-    attack(council, council.band.places.empty() ? Point(council.now.battle.goal) : council.band.places.front());
+    attack(council, objectiveOf(council));
+}
+
+// ── Column ──
+
+void march(const Council& council) {
+    const auto& [now, band, log, people, wishes] = council;
+    if (now.lastContact > 0 || people.size() < log.people.size()) log.stage = ATTACKING;
+    if (log.stage == ATTACKING) return attack(council, objectiveOf(council));
+    const auto lead = std::ranges::find_if(people, [](const Unit* unit) { return !isSoldier(*unit); });
+    const Unit& first = lead == people.end() ? *people.front() : **lead;
+    const Point objective = objectiveOf(council);
+    const double pace = std::min(1.0, WALKING_PACE / std::max(1.0, gap(first, objective)));
+    const Point next = {first.x + (objective.x - first.x) * pace, first.z + (objective.z - first.z) * pace};
+    for (const Unit* unit : people) {
+        Wish wish = ownWish(now, *unit);
+        wish.goal = unit == &first ? next : Point(first);
+        wish.standOff = unit == &first ? 0 : IN_COLUMN;
+        wish.stride = MARCHING;
+        wish.prize = 0;
+        wish.order = unit == &first ? 0 : 1;
+        wishes[unit->id] = wish;
+    }
 }
 
 // ── Infiltrate ──
@@ -218,6 +262,7 @@ void infiltrate(const Council& council) {
         wish.prize = 0;
         wish.fear = CAREFUL;
         wish.stealth = UNSEEN;
+        wish.stride = CREEPING;
         wish.isQuiet = !isFound(now, *unit);
         wishes[unit->id] = wish;
     }
@@ -261,6 +306,7 @@ void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std
             case Way::Straight: break;
             case Way::Defend: defend(council); break;
             case Way::Assault: assault(council); break;
+            case Way::Column: march(council); break;
             case Way::Probe: probe(council); break;
             case Way::Infiltrate: infiltrate(council); break;
         }

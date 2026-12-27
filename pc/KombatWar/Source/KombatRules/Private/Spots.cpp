@@ -141,7 +141,7 @@ std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& rea
     std::optional<Point> best;
     for (const Point at : candidates(now, unit)) {
         const double cost = reach.cost[cellAt(at)];
-        if (cost > unit.left || crowded(now.battle, unit, at)) continue;
+        if (cost > unit.left || !isInArea(now.battle, at) || crowded(now.battle, unit, at)) continue;
         const double risk = wish.stealth > 0 ? wish.stealth * exposureOnWay(now, unit, reach, at) : 0;
         const Tryout tryout(now, unit, at, cost);
         const double value = rateSpot(now, unit, wish, !isStill && !wish.isQuiet) - risk;

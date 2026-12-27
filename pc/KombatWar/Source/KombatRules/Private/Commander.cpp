@@ -5,6 +5,7 @@ namespace {
 
 constexpr double HOPELESS = .75;   // trouble at the gun or the wheel that is worth a turn to end
 constexpr int REMEMBERS_FOR = 3;   // rounds
+constexpr double DRAWN_BACK = 60;  // metres further from the goal than before: the enemy is leaving
 constexpr double CLOSE_LOOK = 60, BODY_SEEN_FROM = 240; // metres from which it is certain that nobody is there any more, or that he has fallen
 
 /** Drones scout and strike first, then the howitzer, vehicles and squads, so each acts on what the last one found. */
@@ -102,7 +103,8 @@ std::optional<Outcome> getLow(const Situation& now, Unit& unit, const Wish& wish
 std::optional<Outcome> getUp(const Situation& now, Unit& unit, const Wish& wish) {
     const Posture upright = wish.stealth > 0 ? Posture::Crouch : Posture::Stand;
     if (!isSoldier(unit) || unit.moved || wish.stays || unit.posture == upright || unit.pressure > 45) return std::nullopt;
-    return gap(unit, wish.goal) > std::max(40.0, wish.standOff) ? doPose(now.battle, unit, upright) : std::nullopt;
+    const bool wantsToGo = gap(unit, wish.goal) > std::max(40.0, wish.standOff) && pickSpot(now, unit, flood(now.battle, unit, unit.left));
+    return wantsToGo ? doPose(now.battle, unit, upright) : std::nullopt;
 }
 
 /** Snap shots would give away whoever has to stay unseen. */
@@ -230,7 +232,12 @@ std::optional<Outcome> Commander::step(Battle& battle) {
 
     Mind& mind = minds[static_cast<std::size_t>(battle.side)];
     remember(battle, foes, known, mind.memory);
-    const Situation now{battle, foes, known, mind.memory, mind.wishes};
+    if (!onTheGround(foes).empty()) mind.lastContact = battle.turn;
+    double distance = MW + MH;
+    for (const auto& [id, sighting] : mind.memory) distance = std::min(distance, gap(sighting, battle.goal));
+    mind.nearest = std::min(mind.nearest, distance);
+    const bool isEnemyLeaving = !mind.memory.empty() && distance > mind.nearest + DRAWN_BACK;
+    const Situation now{battle, foes, known, mind.memory, mind.wishes, mind.lastContact, isEnemyLeaving};
     planBands(now, battle.side, mind.logs, mind.wishes);
     std::ranges::stable_sort(group, {}, [&](const Unit* unit) {
         const auto wish = mind.wishes.find(unit->id);

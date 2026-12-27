@@ -1,0 +1,348 @@
+#include "Commanding.h"
+#include "Kombat/Leaving.h"
+#include "Kombat/TestBattle.h"
+#include "Scene.h"
+#include "Testing.h"
+
+using namespace kombat;
+
+namespace {
+
+/** Bands of side 1 on the open field, whose plans can be read. Side 0 is the enemy they know of as long as he is in `memory`. */
+struct Field1 {
+    Battle battle;
+    Memory memory;
+    std::map<int, BandLog> logs;
+    std::map<int, Wish> wishes;
+    int lastContact = 0;
+    bool isEnemyLeaving = false;
+
+    Field1(std::initializer_list<Placed> list, std::vector<Band> bands) : battle(scene(list)) {
+        battle.plan = Plan{};
+        battle.plan->bands = std::move(bands);
+        for (Unit& unit : battle.units) unit.band = unit.side;
+    }
+    Unit& unit(std::size_t number) { return unitAt(battle, number); }
+    const Wish& wish(std::size_t number) { return wishes.at(unit(number).id); }
+    void rank(int skill) {
+        for (Unit& one : battle.units) one.skill = skill;
+    }
+    void plan() {
+        std::vector<const Unit*> foes;
+        const Known known = knownEnemies(battle, 1);
+        for (const Unit& one : battle.units) {
+            if (known.contains(one.id)) foes.push_back(&one);
+        }
+        planBands({battle, foes, known, memory, wishes, lastContact, isEnemyLeaving}, 1, logs, wishes);
+    }
+    void planNextRound() {
+        battle.turn++;
+        plan();
+    }
+    void lose(std::size_t number) { battle.units.erase(std::next(battle.units.begin(), static_cast<std::ptrdiff_t>(number))); }
+};
+
+constexpr KindId MAN = KindId::RuRifle, GUNNER = KindId::RuGunner;
+
+bool isAt(Point a, Point b) { return gap(a, b) < 1; }
+
+} // namespace
+
+// ── Defend ──
+
+TEST("defenders fall back when enough of them are lost, poor soldiers sooner than good ones") {
+    const auto [x, z] = openField();
+    const Point second = {x + 60, z};
+    for (const int skill : {CONSCRIPT, VETERAN}) {
+        Field1 field({{1, MAN, x, z}, {1, MAN, x + 10, z}, {1, MAN, x + 20, z}, {1, MAN, x + 30, z}, {1, GUNNER, x + 40, z}}, {{Way::Defend, {second}}});
+        field.rank(skill);
+        field.plan();
+        CHECK(isAt(field.wish(1).goal, field.unit(1)));
+        field.lose(1);
+        field.lose(1);
+        field.planNextRound();
+        const bool hasFallenBack = gap(field.wish(0).goal, second) < 40;
+        CHECK(hasFallenBack == (skill == CONSCRIPT));
+        if (hasFallenBack) CHECK(field.wish(2).stays && field.wish(2).suppresses && field.wish(2).order < field.wish(0).order); // the machine gun covers the others
+    }
+}
+
+TEST("good defenders take a lost position back, unless the enemy there is too strong") {
+    const auto [x, z] = openField();
+    for (const int skill : {CONSCRIPT, SEASONED}) {
+        for (const int intruders : {1, 4}) {
+            Field1 field({{1, MAN, x, z}, {1, MAN, x + 30, z}, {1, MAN, x + 40, z}, {1, MAN, x + 50, z}, {1, MAN, x + 60, z}}, {{Way::Defend, {}}});
+            field.rank(skill);
+            field.plan();
+            field.lose(1);
+            for (int i = 0; i < intruders; i++) field.memory[90 + i] = {{x + 28 + i, z}, 2, 0, 0};
+            field.planNextRound();
+            const bool strikesBack = gap(field.wish(0).goal, {x + 30, z}) < 10;
+            CHECK(strikesBack == (skill == SEASONED && intruders == 1));
+        }
+    }
+}
+
+TEST("defenders share out the ground in front of them") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x + 90, z}, {1, MAN, x + 100, z}, {1, MAN, x + 110, z}}, {{Way::Defend, {}}});
+    field.battle.side = 1;
+    Commander commander;
+    while (commander.step(field.battle)) {}
+    std::set<int> faces;
+    for (const Unit& unit : field.battle.units) {
+        CHECK(unit.sector.has_value());
+        if (unit.sector) faces.insert(static_cast<int>(unit.sector->face * 10));
+    }
+    CHECK(faces.size() == 3);
+}
+
+TEST("defenders let the enemy come close before they fire, unless they are under fire themselves") {
+    const auto [x, z] = openField();
+    for (const double pressure : {0.0, 30.0}) {
+        Field1 field({{1, MAN, x, z}, {0, KindId::UaRifle, x + 190, z}}, {{Way::Defend, {}}});
+        field.unit(0).pressure = pressure;
+        field.battle.side = 1;
+        field.battle.at = 1;
+        Commander commander;
+        while (commander.step(field.battle)) {}
+        CHECK(field.battle.units.front().loud == (pressure > 0));
+    }
+}
+
+// ── Probe and assault ──
+
+TEST("conscripts are sent forward three at a time") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 5, z}, {1, MAN, x + 10, z}, {1, MAN, x + 15, z}, {1, MAN, x + 20, z}}, {{Way::Probe, {}}});
+    const auto going = [&] { return std::ranges::count_if(field.wishes, [](const auto& entry) { return !entry.second.stays; }); };
+    field.plan();
+    CHECK(going() == 3);
+    field.planNextRound();
+    CHECK(going() == 5);
+}
+
+TEST("experienced men wait behind them until enough enemies have given themselves away") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x + 60, z}, {1, MAN, x, z}, {1, MAN, x + 5, z}}, {{Way::Assault, {}, 2}, {Way::Probe, {}}});
+    field.unit(0).band = 2;
+    field.plan();
+    CHECK(isAt(field.wish(1).goal, field.unit(0)) && field.wish(1).standOff > 50 && field.wish(1).stealth > 0);
+    field.memory[90] = {{x + 150, z}, 2, 1, 2};
+    field.memory[91] = {{x + 160, z}, 2, 1, 2};
+    field.planNextRound();
+    CHECK(field.wish(1).standOff == 0 && !isAt(field.wish(1).goal, field.unit(0)));
+}
+
+TEST("in an assault the machine gun fires while the others move behind smoke") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 5, z}, {1, GUNNER, x + 10, z}, {0, KindId::UaRifle, x + 150, z}}, {{Way::Assault, {{x + 190, z}}}});
+    field.memory[field.unit(3).id] = {field.unit(3), 1, 0, 0};
+    field.plan();
+    CHECK(field.wish(2).suppresses && field.wish(2).stays && field.wish(2).order < field.wish(0).order);
+    CHECK(!field.wish(0).stays && field.wish(0).screens && !field.wish(0).suppresses);
+    field.unit(0).x = field.unit(1).x = x + 120; // they are well ahead, so it is their turn to cover
+    field.planNextRound();
+    CHECK(field.wish(0).suppresses && !field.wish(2).suppresses && !field.wish(2).stays);
+}
+
+TEST("without its leader an assault falls apart into single men") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 5, z}, {1, GUNNER, x + 10, z}, {0, KindId::UaRifle, x + 150, z}}, {{Way::Assault, {{x + 190, z}}}});
+    field.memory[field.unit(3).id] = {field.unit(3), 1, 0, 0};
+    field.plan();
+    field.lose(0);
+    field.planNextRound();
+    CHECK(!field.wish(1).suppresses && !field.wish(0).screens);
+}
+
+TEST("experienced soldiers hit whoever has been firing first, and poor ones never take careful aim") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {0, KindId::UaRifle, x + 100, z + 10}, {0, KindId::UaRifle, x + 104, z - 10}}, {{Way::Assault, {}}});
+    const std::vector<const Unit*> foes = {&field.unit(1), &field.unit(2)};
+    const Known known = {field.unit(1).id, field.unit(2).id};
+    field.memory[field.unit(2).id] = {field.unit(2), 1, 2, 1};
+    const Situation now{field.battle, foes, known, field.memory, field.wishes};
+    for (const int skill : {CONSCRIPT, VETERAN}) {
+        field.unit(0).skill = skill;
+        const std::optional<Shot> shot = bestShot(now, field.unit(0), WeaponSlot::Main);
+        CHECK(shot && shot->target.unit == &field.unit(skill == VETERAN ? 2 : 1));
+        CHECK(shot && (skill == VETERAN || shot->weapon.mode != FireMode::Aimed));
+    }
+}
+
+TEST("a column rolls at walking pace until it meets somebody, and then fights") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, KindId::Btr, x + 20, z}}, {{Way::Column, {{x + 190, z}}}});
+    field.plan();
+    CHECK(gap(field.wish(1).goal, field.unit(1)) < 50 && isAt(field.wish(0).goal, field.unit(1)) && field.logs[1].stage == 0);
+    field.lastContact = 1;
+    field.planNextRound();
+    CHECK(field.logs[1].stage == 1 && isAt(field.wish(1).goal, {x + 190, z}));
+}
+
+TEST("good soldiers go after an enemy who leaves, the others take the ground and stay") {
+    const auto [x, z] = openField();
+    for (const int skill : {RESERVIST, SEASONED}) {
+        Field1 field({{1, MAN, x, z}, {1, MAN, x + 10, z}}, {{Way::Assault, {}}});
+        field.battle.goal = {{{x + 40, z}, 20, ""}, {}, 100, {}};
+        field.rank(skill);
+        field.isEnemyLeaving = true;
+        field.memory[90] = {{x + 180, z}, 1, 0, 0};
+        field.plan();
+        CHECK(isAt(field.wish(0).goal, skill == SEASONED ? Point{x + 180, z} : Point{x + 40, z}));
+    }
+}
+
+// ── Infiltrate ──
+
+TEST("infiltrators stay quiet and low until they have gathered, and then strike together") {
+    const auto [x, z] = openField();
+    const Point meeting = {x + 150, z};
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 5, z}, {1, MAN, x + 10, z}}, {{Way::Infiltrate, {meeting}}});
+    field.plan();
+    CHECK(field.wish(0).isQuiet && field.wish(0).stealth > 0 && isAt(field.wish(0).goal, meeting));
+    field.unit(0).x = field.unit(1).x = meeting.x;
+    field.planNextRound();
+    CHECK(!field.wish(0).isQuiet && isAt(field.wish(0).goal, field.battle.goal));
+}
+
+TEST("an infiltrator who is under fire defends himself") {
+    const auto [x, z] = openField();
+    Field1 field({{1, MAN, x, z}, {1, MAN, x + 5, z}}, {{Way::Infiltrate, {{x + 150, z}}}});
+    field.unit(0).pressure = 20;
+    field.plan();
+    CHECK(!field.wish(0).isQuiet && field.wish(1).isQuiet);
+}
+
+TEST("somebody is easier to notice in front of an enemy than behind a wall") {
+    const Map& map = *mapOf(MapId::Village);
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, 1);
+    battle.goal.x = battle.goal.z = 0; // nobody looks out from there
+    const WallPost post = map.shelter.wallPosts[0][5];
+    Unit& man = battle.units.front();
+    Memory memory;
+    const std::map<int, Wish> wishes;
+    const auto exposureFrom = [&](double side) {
+        man.x = post.x;
+        man.z = post.z;
+        memory[1] = {{post.x + side * post.outX * 40, post.z + side * post.outZ * 40}, 1, 0, 0};
+        return exposureOf({battle, {}, {}, memory, wishes}, man);
+    };
+    CHECK(exposureFrom(1) > exposureFrom(-1));
+}
+
+// ── What the computer may know ──
+
+TEST("the computer's orders do not change with an enemy whom it has never seen") {
+    std::vector<Order> orders;
+    for (const double moved : {0.0, 40.0}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 3);
+        for (Unit& unit : battle.units) {
+            if (unit.side == 0) unit.x -= moved; // out of sight behind the houses either way
+        }
+        CHECK(knownEnemies(battle, 1).empty());
+        applyOrder(battle, order::End{});
+        Commander enemy;
+        while (enemy.step(battle)) {}
+        if (moved == 0) orders = battle.orders;
+        else CHECK(battle.orders.size() == orders.size() && std::ranges::equal(battle.orders, orders, {}, &Order::index, &Order::index));
+    }
+    CHECK(orders.size() > 3);
+}
+
+// ── Raids, and leaving ──
+
+namespace {
+
+Unit& gunOf(Battle& battle) { return *std::ranges::find_if(battle.units, &Unit::isTarget); }
+
+void moveOwn(Battle& battle, Point at) {
+    for (Unit& unit : battle.units) {
+        if (unit.side == 0) static_cast<Point&>(unit) = at;
+    }
+}
+
+} // namespace
+
+TEST("a raid is over when the target is destroyed and everybody is out, on whichever way") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+    const Area area = areaOf(battle);
+    CHECK(isRaid(battle) && !mayLeave(battle));
+    moveOwn(battle, {600, area.bottom - 5});
+    CHECK(!haveLeft(battle));
+    battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
+    CHECK(isTargetHit(battle) && haveLeft(battle));
+    battle.units.front().z = 700;
+    CHECK(!haveLeft(battle));
+    for (const Point out : {Point{area.left + 5, area.bottom - 80}, Point{area.right - 5, area.bottom - 80}, Point(battle.collectionPoints.front())}) CHECK(isWayOut(battle, out));
+    CHECK(!isWayOut(battle, {area.right - 5, area.top + 100}));
+    moveOwn(battle, {600, area.bottom - 5});
+    checkVictory(battle);
+    CHECK(battle.over && battle.over->winner == 0 && battle.over->why == Ending::Away);
+}
+
+TEST("nobody who still lives is left behind in a raid") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+    battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
+    moveOwn(battle, {600, 880});
+    battle.casualties.push_back({{600, 700}, 99, 1, KindId::UaRifle, "", Severity::Serious, 3, true, false, false, 0});
+    CHECK(!haveLeft(battle));
+    battle.casualties.back().severity = Severity::Deadly;
+    CHECK(haveLeft(battle));
+}
+
+TEST("the empty gun can be blown up by hand, but not with an enemy beside it") {
+    for (const bool isGuarded : {false, true}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Raid, 1);
+        const Point gun = gunOf(battle);
+        CHECK(whyNoDriving(gunOf(battle)) != Refusal::Allowed && !isManned(gunOf(battle), Station::Gun));
+        for (Unit& unit : battle.units) {
+            if (unit.side == 1 && !unit.isTarget) static_cast<Point&>(unit) = isGuarded ? Point{gun.x + 10, gun.z} : Point{400, 530};
+        }
+        Outcome outcome;
+        destroyByHand(battle, outcome);
+        CHECK(!isTargetHit(battle));
+        static_cast<Point&>(battle.units.front()) = {gun.x - 8, gun.z};
+        destroyByHand(battle, outcome);
+        CHECK(isTargetHit(battle) == !isGuarded);
+    }
+}
+
+TEST("whoever has held long enough may go or stay, and is not beaten for leaving the square") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, 1);
+    battle.hold[1] = battle.goal.win[1];
+    Battle later = battle;
+    checkVictory(battle);
+    CHECK(battle.over && battle.over->winner == 1);
+    later.turn = later.plan->leaveFrom;
+    checkVictory(later);
+    CHECK(!later.over && mayLeave(later));
+    moveOwn(later, {600, 880});
+    checkVictory(later);
+    CHECK(later.over && later.over->winner == 0 && later.over->why == Ending::Away);
+}
+
+TEST("an attack is not beaten as long as more of it is on the way") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, 1);
+    checkVictory(battle);
+    CHECK(!battle.over);
+    battle.turn = battle.plan->waves.back().round;
+    battle.side = 1;
+    checkVictory(battle);
+    CHECK(battle.over && battle.over->winner == 0);
+}
+
+TEST("every wave of the test missions has room to arrive") {
+    for (const TestMission mission : {TestMission::Hold, TestMission::Raid, TestMission::FirstContact}) {
+        const Battle battle = newTestBattle(mapOf(MapId::Village), mission, 1);
+        for (const Wave& wave : battle.plan->waves) {
+            for (const PlannedUnit& unit : wave.units) {
+                const Point at = flip(unit);
+                const Ground under = battle.map->kindAt(at);
+                CHECK(isInArea(battle, at) && under != Ground::House && under != Ground::Obstacle);
+                CHECK(unit.band <= static_cast<int>(battle.plan->bands.size()));
+            }
+        }
+    }
+}
