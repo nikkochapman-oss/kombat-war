@@ -91,6 +91,18 @@ TEST("whoever lies still in a wood is not found by an attack drone 45 m away, an
     CHECK(isFoundFromAbove(Posture::Prone, false, KindId::Zala));
 }
 
+TEST("the computer searches with an attack drone right at the goal, where its cheap camera shows something") {
+    const Point goal = mapOf(MapId::River)->goal;
+    Battle battle = scene({{0, KindId::UaPilot, goal.x, goal.z + 280}, {1, KindId::RuRifle, 900, 60}, {0, KindId::Fpv, goal.x, goal.z + 260}});
+    const int drone = unitAt(battle, 2).id;
+    findUnit(battle, drone)->pilot = unitAt(battle, 0).id;
+    Commander commander;
+    while (battle.turn < 3) {
+        if (!commander.step(battle)) applyOrder(battle, order::End{});
+    }
+    CHECK(gap(*findUnit(battle, drone), goal) < 90);
+}
+
 // ── The shotgun ──
 
 TEST("a shotgun is good against a drone close by, and no rifle is") {

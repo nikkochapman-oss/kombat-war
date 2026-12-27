@@ -170,7 +170,7 @@ Plan raidTheGun() {
     guards.back().veteran = PlannedUnit::Veteran{0, kindOf(Msta).hp, {}, std::nullopt, 0}; // nobody is in it
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
     addEnemies(guards, RESERVIST, 1, {{{641, 697}, RuRifle}});
-    addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuGunner}, {{608, 744}, RuRifle}});
+    addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuRifle}, {{608, 744}, RuRifle}});
     for (PlannedUnit& guard : guards) {
         guard.isGuard = true;
         guard.holdsFire = !guard.isTarget;
