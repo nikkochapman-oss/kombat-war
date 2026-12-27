@@ -13,7 +13,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, noise
 
-from finished import FINISHED
+from build import FINISHED
 from materials import ART
 from picture import _list, camera, fresh, haze, material, overcast, put, render
 from scene import _copied, _scatter
@@ -39,10 +39,14 @@ LEFT_LYING = (('car_shot', -4.5, 2.3, 1.45), ('car_burnt', 21.5, 6.8, .5), ('cra
 class Yard:
     """The street with everything on it. What is hidden for one picture can be shown again for the next."""
 
+    places, puddles_at = PLACES, PUDDLES
+    ground_over, grass_over = (-85, 150, -50, 120), (-60, 100, -30, 75)      # x0, x1, y0, y1
+    lived_in = -41, -16, 5.4, 24                                              # the garden of people who still live there
+
     def __init__(self, seed=3):
         self.rng = random.Random(seed)
         self.parts = {}
-        for name, (x, y, turn) in PLACES.items():
+        for name, (x, y, turn) in self.places.items():
             for file in sorted(HOUSES.glob(f'SM_{name}_*.glb')):
                 layer = file.stem.split('_', 2)[2]
                 if not layer.startswith('far'): self.parts[name, layer] = put(file, x, y, 0, turn)
@@ -58,7 +62,7 @@ class Yard:
         return min(street, lane)
 
     def in_house(self, x, y, margin=.1):
-        for name, (cx, cy, turn) in PLACES.items():
+        for name, (cx, cy, turn) in self.places.items():
             dx, dy, (wide, deep) = x - cx, y - cy, FINISHED[name].size
             a, b = dx * math.cos(turn) - dy * math.sin(turn), dx * math.sin(turn) + dy * math.cos(turn)
             if abs(a) < wide / 2 + margin and abs(b) < deep / 2 + margin: return True
@@ -80,8 +84,9 @@ class Yard:
 
     # ── Ground ──
 
-    def ground(self, x0=-85, x1=150, y0=-50, y1=120, step=.4):
+    def ground(self, step=.4):
         """One sheet: turf, mud where people walk, the street with grass eating into its edges, water in the low places."""
+        x0, x1, y0, y1 = self.ground_over
         xs, ys = np.arange(x0, x1, step), np.arange(y0, y1, step)
         points = [(x, y, self.height(x, y)) for y in ys for x in xs]
         mesh = bpy.data.meshes.new('ground')
@@ -110,7 +115,7 @@ class Yard:
 
     def puddles(self):
         """Water stands level, so it shows only where the ground dips below it."""
-        for x, y, r, level in PUDDLES:
+        for x, y, r, level in self.puddles_at:
             angle = np.linspace(0, math.tau, 26)[:-1]
             mesh = bpy.data.meshes.new('puddle')
             mesh.from_pydata([(x + r * math.cos(a) * (1 + .15 * math.sin(3 * a)), y + r * .7 * math.sin(a), level)
@@ -120,7 +125,8 @@ class Yard:
 
     # ── What grows ──
 
-    def grass(self, count=600000, x0=-60, x1=100, y0=-30, y1=75):
+    def grass(self, count=600000):
+        x0, x1, y0, y1 = self.grass_over
         spots = defaultdict(list)
         for _ in range(count):
             x, y = self.rng.uniform(x0, x1), self.rng.uniform(y0, y1)
@@ -128,7 +134,7 @@ class Yard:
             far, trod, patch = self.off_road(x, y), self.trodden(x, y), noise.noise((x * .16, y * .16, 2))
             if far < .5 * self.rng.random() - .35 and self.rng.random() > .012 + .10 * (abs(noise.noise((x * .55, y * .55, 21))) < .035): continue
             if self.rng.random() < trod * 1.25 or self.rng.random() > .75 + .6 * patch: continue
-            if -41 < x < -16 and 5.4 < y < 24:                                                  # the garden of people who still live there
+            if self.lived_in[0] < x < self.lived_in[1] and self.lived_in[2] < y < self.lived_in[3]:
                 thick = noise.noise((x * .4, y * .4, 41)) + .35                                 # grazed short, longer in patches
                 if self.rng.random() < .55 + thick:
                     spots['grass_dull'].append((x, y, self.rng.uniform(0, 6.3), self.rng.uniform(.26, .40) + .25 * max(0, thick)))
@@ -257,19 +263,74 @@ PICTURES = {
 }
 
 
+# ── The eight houses at the crossroads, in two rows that all face the viewer ──
+
+ROW, BACK_ROW = 15.5, 59.5                                                    # how far north the middles of the two rows stand
+LANE_Y = 43.0                                                                 # the lane in front of the second row
+
+
+class Crossroads(Yard):
+    places = {'homestead': (-46, ROW, .04), 'brick': (-16, ROW - 1, math.pi - .05), 'timber': (13, ROW, .03), 'shop': (43, ROW, math.pi + .03),
+              'ochre': (-44, BACK_ROW - 1, -.03), 'culture': (-15, BACK_ROW, .02), 'burnt': (14, BACK_ROW, math.pi - .04), 'flats': (44, BACK_ROW, math.pi)}
+    puddles_at = ((-32, .6, 2.4, -.03), (-4, -1, 2.2, -.03), (28, 42.6, 2.2, -.05), (30, .8, 2.0, -.03), (-30, 43.4, 2.0, -.05))
+    ground_over, grass_over = (-120, 130, -40, 170), (-76, 78, -22, 92)
+    lived_in = -56, -32, 47, 70
+
+    def off_road(self, x, y):
+        street = abs(y - .4 * math.sin(x * .05)) - ROAD_HALF - .35 * noise.noise((x * .3, 0, 1))
+        return min(street, abs(y - LANE_Y) - 1.9 - .5 * noise.noise((x * .2, 0, 6)), abs(x + 30.5) - 1.6 if 0 < y < LANE_Y else 99)
+
+    def trodden(self, x, y):
+        gates = max(math.exp(-((x - cx - 1) ** 2 + (y - cy + 12) ** 2) / 9) for cx, cy, _ in self.places.values())
+        return min(1, gates + .75 * math.exp(-(max(0, self.off_road(x, y)) / 1.1) ** 2))
+
+    def trees(self):
+        for name, x, y, size in (('tree_old', -61, 24, 1), ('tree_birch_b', 28.5, 24, .8), ('tree_apple', -2, 28, .9), ('tree_walnut', 58, 32, .9), ('tree_old', -29, 66, .9),
+                                 ('tree_birch_a', 29, 70, .8), ('tree_birch_b', -1.5, 50, .6), ('bush_a', -31.5, 9, 1), ('bush_b', 28, 8, 1.1), ('bush_a', 58, 8, 1.1), ('bush_a', 0, 6, .9),
+                                 ('bush_b', 29.5, 50, 1.2), ('bush_a', 60, 52, 1)):
+            self.prop(name, x, y, self.rng.uniform(0, 6), size)
+        for _ in range(230):
+            x, y = self.rng.uniform(-115, 125), self.rng.uniform(78, 165)
+            kind = self.rng.choice(('tree_birch_a', 'tree_birch_b', 'bush_a', 'bush_a', 'tree_old', 'tree_poplar_b', 'tree_walnut'))
+            if self.rng.random() < (y - 70) / 50: self.prop(kind, x, y, self.rng.uniform(0, 6), self.rng.uniform(.7, 1.15))
+
+    def street_things(self):
+        for style, start, end, gaps, missing, tilt in (
+                ('fence_wattle', (-59, 4.6), (-33, 4.8), ((6, 8),), .1, .03), ('fence_concrete', (-28, 4.4), (-3, 4.5), ((5, 7),), .05, .02),
+                ('fence_boards', (.5, 4.6), (26, 4.8), ((5, 7), (10, 11)), .2, .1), ('fence_boards', (-59, 48), (-59, 70), (), .1, .03),
+                ('fence_pickets_green', (-57, 47.4), (-32, 47.2), ((6, 8),), .04, .01), ('fence_pickets_faded', (1, 47.6), (12, 47.6), (), .35, .12),
+                ('fence_boards', (-31.8, 5), (-31.6, 26), (), .15, .06), ('fence_wattle', (28.4, 27), (28.4, 5), (), .25, .05)):
+            self.fence(style, start, end, gaps, missing, tilt)
+        for name, x, y, turn in (('car_shot', -22, 1.4, 1.4), ('car_burnt', 21, -1.2, 1.9), ('crater_a', -7.5, 1.6, 0), ('crater_b', 4, 44.8, 0), ('sandbags_nest', 33, 1.8, -1.5),
+                                 ('tank_trap', 30, -2, .4), ('tank_trap_wired', 31.5, 3.4, 1.3), ('barrels', 57, 21, .4), ('well', -40, 7.4, .1), ('log_pile', -61, 14, 1.5),
+                                 ('bales_round', -57, 62, .3), ('crates', 40, 5.6, .1), ('rubble', 17, 46.6, .3), ('concrete_blocks', 52, 41.4, .1), ('gate', -46.5, 47.3, 0)):
+            self.prop(name, x, y, turn, z=.02)
+        poles = [(x, -4.4) for x in (-70, -40, -8, 24, 56)]
+        for x, y in poles: self.prop('utility_pole', x, y, math.pi / 2 + .05)
+        for a, b in zip(poles, poles[1:]):
+            for k in (-.6, -.2, .3, .7): self.wire((a[0], a[1] + k, 8.05), (b[0], b[1] + k, 8.05), .7)
+
+
+NO_ROOFS = {name: ('storey0', 'storey1') for name in Crossroads.places}
+OVERVIEWS = {'crossroads': ((-34, -48, 50), (1, 31, 0), 34, {}), 'crossroads_rooms': ((-24, -30, 72), (0, 34, 0), 38, NO_ROOFS)}
+
+
 def main(folder, *names):
     folder = Path(folder).resolve(); folder.mkdir(parents=True, exist_ok=True)
-    fresh()
-    yard = Yard()
-    yard.ground(); yard.trees(); yard.street_things(); yard.grass()
-    overcast()
-    for name in names or PICTURES:
-        at, target, lens, lifted = PICTURES[name]
-        for house in PLACES: yard.show(house, *lifted.get(house, ()))
-        camera(at, target, lens)
-        render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, sheets=64)
-        haze(folder / f'{name}.png')
-        print(name, flush=True)
+    for scene, pictures in ((Yard, PICTURES), (Crossroads, OVERVIEWS)):
+        wanted = [name for name in pictures if name in names or not names]
+        if not wanted: continue
+        fresh()
+        yard = scene()
+        yard.ground(); yard.trees(); yard.street_things(); yard.grass()
+        overcast()
+        for name in wanted:
+            at, target, lens, lifted = pictures[name]
+            for house in yard.places: yard.show(house, *lifted.get(house, ()))
+            camera(at, target, lens)
+            render(folder / f'{name}.png', WIDTH, SAMPLES, 1.1, sheets=64)
+            haze(folder / f'{name}.png', *(() if scene is Yard else (70, 330)))
+            print(name, flush=True)
 
 
 if __name__ == '__main__': main(*sys.argv[1:])

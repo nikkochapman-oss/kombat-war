@@ -99,7 +99,7 @@ class House:
         self._inside(w, roof, storeys, rooms)
         if roof == 'burnt':
             frame, half, depth = w.frame(ridge)
-            roofs.burnt_rafters(self.mesh, frame, half, depth, tall, rise)
+            with self.on(ROOF): roofs.burnt_rafters(self.mesh, frame, half, depth, tall, rise)
         elif roof == 'flat': self._flat_top(w, cover)
         else:
             for side, along, up, radius in holes: self._hole(w.roof, side, along, up, radius)

@@ -11,10 +11,12 @@ import subprocess
 import sys
 
 import church
-import finished
+import crossroads  # noqa: F401 (adds its houses to FINISHED)
+import finished  # noqa: F401
 import landmarks
 import materials
 import props
+from layers import FINISHED
 from materials import ART
 from village import DESIGNS
 
@@ -96,12 +98,12 @@ def build_props():
 def build_finished():
     """The buildings one can go into: a file for each layer, and a floor plan for the rules."""
     entries = []
-    for name, make in finished.FINISHED.items():
+    for name, make in FINISHED.items():
         h, folder, layers = make(), ART / 'models' / 'finished', {}
         for layer, mesh in h.models(make.front).items():
             mesh.name = f'SM_{name}_{layer}'
             path = folder / f'{mesh.name}.glb'
-            mesh.save(path)
+            mesh.save(path, compact=True)
             layers[layer] = describe(mesh, path)
         plan = folder / f'{name}_plan.json'
         plan.write_text(json.dumps(h.floor_plan(make.front), separators=(',', ':')) + '\n')

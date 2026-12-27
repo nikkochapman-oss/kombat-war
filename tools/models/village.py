@@ -4,7 +4,7 @@ Every function draws the building of one place in the map's list. Its number is 
 left corner of the footprint, the street in front; the footprint is what the rules hold to be solid, so each design fills it with
 what a homestead has: summer kitchen, sheds, cellar, garage, firewood. See house.py for the words used here.
 """
-from house import draw_twice
+from house import ROOF, draw_twice
 from mesh import move, spin
 from walls import Look
 
@@ -585,7 +585,7 @@ def _(h):
     """The house of culture at the crossroads: ochre with white columns, a hall behind."""
     main = h.wing((.8, 2.6, 17.4, 11.0), 6.2, 'hip', 'x', 2.5, storeys=2, front='w.w.D.D.w.w/w.w.w.w.w.w', left='.w.w./.w.w.', right='..w./.w.w.',
                   back='w.w.w.w/w.w.w.w')
-    _columns(h, main, 8.3, 7.2, 1.9)
+    columns(h, main, 8.3, 7.2, 1.9)
     h.wing((17.4, 3.6, 23.2, 11.6), 3.4, 'hip', 'y', 1.8, front='w.w', left=None, right='.w.w.', back='.d.', look=h.look.but(corners=''))
     h.wing((1.4, 11.0, 15.0, 17.3), 4.0, 'gable', 'x', 2.0, front=None, left='.W.', right='.d.', back='.W.W.W.',
            look=h.look.but(corners='', wall='PlasterFlaked_Ochre'), cover='Shifer', rooms=False)
@@ -691,21 +691,24 @@ def _balcony(h, w, along, up, wide):
                  + [((k * (wide / 2 - .04), -.45, 1.0), (.05, .95, .05)) for k in (-1, 1)], at)
 
 
-def _columns(h, w, along, wide, deep):
+def columns(h, w, along, wide, deep):
     """Four round columns under a pediment, two storeys high."""
     at, floor, tall = w.place('front', along), w.look.floor, w.tall - .35
-    for i in range(4):
-        x = (i - 1.5) * (wide - .7) / 3
-        h.mesh.turned('Plaster_White', [(.33, floor), (.33, floor + .15), (.27, floor + .2), (.23, tall - .25), (.30, tall - .12), (.30, tall)],
-                      at @ move(x, -deep + .35), 18)
     h.mesh.box('Concrete', (0, -deep / 2, floor / 2), (wide, deep, floor), at)
     h.mesh.boxes('Concrete', [((0, -deep - .15 - .3 * i, floor - .15 * (i + 1) - .075), (wide - 1, .32, .15)) for i in range(3)], at)
-    h.mesh.box('Plaster_White', (0, -deep / 2, tall + .17), (wide + .1, deep + .1, .36), at)
-    crown = [(-wide / 2 - .2, tall + .35), (wide / 2 + .2, tall + .35), (0, tall + 1.75)]
-    h.mesh.plate('Plaster_White', crown, .25, (), at @ move(0, -deep - .05))
-    for k in (-1, 1):
-        h.mesh.boxes('RustySheet', [((k * wide / 4, -deep / 2 + .6, tall + 1.08), ((wide / 2 + .3) * 1.075, deep + 1.4, .04), spin(k * .376, 'y'))],
-                     at)
+    with h.on(1):
+        for i in range(4):
+            x = (i - 1.5) * (wide - .7) / 3
+            h.mesh.turned('Plaster_White', [(.33, floor), (.33, floor + .15), (.27, floor + .2), (.23, tall - .25), (.30, tall - .12), (.30, tall)],
+                          at @ move(x, -deep + .35), 18)
+    with h.on(ROOF):
+        h.mesh.box('Plaster_White', (0, -deep / 2, tall + .17), (wide + .1, deep + .1, .36), at)
+        crown = [(-wide / 2 - .2, tall + .35), (wide / 2 + .2, tall + .35), (0, tall + 1.75)]
+        h.mesh.plate('Plaster_White', crown, .25, (), at @ move(0, -deep - .05))
+        for k in (-1, 1):
+            h.mesh.boxes('RustySheet', [((k * wide / 4, -deep / 2 + .6, tall + 1.08), ((wide / 2 + .3) * 1.075, deep + 1.4, .04), spin(k * .376, 'y'))],
+                         at)
+
 
 
 def _vent(h, x, y, up):

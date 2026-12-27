@@ -11,6 +11,8 @@ from collections import defaultdict
 
 import bpy  # noqa: F401 (must come before mathutils, which it provides)
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from mathutils.geometry import tessellate_polygon
 
 from materials import tile_of
@@ -270,6 +272,21 @@ class Mesh:
                 while (cut := _halved(*part, longest)) is not None: part = cut
                 parts[i] = part
 
+    def drop_slivers(self, least):
+        """Takes out every surface that is on average narrower than `least` metres: from far away nobody sees the edge of a board."""
+        for slot, parts in self._parts.items():
+            for i, (points, normals, uvs, triangles) in enumerate(parts):
+                if not len(triangles): continue
+                links = coo_matrix((np.ones(2 * len(triangles)), (triangles[:, [0, 1]].ravel(), triangles[:, [1, 2]].ravel())), (len(points),) * 2)
+                count, island = connected_components(links, False)
+                a, b, c = (points[triangles[:, k]] for k in range(3))
+                area = np.bincount(island[triangles[:, 0]], np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2, count)
+                low, high = np.full((count, 3), np.inf), np.full((count, 3), -np.inf)
+                np.minimum.at(low, island, points); np.maximum.at(high, island, points)
+                wide = area / np.maximum(np.linalg.norm(high - low, axis=1), 1e-9)
+                used, again = np.unique(triangles[wide[island[triangles[:, 0]]] >= least], return_inverse=True)
+                parts[i] = points[used], normals[used], uvs[used], again.reshape(-1, 3)
+
     def bend(self, moved):
         """Moves every point to where `moved(points)` says: old houses sag and lean."""
         for parts in self._parts.values():
@@ -327,9 +344,10 @@ class Mesh:
         for slot, parts in other._parts.items():
             for part in parts: self.raw(slot, *part, at)
 
-    def save(self, path):
+    def save(self, path, compact=False):
+        """Writes the file. `compact` stores normals in a third of the space (KHR_mesh_quantization): half a degree off at most."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots]))
+        path.write_bytes(_glb(self.name, [(slot, *self.joined(slot)) for slot in self.slots], compact))
 
 
 def _halved(points, normals, uvs, triangles, longest):
@@ -391,16 +409,18 @@ def _smooth_normals(points, triangles):
 
 # ── The .glb file ──
 
-FLOAT, SHORT, INT, ARRAY, ELEMENTS = 5126, 5123, 5125, 34962, 34963
+FLOAT, SHORT, INT, BYTE, ARRAY, ELEMENTS = 5126, 5123, 5125, 5120, 34962, 34963
+EXTRA = ['KHR_mesh_quantization']
 
 
-def _glb(name, parts):
+def _glb(name, parts, compact=False):
     """One mesh with one primitive for each slot. Materials are only names; no pictures inside."""
     blobs, views, accessors, primitives = [], [], [], []
 
     def store(array, kind, component, target, **limits):
         data = array.tobytes()
         views.append({'buffer': 0, 'byteOffset': sum(map(len, blobs)), 'byteLength': len(data), 'target': target})
+        if component == BYTE: views[-1]['byteStride'] = 4                                      # three bytes and one to fill up
         blobs.append(data + b'\0' * (-len(data) % 4))
         accessors.append({'bufferView': len(views) - 1, 'componentType': component, 'count': array.size if kind == 'SCALAR' else len(array),
                           'type': kind, **limits})
@@ -412,16 +432,21 @@ def _glb(name, parts):
         primitives.append({'material': number, 'indices': store(triangles.astype('<u4' if wide else '<u2').ravel(), 'SCALAR',
                                                                 INT if wide else SHORT, ELEMENTS), 'attributes': {
             'POSITION': store(points, 'VEC3', FLOAT, ARRAY, min=points.min(0).tolist(), max=points.max(0).tolist()),
-            'NORMAL': store(normals, 'VEC3', FLOAT, ARRAY), 'TEXCOORD_0': store(uvs.astype('<f4'), 'VEC2', FLOAT, ARRAY)}})
+            'NORMAL': store(_as_bytes(normals), 'VEC3', BYTE, ARRAY, normalized=True) if compact else store(normals, 'VEC3', FLOAT, ARRAY),
+            'TEXCOORD_0': store(uvs.astype('<f4'), 'VEC2', FLOAT, ARRAY)}})
     binary = b''.join(blobs)
     text = json.dumps({
         'asset': {'version': '2.0', 'generator': 'Kombat-War tools/models'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': name,
                 'mesh': 0}],
         'meshes': [{'name': name, 'primitives': primitives}], 'materials': [{'name': slot} for slot, *_ in parts],
-        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(binary)}]}, separators=(',', ':')).encode()
+        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(binary)}],
+        **({'extensionsUsed': EXTRA, 'extensionsRequired': EXTRA} if compact else {})}, separators=(',', ':')).encode()
     text += b' ' * (-len(text) % 4)
     return struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(binary)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s',
             len(binary), b'BIN\0') + binary
+
+
+def _as_bytes(normals): return np.column_stack([np.round(normals * 127), np.zeros(len(normals))]).astype(np.int8)
 
 
 def read_glb(path):
@@ -433,6 +458,9 @@ def read_glb(path):
     def fetch(number):
         a = text['accessors'][number]
         view, wide = text['bufferViews'][a['bufferView']], {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+        if a['componentType'] == BYTE:
+            found = np.frombuffer(binary, np.int8, a['count'] * 4, view['byteOffset']).reshape(-1, 4)[:, :3] / np.float32(127)
+            return found / np.linalg.norm(found, axis=1)[:, None]
         kind = {FLOAT: '<f4', SHORT: '<u2', INT: '<u4'}[a['componentType']]
         found = np.frombuffer(binary, kind, a['count'] * wide, view['byteOffset'])
         return found.reshape(-1, wide) if wide > 1 else found

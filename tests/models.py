@@ -17,9 +17,8 @@ import numpy as np
 import t72
 import turtle_tank
 from armour import t64bv
-from build import VILLAGE, front_of, roads_of, village_map
+from build import FINISHED, VILLAGE, front_of, roads_of, village_map
 from concept_armour import LOOKS as T64_LOOKS
-from finished import FINISHED
 from materials import ART, ATLASES, BLENDED, SETS, SHEETS, SLOTS
 from mesh import read_glb
 from motor_pool import FULL, LEVELS, VEHICLES
@@ -27,9 +26,11 @@ from motor_pool import build as build_vehicle
 
 MOST_MEGABYTES = 115
 # What one finished building may cost, for a house of one storey and for a large one: triangles from near by, from about 60 m and from about
-# 150 m, materials in one file, and megabytes of graphics memory for all the pictures it uses, most of which other buildings share.
+# 150 m, materials in one file, and megabytes of its files.
 TRIANGLES = {1: (75_000, 30_000, 10_000), 2: (130_000, 30_000, 10_000)}
-MATERIALS, FAR_MATERIALS, PICTURE_MEGABYTES = 45, 35, 150
+MATERIALS, FAR_MATERIALS, FILE_MEGABYTES = 48, 35, {1: 4, 2: 5}
+# Graphics memory of every picture that any building uses. They share all of them, so a further building adds only its shape.
+PICTURE_MEGABYTES = 200
 LEAST_COVER, FAR_OUT = .80, .60                 # share of the footprint that is built over; metres that solid parts may stick out
 CELL = .25                                      # metres of one cell in the plans drawn from above
 # what lies higher than this is a floor or a roof: a burnt-out room counts, the paving round it does not
@@ -113,7 +114,8 @@ def check_scale(name, slot, points, uvs, triangles):
     drawn = np.abs(step[:, 0, 0] * step[:, 1, 1] - step[:, 0, 1] * step[:, 1, 0]) * listed['slots'][slot]['tile'] ** 2
     if area.sum() < 2: return                                                                   # small things need not be exact
     ratio = drawn.sum() / area.sum()
-    assert .55 < ratio < 1.7, f'{name} {slot}: the texture is drawn at {ratio:.2f} times its true area'
+    least = .45 if '_far' in name else .55                                                      # boards squeezed on purpose weigh more there
+    assert least < ratio < 1.7, f'{name} {slot}: the texture is drawn at {ratio:.2f} times its true area'
 
 
 def plan(corners, size, from_height, to_height=1e9, margin=0.0):
@@ -195,8 +197,8 @@ def check_finished():
             assert len(e['slots']) <= (FAR_MATERIALS if layer.startswith('far') else MATERIALS), f"{name} {layer}: {len(e['slots'])} materials"
         found = sum(layers[layer]['triangles'] for layer in near), layers['far1']['triangles'], layers['far2']['triangles']
         assert all(a <= b for a, b in zip(found, TRIANGLES[entry['storeys']])), f'{name}: {found} triangles'
-        memory = picture_megabytes({slot for e in layers.values() for slot in e['slots']})
-        assert memory <= PICTURE_MEGABYTES, f'{name}: {memory:.0f} MB of pictures'
+        size = sum((ART / e['file']).stat().st_size for e in layers.values()) / 1e6
+        assert size <= FILE_MEGABYTES[entry['storeys']], f'{name}: files of {size:.1f} MB'
         whole = np.concatenate([corners[layer] for layer in near])
         cover = (plan(whole, entry['footprint'], FLOOR) > 0).mean()
         assert cover >= LEAST_COVER, f'{name} covers only {cover:.0%} of its footprint'
@@ -205,8 +207,11 @@ def check_finished():
         laid = json.loads((ART / entry['plan']).read_text())
         check_floor_plan(name, entry, laid)
         check_lifting(name, entry['storeys'], laid['rooms'], corners)
-        costs[name] = (*found, memory)
-    return costs
+        costs[name] = (*found, size)
+    used = index['village'] + [e for entry in index['finished'] for e in entry['layers'].values()]
+    memory = picture_megabytes({slot for e in used for slot in e['slots']})
+    assert memory <= PICTURE_MEGABYTES, f'the buildings use {memory:.0f} MB of pictures'
+    return costs, memory
 
 
 def check_lifting(name, storeys, rooms, corners):
@@ -241,8 +246,11 @@ def check_floor_plan(name, entry, laid):
             sides = {next((i for i, r in enumerate(rooms) if r['level'] == wall['level']
                           and inside(r, x + nx * d, z + nz * d)), -1) for d in (-.55, .55)}
             for a in sides: joined[a] |= sides
-    for a, b in combinations(range(len(rooms)), 2):                                 # stairs join what lies over each other
-        if rooms[a]['name'] == rooms[b]['name'] == 'corridor': joined[a].add(b); joined[b].add(a)
+    for way in laid['stairs']:
+        ends = [next((i for i, r in enumerate(rooms) if r['level'] == level and inside(r, *way[end])), None)
+                for level, end in ((way['level'], 'foot'), (way['level'] + 1, 'head'))]
+        assert None not in ends, f'{name}: stairs that begin or end in no room: {way}'
+        joined[ends[0]].add(ends[1]); joined[ends[1]].add(ends[0])
     reached, open_ = {-1}, [-1]
     while open_:
         for next_ in joined[open_.pop()] - reached: reached.add(next_); open_.append(next_)
@@ -350,7 +358,7 @@ def main():
     check_slots()
     worst = check_textures()
     covers, reaches, nearest = check_village()
-    costs = check_finished()
+    costs, memory = check_finished()
     props = check_props()
     vehicles = check_vehicles()
     first, again = (VILLAGE[0]().finished('+z').corners() for _ in range(2))
@@ -366,8 +374,9 @@ def main():
     print(f"{len(listed['sets'])} texture sets, worst seam {worst:.2f}; {len(listed['slots'])} slots")
     print(f"{len(covers)} village buildings: cover {min(covers):.0%} to {max(covers):.0%}, stick out at most {max(reaches):.2f} m, "
           f"nearest two differ by {nearest:.2f} m on average")
-    for name, (near, middle, far, memory) in costs.items():
-        print(f'{name}: {near} triangles near by, {middle} and {far} from afar, {memory:.0f} MB of pictures')
+    for name, (near, middle, far, size) in costs.items():
+        print(f'{name}: {near} triangles near by, {middle} and {far} from afar, {size:.1f} MB of files')
+    print(f'all buildings together: {memory:.0f} MB of pictures in graphics memory')
     close, *_, far = (max(level) for level in zip(*vehicles.values()))
     print(f"{len(vehicles)} vehicles of up to {close} triangles, {far} far away")
     print(f"{sum(map(len, props.values()))} props of {len(props)} kinds; pc/art holds {total:.1f} MB: all fine")

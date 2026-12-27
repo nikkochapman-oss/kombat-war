@@ -89,7 +89,7 @@ def kitchen(m, at, wide=2.2):
     """A row of white cupboards with a sink, a gas cooker at its end, and shelves above."""
     m.boxes('Wood_White', [((0, -.28, .42), (wide - .55, .56, .84))] + [((-wide / 2 + .275 + .55 * (i + .5), -.57, .44),
             (.50, .02, .70)) for i in range(int((wide - .55) / .55))], at @ move(-.27))
-    m.box('FloorBoards', (-.27, -.29, .865), (wide - .53, .60, .04), at)
+    m.box('Linoleum_Brown', (-.27, -.29, .865), (wide - .53, .60, .04), at)
     m.boxes('Metal_White', [((wide / 2 - .27, -.29, .43), (.52, .56, .86))], at)
     m.boxes('Metal_Black', [((wide / 2 - .27, -.58, .40), (.42, .012, .36))] + \
             [((wide / 2 - .27 + a * .12, -.30 + b * .13, .87), (.17, .17, .02)) for a in (-1, 1) for b in (-1, 1)], at)
@@ -115,17 +115,17 @@ def fridge(m, at):
     m.box('Metal_Grey', (.22, -.61, 1.06), (.03, .03, .14), at)
 
 
-def carpet(m, at, wide=2.0, high=1.3, up=.85):
+def carpet(m, at, wide=2.0, high=1.3, up=.85, design='carpet'):
     """On the wall over the bed, against the cold."""
     x, z = np.meshgrid(np.linspace(-wide / 2, wide / 2, 9), np.linspace(up, up + high, 5))
-    x0, y0, x1, y1 = PAPERS['carpet']
+    x0, y0, x1, y1 = PAPERS[design]
     u, v = x0 + (x1 - x0) * (x / wide + .5), y1 + (y0 - y1) * (z - up) / high
     m.grid('Papers', np.stack([x, -.03 - .012 * np.abs(np.sin(x * 4)), z], -1), np.stack([u, v], -1), at)
 
 
-def rug(m, at, wide=2.2, deep=1.4):
+def rug(m, at, wide=2.2, deep=1.4, design='carpet_flowers'):
     """A carpet on the floor, a corner turned."""
-    x0, y0, x1, y1 = PAPERS['carpet']
+    x0, y0, x1, y1 = PAPERS[design]
     x, y = np.meshgrid(np.linspace(-1, 1, 9), np.linspace(-1, 1, 7))
     z = .022 + .008 * np.sin(x * 6 + y * 4) + .10 * np.clip(x + y - 1.55, 0, 1) ** 1.2
     m.grid('Papers', np.stack([x * wide / 2, y * deep / 2, z], -1), np.stack([x0 + (x1 - x0) * (x + 1) / 2, y1 + (y0 - y1) * (y + 1) / 2], -1), at)
@@ -179,7 +179,8 @@ def radiator(m, at, ribs=12):
 def bookcase(m, at, wide=1.1, tall=2.0, full=.8):
     """Open shelves with books, some fallen over, some gone."""
     m.boxes('WoodBrown', [((k * wide / 2, -.16, tall / 2), (.03, .32, tall)) for k in (-1, 1)] + [((0, -.16, z), (wide, .32, .025))
-            for z in np.linspace(.06, tall - .01, 6)] + [((0, -.008, tall / 2), (wide, .012, tall))], at, grain=True)
+            for z in np.linspace(.06, tall - .01, 6)]
+            + [((0, -.008, tall / 2), (wide, .012, tall))], at)
     slots, step = ('Cloth_Red', 'Cloth_Blue', 'Cloth_Green', 'Cloth_White', 'Wood_Brown'), (tall - .07) / 5
     books = {s: [] for s in slots}
     for shelf in range(5):

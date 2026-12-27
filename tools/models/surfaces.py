@@ -247,13 +247,32 @@ def painted_planks(size=2048):
 
 
 def floor_boards(size=1024):
-    """The brown-red oil paint of every village floor, worn through where people walk."""
-    s, inside, v, pick = _planks(size, 141, 1.8, ((0, '#3a2a1c'), (.5, '#7a5f42'), (1, '#9d8159')), .6)
-    keep = step(noise(size, 147, 4, .7) + .3 * noise(size, 148, 30, .5, (1, 6)), -.9, -.55)
-    s.lay(keep, ramp(noise(size, 149, 5, .6), (-2, '#6a3420'), (2, '#8b4a2c')), rough=.45)
+    """Oil paint on the boards of a village floor, worn through where people walk. White here: the slot gives it one of the usual colours."""
+    s, inside, v, pick = _planks(size, 141, 1.8, ((0, '#3a2f25'), (.5, '#746451'), (1, '#96866d')), .6)
+    worn = noise(size, 147, 4, .7) + .3 * noise(size, 148, 30, .5, (1, 6))
+    s.lay(step(worn, -.75, -.35), ramp(noise(size, 149, 5, .6), (-2, '#b7b1a6'), (2, '#d6d1c6')), rough=.5, tint=1)
+    s.lay(step(worn, .1, -.6) * .35, '#7d7263', rough=.8, tint=.4)                                  # thin round the bare places
     s.lay(step(noise(size, 150, 30, .4), 1.5, 2.6) * .5, '#a69c8a', rough=.95)                      # dust and crumbs of plaster
     _nails(s, inside, v, pick, 0)
     _dirt(s, 151, .12)
+    return s
+
+
+def linoleum(size=1024):
+    """Linoleum from the seventies: squares in two tones laid like tiles, scuffed, with holes down to the grey backing."""
+    s = Surface(size, 2.0, '#bdb6a6', .55)
+    x, y = grid(size, 8, 8)
+    odd = (np.floor(x) + np.floor(y)) % 2
+    s.tone(odd - .5, .20)
+    s.tone(noise(size, 341, 14, .5, (1, 3)) * (odd * 2 - 1), .06)
+    s.lay(step(np.minimum(np.minimum(x % 1, 1 - x % 1), np.minimum(y % 1, 1 - y % 1)), .03, .012) * .5, '#6f685c')
+    s.tint = np.ones((size, size), np.float32)
+    scuffed = step(noise(size, 342, 4, .6) + .3 * noise(size, 343, 40, .4), .4, 2.0)
+    s.lay(scuffed * .55, '#8f887b', rough=.85, tint=.4)
+    gone = step(noise(size, 344, 3, .6) + .2 * noise(size, 345, 30, .5), 1.75, 1.80)
+    s.lay(gone, ramp(noise(size, 346, 60, .4), (-2, '#4f4a42'), (2, '#7b7467')), height=-.003, rough=1, tint=0)
+    s.lay(cracks(size, 347, 12, 2.2) * .7, '#453f37', height=-.001, tint=.3)
+    _dirt(s, 348, .12)
     return s
 
 

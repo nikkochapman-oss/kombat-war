@@ -71,7 +71,15 @@
    "tile": 1.8,
    "baseColour": "textures/T_FloorBoards_BC.jpg",
    "normal": "textures/T_FloorBoards_N.jpg",
-   "orm": "textures/T_FloorBoards_ORM.jpg"
+   "orm": "textures/T_FloorBoards_ORM.jpg",
+   "tintMask": "textures/T_FloorBoards_T.jpg"
+  },
+  "Linoleum": {
+   "tile": 2.0,
+   "baseColour": "textures/T_Linoleum_BC.jpg",
+   "normal": "textures/T_Linoleum_N.jpg",
+   "orm": "textures/T_Linoleum_ORM.jpg",
+   "tintMask": "textures/T_Linoleum_T.jpg"
   },
   "Shifer": {
    "tile": 4.5,
@@ -803,9 +811,87 @@
    "set": "FloorBoards",
    "tile": 1.8,
    "tint": [
-    1.0,
-    1.0,
-    1.0
+    0.3231,
+    0.1651,
+    0.1274
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "FloorBoards_Ochre": {
+   "set": "FloorBoards",
+   "tile": 1.8,
+   "tint": [
+    0.521,
+    0.3712,
+    0.2016
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "FloorBoards_Brown": {
+   "set": "FloorBoards",
+   "tile": 1.8,
+   "tint": [
+    0.2664,
+    0.1779,
+    0.1301
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "FloorBoards_Grey": {
+   "set": "FloorBoards",
+   "tile": 1.8,
+   "tint": [
+    0.4342,
+    0.4179,
+    0.3712
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Linoleum": {
+   "set": "Linoleum",
+   "tile": 2.0,
+   "tint": [
+    0.6445,
+    0.5711,
+    0.4397
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Linoleum_Green": {
+   "set": "Linoleum",
+   "tile": 2.0,
+   "tint": [
+    0.3968,
+    0.4508,
+    0.3613
+   ],
+   "roughnessScale": 1.0,
+   "twoSided": false,
+   "cutOut": false,
+   "blend": false
+  },
+  "Linoleum_Brown": {
+   "set": "Linoleum",
+   "tile": 2.0,
+   "tint": [
+    0.4621,
+    0.3325,
+    0.2542
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
@@ -1521,19 +1607,6 @@
     0.9647,
     0.8714,
     0.7231
-   ],
-   "roughnessScale": 1.0,
-   "twoSided": false,
-   "cutOut": false,
-   "blend": false
-  },
-  "FloorBoards_Old": {
-   "set": "FloorBoards",
-   "tile": 1.8,
-   "tint": [
-    0.4508,
-    0.4793,
-    0.4342
    ],
    "roughnessScale": 1.0,
    "twoSided": false,

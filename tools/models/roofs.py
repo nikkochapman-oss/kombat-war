@@ -208,7 +208,7 @@ def corrugated_sheet(m, place, slot, xs, low, high, course, lift, tile):
     m.grid(slot, points, np.stack([points[..., 0], -z], -1) / tile, place, normals=normals, keep=keep)
 
 
-def _torn_holes(m, plane): return [ragged(m.rng, x, z, r, r * .9, 15, .32) for x, z, r in plane.holes]
+def _torn_holes(m, plane): return [_inside(ragged(m.rng, x, z, r, r * .9, 15, .32), plane.outline) for x, z, r in plane.holes]
 
 
 def _seamed(m, plane, slot, step=.50):

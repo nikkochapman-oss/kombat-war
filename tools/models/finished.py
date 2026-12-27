@@ -1,36 +1,19 @@
-"""Buildings that have had their second pass: with rooms, wear, growth and what soldiers have left there. Three so far, to set the bar.
+"""Buildings that have had their second pass: with rooms, wear, growth and what soldiers have left there. The three that
+set the bar; crossroads.py goes on from here.
 
 Measures as in village.py: metres from the front left corner of the footprint, the street in front.
 """
 import math
 
-
 import furniture as f
 import wear
-from layers import CLOSE, NEAR, ROOF, Layers
+from layers import CLOSE, NEAR, ROOF, finished
 from marks import PAPERS
 from mesh import move, spin
+from rooms import shards
 from village import SHED
 from walls import THICK, Look, beam, heap, loose, strew
 from wear import Past
-
-FINISHED = {}
-
-
-def finished(name, size, front, kind, storeys, place=None, **manner):
-    """Marks a function as the drawing of a finished building. `front` is the side of the model that faces the street, `place` its number in the
-    list of buildings of the village map, if it stands there."""
-    def note(draw):
-        def make():
-            h = Layers(name, size, **manner)
-            draw(h)
-            return h
-        make.size, make.front, make.kind, make.storeys, make.place = size, front, kind, storeys, place
-        make.about = draw.__doc__.strip()
-        FINISHED[name] = make
-        return make
-    return note
-
 
 def _sill(w, side, o):
     """The place of a window's sill as seen from inside."""
@@ -53,7 +36,7 @@ def khata(h):
                     look=KHATA.but(shutters=False, surround='flat', floor=.12, bare=2.2), cover='RustySheet')
     h.shelter((8.2, 8.8, 17.3, 15.3), 1.95, .55, 'back', filled='wood', back=('right',), cover='Shifer_Dark')
     _khata_rooms(h, main, back, pantry)
-    h.ceiling((.7, 1.6, 13.1, 8.4), 2.8); h.ceiling((1.3, 8.6, 7.9, 15.3), 2.7)
+    h.ceiling(main); h.ceiling(back)
     with h.on(ROOF): h.chimney(5.48, 6.35, slot='BrickRed'); h.chimney(3.6, 13.8); h.aerial(12.4, 6, 7.2)
     with h.on(lods=NEAR):
         h.porch(main, 'front', 6.3, 2.4); h.bench(main, 'front', 2.7); h.scars(main, 'front', 11, 1.5, 1, 9)
@@ -81,10 +64,10 @@ def _yard_things(h):
 
 def _khata_rooms(h, main, back, pantry):
     living = h.room('living room', (.96, 1.86, 5.70, 8.14), main, paint='PlasterInside_Rose')
-    hall = h.room('hall', (5.84, 1.86, 8.00, 5.20), main, paint='PlasterInside', dado='PlasterInside_Blue')
-    kitchen = h.room('kitchen', (8.14, 1.86, 12.84, 5.20), main, paint='PlasterInside_Green')
-    bedroom = h.room('bedroom', (5.84, 5.34, 12.84, 8.14), main, paint='PlasterInside_Ochre')
-    second = h.room('back room', (1.56, 8.50, 7.64, 12.20), back, paint='PlasterInside_Blue')
+    hall = h.room('hall', (5.84, 1.86, 8.00, 5.20), main, paint='PlasterInside', dado='PlasterInside_Blue', floor='Linoleum_Green')
+    kitchen = h.room('kitchen', (8.14, 1.86, 12.84, 5.20), main, paint='PlasterInside_Green', floor='Linoleum_Green')
+    bedroom = h.room('bedroom', (5.84, 5.34, 12.84, 8.14), main, paint='PlasterInside_Ochre', floor='FloorBoards_Ochre')
+    second = h.room('back room', (1.56, 8.50, 7.64, 12.20), back, paint='PlasterInside_Blue', floor='WoodGrey')
     summer = h.room('summer kitchen', (1.56, 12.34, 7.64, 15.04), back, floor='Concrete', skirting='Wood_Grey')
     store = h.room('store', (13.20, 2.76, 17.04, 9.24), pantry, floor='Concrete_Dark', skirting='WoodGrey')
     h.partition((5.77, 1.86), (5.77, 8.14), main, [(1.5, .85, 'open')])
@@ -95,13 +78,14 @@ def _khata_rooms(h, main, back, pantry):
         h.put(f.stove, living.at('right', .36), chimney=2.75, stops='brick'); h.put(f.table, living.middle(.45, .30))
         h.put(f.sideboard, living.at('left', .92))
         for x, y, turn in ((.30, .30, math.pi / 2), (.63, .22, -1.4), (.45, .44, .1)): h.put(f.chair, living.middle(x, y, turn))
-        h.put(f.sofa, living.at('left', .28)); h.put(f.rug, living.middle(.42, .62, math.pi / 2)); h.put(f.carpet, living.at('back', .28), 2.0, 1.3)
+        h.put(f.sofa, living.at('left', .28)); h.put(f.rug, living.middle(.42, .62, math.pi / 2), 2.6, .9, design='runner')
+        h.put(f.carpet, living.at('back', .28), 2.0, 1.3, design='carpet_blue')
         h.put(f.cupboard, living.at('back', .10)); h.put(f.picture, living.at('front', .5), 'icon', .32, .32, 1.75)
         h.put(f.coat_hooks, hall.at('left', .75), 1.2); h.put(f.canister, hall.middle(.8, .8)); h.put(f.rucksack, hall.middle(.75, .62))
         h.put(f.kitchen, kitchen.at('back', .60)); h.put(f.fridge, kitchen.at('right', .88) )
         h.put(f.table, kitchen.middle(.36, .30), 1.1, .75, cloth='Cloth_Blue')
         for x, turn in ((.16, 1.5), (.60, -1.6)): h.put(f.stool, kitchen.middle(x, .24, turn))
-        h.put(f.bed, bedroom.at('back', .74)); h.put(f.carpet, bedroom.at('back', .74), 1.9, 1.2)
+        h.put(f.bed, bedroom.at('back', .74))
         h.put(f.cupboard, bedroom.at('right', .5), open_=True)
         h.put(f.bed, bedroom.at('front', .16), cover='Cloth_Blue', messy=True); h.put(f.picture, bedroom.at('left', .5), 'calendar', .30, .42, 1.3)
         h.put(f.sleeping_place, second.at('back', .28)); h.put(f.sleeping_place, second.at('left', .55))
@@ -141,7 +125,7 @@ def ruin(h):
     h.fence((7.6, 16.8), (13.8, 16.8), 1.8, 'WoodGrey', 'boards')
     _ruin_rooms(h, main, side, rear, byre)
     _collapse(h, main)
-    h.ceiling((7.3, 1.9, 13.9, 9.5), 2.9, below='PlasterInside'); h.ceiling((14.2, 2.7, 23.1, 9.1), 2.6, below='WoodDark')
+    h.ceiling(main, 'PlasterInside', 7.3); h.ceiling(side, 'WoodDark')
     h.scars(main, 'front', 9.2, 1.6, 1.6, 40); h.scars(side, 'front', 3, 1.5, 1.4, 26)
     with h.on(lods=NEAR):
         wear.soot(h, main, 'front', 10.72, 2.42, 1.7, .5)
@@ -150,7 +134,7 @@ def ruin(h):
         wear.gutter(h, main, 'back', (), .05); wear.gutter(h, side, 'front', (1,), .07, broken=.42)
     for x, y, rx, ry, tall, count in ((3.4, .95, 3.0, .75, .55, 90), (.35, 6.5, .5, 2.3, .45, 50)):                # a little has fallen outwards
         heap(h.mesh, move(x, y), rx, ry, tall, 'Debris', 7, 20)
-        with h.on(lods=CLOSE): _shards(h, move(x, y), rx, ry, tall, count)
+        with h.on(lods=CLOSE): shards(h, move(x, y), rx, ry, tall, count)
     wear.second_pass(h, Past(.9, .8, .85, .25, .8), vines=((side, 'front', 4.3, 9.1, 3.0), (side, 'right', .3, 6.2, 3.3),
                      (byre, 'right', .3, 6.4, 2.7), (rear, 'back', 6.4, 10.6, 2.4)), keep_clear=((8.2, .8, 1.2), (20.0, 1.2, 1.5)))
     _reclaimed(h)
@@ -165,7 +149,7 @@ def _collapse(h, main):
     with h.on(lods=NEAR):
         m = h.mesh
         with h.on(lods=CLOSE):
-            _shards(h, move(3.7, 5.2, floor), 2.7, 3.2, 1.15, 190); _shards(h, move(2.4, 7.6, floor), 1.4, 1.3, .9, 60)
+            shards(h, move(3.7, 5.2, floor), 2.7, 3.2, 1.15, 190); shards(h, move(2.4, 7.6, floor), 1.4, 1.3, .9, 60)
         strew(m, move(3.7, 5.2, floor), 2.7, 3.2, 1.17, 'ClayTile_Dark', 170, (.24, .32, .018))
         loose(m, move(3.8, 5.4, floor), 'PlasterInside_Rose', 60, (.42, .30, .02), 2.2, 1.12)
         for x, y, turn, lean, wide in ((2.0, 4.0, .5, .55, 1.3), (4.4, 6.6, 2.0, -.45, 1.1),
@@ -196,17 +180,10 @@ def _collapse(h, main):
             h.mesh.box('WoodGrey', (0, 0, 0), (rng.uniform(.7, 1.6), .16, .022), at, grain=True)
 
 
-def _shards(h, at, rx, ry, tall, count):
-    """What a heap is made of: bricks, halves and crumbs of them, mortar and plaster."""
-    for slot, size, share in (('BrickRed', (.25, .12, .065), .8), ('BrickRed', (.12, .11, .06), 1.2),
-                              ('PlasterInside', (.22, .17, .02), .6), ('Concrete', (.11, .08, .05), .9)):
-        strew(h.mesh, at, rx, ry, tall, slot, round(count * share), size)
-
-
 def _ruin_rooms(h, main, side, rear, byre):
     living = h.room('living room, open to the sky', (1.16, 2.16, 6.73, 9.24), main, wrecked=True)
-    hall = h.room('hall', (6.87, 2.16, 8.86, 9.24), main, paint='PlasterInside')
-    kitchen = h.room('kitchen', (9.00, 2.16, 13.64, 5.60), main, paint='PlasterInside_Green')
+    hall = h.room('hall', (6.87, 2.16, 8.86, 9.24), main, paint='PlasterInside', floor='FloorBoards_Grey')
+    kitchen = h.room('kitchen', (9.00, 2.16, 13.64, 5.60), main, paint='PlasterInside_Green', floor='Linoleum')
     bedroom = h.room('bedroom', (9.00, 5.74, 13.64, 9.24), main, paint='PlasterInside_Blue')
     garage = h.room('workshop', (14.0, 2.96, 22.84, 8.84), side, floor='Concrete_Dark', skirting='WoodGrey')
     h.room('wash house', (1.36, 9.6, 11.44, 13.84), rear, floor='Concrete', skirting='WoodGrey')
@@ -262,7 +239,7 @@ def school(h):
     h.upper_floor(main, 1, holes=[[(1.15, 9.6), (5.6, 9.6), (5.6, 13.05), (1.15, 13.05)]])
     _stairwell(h)
     _school_rooms(h, main, annex)
-    h.ceiling((.9, 2.7, 25.1, 13.3), EAVE)
+    h.ceiling(main)
     _school_front(h, main)
     _school_post(h, main, annex)
     with h.on(ROOF):
@@ -276,7 +253,8 @@ def school(h):
 
 def _stairwell(h):
     """Up along the back wall, round on a landing, and back over the first flight."""
-    h.stairs(move(5.6, 12.2, .75) @ spin(math.pi / 2), 1.6, 1.65, 11); h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11, rail=1)
+    h.stairs(move(5.6, 12.2, .75) @ spin(math.pi / 2), 1.6, 1.65, 11, arrives=False)
+    h.stairs(move(2.52, 10.42, 2.40) @ spin(-math.pi / 2), 1.6, 1.65, 11, start=(5.9, 12.2))
     h.mesh.box('Concrete', (1.84, 11.3, 2.32), (1.36, 3.46, .16))
     with h.on(1, NEAR):
         h.mesh.boxes('Metal_Black', [((5.62, 11.32 + s * .28, 4.50), (.02, .02, .90)) for s in range(6)])
@@ -292,12 +270,14 @@ def _school_rooms(h, main, annex):
         h.partition((1.16, 9.46), (24.84, 9.46), main, gaps, level, .20)
         for x in ((9.1, 11.5, 14.5, 17.0), (9.1, 17.0))[level]: h.partition((x, 2.96), (x, 9.36), main, (), level, .20)
         for left, name in ((1.16, ('class 1', 'class 5')[level]), (17.10, ('class 2', 'class 9')[level])):
-            _classroom(h, h.room(name, (left, 2.96, left + 7.8, 9.36), **facts, **(green if level == 0 else blue)), left > 9, level)
-        h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'FloorBoards_Old')
+            boards = ('FloorBoards_Ochre', 'FloorBoards_Brown')[(left > 9) != level]
+            made = h.room(name, (left, 2.96, left + 7.8, 9.36), **facts, **(green if level == 0 else blue), floor=boards)
+            _classroom(h, made, left > 9, level)
+        h.room('corridor', (1.16, 9.56, 24.84, 13.04), **facts, **blue, floor='Concrete' if level == 0 else 'Linoleum_Brown')
     hall = h.room('entrance', (11.60, 2.96, 14.40, 9.36), main, 0, **green, floor='Concrete')
     cloaks = h.room('cloakroom', (9.20, 2.96, 11.40, 9.36), main, 0, **green)
     sick = h.room('sick room', (14.60, 2.96, 16.90, 9.36), main, 0, paint='Plaster_White', dado='Plaster_Grey')
-    staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, paint='PlasterInside_Ochre')
+    staff = h.room('staff room', (9.20, 2.96, 16.90, 9.36), main, 1, paint='PlasterInside_Ochre', floor='FloorBoards_Grey')
     works = h.room('workshop', (25.2, 3.96, 34.84, 12.04), annex, paint='PlasterFlaked_White', floor='Concrete', skirting='WoodGrey')
     h.terrace('flat roof', (25.45, 3.85, 34.95, 12.15), 1, 3.95)
     with h.on(0):

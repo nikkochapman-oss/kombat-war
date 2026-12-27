@@ -156,8 +156,8 @@ def _slope(h, plane, margin=.4):
 
 
 def _shown(w):
-    """The slopes that are still there. None for a flat roof."""
-    return getattr(w.roof, 'shown', w.roof).planes if w.roof else []
+    """The slopes that are still covered. None for a flat roof or one that has burnt."""
+    return w.roof.shown.planes if hasattr(w.roof, 'shown') else []
 
 
 def moss(h, w, much):

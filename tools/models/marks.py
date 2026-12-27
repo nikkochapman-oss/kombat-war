@@ -14,7 +14,8 @@ from texkit import Surface, blur, cells, cracks, grid, noise, ramp, rgb, run_dow
 SPLASH, EAVES = (0, 0, 1, .25), (0, .25, 1, .5)
 STAINS = {'drip': (0, .5, .25, 1), 'soot': (.25, .5, .5, 1), 'crack': (.5, .5, .75, 1), 'moss': (.75, .5, 1, 1)}
 PAPERS = {'sign': (0, 0, .5, .125), 'plate': (0, .125, .125, .25), 'map': (.5, 0, 1, .375), 'board': (0, .25, .5, .5), 'icon': (.125, .125, .25, .25),
-          'notices': (.25, .125, .5, .25), 'drawings': (.5, .375, 1, .5), 'carpet': (0, .5, .5, .75), 'mines': (.5, .5, .75, .625),
+          'notices': (.25, .125, .5, .25), 'drawings': (.5, .375, 1, .5), 'carpet': (0, .5, .5, .75), 'carpet_blue': (0, .75, .5, 1),
+          'carpet_flowers': (.5, .75, 1, 1), 'runner': (.5, .625, 1, .75), 'mines': (.5, .5, .75, .625),
           'calendar': (.75, .5, .875, .625)}
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
@@ -164,7 +165,10 @@ def papers(size=1024):
             a, b = x0 + (k % across + rng.uniform(.06, .16)) * w, y0 + (k // across + rng.uniform(.06, .16)) * h
             pen.rectangle((a, b, a + w * .78, b + h * .78), papers_[rng.integers(3)])
             _scribble(pen, rng, a, b, w * .78, h * .78, name == 'drawings')
-    _wall_carpet(pen, box('carpet'))
+    _wall_carpet(pen, box('carpet'), ('#5b231f', '#b39a6b', '#3b2320', '#6f2a25'), ('#b39a6b', '#2f3a40', '#8d4a38', '#c3b088', '#5b231f'))
+    _wall_carpet(pen, box('carpet_blue'), ('#2b3440', '#a59c84', '#39454f', '#3f5262'), ('#8f8a76', '#5a3b36', '#6f8290', '#b5ab90', '#2b3440'), 4)
+    _flowered_carpet(pen, box('carpet_flowers'), rng)
+    _runner(pen, box('runner'), rng)
     colour = cv2.resize(np.asarray(picture, np.float32) / 255, (size, size), interpolation=cv2.INTER_AREA)
     s = Surface(size, 2.0, '#ffffff', .8)
     s.colour[:] = colour
@@ -202,17 +206,41 @@ def _scribble(pen, rng, x, y, w, h, coloured):
     pen.ellipse((x + w * .74, y + h * .08, x + w * .92, y + h * .28), '#d9ab3c')
 
 
-def _wall_carpet(pen, area):
-    """The carpet above every village bed: a dark red field, medallions and a border."""
+def _wall_carpet(pen, area, frame, medallion, corners=8):
+    """The carpet above every village bed: a border in the colours of `frame`, and three medallions with so many `corners`."""
     x0, y0, x1, y1 = area
     w, h = x1 - x0, y1 - y0
-    for k, colour in enumerate(('#5b231f', '#b39a6b', '#3b2320', '#6f2a25')):
-        pen.rectangle((x0 + k * 22, y0 + k * 22, x1 - k * 22, y1 - k * 22), colour)
+    for k, colour in enumerate(frame): pen.rectangle((x0 + k * 22, y0 + k * 22, x1 - k * 22, y1 - k * 22), colour)
     for i in range(28):
-        for y in (y0 + 33, y1 - 33): pen.regular_polygon((x0 + (i + .5) * w / 28, y, 13), 4, 0, '#7d3a30')
+        for y in (y0 + 33, y1 - 33): pen.regular_polygon((x0 + (i + .5) * w / 28, y, 13), 4, 0, medallion[2])
     for cx, r in ((.5, .30), (.22, .18), (.78, .18)):
-        for share, colour in ((1, '#b39a6b'), (.86, '#2f3a40'), (.62, '#8d4a38'), (.40, '#c3b088'), (.2, '#5b231f')):
-            pen.regular_polygon((x0 + w * cx, y0 + h * .5, h * r * share), 8, 22.5, colour)
+        for share, colour in zip((1, .86, .62, .40, .2), medallion):
+            pen.regular_polygon((x0 + w * cx, y0 + h * .5, h * r * share), corners, 180 / corners, colour)
         for k in range(12):
             a = k * np.pi / 6
-            pen.ellipse([v + d for d in (-10, 10) for v in (x0 + w * cx + np.cos(a) * h * r * .74, y0 + h * .5 + np.sin(a) * h * r * .74)], '#c9b27e')
+            x, y = x0 + w * cx + np.cos(a) * h * r * .74, y0 + h * .5 + np.sin(a) * h * r * .74
+            pen.ellipse((x - 10, y - 10, x + 10, y + 10), medallion[3])
+
+
+def _flowered_carpet(pen, area, rng):
+    """Faded roses on brown, thrown over a sofa or laid under a table."""
+    x0, y0, x1, y1 = area
+    for inset, colour in ((0, '#4c4136'), (30, '#8a7a5e'), (44, '#5d5143')): pen.rectangle((x0 + inset, y0 + inset, x1 - inset, y1 - inset), colour)
+    for i in range(9):
+        for j in range(4):
+            x, y = x0 + 105 + i * (x1 - x0 - 210) / 8, y0 + 95 + j * (y1 - y0 - 190) / 3 + (24 if i % 2 else -12)
+            for k in range(5):
+                a = k * 1.257 + rng.uniform(0, 1)
+                pen.ellipse([v + d for d in (-17, 17) for v in (x + 19 * np.cos(a), y + 19 * np.sin(a))], ('#8f6358', '#a07a6a')[(i + j) % 2])
+            pen.ellipse((x - 10, y - 10, x + 10, y + 10), '#b99f72')
+            for side in (-1, 1): pen.ellipse((x + side * 44 - 15, y + 12, x + side * 44 + 15, y + 26), '#6b7355')
+
+
+def _runner(pen, area, rng):
+    """A runner woven from rags, in stripes that never come twice."""
+    x0, y0, x1, y1 = area
+    x, colours = x0, ('#77695a', '#5b6470', '#8d8068', '#6d4b43', '#9a917c', '#55593f', '#463d36')
+    while x < x1:
+        wide = rng.uniform(8, 46)
+        pen.rectangle((x, y0, min(x + wide, x1), y1), colours[rng.integers(len(colours))])
+        x += wide

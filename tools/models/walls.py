@@ -4,7 +4,7 @@ Every wall is built in its own place: x runs along it from its left end as seen 
 -y points out of the house. A row of openings is written as text with one letter for each equal step along the wall:
 
     w window   W wide window   n narrow window   s small window   o vent      .  nothing
-    b B boarded up      x X shot out      u U burnt out, not even a frame left
+    b B boarded up      x X shot out      u U burnt out, not even a frame left      c shutters closed
     d door     D double door   e doorway without a door           g steel garage gate   G barn gate
     #  a shell hole
 """
@@ -24,7 +24,7 @@ SHAPES = {                      # width, height, sill above the floor
     'd': (.95, 2.08, 0), 'D': (1.45, 2.30, 0), 'g': (2.60, 2.25, 0), 'G': (3.00, 2.75, 0),
 }
 STATES = {'b': ('w', 'boarded'), 'B': ('W', 'boarded'), 'x': ('w', 'shot'), 'X': ('W', 'shot'), 'u': ('w', 'burnt'), 'U': ('W', 'burnt'),
-          'e': ('d', 'open')}
+          'e': ('d', 'open'), 'c': ('w', 'shut')}
 DOORS = 'dDgG'
 
 
@@ -154,7 +154,8 @@ def _shell_hole(m, x, z, outline, openings):
     right = min([length - .12] + [o.x - o.w / 2 - .14 for o in beside if o.x > x])
     hole = ragged(m.rng, x, z, m.rng.uniform(.85, 1.15), m.rng.uniform(.95, 1.15))
     hole = [(min(max(px, left), right), pz) for px, pz in hole]
-    return [(px, min(max(pz, .06), _top(outline, px) - .15)) for px, pz in hole]
+    foot = min(pz for _, pz in outline) + .06
+    return [(px, min(max(pz, foot), _top(outline, px) - .15)) for px, pz in hole]
 
 
 def _flaked(m, outline, openings, torn, look):
@@ -395,9 +396,9 @@ def _shutters(m, at, o, look):
     x, z, w, h = o.x, o.z, o.w, o.h
     wide = w * .48
     for side in (-1, 1):
-        if m.rng.random() < .06: continue                                                          # torn off
-        hang = at @ move(x + side * (w / 2 + .115), -.05, z - .02) @ spin(side * -m.rng.choice((.05, .05, .08, .5))) @ spin(m.rng.normal(0, .008),
-                'y')
+        if o.state != 'shut' and m.rng.random() < .06: continue                                    # torn off
+        hang = at @ move(x + side * (w / 2 + .115), -.05, z - .02) @ spin(side * -m.rng.choice((.05, .05, .08, .5))) @ spin(m.rng.normal(0, .008), 'y')
+        if o.state == 'shut': hang = at @ move(x + side * w / 2, -.03, z - .02) @ spin(math.pi) @ move(y=-.05)
         cx = side * (wide / 2 + .01)
         m.boxes(look.trim, [((cx + (i - 1) * wide / 3, -.02, h / 2), (wide / 3 - .006, .025, h + .04)) for i in range(3)]
                 + [((cx, -.042, h * s), (wide - .04, .022, .085)) for s in (.16, .84)], hang, grain=True)
@@ -472,9 +473,9 @@ def plinth(m, at, length, look, openings, tall=None):
             at @ move(z=m.nudge()), ('y+', 'z-'))
 
 
-def corner(m, at, tall, look):
-    """Trim on the left-hand corner of a wall, on both of its sides. `at` is the wall's place."""
-    low = look.floor + .08
+def corner(m, at, tall, look, low=None):
+    """Trim on the left-hand corner of a wall, on both of its sides, from `low` up to `tall`. `at` is the wall's place."""
+    low = low or look.floor + .08
     if look.corners == 'boards':
         m.boxes(look.trim, [((.055, -.015, (low + tall) / 2), (.15, .04, tall - low)), ((-.015, .075, (low + tall) / 2), (.04, .15, tall - low))],
                 at, grain=True)
