@@ -50,6 +50,13 @@ void join(Force& force, const Force& other) {
     force.hasGuns |= other.hasGuns;
 }
 
+/** Vehicles and drones go to where he attacks. Where we trouble him he needs them himself. */
+void sendHeavyThings(Force& from, Force& to) {
+    to.vehicles += std::exchange(from.vehicles, 0);
+    to.drones += std::exchange(from.drones, 0);
+    to.hasGuns |= from.hasGuns; // they reach that far from where they are
+}
+
 /** What is left of a force goes home, or to the next place of his. */
 void goHome(Campaign& campaign, PlaceId home, const Force& force) {
     if (isHis(campaign, home)) return join(campaign.truth.forces[home], force);
@@ -203,9 +210,7 @@ void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day) {
         const int number = std::min(truth.forces[near].soldiers / 3, std::max(0, MOST_SOLDIERS - truth.forces[from].soldiers));
         addSoldiers(truth.forces[near], -number);
         addSoldiers(truth.forces[from], number);
-        if (!isLeftAlone(campaign, near)) continue; // there he needs them himself
-        truth.forces[from].vehicles += std::exchange(truth.forces[near].vehicles, 0);
-        truth.forces[from].drones += std::exchange(truth.forces[near].drones, 0);
+        if (isLeftAlone(campaign, near)) sendHeavyThings(truth.forces[near], truth.forces[from]);
     }
     truth.attack = Attack{from, target, day, 0, {}};
 }
@@ -230,10 +235,8 @@ PlaceId planLastAttack(Campaign& campaign, int day) {
         const int number = within(0, other.soldiers - LEFT_TO_GUARD, std::max(0, wanted - force.soldiers));
         other.soldiers -= number;
         force.soldiers += number;
-        force.vehicles += std::exchange(other.vehicles, 0);
-        force.drones += std::exchange(other.drones, 0);
-        force.hasGuns |= other.hasGuns;
         if (number) force.skill = std::max(force.skill, other.skill);
+        if (isLeftAlone(campaign, place)) sendHeavyThings(other, force);
     }
     force.vehicles = std::min(force.vehicles, MOST_VEHICLES);
     force.drones = std::min(force.drones, MOST_DRONES);
