@@ -6,7 +6,7 @@ namespace kombat::district {
 namespace {
 
 constexpr std::size_t MOST_REQUESTS = 3;
-constexpr int LEAVE = 5;                           // days
+constexpr int LEAVE = 3;                           // days
 constexpr int MARCH_TIRES = 5;                     // for every road
 constexpr int LEFT_IN_GOOD_ORDER = 10;             // percent of the stores, when headquarters moves in time
 constexpr int WORKS_FROM = 40;                     // condition that a vehicle needs
@@ -72,7 +72,7 @@ struct Checker {
     Objection operator()(const decision::Welcome& welcome) const {
         if (!isPerson(picture, welcome.person)) return Objection::NoSuchThing;
         if (personOf(picture, welcome.person).whereabouts != Whereabouts::Met) return Objection::NotReady;
-        return strengthOf(picture) >= ROSTER ? Objection::CompanyIsFull : Objection::None;
+        return headcountOf(picture) >= ROSTER ? Objection::CompanyIsFull : Objection::None;
     }
     Objection operator()(const decision::TurnAway& turnAway) const {
         if (!isPerson(picture, turnAway.person)) return Objection::NoSuchThing;
@@ -97,7 +97,7 @@ struct Checker {
         if ((ask.what == Capability::HoldGround) != ask.where.has_value()) return Objection::NoSuchThing;
         if (std::ranges::any_of(picture.requests, [&](const Request& request) { return request.what == ask.what && request.where == ask.where; })) return Objection::AlreadyAsked;
         if (picture.requests.size() >= MOST_REQUESTS) return Objection::TooManyRequests;
-        if (ask.what == Capability::People && strengthOf(picture) >= ROSTER) return Objection::CompanyIsFull;
+        if (ask.what == Capability::People && headcountOf(picture) >= ROSTER) return Objection::CompanyIsFull;
         if (!ask.where) return Objection::None;
         if (picture.holders[*ask.where] == Holder::Them) return Objection::NoWay;
         return isSupplied(picture.holders, *ask.where) ? Objection::None : Objection::CutOff;

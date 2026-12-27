@@ -5,13 +5,13 @@ namespace kombat::district {
 namespace {
 
 constexpr int REFUSES_BELOW = 20, WANTS_OUT_BELOW = 10;                      // morale
-constexpr int MISSES_HOME_AFTER = 10;                                        // days, if he is homesick
+constexpr int MISSES_HOME_AFTER = 5;                                         // days, if he is homesick
 constexpr int SHORTEST_STAY = 5, LONGEST_STAY = 10;                          // days in hospital with a serious wound
 constexpr int NEVER_RECOVERS = 25;                                           // percent, without a hospital of our own
 constexpr int FRIEND_DIED = 20, TEAMMATE_DIED = 8, COMRADE_DIED = 4;         // morale lost
 constexpr int MOVING_TIRES = 30, LEFT_IN_A_HURRY = 40;                       // tiredness, and percent of the stores
 constexpr int IS_YOUNG = 60;                                                 // percent of those whom brigade sends
-constexpr int IN_A_DEAD_MANS_PLACE = -15;                                    // trust
+constexpr int IN_A_DEAD_MANS_PLACE = -25;                                    // trust
 constexpr int EXHAUSTED = 80;                                                // tiredness that wears people down
 
 /** Morale and tiredness that a night brings. */
@@ -72,11 +72,7 @@ int leaderOf(const Picture& picture, std::size_t team) {
     return members.empty() ? 0 : leaderAmong(picture, members);
 }
 
-bool refuses(const Person& person, OperationKind kind) {
-    using enum OperationKind;
-    const bool isRisky = kind == Assault || kind == Raid || kind == Snatch || kind == KillOrCapture;
-    return isRisky && person.morale < REFUSES_BELOW;
-}
+bool refuses(const Person& person, OperationKind kind) { return isRisky(kind) && person.morale < REFUSES_BELOW; }
 
 bool wantsOut(const Person& person) { return person.whereabouts == Whereabouts::Ready && person.morale < WANTS_OUT_BELOW; }
 
@@ -100,7 +96,7 @@ std::vector<int> readyPeople(const Picture& picture) {
     return ready;
 }
 
-std::size_t strengthOf(const Picture& picture) { return static_cast<std::size_t>(std::ranges::count_if(picture.people, isWithUs)); }
+std::size_t headcountOf(const Picture& picture) { return static_cast<std::size_t>(std::ranges::count_if(picture.people, isWithUs)); }
 
 int leaderAmong(const Picture& picture, std::span<const int> people) {
     return *std::ranges::max_element(people, {}, [&](int id) {

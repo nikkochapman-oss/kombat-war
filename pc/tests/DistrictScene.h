@@ -11,7 +11,7 @@ using namespace kombat::district;
 using kombat::Fate;
 using kombat::KindId;
 
-/** A campaign on its first day, with nothing going on: no attack, no operations, and no end of the phase in sight. The first team stands at Kovalskyi Brid, the second one at headquarters. */
+/** A campaign on its first day, with nothing going on: no attack, no operations, and no end of the phase in sight. The first team stands at Rachyi Brid, the second one at headquarters. */
 Campaign quietCampaign(std::uint32_t seed = 1);
 /** The enemy attacks this place today, with so many soldiers. */
 void attackNow(Campaign& campaign, PlaceId from, PlaceId target, int soldiers);
@@ -22,5 +22,7 @@ bool fight(Campaign& campaign, const Operation& operation, const BattleResult& r
 
 Person& anyone(Campaign& campaign, std::size_t team = 0);
 bool isInNews(const Campaign& campaign, NewsKind kind);
+/** All that the player can see, as text. */
+std::string pictureOf(const Campaign& campaign);
 
 } // namespace scene

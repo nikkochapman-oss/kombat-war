@@ -132,3 +132,50 @@ TEST("a raid on his guns is offered only where somebody has seen something, righ
     campaign.picture.reports.push_back({.place = HirkaKrynytsia, .day = campaign.picture.day, .hasGuns = true});
     CHECK(offers() > 20);
 }
+
+TEST("a source that is often wrong is wrong about the trenches as well") {
+    Campaign campaign = quietCampaign();
+    campaign.truth.forces[HirkaKrynytsia] = STRONG;
+    int right = 0;
+    for (int i = 0; i < 1000; i++) {
+        reportOn(campaign, HirkaKrynytsia, Source::Locals, 60, campaign.picture.day);
+        right += newestReport(campaign.picture, HirkaKrynytsia)->works == Works::Trench;
+    }
+    CHECK(right > 550 && right < 650);
+}
+
+TEST("a team does not report on a place that has become ours, and nobody warns of an attack that everybody sees") {
+    for (std::uint32_t seed = 1; seed <= 40; seed++) {
+        Campaign campaign = quietCampaign(seed);
+        campaign.picture.teams[0].duty = Duty::Scout;
+        campaign.picture.teams[0].scouts = HirkaKrynytsia;
+        campaign.picture.holders[HirkaKrynytsia] = Holder::Us;
+        attackNow(campaign, SokolynaMohyla, SovynyiHai, 12);
+        listenAtDawn(campaign);
+        warn(campaign, Source::Prisoner, 3);
+        CHECK(!newestReport(campaign.picture, HirkaKrynytsia) && campaign.picture.warnings.empty());
+    }
+}
+
+TEST("nothing that the player sees depends on a truth he has not found out: not the operations, not a refusal, not the fate of the missing") {
+    for (std::uint32_t seed = 1; seed <= 20; seed++) {
+        Campaign campaign = quietCampaign(seed), other = campaign;
+        for (const PlaceId place : allPlaces()) {
+            if (campaign.picture.holders[place] == Holder::Them) other.truth.forces[place] = {.soldiers = 24, .skill = 3, .vehicles = 4, .drones = 6, .hasGuns = true, .dug = 120};
+        }
+        other.truth.officer = HirkaKrynytsia;
+        other.truth.attack = Attack{HirkaKrynytsia, RachyiBrid, campaign.picture.day + 1};
+        const int lost = anyone(campaign).id;
+        const std::string seen = pictureOf(campaign);
+        for (Campaign* one : {&campaign, &other}) {
+            one->picture.tip = Tip{HirkaKrynytsia, one->picture.day, Source::Locals};
+            offerOperations(*one);
+        }
+        CHECK(pictureOf(campaign) == pictureOf(other) && pictureOf(campaign) != seen);
+        for (const bool isAlive : {true, false}) {
+            Campaign& one = isAlive ? campaign : other;
+            CHECK(fight(one, {.kind = OperationKind::Reconnaissance, .target = SokolynaMohyla}, {.people = {{.id = lost, .fate = Fate::Missing, .isAlive = isAlive}}}));
+        }
+        CHECK(pictureOf(campaign) == pictureOf(other));
+    }
+}

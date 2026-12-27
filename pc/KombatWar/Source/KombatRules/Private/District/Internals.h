@@ -1,6 +1,9 @@
 // What the files of the campaign use of each other and a view has no business with, by the file it is in.
 #pragma once
 
+#include <iterator>
+#include <tuple>
+
 #include "Dice.h"
 #include "Kombat/District/Campaign.h"
 #include "Kombat/District/Climate.h"
@@ -24,7 +27,7 @@ void cheerLocals(Picture& picture, PlaceId home, int by);
 /** Everybody who is ready, in a team or not. */
 std::vector<int> readyPeople(const Picture& picture);
 /** How many belong to the company, wherever they are. */
-std::size_t strengthOf(const Picture& picture);
+std::size_t headcountOf(const Picture& picture);
 /** Who leads these people. They are not nobody. */
 int leaderAmong(const Picture& picture, std::span<const int> people);
 /** He is out of his team from today on. */
@@ -32,7 +35,7 @@ void send(Picture& picture, Person& person, Whereabouts to, std::optional<PlaceI
 void sendToHospital(Campaign& campaign, Person& person, PlaceId from);
 /** Somebody has died, or it has become known. His friends take it hard. */
 void bury(Campaign& campaign, Person& person, std::optional<PlaceId> place, bool isBroughtOut);
-/** Puts somebody new on the list. */
+/** Puts somebody new on the list. References to people do not survive this. */
 Person& introduce(Campaign& campaign, Person person, Whereabouts whereabouts);
 /** Brigade sends somebody whom the player cannot choose, green and hard to read. */
 void sendReplacement(Campaign& campaign);
@@ -67,7 +70,7 @@ void takeMemento(Picture& picture, int dead);
 Force freshForce(std::uint32_t& rng, Phase phase, PlaceId place);
 /** How much fight there is in it. An ordinary soldier in the open counts 10. */
 int mightOf(const Force& force);
-/** The place is ours now. What is left of the enemy there gets away, if there is a way. */
+/** The place is ours now. What is left of the enemy there gets away, if there is a way. An attack that has left it goes on. */
 void take(Campaign& campaign, PlaceId place);
 /** The place is his now. */
 void lose(Campaign& campaign, PlaceId place, Force attackers);
@@ -75,7 +78,7 @@ void lose(Campaign& campaign, PlaceId place, Force attackers);
 void repel(Campaign& campaign);
 /** He digs in, brings up troops, and plans. */
 void plotAtNight(Campaign& campaign);
-/** Everything he has nearby comes together to take this place on that day. */
+/** Whatever he can spare nearby comes together to take this place on that day. */
 void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day);
 void beginAttack(Campaign& campaign);
 /** He gives up what he was planning, and leaves us alone for a while. */
@@ -106,8 +109,8 @@ void offerOperations(Campaign& campaign);
 // ── Brigade.cpp ──
 
 void impress(Picture& picture, int by);
-/** We did not do what brigade had ordered, and could have. For a while it does not want to hear what we need. */
-void disobey(Campaign& campaign);
+/** We gave up a place that brigade wanted held, and could have done otherwise. For a while it does not want to hear what we need, and the enemy pushes on. */
+void disobey(Campaign& campaign, PlaceId lost);
 /** What a prisoner is worth in an exchange. */
 int exchangeValueOf(PrisonerRank rank);
 void answerRequests(Campaign& campaign);

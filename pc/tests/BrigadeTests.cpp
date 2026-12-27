@@ -65,11 +65,15 @@ TEST("brigade sends what is on the shelf: fibre drones only late in the war, a J
     CHECK(fibre == 0 && javelins == 0);
 }
 
-TEST("brigade looks at three requests at a time, and at each only once") {
+TEST("brigade looks at three requests at a time, at each only once, and says which one it has refused") {
     Campaign campaign = quietCampaign();
     CHECK(decide(campaign, decision::Ask{Capability::Rockets}) && whyNot(campaign.picture, decision::Ask{Capability::Rockets}) == Objection::AlreadyAsked);
     CHECK(decide(campaign, decision::Ask{Capability::Drones}) && decide(campaign, decision::Ask{Capability::HoldGround, SovynyiHai}));
     CHECK(whyNot(campaign.picture, decision::Ask{Capability::Vehicle}) == Objection::TooManyRequests);
+    campaign.truth.deafUntil = campaign.picture.day + 10;
+    campaign.picture.day += 5;
+    answerRequests(campaign);
+    CHECK(campaign.picture.requests.empty() && std::ranges::count(campaign.picture.news, NewsKind::RequestRefused, &News::kind) == 3 && campaign.picture.news[0].request == Capability::Rockets);
 }
 
 TEST("somebody comes to hold a place, but not where there is no way, and brigade cannot keep a promise if the way is lost") {
@@ -198,6 +202,13 @@ TEST("leaving a place that brigade wanted held at any cost has consequences, unl
     CHECK(!isDeaf(afterStand(HoldOrder::AtAnyCost, {.done = 10})) && !isDeaf(afterStand(HoldOrder::None, {.isWithdrawn = true, .done = 10})));
 }
 
+TEST("an old quarrel with brigade does not make a good reason to leave a bad one") {
+    Campaign campaign = quietCampaign();
+    campaign.truth.deafUntil = campaign.picture.day + 3;
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 6);
+    CHECK(fight(campaign, {.kind = Hold, .target = RachyiBrid, .order = HoldOrder::ThenLeave}, {.isWithdrawn = true, .done = 100}) && !campaign.truth.attack);
+}
+
 TEST("brigade may order us to hold for a time and then leave: doing so is right, staying and winning is remembered, staying and losing too") {
     const Campaign asOrdered = afterStand(HoldOrder::ThenLeave, {.isWithdrawn = true, .done = 100}), stayedAndWon = afterStand(HoldOrder::ThenLeave, {.isWon = true, .soldiersLost = 6}), stayedAndLost = afterStand(HoldOrder::ThenLeave, {.done = 100});
     CHECK(asOrdered.picture.standing > 50 && stayedAndWon.picture.standing > asOrdered.picture.standing && stayedAndLost.picture.standing < 50);
@@ -215,6 +226,7 @@ TEST("an order to hold at any cost cannot be slept through, if somebody could ha
         const int day = campaign.picture.day;
         CHECK(fight(campaign, {.kind = Raid, .target = ChornyiTerykon}, {}, 1)); // fighting somewhere else is no excuse
         CHECK(endDay(campaign) && campaign.picture.holders[SovynyiHai] == Holder::Them && (campaign.truth.deafUntil > day) == isNear);
+        if (isNear) CHECK(campaign.truth.attack && campaign.truth.attack->from == SovynyiHai && campaign.truth.attack->day == day + 2);
     }
 }
 

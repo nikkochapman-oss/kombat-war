@@ -191,6 +191,7 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
             if (id < other && tie != Tie::None) order.bonds.push_back({id, other, tie});
         }
     }
+    if (sortie.people.front() == picture.commander) order.school = picture.school;
     if (isSupplied(picture.holders, sortie.from)) order.stores = picture.stores;
     order.fireSupport = picture.fireSupport;
     if (sortie.vehicle) order.vehicle = *std::ranges::find(picture.vehicles, *sortie.vehicle, &Vehicle::id);

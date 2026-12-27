@@ -102,9 +102,10 @@ bool isRefused(const Picture& picture, const Request& request) { return request.
 
 void impress(Picture& picture, int by) { picture.standing = within(0, picture.standing + by, 100); }
 
-void disobey(Campaign& campaign) {
+void disobey(Campaign& campaign, PlaceId lost) {
     impress(campaign.picture, -DISOBEYED);
     campaign.truth.deafUntil = campaign.picture.day + DEAF_FOR;
+    pushOn(campaign, lost);
 }
 
 int exchangeValueOf(PrisonerRank rank) { return rank == PrisonerRank::Officer ? 4 : rank == PrisonerRank::Sergeant ? 2 : 1; }
@@ -128,12 +129,12 @@ void answerRequests(Campaign& campaign) {
             deliver(campaign, request);
         } else {
             for (Person& person : picture.people) cheer(person, -2);
-            picture.news.push_back({.kind = NewsKind::PromiseBroken, .place = request.where});
+            picture.news.push_back({.kind = NewsKind::PromiseBroken, .place = request.where, .request = request.what});
         }
     }
     const auto isDone = [&](int id) { return std::ranges::find(done, id) != done.end(); };
     for (const Request& request : picture.requests) {
-        if (isRefused(picture, request)) picture.news.push_back({.kind = NewsKind::RequestRefused, .place = request.where});
+        if (isRefused(picture, request)) picture.news.push_back({.kind = NewsKind::RequestRefused, .place = request.where, .request = request.what});
     }
     std::erase_if(picture.requests, [&](const Request& request) { return isDone(request.id) || isRefused(picture, request); });
     std::erase_if(truth.deliveries, [&](const Delivery& delivery) { return isDone(delivery.request); });

@@ -113,6 +113,39 @@ TEST("new troops go where nobody has been looking") {
     CHECK(quiet > disturbed + 40);
 }
 
+TEST("where he is left alone his guns wear down whoever stands opposite, until we strike there") {
+    for (const bool isLeftAlone : {true, false}) {
+        Campaign campaign = quietCampaign();
+        for (Force& force : campaign.truth.forces.values) force = {.soldiers = 5};
+        campaign.truth.forces[HirkaKrynytsia].hasGuns = true;
+        campaign.truth.forces[ChornyiTerykon].hasGuns = true;
+        campaign.picture.garrisons[RachyiBrid] = {.allies = 10, .dug = 50};
+        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - 3;
+        if (!isLeftAlone) CHECK(fight(campaign, {.kind = Reconnaissance, .target = HirkaKrynytsia}, WON));
+        plotAtNight(campaign);
+        const Garrison& garrison = campaign.picture.garrisons[RachyiBrid];
+        CHECK((garrison.allies < 10 && garrison.dug < 50 && isInNews(campaign, NewsKind::AlliesShelled)) == isLeftAlone && garrison.allies > 5);
+        CHECK(campaign.picture.garrisons[DovhiSady].allies < 10);
+    }
+}
+
+TEST("he puts more into an attack where he is left alone, and most into the last one") {
+    const auto gathered = [](bool isLeftAlone, bool isLast) {
+        Campaign campaign = quietCampaign();
+        for (const PlaceId place : allPlaces()) {
+            if (campaign.picture.holders[place] == Holder::Them) campaign.truth.forces[place] = {.soldiers = 15, .drones = 1};
+            campaign.truth.disturbed[place] = campaign.picture.day - (isLeftAlone ? 9 : 0);
+        }
+        const int before = soldiersIn(campaign);
+        if (isLast) planLastAttack(campaign, campaign.picture.day + 3);
+        else planAttack(campaign, HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3);
+        CHECK(soldiersIn(campaign) == before);
+        return campaign.truth.forces[campaign.truth.attack->from];
+    };
+    CHECK(gathered(true, false).drones == 4 && gathered(false, false).drones == 1 && gathered(true, false).soldiers == gathered(false, false).soldiers);
+    CHECK(gathered(true, true).soldiers > gathered(false, true).soldiers && gathered(false, true).soldiers > gathered(true, false).soldiers);
+}
+
 TEST("an enemy who is cut off gets weaker every night") {
     Campaign campaign = quietCampaign();
     for (const PlaceId place : {HirkaKrynytsia, SokolynaMohyla, KozachyiZymnyk}) campaign.picture.holders[place] = Holder::Us;
@@ -236,7 +269,9 @@ TEST("a result about somebody who was not there changes nothing") {
     Campaign campaign = quietCampaign();
     CHECK(!settle(campaign, WON) && begin(campaign, TAKE_HIRKA));
     const std::string before = save(campaign);
-    CHECK(!settle(campaign, {.isWon = true, .people = {{.id = membersOf(campaign.picture, 1)[0]}}}) && save(campaign) == before);
+    const int here = membersOf(campaign.picture, 0)[0], elsewhere = membersOf(campaign.picture, 1)[0];
+    CHECK(!settle(campaign, {.isWon = true, .people = {{.id = elsewhere}}}) && save(campaign) == before);
+    CHECK(!settle(campaign, {.isWon = true, .people = {{.id = here, .savedBy = 99}}}) && !settle(campaign, {.isWon = true, .incidents = {{here, 99, true}}}) && save(campaign) == before);
     CHECK(!endDay(campaign) && save(campaign) == before);
     CHECK(settle(campaign, WON));
 }
@@ -245,4 +280,46 @@ TEST("only one battle can be fought in a day") {
     Campaign campaign = quietCampaign();
     CHECK(fight(campaign, TAKE_HIRKA, LOST) && !begin(campaign, {.kind = Reconnaissance, .target = SokolynaMohyla}, 1));
     CHECK(endDay(campaign) && begin(campaign, {.kind = Reconnaissance, .target = SokolynaMohyla}, 1));
+}
+
+TEST("an attack that is under way goes on when the place it came from is taken behind its back") {
+    Campaign campaign = quietCampaign();
+    campaign.picture.garrisons[RachyiBrid].allies = 0;
+    attackNow(campaign, HirkaKrynytsia, RachyiBrid, 12);
+    campaign.truth.forces[HirkaKrynytsia].soldiers = 3;
+    CHECK(fight(campaign, TAKE_HIRKA, WON) && campaign.truth.attack);
+    CHECK(endDay(campaign) && campaign.picture.holders[RachyiBrid] == Holder::Them && campaign.picture.holders[HirkaKrynytsia] == Holder::Us && campaign.truth.forces[RachyiBrid].soldiers > 0);
+}
+
+TEST("whoever gathers for an attack is missing where he came from, and nobody is lost on the way") {
+    Campaign campaign = quietCampaign();
+    for (const PlaceId place : {SokolynaMohyla, HirkaKrynytsia, ChornyiTerykon, HorilyiMlyn}) campaign.truth.forces[place].soldiers = 20;
+    for (const int there : {8, 38}) {
+        campaign.truth.forces[HirkaKrynytsia].soldiers = there;
+        const int before = soldiersIn(campaign);
+        planAttack(campaign, HirkaKrynytsia, RachyiBrid, campaign.picture.day + 3);
+        CHECK(soldiersIn(campaign) == before && campaign.truth.forces[HirkaKrynytsia].soldiers >= there);
+    }
+}
+
+TEST("a drone team that is hit in a battle is gone") {
+    Campaign campaign = quietCampaign();
+    campaign.truth.forces[HirkaKrynytsia] = {.soldiers = 12, .drones = 3};
+    CHECK(fight(campaign, TAKE_HIRKA, {.dronesLost = 2}) && campaign.truth.forces[HirkaKrynytsia].drones == 1);
+}
+
+TEST("the battle knows what the commander is best at, if he is there") {
+    for (const std::size_t team : {0u, 1u}) {
+        Campaign campaign = quietCampaign();
+        CHECK(begin(campaign, TAKE_HIRKA, team) && battleOrderOf(campaign)->school == (team == 0 ? std::optional(School::Assault) : std::nullopt));
+    }
+}
+
+TEST("whoever brings a dead man home is not blamed for his death, and he fell on the day he was lost") {
+    Campaign campaign = quietCampaign();
+    const int lost = anyone(campaign).id, lostOn = campaign.picture.day;
+    CHECK(fight(campaign, TAKE_HIRKA, {.people = {{.id = lost, .fate = Fate::Missing, .isAlive = false}}}) && endDay(campaign));
+    const int standing = campaign.picture.standing;
+    CHECK(fight(campaign, {.kind = Rescue, .target = HirkaKrynytsia, .sought = lost}, {.isWon = true, .people = {{.id = lost, .fate = Fate::Dead}}}, 1));
+    CHECK(campaign.picture.standing > standing && personOf(campaign.picture, lost).since == lostOn && campaign.picture.diary.back().dead == 0);
 }

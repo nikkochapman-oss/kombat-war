@@ -13,21 +13,22 @@ struct Chapter {
     int longest = 0;                               // days after which it ends anyway
 };
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
-    {2022y / April / 10d, 2022y / July / 1d, 3, 5},
-    {2023y / June / 1d, 2024y / January / 15d, 3, 7},
-    {2025y / October / 1d, 2026y / August / 1d, 5, 11},
+    {2022y / April / 10d, 2022y / July / 1d, 3, 4},
+    {2023y / June / 1d, 2024y / January / 15d, 2, 3},
+    {2025y / October / 1d, 2026y / August / 1d, 4, 6},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with
 constexpr std::size_t FEWEST_READY = 4;            // brigade always finds people when fewer than that can fight
-constexpr int IS_REPLACED = 20;                    // percent a night, while there are fewer than at first
+constexpr int IS_REPLACED = 35;                    // percent a night, while there are fewer than at first
 constexpr int MEETS_SOMEBODY = 6, WAITS_FOR_ANSWER = 3; // percent a night, and days
 constexpr int FOUGHT_TOGETHER = 20, SAVED_HIM = 40; // trust from the first morning
 constexpr int VETERAN_OF_KYIV = 7, NEWCOMER_KNOWS = 2; // experience at the start, at most for the newcomers
 constexpr int COMMANDER_LEADS = 45;                // his leadership after the time that nobody saw
 constexpr int ALLIES_AT_FRONT = 10, ALLIES_BEHIND = 4; // soldiers of brigade at the start
 constexpr int TRENCHES_AT_FRONT = 40;              // days of work at the start
-constexpr int AHEAD = 9;                           // places held, headquarters left out, that make the last operation an assault
+constexpr int AHEAD = 9;                           // places held, the depot left out, that make the last operation an assault
+constexpr int LAST_WAITS_LOW = 2, LAST_WAITS_HIGH = 3; // days until the last operation can wait no longer
 constexpr int USUAL_STANDING = 50;
 constexpr int NIGHTS_BETWEEN_PHASES = 30;          // that brigade spends on the missing. Later it finds out no more
 constexpr Stores START_STORES = {{{12, 3, 2, 1, 3, 2, 0, 1, 6, 0}}};
@@ -64,7 +65,7 @@ void gatherSurvivors(Campaign& campaign, std::span<const Fared> firstMorning) {
 
 void fillUp(Campaign& campaign) {
     Picture& picture = campaign.picture;
-    while (strengthOf(picture) < AT_FIRST) {
+    while (headcountOf(picture) < AT_FIRST) {
         Person& person = introduce(campaign, newcomer(campaign.truth.rng, picture.people), Whereabouts::Ready);
         person.isFirst = true;
         person.xp = between(campaign.truth.rng, 0, NEWCOMER_KNOWS);
@@ -109,8 +110,9 @@ bool leaveItToOthers(Campaign& campaign) {
     const auto order = std::ranges::find(picture.operations, HoldOrder::AtAnyCost, &Operation::order);
     bool couldHaveGone = false;
     for (std::size_t i = 0; i < TEAMS && order != picture.operations.end(); i++) couldHaveGone |= !membersOf(picture, i).empty() && startFor(picture, i, *order).has_value();
+    const PlaceId target = campaign.truth.attack->target;
     const bool isHeld = settleWithoutUs(campaign);
-    if (!isHeld && couldHaveGone) disobey(campaign);
+    if (!isHeld && couldHaveGone) disobey(campaign, target);
     return isHeld;
 }
 
@@ -123,12 +125,13 @@ void digIn(Picture& picture) {
     for (Garrison& garrison : picture.garrisons.values) garrison.dug = std::min(WELL_DUG, garrison.dug + garrison.allies / 2);
 }
 
-/** Brigade fills the gaps that the player has not filled himself, and he meets people who might. */
+/** Brigade fills the gaps that the player has not filled himself, but not while he can still say yes to somebody. And he meets people who might. */
 void findPeople(Campaign& campaign) {
     Picture& picture = campaign.picture;
     std::uint32_t& rng = campaign.truth.rng;
     while (readyPeople(picture).size() < FEWEST_READY) sendReplacement(campaign);
-    if (strengthOf(picture) < AT_FIRST && happens(rng, IS_REPLACED)) sendReplacement(campaign);
+    const bool hasFoundSomebody = std::ranges::find(picture.people, Whereabouts::Met, &Person::whereabouts) != picture.people.end();
+    if (headcountOf(picture) < AT_FIRST && !hasFoundSomebody && happens(rng, IS_REPLACED)) sendReplacement(campaign);
     for (Person& person : picture.people) {
         if (person.whereabouts == Whereabouts::Met && picture.day - person.since > WAITS_FOR_ANSWER && happens(rng, 40)) send(picture, person, Whereabouts::WentAway);
     }
@@ -178,6 +181,9 @@ void straightenFront(Campaign& campaign) {
 /** Whoever can be healed is healed, and what can be found out about the others has been. */
 void letMonthsPass(Campaign& campaign) {
     Picture& picture = campaign.picture;
+    for (const Captive& captive : picture.captives) picture.exchangeValue += exchangeValueOf(captive.rank);
+    picture.captives.clear();
+    campaign.truth.natures.clear();
     for (int i = 0; i < NIGHTS_BETWEEN_PHASES; i++) seekTheMissing(campaign);
     for (Person& person : picture.people) {
         if (person.whereabouts == Whereabouts::Met) send(picture, person, Whereabouts::WentAway);
@@ -187,9 +193,6 @@ void letMonthsPass(Campaign& campaign) {
         person.tiredness = 0;
         person.morale = (person.morale + 60) / 2;
     }
-    for (const Captive& captive : picture.captives) picture.exchangeValue += exchangeValueOf(captive.rank);
-    picture.captives.clear();
-    campaign.truth.natures.clear();
     picture.grief = 0;
     picture.standing = (picture.standing + USUAL_STANDING) / 2; // praise and blame fade
 }
@@ -204,12 +207,13 @@ void beginPhase(Campaign& campaign, Phase phase) {
     picture.reports.clear();
     picture.warnings.clear();
     picture.tip.reset();
+    picture.fireSupport.reset();
     picture.operations.clear();
     picture.phase = phase;
     picture.day = picture.phaseBegan = firstDayOf(truth.rng, phase);
     letMonthsPass(campaign);
     truth.decisive = 0;
-    truth.nextPlan = picture.day + 2;
+    truth.nextPlan = picture.day;
     for (const PlaceId place : allPlaces()) {
         picture.garrisons[place].allies /= 2; // fewer of them with every phase
         if (picture.holders[place] == Holder::Them) truth.forces[place] = freshForce(truth.rng, phase, place);
@@ -235,7 +239,7 @@ void announceLast(Campaign& campaign) {
     giveUpAttack(campaign);
     const int held = static_cast<int>(std::ranges::count(picture.holders, Holder::Us)) - 1;
     const std::optional<PlaceId> target = prize(picture.holders);
-    campaign.truth.lastDay = picture.day + between(campaign.truth.rng, 3, 5);
+    campaign.truth.lastDay = picture.day + between(campaign.truth.rng, LAST_WAITS_LOW, LAST_WAITS_HIGH);
     if (held >= AHEAD && target) picture.last = Operation{.kind = OperationKind::Assault, .target = *target, .isLast = true};
     else picture.last = Operation{.kind = OperationKind::Hold, .target = planLastAttack(campaign, campaign.truth.lastDay), .isLast = true};
     picture.news.push_back({.kind = NewsKind::LastOperation, .place = picture.last->target});

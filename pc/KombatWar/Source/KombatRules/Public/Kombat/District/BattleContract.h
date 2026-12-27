@@ -52,6 +52,7 @@ struct BattleOrder {
     Weather weather{};
     bool isMuddy = false, isNight = false;
     std::vector<Person> people;        // the leader first. What counts are name, speciality, traits, experience, leadership, morale and tiredness
+    std::optional<School> school;      // what the player's commander is best at, if he goes along. Then he is the leader
     std::vector<Bond> bonds;           // between these people
     Stores stores;                     // what they can take along, the 60 mm mortar and its rounds among it
     std::optional<FireSupport> fireSupport;
@@ -105,7 +106,7 @@ struct BattleResult {
     int done = 0;                      // how much of the task was done by then, in percent. For Hold: of the time
     std::vector<Fared> people{};       // whoever is not named came back unhurt and did nothing special. A rescued man is on the list as well
     std::vector<Incident> incidents{};
-    int soldiersLost = 0, vehiclesLost = 0; // by the enemy, prisoners included
+    int soldiersLost = 0, vehiclesLost = 0, dronesLost = 0; // by the enemy, prisoners included
     int alliesLost = 0;                // of those who held the place with us
     Stores used{};
     int vehicleCondition = 0;          // of the vehicle that came along, 0 if it is lost

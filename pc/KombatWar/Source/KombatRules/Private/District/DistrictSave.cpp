@@ -138,7 +138,7 @@ template <class Archive> bool pass(Archive& archive, FireSupport& it) { return a
 template <class Archive> bool pass(Archive& archive, Vehicle& it) { return all(archive, it.id, it.kind, it.condition); }
 template <class Archive> bool pass(Archive& archive, Captive& it) { return all(archive, it.id, it.rank, it.role, it.takenAt, it.takenOn); }
 template <class Archive> bool pass(Archive& archive, Fought& it) { return all(archive, it.day, it.kind, it.place, it.isWon, it.isNight, it.isWithdrawn, it.sent, it.dead, it.wounded, it.leftBehind, it.helped); }
-template <class Archive> bool pass(Archive& archive, News& it) { return all(archive, it.kind, it.place, it.person, it.item, it.trait, it.count); }
+template <class Archive> bool pass(Archive& archive, News& it) { return all(archive, it.kind, it.place, it.person, it.item, it.trait, it.request, it.count); }
 template <class Archive> bool pass(Archive& archive, Picture& it) {
     return all(archive, it.day, it.phaseBegan, it.phase, it.weather, it.forecast, it.isMuddy, it.holders, it.garrisons, it.headquarters, it.people, it.trust, it.mementoes, it.teams, it.commander, it.school, it.commanders, it.grief,
         it.reports, it.warnings, it.tip, it.operations, it.last, it.sortie, it.hasFought, it.standing, it.requests, it.stores, it.fireSupport, it.vehicles, it.captives, it.exchangeValue, it.diary, it.news);
@@ -173,7 +173,9 @@ bool isSound(const Campaign& campaign) {
     }
     if (!isPerson(picture.commander) || truth.natures.size() != picture.captives.size()) return false;
     if ((picture.holders[sourceOf(Holder::Us)] != Holder::Us && !campaign.epilogue) || picture.holders[sourceOf(Holder::Them)] != Holder::Them) return false;
-    if (!std::ranges::all_of(truth.leftBehind, isPerson, &LeftBehind::person)) return false;
+    if (!std::ranges::all_of(truth.leftBehind, isPerson, &LeftBehind::person) || !std::ranges::all_of(truth.secrets, isPerson, &Secret::person)) return false;
+    if (!std::ranges::all_of(picture.trust, [&](const Trust& pair) { return isPerson(pair.a) && isPerson(pair.b); })) return false;
+    if (!std::ranges::all_of(picture.operations, [&](const Operation& operation) { return !operation.sought || isPerson(*operation.sought); })) return false;
     for (const Request& request : picture.requests) {
         const bool isListed = std::ranges::find(truth.deliveries, request.id, &Delivery::request) != truth.deliveries.end();
         if (isListed != (request.state == RequestState::OnItsWay) || (request.what == Capability::HoldGround) != request.where.has_value()) return false;

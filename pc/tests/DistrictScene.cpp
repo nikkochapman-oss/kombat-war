@@ -32,4 +32,10 @@ Person& anyone(Campaign& campaign, std::size_t team) {
 
 bool isInNews(const Campaign& campaign, NewsKind kind) { return std::ranges::find(campaign.picture.news, kind, &News::kind) != campaign.picture.news.end(); }
 
+std::string pictureOf(const Campaign& campaign) {
+    Campaign seen;
+    seen.picture = campaign.picture;
+    return save(seen);
+}
+
 } // namespace scene

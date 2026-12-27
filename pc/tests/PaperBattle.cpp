@@ -90,7 +90,8 @@ BattleResult fightOnPaper(const BattleOrder& order) {
 
     const int hit = percentOf(isBeaten ? between(rng, 50, 90) : between(rng, 15, 45), order.enemy.soldiers);
     result.soldiersLost = isBig(order.kind) ? hit : hit / 3;
-    result.vehiclesLost = isBeaten ? order.enemy.vehicles : 0;
+    result.vehiclesLost = isBeaten && isBig(order.kind) ? order.enemy.vehicles : 0;
+    result.dronesLost = isBeaten && isBig(order.kind) ? order.enemy.drones : 0;
     result.alliesLost = percentOf(danger, order.allies) / 2;
     use(result.used, order.stores, {Item::Ammunition}, 2);
     use(result.used, order.stores, {Item::M72, Item::Rpg7, Item::Javelin}, between(rng, 0, MOST_ROCKETS));

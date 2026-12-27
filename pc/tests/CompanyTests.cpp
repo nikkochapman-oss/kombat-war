@@ -205,7 +205,7 @@ TEST("somebody young learns less when he is worn out") {
 }
 
 TEST("somebody young takes after the one he trusts, the good and the bad, and a bad day can leave a mark") {
-    int takesAfter = 0, marked = 0, wrongModel = 0;
+    int takesAfter = 0, marked = 0, wrongModel = 0, tookWhatHeIs = 0;
     for (std::uint32_t seed = 1; seed <= 40; seed++) {
         Campaign campaign = quietCampaign(seed), bad = campaign;
         const int young = rookie(campaign, 20);
@@ -214,18 +214,19 @@ TEST("somebody young takes after the one he trusts, the good and the bad, and a 
         for (const int id : team) {
             if (id != young) personIn(campaign.picture, id).traits = {TraitName::Bulldozer};
         }
-        personIn(campaign.picture, model).traits = {TraitName::Hunter, TraitName::Hothead};
+        personIn(campaign.picture, model).traits = {TraitName::Hunter, TraitName::ForeignVolunteer, TraitName::Hothead, TraitName::BadKnees};
         personIn(campaign.picture, model).xp = 12;
         change(campaign.picture, young, model, 60);
         raid(campaign, {.id = young}, 5);
         const Person& grown = personOf(campaign.picture, young);
         takesAfter += has(grown, TraitName::Hunter) || has(grown, TraitName::Hothead);
         wrongModel += has(grown, TraitName::Bulldozer);
+        tookWhatHeIs += has(grown, TraitName::ForeignVolunteer) || has(grown, TraitName::BadKnees);
         const int unlucky = rookie(bad, 20);
         raid(bad, {.id = unlucky, .wasOverwhelmed = true}, 2);
         marked += flawsOf(personOf(bad.picture, unlucky)) > 0;
     }
-    CHECK(takesAfter > 25 && wrongModel == 0 && marked > 10 && marked < 40);
+    CHECK(takesAfter > 25 && wrongModel == 0 && tookWhatHeIs == 0 && marked > 10 && marked < 40);
 }
 
 TEST("people become what they are used for") {
@@ -233,7 +234,7 @@ TEST("people become what they are used for") {
     const int id = anyone(campaign).id;
     personIn(campaign.picture, id).speciality = Speciality::Rifle;
     raid(campaign, {.id = id, .usedAs = Speciality::Rifle}, 2);
-    raid(campaign, {.id = id, .usedAs = Speciality::Drones}, 2);
+    raid(campaign, {.id = id, .usedAs = Speciality::Drones}, 4);
     CHECK(personOf(campaign.picture, id).speciality == Speciality::Rifle);
     raid(campaign, {.id = id, .usedAs = Speciality::Drones});
     CHECK(personOf(campaign.picture, id).speciality == Speciality::Drones);
@@ -259,7 +260,35 @@ TEST("nobody knows the one whom brigade sends, but the battle does, and in time 
     CHECK(has(*std::ranges::find(order.people, id, &Person::id), secret) && !has(personOf(campaign.picture, id), secret));
     CHECK(settle(campaign, {.people = {{.id = id, .shown = {secret}}}}) && has(personOf(campaign.picture, id), secret));
     raid(campaign, {.id = id}, 3);
-    CHECK(campaign.truth.secrets.empty());
+    CHECK(std::ranges::find(campaign.truth.secrets, id, &Secret::person) == campaign.truth.secrets.end());
+}
+
+TEST("brigade sends nobody while the player can still say yes to somebody he has met") {
+    Campaign campaign = quietCampaign();
+    decide(campaign, decision::LetGo{anyone(campaign).id});
+    meetSomebody(campaign, SovynyiHai);
+    for (int day = 0; day < 40; day++) {
+        campaign.picture.people.back().since = campaign.picture.day; // he waits
+        CHECK(endDay(campaign) && !isInNews(campaign, NewsKind::Joined));
+        if (campaign.picture.people.back().whereabouts != Whereabouts::Met) meetSomebody(campaign, SovynyiHai);
+    }
+    CHECK(headcountOf(campaign.picture) == 11);
+}
+
+TEST("whoever comes in a dead man's place has to earn it, and a few fights together change that") {
+    Campaign campaign = quietCampaign();
+    const int fallen = anyone(campaign).id;
+    CHECK(fight(campaign, RAID, {.people = {{.id = fallen, .fate = Fate::Dead}}}));
+    const int comrade = anyone(campaign).id;
+    sendReplacement(campaign);
+    const int id = campaign.picture.people.back().id;
+    CHECK(tieBetween(campaign.picture, id, comrade) == Tie::DoesNotGetOn);
+    campaign.picture.teams[0].hasActed = false;
+    CHECK(decide(campaign, decision::Assign{id, 0}));
+    raid(campaign, {.id = id});
+    CHECK(tieBetween(campaign.picture, id, comrade) == Tie::None);
+    raid(campaign, {.id = id}, 6);
+    CHECK(tieBetween(campaign.picture, id, comrade) == Tie::Trusts);
 }
 
 TEST("somebody we meet joins only if the player wants him, and does not wait for ever") {
@@ -268,7 +297,7 @@ TEST("somebody we meet joins only if the player wants him, and does not wait for
     meetSomebody(campaign, SovynyiHai);
     meetSomebody(campaign, SovynyiHai);
     const int first = static_cast<int>(campaign.picture.people.size()) - 2;
-    CHECK(strengthOf(campaign.picture) == 12 && decide(campaign, decision::Welcome{first}) && strengthOf(campaign.picture) == 13);
+    CHECK(headcountOf(campaign.picture) == 12 && decide(campaign, decision::Welcome{first}) && headcountOf(campaign.picture) == 13);
     CHECK(decide(campaign, decision::TurnAway{first + 1}) && !decide(campaign, decision::Welcome{first + 1}));
     CHECK(personOf(campaign.picture, first + 2).traits.size() <= 1);
     for (int day = 0; day < 15; day++) endDay(campaign);
@@ -283,8 +312,8 @@ TEST("losses are made good in time, by people who know less, and a beaten compan
     campaign.picture.standing = 0;
     CHECK(endDay(campaign) && readyPeople(campaign.picture).size() >= 4);
     for (const int id : readyPeople(campaign.picture)) CHECK(id == campaign.picture.commander || personOf(campaign.picture, id).xp == 0);
-    for (int day = 0; day < 60 && strengthOf(campaign.picture) < 12; day++) endDay(campaign);
-    CHECK(strengthOf(campaign.picture) == 12);
+    for (int day = 0; day < 60 && headcountOf(campaign.picture) < 12; day++) endDay(campaign);
+    CHECK(headcountOf(campaign.picture) == 12);
 }
 
 TEST("without a commander there is no operation and no next day, and whoever follows him can become better than he was") {

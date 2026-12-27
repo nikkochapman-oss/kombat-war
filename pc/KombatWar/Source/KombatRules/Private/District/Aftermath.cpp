@@ -14,19 +14,19 @@ constexpr int SAVED_A_LOST_PLACE = 10, DID_AS_ORDERED = 3, STAYED_FOR_NOTHING = 
 constexpr int MEETS_SOMEBODY = 20;                 // percent, after an operation that went well
 constexpr int FOUND_BY_SCROUNGER = 2;              // M72
 
-bool isRisky(OperationKind kind) { return kind != Hold && kind != Reconnaissance && kind != BreakOut; }
-
 const Fared* findFared(const BattleResult& result, int id) {
     const auto fared = std::ranges::find(result.people, id, &Fared::id);
     return fared == result.people.end() ? nullptr : &*fared;
 }
 
 bool isAboutThis(const Sortie& sortie, const BattleResult& result) {
-    return std::ranges::all_of(result.people, [&](const Fared& fared) { return fared.id == sortie.operation.sought || std::ranges::find(sortie.people, fared.id) != sortie.people.end(); });
+    const auto wasThere = [&](int id) { return id == sortie.operation.sought || std::ranges::find(sortie.people, id) != sortie.people.end(); };
+    return std::ranges::all_of(result.people, [&](const Fared& fared) { return wasThere(fared.id) && (!fared.savedBy || wasThere(*fared.savedBy)); })
+        && std::ranges::all_of(result.incidents, [&](const Incident& incident) { return wasThere(incident.by) && wasThere(incident.to); });
 }
 
 /** What became of one of our people. */
-void bringHome(Campaign& campaign, const Fared& fared, PlaceId place, Fought& entry) {
+void bringHome(Campaign& campaign, const Fared& fared, PlaceId place) {
     Picture& picture = campaign.picture;
     Person& person = personIn(picture, fared.id);
     switch (fared.fate) {
@@ -37,32 +37,31 @@ void bringHome(Campaign& campaign, const Fared& fared, PlaceId place, Fought& en
             break;
         case Fate::SeriousWound:
             sendToHospital(campaign, person, place);
-            entry.wounded++;
             break;
         case Fate::Crippled:
             send(picture, person, Whereabouts::WentHome, place);
-            entry.wounded++;
             break;
         case Fate::Dead:
             bury(campaign, person, place, fared.isBroughtOut);
-            entry.dead++;
             break;
         case Fate::Missing:
             send(picture, person, Whereabouts::Missing, place);
             campaign.truth.leftBehind.push_back({fared.id, fared.isAlive});
-            entry.leftBehind++;
             break;
     }
 }
 
-/** Somebody who was missing has been reached, dead or alive. */
-void bringBack(Campaign& campaign, const Fared& fared, PlaceId place, Fought& entry) {
+/** Somebody who was missing has been reached, dead or alive. If he is dead, he fell on the day he was lost. */
+void bringBack(Campaign& campaign, const Fared& fared, PlaceId place) {
     if (fared.fate == Fate::Missing) return;
     Person& person = personIn(campaign.picture, fared.id);
+    const bool isDead = fared.fate == Fate::Dead;
+    const int lostOn = person.since;
     std::erase_if(campaign.truth.leftBehind, [&](const LeftBehind& lost) { return lost.person == fared.id; });
     send(campaign.picture, person, Whereabouts::Ready);
-    bringHome(campaign, fared, place, entry);
-    campaign.picture.news.push_back({.kind = person.whereabouts == Whereabouts::Dead ? NewsKind::FoundDead : NewsKind::CameBack, .person = fared.id});
+    bringHome(campaign, fared, place);
+    if (isDead) person.since = lostOn;
+    campaign.picture.news.push_back({.kind = isDead ? NewsKind::FoundDead : NewsKind::CameBack, .person = fared.id});
 }
 
 /** Those who fought tire, and take heart or lose it. */
@@ -130,6 +129,7 @@ void weaken(Truth& truth, const Operation& operation, const BattleResult& result
     Force& force = operation.kind == Hold ? *truth.attack->underway : truth.forces[operation.target];
     force.soldiers = std::max(0, force.soldiers - result.soldiersLost);
     force.vehicles = std::max(0, force.vehicles - result.vehiclesLost);
+    force.drones = std::max(0, force.drones - result.dronesLost);
 }
 
 int praiseFor(const Picture& picture, const Sortie& sortie, const BattleResult& result) {
@@ -156,8 +156,8 @@ bool hadReasonToGo(const Picture& picture, const Truth& truth, const Operation& 
     return standing * 3 <= entry.sent * 2 || enemy.soldiers > (standing + friends) * TOO_MANY || result.done >= NEARLY_DONE || isCutOff;
 }
 
-/** Praise or blame for how the operation went, apart from the people it cost. */
-void giveAccount(Campaign& campaign, const Sortie& sortie, const Fought& entry, const BattleResult& result) {
+/** Praise or blame for how the operation went, apart from the people it cost. False if we left a place that brigade wanted held, and had no reason to. */
+bool giveAccount(Campaign& campaign, const Sortie& sortie, const Fought& entry, const BattleResult& result) {
     Picture& picture = campaign.picture;
     const Operation& operation = sortie.operation;
     const bool hadReason = result.isWithdrawn && hadReasonToGo(picture, campaign.truth, operation, entry, result);
@@ -168,7 +168,7 @@ void giveAccount(Campaign& campaign, const Sortie& sortie, const Fought& entry, 
         else if (!result.isWithdrawn) account = -STAYED_FOR_NOTHING;
     }
     impress(picture, account);
-    if (operation.order == HoldOrder::AtAnyCost && result.isWithdrawn && !hadReason) disobey(campaign);
+    return operation.order != HoldOrder::AtAnyCost || !result.isWithdrawn || hadReason;
 }
 
 void unload(Campaign& campaign, const Sortie& sortie, const BattleResult& result) {
@@ -208,9 +208,14 @@ bool settle(Campaign& campaign, const BattleResult& result) {
     teach(campaign, sortie, result);
     harden(picture, sortie, result.isWon);
     for (const int id : sortie.people) {
-        if (const Fared* fared = findFared(result, id)) bringHome(campaign, *fared, operation.target, entry);
+        const Fared* fared = findFared(result, id);
+        if (!fared) continue;
+        bringHome(campaign, *fared, operation.target);
+        entry.dead += fared->fate == Fate::Dead;
+        entry.wounded += fared->fate == Fate::SeriousWound || fared->fate == Fate::Crippled;
+        entry.leftBehind += fared->fate == Fate::Missing;
     }
-    if (const Fared* found = operation.sought ? findFared(result, *operation.sought) : nullptr) bringBack(campaign, *found, operation.target, entry);
+    if (const Fared* found = operation.sought ? findFared(result, *operation.sought) : nullptr) bringBack(campaign, *found, operation.target);
 
     impress(picture, -entry.dead * PRICE_OF_A_LIFE - entry.leftBehind);
     for (const CallForHelp& call : result.calls) {
@@ -224,15 +229,15 @@ bool settle(Campaign& campaign, const BattleResult& result) {
     truth.decisive += isBig(operation.kind);
     weaken(truth, operation, result);
     if (operation.kind == Hold) picture.garrisons[operation.target].allies = std::max(0, picture.garrisons[operation.target].allies - result.alliesLost);
-    giveAccount(campaign, sortie, entry, result);
+    const bool isAccepted = giveAccount(campaign, sortie, entry, result);
     if (result.isWon) {
         succeed(campaign, sortie, result);
         if (happens(truth.rng, MEETS_SOMEBODY)) meetSomebody(campaign, operation.target);
     } else if (operation.kind == Hold) {
         lose(campaign, operation.target, *truth.attack->underway);
-        if (result.isWithdrawn && picture.day < truth.deafUntil) pushOn(campaign, operation.target);
+        if (!isAccepted) disobey(campaign, operation.target);
     } else if (operation.isLast && !isSource(sortie.from)) {
-        lose(campaign, sortie.from, truth.forces[operation.target]);
+        lose(campaign, sortie.from, std::exchange(truth.forces[operation.target], {})); // they come after us
     }
     if (operation.isLast) conclude(campaign, result.isWon);
     return true;

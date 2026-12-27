@@ -23,9 +23,10 @@ Strength strengthOf(const Force& force) {
     return might <= WEAK ? Strength::Weak : might <= HELD ? Strength::Held : might <= STRONG ? Strength::Strong : Strength::Massed;
 }
 
-Strength misjudged(std::uint32_t& rng, Strength real) {
-    const int off = happens(rng, 50) ? 1 : -1, level = static_cast<int>(real), top = static_cast<int>(COUNT_OF<Strength>) - 1;
-    return static_cast<Strength>(level + off < 0 || level + off > top ? level - off : level + off);
+/** One step more or less than it is. */
+template <class Scale> Scale misjudged(std::uint32_t& rng, Scale real) {
+    const int off = happens(rng, 50) ? 1 : -1, level = static_cast<int>(real), top = static_cast<int>(COUNT_OF<Scale>) - 1;
+    return static_cast<Scale>(level + off < 0 || level + off > top ? level - off : level + off);
 }
 
 /** The enemy's places next to ours. */
@@ -66,6 +67,7 @@ void watchForAttack(Campaign& campaign) {
         return;
     }
     const Attack& attack = *campaign.truth.attack;
+    if (attack.underway) return; // now everybody knows
     if (happens(rng, NOTICED_ANYWAY)) warn(campaign, Source::Brigade);
     const auto canSeeIt = [&](PlaceId place) { return areNeighbours(place, attack.from) || areNeighbours(place, attack.target); };
     const bool isSeenFromAbove = std::ranges::any_of(allPlaces(), [&](PlaceId place) { return picture.holders[place] == Holder::Us && placeOf(place).use == PlaceUse::HighGround && canSeeIt(place); });
@@ -108,13 +110,14 @@ void reportOn(Campaign& campaign, PlaceId place, Source source, int right, int d
     const auto seen = [&](bool isThere) { return happens(rng, right) ? isThere : !isThere; };
     Report report{place, day, source, strengthOf(force), worksOf(force.dug), seen(force.vehicles > 0), seen(force.drones > 0), seen(force.hasGuns)};
     if (!happens(rng, right)) report.strength = misjudged(rng, report.strength);
+    if (!happens(rng, right)) report.works = misjudged(rng, report.works);
     std::vector<Report>& reports = campaign.picture.reports;
     std::erase_if(reports, [&](const Report& old) { return old.place == place && old.source == source; });
     reports.push_back(report);
 }
 
 void warn(Campaign& campaign, Source source, int steps) {
-    if (!campaign.truth.attack) return;
+    if (!campaign.truth.attack || campaign.truth.attack->underway) return;
     std::uint32_t& rng = campaign.truth.rng;
     Attack& attack = *campaign.truth.attack;
     attack.found += steps;
@@ -150,7 +153,7 @@ void listenAtDawn(Campaign& campaign) {
         if (membersOf(picture, i).empty()) continue;
         const Team& team = picture.teams[i];
         if (hasPilot(picture, i) && isFlyingWeather(picture.weather)) hear(campaign, DRONES, hisNeighboursOf(picture.holders, team.at));
-        if (team.duty == Duty::Scout && team.scouts && !team.hasActed) hear(campaign, SCOUTS, {*team.scouts});
+        if (team.duty == Duty::Scout && team.scouts && picture.holders[*team.scouts] == Holder::Them && !team.hasActed) hear(campaign, SCOUTS, {*team.scouts});
     }
     watchForAttack(campaign);
     if (happens(campaign.truth.rng, RUMOUR_OF_OFFICER)) tipOff(campaign, Source::Locals, RIGHT_BED);
@@ -165,7 +168,7 @@ bool question(Campaign& campaign, const Captive& captive, PrisonerNature nature)
     const int talks = (nature == PrisonerNature::Frightened ? 85 : 65) - static_cast<int>(captive.rank) * 8 - (isSpecialist ? 10 : 0); // the more he knows, the less he says
     if (!happens(rng, talks)) return false;
     const int age = campaign.picture.day - captive.takenOn, right = nature == PrisonerNature::Liar ? 10 : within(30, 90 - age * 10, 90);
-    if (captive.rank == Officer && campaign.truth.attack && nature != PrisonerNature::Liar) {
+    if (captive.rank == Officer && campaign.truth.attack && !campaign.truth.attack->underway && nature != PrisonerNature::Liar) {
         warn(campaign, Source::Prisoner, 2);
         return true;
     }

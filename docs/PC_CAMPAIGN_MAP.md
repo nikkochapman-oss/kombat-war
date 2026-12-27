@@ -8,7 +8,7 @@ One district, one company, days that pass. Each day the player looks at what he 
 
 | Object | What it is |
 | --- | --- |
-| Place | One of 16 invented places with a holder, a use and a battlefield. Repair yard, hospital, drone workshop, rail stop, crossroads and high ground each give something |
+| Place | One of 16 invented places, named as in `pc/words`, with a holder, a use and a battlefield. Repair yard, hospital, drone workshop, rail stop, crossroads and high ground each give something |
 | Road | Joins two places. A place is **supplied** if own ground connects it to brigade's depot, or the enemy's to his railhead. Anything else is a **pocket**: no supplies, and heart and strength sink, on both sides |
 | Person | Who he is, what he can do, how he feels, and where he is: ready, in hospital, missing, captured, gone home, dead and so on |
 | Team | Three of them, up to six people each. One thing a day: march, fight, rest, scout or dig in. The commander travels with one and leads all |
@@ -19,7 +19,7 @@ One district, one company, days that pass. Each day the player looks at what he 
 
 `Campaign` has two halves. The **picture** is everything the player may see. The **truth** holds the enemy's forces and plans, tomorrow's weather, hidden traits, the fate of those left behind, and the dice. Decisions are checked against the picture alone, so a refusal gives nothing away. A view that takes only the picture cannot leak, and the simulated players get no more either.
 
-A **report** has a day, a source and a rough strength, and can be old or wrong. A **warning** of an attack starts as "something in the north" and sharpens with every source. There is no clock, only "soon" or "in a few days", and that can be wrong too. The enemy does not know where our teams are. He goes by what ground is worth and by his own strength, and grows most where he is left alone.
+A **report** has a day, a source and a rough strength, and can be old or wrong. A **warning** of an attack starts as "something in the north" and sharpens with every source. There is no clock, only "soon" or "in a few days", and that can be wrong too. The enemy does not know where our teams are. He goes by what ground is worth and by his own strength.
 
 ## A day
 
@@ -30,11 +30,12 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 
 ## The rules that matter
 
-- **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place.
-- **New people.** We meet some and the player says yes or no. A gap he leaves is filled by brigade with somebody he cannot choose, whose traits nobody knows.
+- **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place. What he is best at counts in every battle he goes to.
+- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that.
 - **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears "trusts" or "does not get on", the player only words. The one who trusted a dead man most keeps something of his, if he was brought out.
-- **Learning.** People become what they are used for. Somebody under 25 learns much faster in his first six battles if he is rested and in good heart, takes after the experienced one he trusts most, good and bad, and may keep a flaw from a day that was too much.
+- **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns much faster in his first six battles if he is rested and in good heart, takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
 - **Wounds and morale.** Serious wounds take days, longer without the hospital. Very low morale, and somebody refuses a risky operation. Rest, leave, a memorial and kept promises help.
+- **An enemy who is left alone.** Where we have not struck for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. So sitting still costs ground in the end, and small operations are worth their risk.
 - **Digging.** Scrapes, a trench, then dugouts grow with days and people, on both sides, and are the starting positions in battle.
 - **Headquarters** lies in one of the places. If it is lost or cut off, headquarters moves and stores stay behind. Moving in time costs less.
 - **Brigade** is asked for a capability and sends what is on the shelf, sooner if crossroads and rail stop are ours. It can hold a place that has a way to it. Guns behind the map are granted for one operation, as a few calls.

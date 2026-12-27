@@ -51,6 +51,17 @@ TEST("whatever the player does, every morning offers a choice with a cheap opera
                 const Picture& picture = now.picture;
                 CHECK(picture.operations.size() >= 3 && std::ranges::count(picture.operations, OperationKind::Reconnaissance, &Operation::kind) == 1);
                 CHECK(readyPeople(picture).size() >= 4);
+                const std::size_t look = static_cast<std::size_t>(std::ranges::find(picture.operations, OperationKind::Reconnaissance, &Operation::kind) - picture.operations.begin());
+                for (std::size_t team = 0; team < TEAMS; team++) {
+                    if (hasCommander(picture) && !membersOf(picture, team).empty() && isSupplied(picture.holders, picture.teams[team].at)) CHECK(whyNot(picture, decision::Launch{.operation = look, .team = team}) == Objection::None);
+                }
+                int leftBehind = 0, notBack = 0;
+                for (const Fought& fought : picture.diary) leftBehind += fought.leftBehind;
+                for (const Person& person : picture.people) {
+                    CHECK(person.age >= 18 || person.id == SERGEANT);
+                    notBack += person.whereabouts == Whereabouts::Missing || person.whereabouts == Whereabouts::Captured;
+                }
+                CHECK(notBack <= leftBehind); // nobody is lost who was not left behind
                 CHECK(isOurs(picture, picture.headquarters) && isSupplied(picture.holders, picture.headquarters));
                 CHECK(isOurs(picture, HoncharnaSloboda) && !isOurs(picture, DuboviKolodiazi));
                 for (std::size_t team = 0; team < TEAMS; team++) CHECK(isOurs(picture, picture.teams[team].at) && membersOf(picture, team).size() <= TEAM_SIZE);
@@ -97,6 +108,9 @@ TEST("something that is not a saved campaign is turned down, wherever it breaks 
     campaign = quietCampaign();
     campaign.picture.commander = 99;
     CHECK(!load(save(campaign)));
+    campaign = quietCampaign();
+    campaign.picture.trust.push_back({1, 99, 50});
+    CHECK(!load(save(campaign)));
 }
 
 TEST("the war changes after a few fights for ground, months pass, and what was cut off is gone") {
@@ -107,8 +121,11 @@ TEST("the war changes after a few fights for ground, months pass, and what was c
     meetSomebody(campaign, LypovaHreblia);
     const int met = campaign.picture.people.back().id, day = campaign.picture.day;
     campaign.truth.decisive = 4;
+    campaign.picture.fireSupport = FireSupport{Guns::Artillery, 2};
+    campaign.picture.captives = {{.id = 1, .rank = PrisonerRank::Sergeant}};
+    campaign.truth.natures = {PrisonerNature::Silent};
     CHECK(endDay(campaign) && campaign.picture.phase == Phase::Drones && campaign.picture.day > day + 200 && isInNews(campaign, NewsKind::PhaseBegan));
-    CHECK(personOf(campaign.picture, met).whereabouts == Whereabouts::WentAway);
+    CHECK(personOf(campaign.picture, met).whereabouts == Whereabouts::WentAway && !campaign.picture.fireSupport && campaign.picture.captives.empty() && campaign.picture.exchangeValue == 2);
     CHECK(!isOurs(campaign.picture, SovynyiHai) && isSupplied(campaign.picture.holders, campaign.picture.teams[0].at));
     for (const Person& person : campaign.picture.people) CHECK(person.whereabouts != Whereabouts::InHospital && person.tiredness == 0);
 }
@@ -130,6 +147,13 @@ TEST("the last operation is his best place if we hold much, ours if we do not, a
     CHECK(ahead.picture.last->kind == OperationKind::Assault && !isOurs(ahead.picture, ahead.picture.last->target));
     CHECK(behind.picture.last->kind == OperationKind::Hold && behind.picture.last->target == LypovaHreblia);
     CHECK(beaten.picture.last->kind == OperationKind::Hold && beaten.picture.last->target == HoncharnaSloboda);
+}
+
+TEST("even with every place in our hands the war is not won: he comes back once more") {
+    std::vector<PlaceId> all(allPlaces().begin(), allPlaces().end());
+    std::erase(all, DuboviKolodiazi);
+    Campaign campaign = beforeTheEnd(all);
+    CHECK(endDay(campaign) && campaign.picture.last && campaign.picture.last->kind == OperationKind::Hold && !campaign.epilogue);
 }
 
 TEST("if the last assault waits too long, he comes himself, and an attack that nobody answers ends the campaign too") {
@@ -206,4 +230,23 @@ TEST("campaigns end differently, for one player and even more so between two") {
         CHECK(endings[player].size() > CAMPAIGNS / 3);
     }
     for (const std::string& ending : endings[Player::Careful]) CHECK(!endings[Player::Passive].contains(ending));
+}
+
+TEST("a campaign has about as many operations as the plan says, few in the opening and most in the war as it is now") {
+    std::size_t fights = 0;
+    for (std::uint32_t seed = 1; seed <= CAMPAIGNS; seed++) {
+        kombat::EnumArray<Phase, int> days{};
+        fights += play(Player::Careful, seed, [&](const Campaign& now) { days[now.picture.phase]++; }).picture.diary.size();
+        CHECK(days[Phase::Armour] <= 4 && days[Phase::SmallGroups] >= days[Phase::Armour] + days[Phase::Drones] - 1);
+    }
+    CHECK(fights >= 12 * CAMPAIGNS && fights <= 15 * CAMPAIGNS);
+}
+
+TEST("whoever only waits holds the front less often than whoever goes out and looks") {
+    kombat::EnumArray<FrontEnd, int> careful{}, passive{};
+    for (std::uint32_t seed = 1; seed <= 100; seed++) {
+        careful[play(Player::Careful, seed, [](const Campaign&) {}).epilogue->front]++;
+        passive[play(Player::Passive, seed, [](const Campaign&) {}).epilogue->front]++;
+    }
+    CHECK(careful[FrontEnd::Holds] > passive[FrontEnd::Holds] + 10);
 }

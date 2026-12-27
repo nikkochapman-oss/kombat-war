@@ -7,13 +7,15 @@ namespace {
 constexpr int MOST_SOLDIERS = 24;                 // at one place, and in one attack
 constexpr int LEFT_TO_GUARD = 3;                  // soldiers who stay when the others attack
 constexpr int TOO_FEW = 6;                        // to attack with
-constexpr int FOR_THE_LAST_ATTACK = 40;           // soldiers he brings together, if he has them
+constexpr int FOR_THE_LAST_ATTACK = 30, MORE_FOR_THE_LAST = 2; // soldiers he brings together if he has them, and more for every place where he is left alone
 constexpr int MOST_VEHICLES = 4, MOST_DRONES = 6; // in that attack
 constexpr int QUIET_FOR = 2;                      // days without a fight before he digs again
 constexpr int HOME_LOST = -10, HOME_FREE = 15;    // morale of those who grew up there
 constexpr int WORKS_FACE_WRONG = 2;               // so whoever takes a place can use only half of them
-constexpr int LEAVES_ALONE = 5;                   // days after which a place counts as left alone
-constexpr int GETS_BETTER = 15;                   // percent chance a night there
+constexpr int LEFT_ALONE_AFTER = 3;               // days without a visit of ours
+constexpr int GETS_BETTER = 15, AT_BEST = SEASONED; // percent chance a night there, and how good they become
+constexpr int SHELLS_A_NIGHT = 2;                 // soldiers of brigade who fall opposite such a place, if he has guns or drones there
+constexpr int SHELLS_BREAK = 5;                   // days of work in the ground that go with each of them
 
 /** How he fights in a phase of the war. */
 struct Style {
@@ -34,16 +36,26 @@ const Style& styleOf(const Campaign& campaign) { return STYLES[campaign.picture.
 
 bool isHis(const Campaign& campaign, PlaceId place) { return campaign.picture.holders[place] == Holder::Them; }
 bool isHisAndSupplied(const Campaign& campaign, PlaceId place) { return isHis(campaign, place) && isSupplied(campaign.picture.holders, place); }
+int daysLeftAlone(const Campaign& campaign, PlaceId place) { return campaign.picture.day - campaign.truth.disturbed[place]; }
+bool isLeftAlone(const Campaign& campaign, PlaceId place) { return daysLeftAlone(campaign, place) >= LEFT_ALONE_AFTER; }
 
 void addSoldiers(Force& force, int number) { force.soldiers = within(0, force.soldiers + number, std::max(MOST_SOLDIERS, force.soldiers)); }
 
-/** Two forces become one. The better soldiers set the tone if there are more of them. */
+/** Two forces become one, as far as there is room. The larger one sets the tone. */
 void join(Force& force, const Force& other) {
     if (other.soldiers > force.soldiers) force.skill = other.skill;
     addSoldiers(force, other.soldiers);
     force.vehicles += other.vehicles;
     force.drones += other.drones;
     force.hasGuns |= other.hasGuns;
+}
+
+/** What is left of a force goes home, or to the next place of his. */
+void goHome(Campaign& campaign, PlaceId home, const Force& force) {
+    if (isHis(campaign, home)) return join(campaign.truth.forces[home], force);
+    for (const PlaceId next : neighboursOf(home)) {
+        if (isHisAndSupplied(campaign, next)) return join(campaign.truth.forces[next], force);
+    }
 }
 
 /** Without a way back nothing arrives, and people leave. */
@@ -65,15 +77,15 @@ void reinforce(Campaign& campaign) {
     for (const PlaceId place : allPlaces()) {
         if (!isHisAndSupplied(campaign, place)) continue;
         places.push_back(place);
-        weights.push_back(1 + within(0, campaign.picture.day - truth.disturbed[place], LEAVES_ALONE) + (truth.attack && truth.attack->from == place ? LEAVES_ALONE : 0));
+        weights.push_back(1 + within(0, daysLeftAlone(campaign, place), LEFT_ALONE_AFTER) + (truth.attack && truth.attack->from == place ? LEFT_ALONE_AFTER : 0));
     }
     const Style& style = styleOf(campaign);
     int growth = style.growth;
     for (const PlaceId place : places) {
-        if (campaign.picture.day - truth.disturbed[place] < LEAVES_ALONE) continue;
+        if (!isLeftAlone(campaign, place)) continue;
         growth++;
         Force& force = truth.forces[place];
-        if (force.skill < SEASONED && happens(truth.rng, GETS_BETTER)) force.skill++;
+        if (force.skill < AT_BEST && happens(truth.rng, GETS_BETTER)) force.skill++;
     }
     for (int i = 0; i < growth; i++) addSoldiers(truth.forces[places[pickByWeight(truth.rng, weights)]], 1);
     Force& lucky = truth.forces[places[pickByWeight(truth.rng, weights)]];
@@ -86,8 +98,23 @@ void reinforce(Campaign& campaign) {
 void digIn(Campaign& campaign) {
     for (const PlaceId place : allPlaces()) {
         Force& force = campaign.truth.forces[place];
-        const bool isQuiet = campaign.picture.day - campaign.truth.disturbed[place] >= QUIET_FOR;
-        if (isHis(campaign, place) && isQuiet) force.dug = std::min(WELL_DUG, force.dug + force.soldiers);
+        if (isHis(campaign, place) && daysLeftAlone(campaign, place) >= QUIET_FOR) force.dug = std::min(WELL_DUG, force.dug + force.soldiers);
+    }
+}
+
+/** Where nobody troubles his guns and drones, they wear down whoever stands opposite. */
+void shell(Campaign& campaign) {
+    for (const PlaceId place : allPlaces()) {
+        const Force& force = campaign.truth.forces[place];
+        if (!isHis(campaign, place) || !isLeftAlone(campaign, place) || (!force.hasGuns && !force.drones)) continue;
+        for (const PlaceId target : neighboursOf(place)) {
+            if (isHis(campaign, target)) continue;
+            Garrison& garrison = campaign.picture.garrisons[target];
+            const int hit = std::min(SHELLS_A_NIGHT, garrison.allies);
+            garrison.allies -= hit;
+            garrison.dug = std::max(0, garrison.dug - hit * SHELLS_BREAK);
+            if (hit) campaign.picture.news.push_back({.kind = NewsKind::AlliesShelled, .place = target, .count = hit});
+        }
     }
 }
 
@@ -107,7 +134,7 @@ void thinkOfAnAttack(Campaign& campaign) {
             best = {from, target};
         }
     }
-    if (best) planAttack(campaign, best->first, best->second, campaign.picture.day + between(truth.rng, 2, 4));
+    if (best) planAttack(campaign, best->first, best->second, campaign.picture.day + between(truth.rng, 2, 3));
 }
 
 /** Does the attack still make sense? Raids and lost ground can put an end to it. */
@@ -145,13 +172,9 @@ void take(Campaign& campaign, PlaceId place) {
     holders[place] = Holder::Us;
     campaign.picture.garrisons[place] = {.dug = left.dug / WORKS_FACE_WRONG};
     cheerLocals(campaign.picture, place, HOME_FREE);
-    if (truth.attack && truth.attack->from == place) giveUpAttack(campaign);
+    if (truth.attack && truth.attack->from == place && !truth.attack->underway) giveUpAttack(campaign);
     if (truth.officer == place) truth.officer = sourceOf(Holder::Them);
-    for (const PlaceId next : neighboursOf(place)) {
-        if (!isHisAndSupplied(campaign, next)) continue;
-        join(truth.forces[next], left);
-        return;
-    }
+    goHome(campaign, place, left);
 }
 
 void lose(Campaign& campaign, PlaceId place, Force attackers) {
@@ -168,7 +191,7 @@ void lose(Campaign& campaign, PlaceId place, Force attackers) {
 
 void repel(Campaign& campaign) {
     const Attack attack = *campaign.truth.attack;
-    if (isHis(campaign, attack.from)) join(campaign.truth.forces[attack.from], *attack.underway);
+    goHome(campaign, attack.from, *attack.underway);
     campaign.picture.garrisons[attack.target].stood++;
     giveUpAttack(campaign);
 }
@@ -177,9 +200,12 @@ void planAttack(Campaign& campaign, PlaceId from, PlaceId target, int day) {
     Truth& truth = campaign.truth;
     for (const PlaceId near : neighboursOf(from)) {
         if (!isHisAndSupplied(campaign, near)) continue;
-        const int number = std::min(truth.forces[near].soldiers / 3, MOST_SOLDIERS - truth.forces[from].soldiers);
+        const int number = std::min(truth.forces[near].soldiers / 3, std::max(0, MOST_SOLDIERS - truth.forces[from].soldiers));
         addSoldiers(truth.forces[near], -number);
         addSoldiers(truth.forces[from], number);
+        if (!isLeftAlone(campaign, near)) continue; // there he needs them himself
+        truth.forces[from].vehicles += std::exchange(truth.forces[near].vehicles, 0);
+        truth.forces[from].drones += std::exchange(truth.forces[near].drones, 0);
     }
     truth.attack = Attack{from, target, day, 0, {}};
 }
@@ -196,10 +222,12 @@ PlaceId planLastAttack(Campaign& campaign, int day) {
     const PlaceId from = *std::ranges::max_element(around, {}, [&](PlaceId place) { return campaign.truth.forces[place].soldiers; });
     planAttack(campaign, from, *target, day);
     Force& force = campaign.truth.forces[from];
+    const auto leftAlone = std::ranges::count_if(allPlaces(), [&](PlaceId place) { return isHis(campaign, place) && isLeftAlone(campaign, place); });
+    const int wanted = FOR_THE_LAST_ATTACK + MORE_FOR_THE_LAST * static_cast<int>(leftAlone);
     for (const PlaceId place : allPlaces()) { // whatever he still has, and no more than that
         if (place == from || !isHisAndSupplied(campaign, place)) continue;
         Force& other = campaign.truth.forces[place];
-        const int number = within(0, other.soldiers - LEFT_TO_GUARD, FOR_THE_LAST_ATTACK - force.soldiers);
+        const int number = within(0, other.soldiers - LEFT_TO_GUARD, std::max(0, wanted - force.soldiers));
         other.soldiers -= number;
         force.soldiers += number;
         force.vehicles += std::exchange(other.vehicles, 0);
@@ -217,6 +245,7 @@ void plotAtNight(Campaign& campaign) {
     starve(campaign);
     reinforce(campaign);
     digIn(campaign);
+    shell(campaign);
     if (truth.attack && !isPossible(campaign, *truth.attack)) giveUpAttack(campaign);
     if (!truth.attack && !campaign.picture.last && campaign.picture.day >= truth.nextPlan) thinkOfAnAttack(campaign);
     std::vector<PlaceId> beds;
@@ -238,7 +267,6 @@ void beginAttack(Campaign& campaign) {
     attack->underway->dug = 0;
     home.soldiers -= std::min(home.soldiers, attack->underway->soldiers);
     home.vehicles = home.drones = 0;
-    campaign.truth.disturbed[attack->from] = picture.day;
 }
 
 void pushOn(Campaign& campaign, PlaceId from) {

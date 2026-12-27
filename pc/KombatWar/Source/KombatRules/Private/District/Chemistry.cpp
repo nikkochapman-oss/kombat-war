@@ -5,13 +5,16 @@ namespace kombat::district {
 namespace {
 
 constexpr int TRUSTS_FROM = 40, NOT_ON_SPEAKING_TERMS = -20;                  // trust
-constexpr int SIDE_BY_SIDE = 6, WON_TOGETHER = 2, SAVED = 40, STOOD_BY_HIM = 10, NEARLY_SHOT_HIM = -20, LEFT_HIM = -30;
+constexpr int SIDE_BY_SIDE = 8, WON_TOGETHER = 2, SAVED = 40, STOOD_BY_HIM = 10, NEARLY_SHOT_HIM = -20, LEFT_HIM = -30;
 constexpr int YOUNG_UNTIL = 25, MOULDABLE_FOR = 6;                           // years, and battles
 constexpr int WELL_TREATED = 50, TOO_TIRED = 50;                             // morale at least, and tiredness at most, to learn well
 constexpr int TAKES_AFTER = 40, KEEPS_FLAW = 40;                             // percent
 constexpr std::size_t MOST_TRAITS = 5;
 constexpr int KNOWN_AFTER = 4;                                               // battles, after which nobody has a secret from the others
+constexpr int SITS_DEEP = 3;                                                 // battles more in another job before that one is his
 constexpr TraitName SCARS[] = {TraitName::Jumpy, TraitName::GunShy, TraitName::Freezes, TraitName::Reckless};
+/** What somebody is and not what he does. Nobody takes that over from him. */
+constexpr TraitName HIS_OWN[] = {TraitName::Ox, TraitName::RangeWashout, TraitName::OldHand, TraitName::DroneKid, TraitName::ForeignVolunteer, TraitName::GlassJaw, TraitName::BadKnees};
 
 /** Experience from a battle that was won, and from one that was not. */
 struct Lesson {
@@ -71,13 +74,16 @@ void shape(Campaign& campaign, Person& person, const Sortie& sortie, bool wasOve
         return;
     }
     const Person* model = modelFor(campaign.picture, person, sortie);
-    if (model && !model->traits.empty() && happens(rng, TAKES_AFTER)) learnTrait(campaign.picture, person, pick(rng, model->traits));
+    if (!model) return;
+    std::vector<TraitName> habits = model->traits;
+    std::erase_if(habits, [](TraitName trait) { return std::ranges::find(HIS_OWN, trait) != std::end(HIS_OWN); });
+    if (!habits.empty() && happens(rng, TAKES_AFTER)) learnTrait(campaign.picture, person, pick(rng, habits));
 }
 
 /** He becomes what he is used for. */
 void practise(Person& person, Speciality job) {
     person.practice[job]++;
-    if (person.practice[job] > person.practice[person.speciality]) person.speciality = job;
+    if (person.practice[job] >= person.practice[person.speciality] + SITS_DEEP) person.speciality = job;
 }
 
 } // namespace

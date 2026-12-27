@@ -116,6 +116,7 @@ struct News {
     std::optional<int> person{};
     std::optional<Item> item{};
     std::optional<TraitName> trait{};
+    std::optional<Capability> request{}; // that brigade refused or could not keep its promise about
     int count = 0;
 };
 
@@ -187,7 +188,7 @@ struct Truth {
     std::uint32_t rng = 0;
     Weather tomorrow{};
     EnumArray<PlaceId, Force> forces;
-    EnumArray<PlaceId, int> disturbed; // the last day somebody fought there
+    EnumArray<PlaceId, int> disturbed; // the last day we struck there
     std::optional<Attack> attack{};
     int deafUntil = 0;                 // the day from which brigade listens to requests again
     int nextPlan = 0;                  // the day from which he thinks of another attack
@@ -253,5 +254,7 @@ KOMBATRULES_API const Report* newestReport(const Picture& picture, PlaceId place
 KOMBATRULES_API std::optional<PlaceId> startFor(const Picture& picture, std::size_t team, const Operation& operation);
 /** A fight for ground, against everybody he has there. */
 constexpr bool isBig(OperationKind kind) { return kind == OperationKind::Assault || kind == OperationKind::Hold; }
+/** An attack of our own choosing, on ground that he holds. */
+constexpr bool isRisky(OperationKind kind) { return kind == OperationKind::Assault || kind == OperationKind::Raid || kind == OperationKind::Snatch || kind == OperationKind::KillOrCapture; }
 
 } // namespace kombat::district
