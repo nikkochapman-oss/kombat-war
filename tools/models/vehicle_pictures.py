@@ -161,10 +161,10 @@ def take(name, view, draft=False):
     overcast()
     _haze()
     _look_from(*(VIEWS | CHECKS)[view], exhibit.closer)
-    bpy.context.scene.cycles.adaptive_threshold = .05                                  # stop early where the picture is calm already
+    bpy.context.scene.cycles.adaptive_threshold = .08                                  # stop early where the picture is calm already
     folder = OUT / 'draft' if draft else OUT
     folder.mkdir(parents=True, exist_ok=True)
-    render(folder / f'{name}_{view}.png', *((1100, 10) if draft else (1760, 26)), .75, (16, 10), 64)
+    render(folder / f'{name}_{view}.png', *((1100, 10) if draft else (1600, 20)), .75, (16, 10), 32)
     print('picture', folder / f'{name}_{view}.png')
 
 
