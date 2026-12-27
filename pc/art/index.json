@@ -2110,17 +2110,17 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_khata_storey0.glb",
-     "triangles": 27749,
+     "triangles": 29433,
      "bounds": {
       "min": [
-       -9.717,
-       -0.253,
-       -8.673
+       -10.007,
+       -0.371,
+       -9.619
       ],
       "max": [
-       17.031,
-       8.002,
-       14.329
+       11.614,
+       8.008,
+       20.303
       ]
      },
      "slots": [
@@ -2172,15 +2172,15 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_khata_storey0_marks.glb",
-     "triangles": 922,
+     "triangles": 874,
      "bounds": {
       "min": [
-       -8.464,
-       -0.165,
+       -8.465,
+       -0.155,
        -7.455
       ],
       "max": [
-       8.47,
+       8.467,
        2.799,
        6.567
       ]
@@ -2192,7 +2192,7 @@
     },
     "roof": {
      "file": "models/finished/SM_khata_roof.glb",
-     "triangles": 14876,
+     "triangles": 14868,
      "bounds": {
       "min": [
        -8.835,
@@ -2200,7 +2200,7 @@
        -7.796
       ],
       "max": [
-       9.074,
+       8.778,
        5.825,
        8.074
       ]
@@ -2216,6 +2216,7 @@
       "RustySheet",
       "Shifer",
       "Shifer_Dark",
+      "Shifer_Red",
       "WoodBrown",
       "WoodDark",
       "WoodGrey",
@@ -2225,17 +2226,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_khata_roof_marks.glb",
-     "triangles": 1052,
+     "triangles": 1102,
      "bounds": {
       "min": [
-       -8.576,
-       2.0,
-       -7.427
+       -8.439,
+       2.026,
+       -7.364
       ],
       "max": [
-       8.346,
-       5.333,
-       6.78
+       8.553,
+       5.256,
+       6.973
       ]
      },
      "slots": [
@@ -2245,17 +2246,17 @@
     },
     "far1": {
      "file": "models/finished/SM_khata_far1.glb",
-     "triangles": 15323,
+     "triangles": 17031,
      "bounds": {
       "min": [
-       -9.446,
-       -0.253,
-       -8.673
+       -9.612,
+       -0.371,
+       -9.619
       ],
       "max": [
-       17.031,
-       8.002,
-       14.329
+       11.614,
+       8.008,
+       20.303
       ]
      },
      "slots": [
@@ -2286,15 +2287,15 @@
     },
     "far2": {
      "file": "models/finished/SM_khata_far2.glb",
-     "triangles": 3460,
+     "triangles": 3518,
      "bounds": {
       "min": [
-       -9.17,
-       -0.253,
+       -9.011,
+       -0.371,
        -7.9
       ],
       "max": [
-       9.296,
+       9.215,
        5.825,
        7.018
       ]
@@ -2333,15 +2334,15 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_ruin_storey0.glb",
-     "triangles": 50447,
+     "triangles": 55601,
      "bounds": {
       "min": [
-       -12.68,
-       -0.352,
-       -9.812
+       -13.013,
+       -0.329,
+       -9.868
       ],
       "max": [
-       12.625,
+       12.82,
        4.541,
        9.52
       ]
@@ -2399,7 +2400,7 @@
      "bounds": {
       "min": [
        -11.255,
-       -0.041,
+       -0.099,
        -8.221
       ],
       "max": [
@@ -2415,7 +2416,7 @@
     },
     "roof": {
      "file": "models/finished/SM_ruin_roof.glb",
-     "triangles": 12425,
+     "triangles": 12353,
      "bounds": {
       "min": [
        -11.277,
@@ -2423,7 +2424,7 @@
        -8.59
       ],
       "max": [
-       11.697,
+       12.078,
        5.821,
        7.705
       ]
@@ -2440,7 +2441,6 @@
       "RustySheet",
       "Shifer",
       "Shifer_Dark",
-      "Shifer_Red",
       "WoodBrown",
       "WoodDark",
       "WoodGrey",
@@ -2450,17 +2450,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_ruin_roof_marks.glb",
-     "triangles": 899,
+     "triangles": 955,
      "bounds": {
       "min": [
        -11.102,
-       2.201,
-       -8.198
+       2.077,
+       -8.058
       ],
       "max": [
-       11.378,
-       5.382,
-       7.43
+       11.611,
+       5.119,
+       7.474
       ]
      },
      "slots": [
@@ -2470,15 +2470,15 @@
     },
     "far1": {
      "file": "models/finished/SM_ruin_far1.glb",
-     "triangles": 24186,
+     "triangles": 29744,
      "bounds": {
       "min": [
-       -12.466,
-       -0.352,
-       -9.651
+       -12.615,
+       -0.329,
+       -9.617
       ],
       "max": [
-       12.505,
+       12.461,
        5.821,
        9.52
       ]
@@ -2521,15 +2521,15 @@
     },
     "far2": {
      "file": "models/finished/SM_ruin_far2.glb",
-     "triangles": 8194,
+     "triangles": 8506,
      "bounds": {
       "min": [
        -12.27,
-       -0.352,
+       -0.329,
        -8.58
       ],
       "max": [
-       12.12,
+       11.985,
        5.821,
        9.52
       ]
@@ -2576,15 +2576,15 @@
    "layers": {
     "storey0": {
      "file": "models/finished/SM_school_storey0.glb",
-     "triangles": 59317,
+     "triangles": 64031,
      "bounds": {
       "min": [
-       -18.819,
-       -0.343,
-       -7.371
+       -18.948,
+       -0.392,
+       -7.587
       ],
       "max": [
-       18.558,
+       18.663,
        7.609,
        9.834
       ]
@@ -2634,16 +2634,16 @@
     },
     "storey0_marks": {
      "file": "models/finished/SM_school_storey0_marks.glb",
-     "triangles": 1600,
+     "triangles": 1628,
      "bounds": {
       "min": [
        -17.262,
        0.0,
-       -5.972
+       -5.975
       ],
       "max": [
        17.253,
-       5.008,
+       7.278,
        4.969
       ]
      },
@@ -2654,7 +2654,7 @@
     },
     "storey1": {
      "file": "models/finished/SM_school_storey1.glb",
-     "triangles": 30226,
+     "triangles": 30066,
      "bounds": {
       "min": [
        -17.352,
@@ -2662,9 +2662,9 @@
        -6.08
       ],
       "max": [
-       9.025,
-       8.004,
-       14.6
+       7.274,
+       7.362,
+       5.103
       ]
      },
      "slots": [
@@ -2724,17 +2724,17 @@
     },
     "roof": {
      "file": "models/finished/SM_school_roof.glb",
-     "triangles": 26712,
+     "triangles": 26748,
      "bounds": {
       "min": [
-       -17.713,
+       -17.991,
        0.185,
-       -6.859
+       -6.498
       ],
       "max": [
        17.396,
        10.716,
-       5.548
+       5.598
       ]
      },
      "slots": [
@@ -2760,17 +2760,17 @@
     },
     "roof_marks": {
      "file": "models/finished/SM_school_roof_marks.glb",
-     "triangles": 1548,
+     "triangles": 1536,
      "bounds": {
       "min": [
-       -17.128,
-       7.187,
-       -6.371
+       -17.604,
+       7.18,
+       -5.978
       ],
       "max": [
-       7.369,
-       9.728,
-       5.343
+       7.291,
+       9.533,
+       5.383
       ]
      },
      "slots": [
@@ -2779,17 +2779,17 @@
     },
     "far1": {
      "file": "models/finished/SM_school_far1.glb",
-     "triangles": 24954,
+     "triangles": 29336,
      "bounds": {
       "min": [
-       -18.819,
-       -0.343,
-       -7.154
+       -18.449,
+       -0.392,
+       -7.305
       ],
       "max": [
-       18.385,
+       18.663,
        10.716,
-       14.6
+       9.814
       ]
      },
      "slots": [
@@ -2827,15 +2827,15 @@
     },
     "far2": {
      "file": "models/finished/SM_school_far2.glb",
-     "triangles": 6014,
+     "triangles": 6170,
      "bounds": {
       "min": [
-       -17.882,
-       -0.343,
+       -17.916,
+       -0.392,
        -6.401
       ],
       "max": [
-       17.748,
+       17.7,
        10.716,
        7.65
       ]
@@ -4009,14 +4009,14 @@
    "triangles": 1012,
    "bounds": {
     "min": [
-     -1.237,
-     -0.219,
-     -1.601
+     -1.156,
+     -0.394,
+     -1.56
     ],
     "max": [
-     1.745,
-     2.289,
-     1.725
+     1.727,
+     1.677,
+     1.69
     ]
    },
    "slots": [
@@ -4036,14 +4036,14 @@
    "triangles": 1012,
    "bounds": {
     "min": [
-     -1.451,
-     -0.34,
-     -1.531
+     -1.114,
+     -0.269,
+     -1.235
     ],
     "max": [
-     1.562,
-     2.42,
-     1.364
+     1.188,
+     1.352,
+     1.068
     ]
    },
    "slots": [
@@ -4053,24 +4053,24 @@
    "name": "bush_b",
    "kind": "bush",
    "realSize": {
-    "x": 2.4,
-    "y": 2.4,
-    "z": 2.4
+    "x": 2.2,
+    "y": 1.5,
+    "z": 2.2
    }
   },
   {
    "file": "models/props/SM_weed_nettles.glb",
-   "triangles": 8,
+   "triangles": 12,
    "bounds": {
     "min": [
      -0.368,
      -0.03,
-     -0.396
+     -0.44
     ],
     "max": [
      0.39,
-     0.731,
-     0.371
+     0.93,
+     0.414
     ]
    },
    "slots": [
@@ -4112,17 +4112,17 @@
   },
   {
    "file": "models/props/SM_weed_burdock.glb",
-   "triangles": 8,
+   "triangles": 128,
    "bounds": {
     "min": [
-     -0.386,
-     -0.03,
-     -0.393
+     -0.401,
+     -0.115,
+     -0.397
     ],
     "max": [
-     0.467,
-     0.799,
-     0.385
+     0.443,
+     0.295,
+     0.43
     ]
    },
    "slots": [
@@ -4131,9 +4131,9 @@
    "name": "weed_burdock",
    "kind": "weed",
    "realSize": {
-    "x": 0.8,
-    "y": 0.75,
-    "z": 0.8
+    "x": 1.1,
+    "y": 0.45,
+    "z": 1.1
    }
   },
   {

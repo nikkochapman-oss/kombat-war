@@ -4,7 +4,7 @@
   "tile": "Metres that one picture covers. The UVs of the models already have this in them: 1 UV unit is 1 picture.",
   "normal": "DirectX: green points down. baseColour is sRGB, every other picture is linear.",
   "orm": "Red occlusion, green roughness (times roughnessScale), blue metal.",
-  "cutOut": "Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4.",
+  "cutOut": "Leaves and grass: masked, UVs from 0 to 1 on a sheet that does not tile. Opaque where opacity is above 0.4. Both sides are lit alike: do not turn the normal round on the back, or half of the grass goes black.",
   "blend": "Dirt and window glass: translucent, opacity is how much they cover. Models keep these slots in files of their own."
  },
  "sets": {
@@ -1544,9 +1544,9 @@
    "set": "Burlap",
    "tile": 1.0,
    "tint": [
+    0.6038,
     0.6724,
-    0.7157,
-    0.7011
+    0.855
    ],
    "roughnessScale": 1.0,
    "twoSided": false,
