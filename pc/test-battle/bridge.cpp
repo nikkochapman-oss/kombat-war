@@ -14,6 +14,7 @@
 #include "Kombat/Drones.h"
 #include "Kombat/Fires.h"
 #include "Kombat/Leaving.h"
+#include "Kombat/Listening.h"
 #include "Kombat/TestBattle.h"
 #include "Rules.h"
 #include "Talk.h"
@@ -35,6 +36,7 @@ Commander allies(Commander::Whose::Allies), enemy;
 Grid<float> reachCost(static_cast<float>(NO_WAY));
 Grid<std::uint8_t> light(0);
 
+constexpr std::size_t BEARINGS_SHOWN = 4; // the newest. More of them would cover the map
 constexpr double WITHIN_CALL = 12; // metres within which the page offers to hand somebody something
 
 // ── The state ──
@@ -117,8 +119,28 @@ std::string_view keyOfEnding(Ending ending) {
     return "";
 }
 
+/** What gives the enemy's drones and their pilots away: drones that are heard, where they took off, and the threads that some of them leave. */
+void writeClues(Json& json) {
+    json.key("heard").open('[');
+    for (const Heard& heard : heardBy(battle, 0)) {
+        const Unit &drone = *findUnit(std::as_const(battle), heard.drone), &listener = *findUnit(std::as_const(battle), heard.by);
+        json.open('{').pair("id", heard.drone).at(listener).pair("name", listener.crew[0]).pair("face", heard.face).pair("close", heard.isClose).pair("attack", !kindOf(drone).weapons.empty()).pair("seen", isVisible(drone)).close('}');
+    }
+    json.close(']').key("bearings").open('[');
+    std::vector<Bearing> ours;
+    std::ranges::copy_if(battle.bearings, std::back_inserter(ours), [](const Bearing& bearing) { return bearing.side == 0; });
+    for (std::size_t i = ours.size() - std::min(ours.size(), BEARINGS_SHOWN); i < ours.size(); i++) json.open('{').at(ours[i]).pair("face", ours[i].face).pair("half", ours[i].half).pair("reach", ours[i].reach).pair("round", ours[i].round).close('}');
+    json.close(']').key("threads").open('[');
+    for (const Thread& thread : battle.threads) {
+        for (std::size_t piece = 1; piece < thread.found.size() && thread.side == 1; piece++) {
+            if (thread.found[piece] && thread.found[piece - 1]) writePath(json, {pieceOf(thread, piece - 1), pieceOf(thread, piece)});
+        }
+    }
+    json.close(']');
+}
+
 void writeState(Json& json) {
-    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
+    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("holding", battle.hold[0]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
     if (mission == TestMission::Assault) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
         std::size_t sent = battle.plan->forces[1].size();
@@ -145,6 +167,7 @@ void writeState(Json& json) {
     json.close(']').key("points").open('[');
     for (const CollectionPoint& point : battle.collectionPoints) json.open('{').at(point).pair("rear", point.isRear).close('}');
     json.close(']');
+    writeClues(json);
     json.key("fires").open('['); // that ours have called and that are still to fall
     for (const FireMission& fire : battle.missions) {
         if (fire.side == 0) json.open('{').at(fire.laying.at).pair("name", detailsOf(fire.battery).he.shortName).pair("rounds", fire.due - battle.turn).pair("salvos", fire.salvos).close('}');
@@ -208,7 +231,7 @@ void writeBook(Json& json) {
     }
     json.close(']').key("postures").open('[');
     for (const Posture posture : {Posture::Stand, Posture::Crouch, Posture::Prone}) json.open('{').pair("id", keyOf(posture)).pair("name", detailsOf(posture).name).pair("tip", detailsOf(posture).tip).close('}');
-    json.close(']').key("goal").open('{').pair("name", battle.goal.name).at(battle.goal).pair("r", battle.goal.r).pair("limit", battle.goal.limit).pair("hold", battle.goal.win[1]).close('}');
+    json.close(']').key("goal").open('{').pair("name", battle.goal.name).at(battle.goal).pair("r", battle.goal.r).pair("limit", battle.goal.limit).pair("hold", battle.goal.win[1]).pair("take", battle.goal.win[0]).close('}');
     const Area area = areaOf(battle);
     json.key("area").open('{').pair("left", area.left).pair("top", area.top).pair("right", area.right).pair("bottom", area.bottom).close('}').close('}');
 }
@@ -252,7 +275,10 @@ public:
     void operator()(const event::Exploded& exploded) { json.open('{').pair("t", "explode").pair("id", exploded.unit).at(exploded.at).close('}'); }
     void operator()(const event::Abandoned& left) { json.open('{').pair("t", "abandon").pair("id", left.unit).at(left.at).close('}'); }
     void operator()(const event::Dead& dead) { json.open('{').pair("t", "dead").pair("id", dead.unit).pair("kind", keyOf(dead.kind)).pair("side", dead.side).at(dead.at).close('}'); }
-    void operator()(const event::Launched& launched) { json.open('{').pair("t", "launch").pair("id", launched.drone).pair("by", launched.team).close('}'); }
+    void operator()(const event::Launched& launched) {
+        const Unit* drone = findUnit(std::as_const(battle), launched.drone);
+        if (drone && isVisible(*drone)) json.open('{').pair("t", "launch").pair("id", launched.drone).close('}');
+    }
     void operator()(const event::Recalled& recalled) { json.open('{').pair("t", "recall").pair("id", recalled.drone).close('}'); }
     void operator()(const event::Posed& posed) { json.open('{').pair("t", "pose").pair("id", posed.unit).close('}'); }
     void operator()(const event::Reacted& reacted) {
@@ -422,6 +448,16 @@ void writeFireForecast(Json& json, const Unit& unit, BatteryId id, bool isSmoke,
     json.close(']').pair("own", isSmoke ? 0 : dangerClose(battle, unit, id, at).size()).close('}');
 }
 
+/** Would somebody who lies still there be found by a camera only from close by? Asked while an enemy drone is about. */
+bool isHardToSeeFromAbove(const Unit& unit, Point at) {
+    Unit lying = unit, camera;
+    lying.posture = Posture::Prone;
+    lying.moved = lying.loud = false;
+    camera.kind = KindId::Quad;
+    const Point open = {1, 1}; // the corner of the map is a field
+    return shownWithin(battle, camera, lying, at) < shownWithin(battle, camera, lying, open);
+}
+
 void writeRoute(Json& json, const Unit& unit, Point to) {
     const std::optional<Route> path = isInArea(battle, to) && whyNoDriving(unit) == Refusal::Allowed ? route(battle, unit, flood(battle, unit, unit.left), to) : std::nullopt;
     writePath(json.open('{').key("path"), path ? path->points : std::vector<Point>{});
@@ -447,7 +483,7 @@ void writeRoute(Json& json, const Unit& unit, Point to) {
             cover = coverFrom(battle, end, foe);
         }
         if (cover < 0) cover = coverFrom(battle, end, {end.x, end.z - 200}); // or from the enemy's end
-        json.pair("cover", cover);
+        json.pair("cover", cover).pair("hidden", isHardToSeeFromAbove(unit, end));
     }
     json.close('}');
 }

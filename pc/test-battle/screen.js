@@ -69,6 +69,16 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
             lost: 'The road is open',
             reasons: { broken: 'Most of them are down, and the rest have turned back.', time: 'They did not get through.', goal: 'They stand on the square, and you are gone from it.' },
         },
+        {
+            id: 'drones',
+            name: 'Under their drones',
+            text: 'There are only a few of them, but they have a drone team. One pilot looks from above, and two others send attack drones to whatever he finds. Stand on the square for four rounds with no enemy on it, or find the pilots behind the northern houses. You will hear an attack drone before it strikes. Then get into a trench or beside a wall, lie flat and keep still, shoot at it, or switch the jammer on. When one is gone, the next one takes them a few rounds, so that is when to move.',
+            gear: 'The jammer stops drones on radio, not those on a fibre. The shotgun is the last chance, close by. The 82 mm mortars have time for one call.',
+            news: state => (state.holding ? `On the square for ${state.holding} of ${book.goal.take} rounds` : 'Get to the square, or find their pilots'),
+            won: 'The sky is quiet',
+            lost: 'They still own the sky',
+            reasons: { goal: 'You stood on the square, and they could not get you off it.', broken: 'They have nobody left who can fly, and the rest have gone.', time: 'It took too long. More drones are on their way to them.' },
+        },
     ];
     const missionOf = state => MISSIONS.find(({ id }) => id === state.mission);
 
@@ -79,7 +89,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         byId('round').textContent = goal.limit < NO_LIMIT ? `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}` : `Round ${state.turn}`;
         const square = byId('square');
         square.classList.toggle('bad', goal.hold > 0 && !state.mayLeave && state.held > 0);
-        square.classList.toggle('news', Boolean(state.beaten) || state.mayLeave);
+        square.classList.toggle('news', Boolean(state.beaten || (goal.take && state.holding)) || state.mayLeave);
         square.textContent = missionOf(state).news(state);
     }
 
@@ -88,6 +98,15 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         node.hidden = !text;
         node.textContent = text || '';
         node.classList.toggle('enemy', isEnemy);
+    }
+
+    const DIRECTIONS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+    const directionOf = face => DIRECTIONS[(Math.round((face / (2 * Math.PI)) * 8) + 8) % 8];
+
+    /** Every drone of the enemy that somebody hears, for as long as he hears it. */
+    function showSky({ heard }) {
+        const lines = heard.map(({ name, face, close, attack }) => element('span', { class: attack ? 'attack' : '' }, `${attack ? 'Attack drone' : 'Something hums'}${close ? ', close' : ''}, ${directionOf(face)} of ${firstName(name)}`));
+        byId('sky').replaceChildren(...lines);
     }
 
     // ── The six ──
@@ -340,6 +359,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
             element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
             element('li', {}, 'Where a tank and a squad are next to you, they stay where they are until you call them. Then they think for themselves.'),
+            element('li', {}, 'Drones: a camera finds whoever walks in the open from far away, and whoever lies still in a trench or beside a house only from close by. A coloured wedge shows where somebody heard one take off. The pilot sits in there, and where two wedges cross you have him. A drone on a fibre leaves a thread on the ground that leads to him.'),
             element('li', {}, 'Fire from above needs somebody who sees the place: with his own eyes, or on the screen of a drone when he is beside the pilot. The first rounds fall wide, and every correction helps. Call again for the same place to correct a mortar.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
@@ -410,5 +430,5 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
     byId('end').addEventListener('click', onEnd);
     byId('help').addEventListener('click', () => showBriefing(true));
 
-    return { showRound, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet, sheet };
+    return { showRound, showSky, directionOf, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet, sheet };
 };

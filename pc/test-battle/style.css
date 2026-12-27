@@ -62,6 +62,10 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 #banner { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); margin: 0; background: var(--ink); color: var(--paper); padding: 7px 18px; border-radius: 4px; font-weight: 700; font-size: 17px; white-space: nowrap; }
 #banner.enemy { background: var(--red); }
 
+#sky { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 50px); left: 194px; margin: 0; display: grid; gap: 3px; justify-items: start; }
+#sky span { padding: 3px 9px; border-radius: 3px; background: rgba(35, 37, 29, .85); color: #fff; font-size: 14px; }
+#sky .attack { background: var(--red); font-weight: 700; }
+
 /* over the field */
 #tags > * { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
 .tag { font-size: 13px; font-weight: 700; line-height: 1.15; padding: 1px 6px 2px; border-radius: 3px; background: rgba(31, 87, 150, .92); color: #fff; text-align: center; }
@@ -81,6 +85,9 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 .spot.bad { color: var(--red); }
 
 .tag.fire { background: rgba(35, 37, 29, .88); }
+.tag.clue { background: rgba(96, 66, 160, .9); }
+.tag.sound { background: rgba(35, 37, 29, .8); }
+.tag.sound.attack { background: rgba(169, 50, 38, .92); }
 #radio { position: absolute; left: 0; bottom: calc(100% + 6px); max-width: 100%; margin: 0; padding: 6px 12px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 14.5px; }
 #radio b { color: #ffd98a; font-weight: 600; }
 #calls .wanted { background: var(--blue); color: #fff; border-color: var(--blue); animation: calling 1.6s ease-in-out infinite; }
@@ -121,6 +128,7 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     #calls button { flex: 1; min-height: 44px; font-size: 13px; line-height: 1.1; padding: 2px 4px; }
     #end { flex: 1; }
     #banner { top: 118px; }
+    #sky { top: 128px; left: 8px; }
 }
 @media (max-height: 480px) and (min-width: 600px) {
     #group { width: 128px; gap: 2px; }

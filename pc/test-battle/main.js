@@ -136,6 +136,7 @@
         const unit = current();
         document.body.classList.toggle('busy', isBusy);
         ui.showRound(state);
+        ui.showSky(state);
         ui.showGroup(state, selected);
         ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
@@ -234,7 +235,22 @@
             return null;
         }
         if (foe) return null;
-        return { ...aiming.move(unit, place), at: place };
+        return { ...aiming.move(unit, place, isWatchedFromAbove()), at: place };
+    }
+
+    const isWatchedFromAbove = () => state.bearings.length > 0 || state.heard.length > 0;
+
+    const known = new Set(); // ids of the drones that somebody has called out
+
+    /** Somebody calls out a drone that he has not heard before: first one that attacks. */
+    function callOutDrones() {
+        const fresh = state.heard.filter(({ id }) => !known.has(id));
+        const [first] = fresh.sort((a, b) => Number(b.attack) - Number(a.attack));
+        for (const { id } of fresh) known.add(id);
+        if (!first) return;
+        radio.say('battle', first.attack ? 'fpvClose' : 'droneWatching', firstName(first.name), { direction: ui.directionOf(first.face) });
+        audio.loop('drone', true);
+        setTimeout(() => audio.loop('drone', false), 1500);
     }
 
     function showPlan(next) {
@@ -391,6 +407,7 @@
         const unit = current();
         if (unit) camera.lookAt(unit.x, unit.z, { distance });
         refresh();
+        callOutDrones();
     }
 
     async function finish() {
@@ -425,6 +442,7 @@
         camera.pose.yaw = state.mission === 'assault' ? 1.2 : 0;
         showGroup();
         isReminded = false;
+        known.clear();
         if (ui.isWaitingForCall(state)) radio.say('net', 'alliesWaiting');
     }
 

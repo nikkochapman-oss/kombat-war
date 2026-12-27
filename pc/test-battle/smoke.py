@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / 'build' / 'test-battle'
 CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
-MISSIONS = ['assault', 'hold', 'raid', 'contact']  # in the order of the briefing
+MISSIONS = ['assault', 'hold', 'raid', 'contact', 'drones']  # in the order of the briefing
 IDLE = 'TestBattle.isBusy === false'
 
 # The first order that every one of the player's people can carry out, tried in this order.
