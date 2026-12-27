@@ -11,10 +11,10 @@ enum class Load : std::uint8_t { Plates, Magazines, Grenades, SmokeGrenades, M72
 template <> inline constexpr std::array<std::string_view, 14> KEYS<Load> = {"plates", "magazines", "grenades", "smokeGrenades", "m72", "nlaw", "fibreFpv", "radioFpv", "quadcopter", "shotgun", "jammer", "mortar", "bombs", "smokeBombs"};
 
 struct LoadKind {
-    std::string_view name, tip;
-    int most = 0; // that one person can hold on to
+    std::string_view one, many, tip; // as in "a belt" and "two belts". Nobody has many of what he can only take once
+    int most = 0;                    // that one person can hold on to
 };
-KOMBATRULES_API LoadKind detailsOf(Load load);
+KOMBATRULES_API LoadKind detailsOf(Load load, KindId who);
 
 /** How many of it somebody of this kind has in his kit. */
 KOMBATRULES_API int countOf(const Kit& kit, KindId who, Load load);

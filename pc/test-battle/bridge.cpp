@@ -1,7 +1,8 @@
 // Lets a web page play the test battle by the C++ rules. Built with build.sh.
 //
 // "start hold 5" starts a battle: a mission by its key in TestBattle.h, and any number for the dice. The group takes along what
-// was packed for that mission: "kits hold" goes back to what is suggested, and "pack 3 nlaw 2" gives the third of them two of these.
+// was packed for that mission: "pack hold 3 nlaw 2" gives the third of them two of these, "suggest hold" goes back to what is
+// suggested, and "kits hold" only looks.
 //
 // The page writes a line of text into buffer(), calls run() with its length and reads the answer, JSON, from the address
 // that run() returns; answer_length() tells how long it is. The commands are listed in run(). Grids go the other way as
@@ -28,8 +29,7 @@ std::string answer;
 MapPtr village;
 Battle battle;
 TestMission mission{};
-std::vector<Kit> kits;          // that have been packed for packedFor
-TestMission packedFor{};
+EnumArray<TestMission, std::vector<Kit>> packed; // for each mission. Nothing yet means what is suggested
 decltype(Battle::units) before; // the units as they were before the order that is being told
 Commander allies(Commander::Whose::Allies), enemy;
 Grid<float> reachCost(static_cast<float>(NO_WAY));
@@ -273,7 +273,7 @@ public:
     void operator()(const event::Overrun& point) { json.open('{').pair("t", "overrun").at(point.at).close('}'); }
     void operator()(const event::Jamming& jammer) { json.open('{').pair("t", "jamming").pair("id", jammer.unit).pair("on", jammer.on).close('}'); }
     void operator()(const event::DangerClose& danger) {
-        json.open('{').pair("t", "dangerclose").pair("id", danger.unit).pair("carried", danger.battery == BatteryId::Mortar60).key("names").open('[');
+        json.open('{').pair("t", "dangerclose").pair("id", danger.unit).at(danger.at).pair("battery", keyOf(danger.battery)).pair("carried", danger.battery == BatteryId::Mortar60).key("names").open('[');
         bool isNearAllies = false;
         for (const int id : danger.inside) {
             const Unit& own = *findUnit(std::as_const(battle), id);
@@ -347,7 +347,8 @@ void writeCalls(Json& json, const Unit& unit) {
         if (isCarried ? !weaponOf(unit, battery.he.id) : support == battle.support.end() || !voice || !voice->gear[Item::Radio]) continue;
         for (const bool isSmoke : {false, true}) {
             const Weapon& shell = isSmoke ? battery.smoke : battery.he;
-            json.open('{').pair("battery", keyOf(id)).pair("smoke", isSmoke).pair("carried", isCarried).pair("short", shell.shortName).pair("tip", battery.tip);
+            const bool isRunning = std::ranges::any_of(battle.missions, [&](const FireMission& fire) { return fire.battery == id && fire.laying.observer == voice->id; });
+            json.open('{').pair("battery", keyOf(id)).pair("smoke", isSmoke).pair("carried", isCarried).pair("running", isRunning).pair("short", shell.shortName).pair("tip", isSmoke ? shell.tip : battery.tip);
             json.pair("left", isCarried ? unit.ammo[shell.id] : support->missions).pair("points", usesPoints(unit) ? fireCallCost(battle, unit, id, isSmoke) : 0);
             json.pair("why", describe(whyNoFireCall(battle, unit, id, isSmoke))).close('}');
         }
@@ -411,13 +412,13 @@ void writeForecast(Json& json, const Unit& unit, const Weapon& weapon, const Tar
     json.close(']').pair("foes", result.foes.size()).close('}');
 }
 
-/** Who would watch the fire on a place, and how near the first rounds would be. */
+/** Who would watch the fire on a place, how near the first rounds would be, and whether he has seen some fall there already. */
 void writeFireForecast(Json& json, const Unit& unit, BatteryId id, bool isSmoke, Point at) {
     const Battery& battery = detailsOf(id);
     const Weapon& shell = isSmoke ? battery.smoke : battery.he;
     const Unit* observer = observerFor(battle, unit, id, at);
     json.open('{').pair("why", describe(whyNoFireCall(battle, unit, id, isSmoke, at))).pair("min", battery.min).pair("range", battery.range).pair("cloud", shell.cloudR);
-    json.pair("observer", observer ? std::string_view(observer->crew[0]) : "").pair("error", observer ? errorOf(battle, *observer, at) : 0.0).key("rings").open('[');
+    json.pair("observer", observer ? std::string_view(observer->crew[0]) : "").pair("error", observer ? errorOf(battle, *observer, at) : 0.0).pair("corrects", isCorrection(battle, unit, id, at)).key("rings").open('[');
     if (shell.blast) json.value(shell.blast->lethal).value(shell.blast->severe).value(shell.blast->light);
     json.close(']').pair("own", isSmoke ? 0 : dangerClose(battle, unit, id, at).size()).close('}');
 }
@@ -469,33 +470,35 @@ void lookAround() {
 
 // ── What they take along ──
 
-void suggestKits(TestMission forMission) {
-    packedFor = forMission;
-    kits = suggestedKits(forMission);
+std::vector<Kit>& kitsFor(TestMission goal) {
+    if (packed[goal].empty()) packed[goal] = suggestedKits(goal);
+    return packed[goal];
+}
+
+/** One line of somebody's list: how many he has, how many he could have, and whether he has learned to use it. */
+void writeLoad(Json& json, Load load, KindId who, int count) {
+    const LoadKind kind = detailsOf(load, who);
+    json.open('{').pair("id", keyOf(load)).pair("one", kind.one).pair("many", kind.many).pair("tip", kind.tip).pair("most", kind.most).pair("count", count).pair("trained", isOfHisTrade(who, load)).close('}');
 }
 
 /** Everybody with what he has in his kit, and what the weight of it does to him. */
-void writeKits(Json& json) {
-    const std::span<const Person> group = testGroup(packedFor);
-    const Battle packed = newTestBattle(village, packedFor, 1, kits);
-    json.open('{').key("loads").open('[');
-    for (const Load load : storeFor(packedFor)) json.open('{').pair("id", keyOf(load)).pair("name", detailsOf(load).name).pair("tip", detailsOf(load).tip).pair("most", detailsOf(load).most).close('}');
-    json.close(']').key("people").open('[');
+void writeKits(Json& json, TestMission goal) {
+    const std::span<const Person> group = testGroup(goal);
+    const std::vector<Kit>& kits = kitsFor(goal);
+    const Battle trial = newTestBattle(village, goal, 1, kits);
+    json.open('[');
     for (std::size_t i = 0; i < group.size(); i++) {
-        const Unit& unit = *std::ranges::find(packed.units, std::optional(static_cast<int>(i) + 1), &Unit::uid);
-        json.open('{').pair("kind", keyOf(unit.kind)).pair("name", group[i].name).pair("kilograms", loadOf(unit)).pair("comfortable", comfortableLoad(unit)).pair("points", poolOf(unit)).pair("most", pointsAt(unit.skill)).key("has").open('{');
-        for (const Load load : storeFor(packedFor)) json.pair(keyOf(load), countOf(kits[i], group[i].kind, load));
-        json.close('}').key("strange").open('['); // what he has not learned
-        for (const Load load : storeFor(packedFor)) {
-            if (!isOfHisTrade(group[i].kind, load)) json.value(keyOf(load));
-        }
-        json.close(']').key("tooHeavyFor").open('['); // he could not fire it with the points that are left to him
+        const Unit& unit = *std::ranges::find(trial.units, std::optional(static_cast<int>(i) + 1), &Unit::uid);
+        json.open('{').pair("kind", keyOf(unit.kind)).pair("name", group[i].name).pair("kilograms", loadOf(unit)).pair("comfortable", comfortableLoad(unit)).pair("points", poolOf(unit)).pair("most", pointsAt(unit.skill)).key("loads").open('[');
+        for (const Load load : storeFor(goal)) writeLoad(json, load, unit.kind, countOf(kits[i], unit.kind, load));
+        json.close(']').key("tooHeavyFor").open('['); // he could not use it with the points that are left to him
         for (const Weapon* weapon : weaponsOf(unit)) {
             if (weapon->points > poolOf(unit)) json.value(weapon->shortName);
         }
+        if (unit.drones && costOf(unit, Deed::Launch) > poolOf(unit)) json.value("a drone");
         json.close(']').close('}');
     }
-    json.close(']').close('}');
+    json.close(']');
 }
 
 // ── Commands ──
@@ -550,21 +553,20 @@ void command(std::string_view line, Json& json) {
     const std::string_view what = words.word();
     if (what == "start") {
         mission = fromKey<TestMission>(words.word()).value_or(TestMission::Hold);
-        if (kits.empty() || packedFor != mission) suggestKits(mission);
-        battle = newTestBattle(village, mission, static_cast<std::uint32_t>(words.number()), kits);
+        battle = newTestBattle(village, mission, static_cast<std::uint32_t>(words.number()), kitsFor(mission));
         allies = Commander(Commander::Whose::Allies);
         enemy = Commander();
         return writeState(json);
     }
-    if (what == "kits") {
-        suggestKits(fromKey<TestMission>(words.word()).value_or(TestMission::Hold));
-        return writeKits(json);
-    }
-    if (what == "pack") {
-        const auto who = static_cast<std::size_t>(words.number() - 1);
-        const std::optional<Load> load = fromKey<Load>(words.word());
-        if (load && who < kits.size()) pack(kits[who], testGroup(packedFor)[who].kind, *load, words.number());
-        return writeKits(json);
+    if (what == "kits" || what == "suggest" || what == "pack") {
+        const TestMission goal = fromKey<TestMission>(words.word()).value_or(TestMission::Hold);
+        if (what == "suggest") packed[goal].clear();
+        if (what == "pack") {
+            const auto who = static_cast<std::size_t>(words.number() - 1);
+            const std::optional<Load> load = fromKey<Load>(words.word());
+            if (load && who < kitsFor(goal).size()) pack(kitsFor(goal)[who], testGroup(goal)[who].kind, *load, words.number());
+        }
+        return writeKits(json, goal);
     }
     if (what == "book") return writeBook(json);
     if (what == "state") return writeState(json);

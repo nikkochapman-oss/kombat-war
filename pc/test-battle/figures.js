@@ -21,7 +21,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
     const tilt = new THREE.Quaternion();
 
     const isSoldier = kind => book.kinds[kind].soldier;
-    const firstName = name => name.split(' ')[0];
+    const { firstName } = book;
 
     // ── Making and removing ──
 

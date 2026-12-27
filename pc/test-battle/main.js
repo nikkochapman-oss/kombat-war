@@ -69,6 +69,8 @@
     const DRONE_NAMES = { fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
     /** Short enough for a button or a tag. */
     book.nameOf = kind => DRONE_NAMES[kind] || book.kinds[kind].name;
+    /** What they call each other. */
+    book.firstName = name => name.split(' ')[0];
     /** A weapon by its id, as it is in the hands of this kind of unit: his own, or one that he has taken along. */
     book.weapon = (kind, id) => book.kinds[kind].weapons.find(weapon => weapon.id === id) || book.extras[id];
     terrain.setGoal(book.goal);
@@ -102,7 +104,7 @@
     const isMine = unit => unit.side === 0 && !unit.allied;
     const current = () => unitOf(selected);
     const weaponOf = (unit, id) => book.weapon(unit.kind, id);
-    const firstName = name => name.split(' ')[0];
+    const { firstName } = book;
 
     const HINTS = {
         move: 'Choose a spot to go to, or an enemy to fire at.',
@@ -111,7 +113,6 @@
         suppress: 'Choose the ground to keep under fire.',
         call: 'Choose a place for the tank and the squad.',
         radio: 'Choose what to call for.',
-        callfire: 'Choose where it should fall. Somebody has to see the place.',
     };
 
     function hintFor() {
@@ -120,6 +121,7 @@
         if (mode.kind === 'confirm') return `${mode.names} could be hit. They will get down first.`;
         if (!unit) return 'Choose one of your people.';
         if (unit.wild) return `${firstName(unit.name)} is off the leash and listens to nobody. The red line shows the way he will run.`;
+        if (mode.kind === 'callfire') return `Choose where it should fall. ${mode.carried ? 'Somebody' : unit.name ? firstName(unit.name) : 'The drone'} has to see the place.`;
         if (mode.kind === 'fire') {
             const weapon = weaponOf(unit, mode.weapon);
             return weapon.arc ? 'Choose where it should land.' : 'Choose a target. The numbers are your chances to hit.';
@@ -300,12 +302,14 @@
         updateLight();
     }
 
-    /** Own people are close to the place, so the first answer is a question. Nothing has happened yet. */
-    function askAgain(order, { id, names, allies, carried }) {
+    /** Own people are close to the place, so the first answer is a question. Nothing has happened yet, and the plan stays on the ground. */
+    function askAgain(order, { id, names, allies, carried, battery, x, z }) {
         const inside = [...names.map(firstName), ...(allies ? ['your allies'] : [])];
         const last = inside.pop();
-        mode = { kind: 'confirm', order: `${order} 1`, names: inside.length ? `${inside.join(', ')} and ${last}` : last };
+        const call = { kind: 'callfire', battery, carried, isSmoke: false };
+        mode = { kind: 'confirm', order: `${order} 1`, names: inside.length ? `${inside.join(', ')} and ${last}` : last, call };
         refresh();
+        aiming.callFire(unitOf(id), call, { x, z });
         if (carried) radio.say('battle', 'mortarClose', firstName(unitOf(id).name));
         else radio.say('net', 'dangerClose');
     }

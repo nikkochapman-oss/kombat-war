@@ -95,9 +95,12 @@ Point astray(Battle& battle, double least, double most) {
 
 bool isSamePlace(const Laying& before, Point at) { return gap(before.at, at) <= SAME_PLACE; }
 
-/** Points a gun at a place, better than before if the same observer has just seen where the last rounds fell. */
+/** Has the same observer just seen where the last rounds from this gun fell there? */
+bool hasSeenFall(const std::optional<Laying>& before, const Unit& observer, Point at, Point gun) { return before && before->observer == observer.id && isSamePlace(*before, at) && gap(before->gun, gun) < 1; }
+
+/** Points a gun at a place, better than before if somebody corrects it. */
 Laying lay(Battle& battle, const std::optional<Laying>& before, const Unit& observer, Point at, Point gun = {}) {
-    if (before && before->observer == observer.id && isSamePlace(*before, at) && gap(before->gun, gun) < 1) {
+    if (hasSeenFall(before, observer, at, gun)) {
         const double left = 1 - std::min(.9, LEARNT * skillOf(battle, observer, at));
         return {observer.id, at, {before->off.x * left, before->off.z * left}, gun};
     }
@@ -190,6 +193,13 @@ const Unit* observerFor(const Battle& battle, const Unit& unit, BatteryId batter
 }
 
 double errorOf(const Battle& battle, const Unit& observer, Point at) { return FIRST_ERROR / skillOf(battle, observer, at); }
+
+bool isCorrection(const Battle& battle, const Unit& unit, BatteryId battery, Point at) {
+    const Unit* observer = observerFor(battle, unit, battery, at);
+    if (isCarried(battery)) return observer && hasSeenFall(unit.laying, *observer, at, unit);
+    const FireMission* running = missionOf(battle, voiceOf(battle, unit), battery);
+    return observer && running && running->salvos < detailsOf(battery).salvos && isSamePlace(running->laying, at);
+}
 
 int fireCallCost(const Battle& battle, const Unit& unit, BatteryId battery, bool isSmoke) {
     if (isCarried(battery)) return helperOf(battle, unit, shellOf(battery, isSmoke).id) ? WITH_HELP : ALONE;

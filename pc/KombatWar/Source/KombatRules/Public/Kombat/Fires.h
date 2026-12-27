@@ -37,6 +37,8 @@ KOMBATRULES_API int fireCallCost(const Battle& battle, const Unit& unit, Battery
 KOMBATRULES_API const Unit* observerFor(const Battle& battle, const Unit& unit, BatteryId battery, Point at);
 /** Metres that his first rounds are off, on average. */
 KOMBATRULES_API double errorOf(const Battle& battle, const Unit& observer, Point at);
+/** Has he already seen rounds of this call fall there, so that the next ones come nearer than errorOf() says? */
+KOMBATRULES_API bool isCorrection(const Battle& battle, const Unit& unit, BatteryId battery, Point at);
 /** Ids of the player's or the caller's own people who are too close to the place. */
 KOMBATRULES_API std::vector<int> dangerClose(const Battle& battle, const Unit& unit, BatteryId battery, Point at);
 

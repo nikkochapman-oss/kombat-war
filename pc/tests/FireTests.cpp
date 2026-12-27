@@ -335,6 +335,17 @@ TEST("shifting the fire a little before anything has fallen does not make it any
     CHECK(gap(position.battle.missions[0].laying.at, position.at) == 0);
 }
 
+TEST("a call is a correction once its observer has seen rounds fall there, and not before") {
+    Position position;
+    const auto isCorrected = [&](int by, BatteryId battery) { return isCorrection(position.battle, position.unit(by), battery, position.at); };
+    CHECK(position.call(position.gunner, OWN, true) && isCorrected(position.gunner, OWN));
+    CHECK(position.call(position.leader, PLATOON, true) && !isCorrected(position.leader, PLATOON));
+    position.nextRound();
+    CHECK(isCorrected(position.leader, PLATOON) && !isCorrected(position.helper, PLATOON));
+    position.at.x -= 60;
+    CHECK(!isCorrected(position.gunner, OWN) && !isCorrected(position.leader, PLATOON));
+}
+
 // ── Danger close ──
 
 TEST("fire on people of one's own is a warning first, changes nothing, and is carried out when it is confirmed") {
