@@ -91,7 +91,8 @@ Person stranger(std::uint32_t& rng, std::span<const Person> known) {
     Person person;
     person.isWoman = happens(rng, IS_WOMAN);
     do {
-        person.name = std::string(person.isWoman ? pick(rng, WOMEN) : pick(rng, MEN)) + ' ' + std::string(pick(rng, SURNAMES));
+        person.name = person.isWoman ? pick(rng, WOMEN) : pick(rng, MEN); // one after the other: in a single sum every compiler would throw the dice in its own order
+        (person.name += ' ') += pick(rng, SURNAMES);
     } while (isTaken(person.name));
     person.age = between(rng, OLD_ENOUGH, OLDEST);
     person.trade = pick(rng, TRADES);

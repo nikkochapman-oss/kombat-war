@@ -42,3 +42,8 @@ TEST("people who join are never the same twice, those written by hand come first
     for (const Person& person : people) CHECK(names.insert(person.name).second && (person.age >= 18 || person.id == SERGEANT));
     CHECK(std::ranges::find(people, "ryan", &Person::key) < people.begin() + 20 && people[20].key.empty());
 }
+
+TEST("the dice give the same people with every compiler") {
+    std::uint32_t rng = 11;
+    CHECK(stranger(rng, {}).name == "Oleh Ostapchuk");
+}
