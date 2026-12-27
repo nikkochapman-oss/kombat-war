@@ -309,6 +309,7 @@ TEST("whoever has taken the place and finds nobody looks for the rest, each in h
         field.planNextRound();
         CHECK(searches(0) && searches(1) && searches(2) && !searches(4) && field.wish(4).sharesGround); // the machine gun watches
         CHECK(searches(3) == (skill == SEASONED));                                                      // poor soldiers go three at a time
+        CHECK(field.wish(4).order < field.wish(0).order);                                               // whoever watches is ready before the others go
         const Point first = field.wish(0).goal;
         for (int i = 0; i < 4; i++) static_cast<Point&>(field.unit(static_cast<std::size_t>(i))) = {first.x + i * 4, first.z};
         field.planNextRound();
@@ -317,6 +318,38 @@ TEST("whoever has taken the place and finds nobody looks for the rest, each in h
         field.memory[90] = {{x + 150, z}, field.battle.turn, 0, 0};
         field.planNextRound();
         CHECK(isAt(field.wish(0).goal, {x + 150, z}));
+    }
+}
+
+TEST("attackers without a place of their own look for the rest, and do not stop when the place changes hands") {
+    const auto [x, z] = openField();
+    const auto isSearching = [](const Field1& field) { return !field.logs.begin()->second.unsearched.empty(); };
+    for (const auto& [band, searches] : {std::pair{Band{Way::Probe, {}}, true}, std::pair{Band{Way::Column, {}}, true}, std::pair{Band{Way::Assault, {}}, true}, std::pair{Band{Way::Assault, {{x + 100, z}}}, false}, std::pair{Band{Way::Defend, {}}, false}}) {
+        Field1 field({{1, MAN, x, z}, {1, MAN, x + 4, z}}, {band});
+        field.battle.goal = {{{x, z}, 30, ""}, {0, 3}, 100, {}};
+        field.battle.hold[1] = 4;
+        field.plan();
+        CHECK(isSearching(field) == searches);
+        field.battle.hold[1] = 0;
+        field.planNextRound();
+        CHECK(!searches || !isAt(field.wish(1).goal, field.battle.goal));
+    }
+}
+
+TEST("a place has been looked into when somebody close by has a clear view of it, and nobody is sent where there is no way") {
+    const auto [x, z] = openField();
+    for (const bool isSmoky : {false, true}) {
+        Field1 field({{1, MAN, x, z}, {1, MAN, x + 4, z}}, {{Way::Probe, {}}});
+        field.battle.goal = {{{x, z}, 30, ""}, {0, 3}, 100, {}};
+        field.battle.hold[1] = 4;
+        if (isSmoky) field.battle.smokes.push_back({{x + 2, z}, 12, 2});
+        field.plan();
+        const std::vector<Point>& places = field.logs.begin()->second.unsearched;
+        const Unit& man = field.unit(0);
+        CHECK(std::ranges::any_of(places, [&](Point place) { return gap(man, place) < 40; }) == isSmoky);
+        CHECK(isSmoky || std::ranges::any_of(places, [&](Point place) { return gap(man, place) > 50 && gap(man, place) < 120 && clear(field.battle, man, eyeOf(man), place, .4); }));
+        const Reach reach = flood(field.battle, man, MW + MH);
+        CHECK(std::ranges::all_of(places, [&](Point place) { return reach.cost[cellAt(place)] < NO_WAY; }));
     }
 }
 
