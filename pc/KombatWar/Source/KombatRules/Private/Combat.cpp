@@ -8,6 +8,7 @@ constexpr double SHREDDED = 1.5;       // how much more a burst does inside a li
 constexpr double SPLINTER_RISK = .35; // chance that splinters which come through armour strike somebody
 constexpr double DEFT = 1.15, EVASIVE = .6; // a legend on the sticks: his aim, and how easily his drone is hit
 constexpr double UNGUIDED_SCATTER = 28; // metres that a guided shell lands off the mark when its guide fails, like any other shell of its gun
+constexpr double UNTRAINED = .7;       // share of his aim that is left to somebody with a weapon of another trade
 constexpr double GUIDED = 1.1;         // aim of a drone when a second pair of eyes watches the picture
 
 // ── May it fire? ──
@@ -343,7 +344,7 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
         chance *= (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1) * traitFactor(target, &Effects::fromAbove);
         if (battle.rules == RuleSet::Phone) chance = pastGuns(battle, unit, target, chance);
     }
-    if (isSoldier(unit) && !isTrainedOn(unit, weapon)) chance *= weapon.drill;
+    if (isSoldier(unit) && !isTrainedOn(unit, weapon)) chance *= UNTRAINED;
     chance *= trustIn(battle, unit, weapon, target);
     return std::clamp(chance, kind.air ? .02 : .05, .95) * arrivalFor(battle, unit, weapon, target);
 }

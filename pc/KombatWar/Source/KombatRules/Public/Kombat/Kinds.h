@@ -59,7 +59,6 @@ struct Weapon {
     int points = 0;              // action points that a soldier pays for one use
     Homing homing{};             // of a guided shell
     bool backblast = false;      // burns whoever is in the same closed place
-    double drill = 1;            // share of his aim that is left to somebody who has not learned it by trade
     bool called = false;         // indirect fire, which nobody aims himself: see Fires.h
     double airAim = 0;           // share of its aim against a drone, if it is not the usual one
     FireMode mode{};

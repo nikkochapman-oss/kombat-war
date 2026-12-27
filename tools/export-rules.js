@@ -155,7 +155,7 @@ const weaponRecord = weapon => record({
     blast: weapon.blast && `Rings${list(weapon.blast)}`, scatter: weapon.scatter, ammo: weapon.ammo, setup: weapon.setup,
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
     falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
-    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points, homing: weapon.homing && `Homing::${pascal(weapon.homing)}`, backblast: flag(weapon.backblast), drill: weapon.drill, airAim: weapon.airAim, called: flag(weapon.called),
+    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points, homing: weapon.homing && `Homing::${pascal(weapon.homing)}`, backblast: flag(weapon.backblast), airAim: weapon.airAim, called: flag(weapon.called),
     magazine: weapon.magazine, spares: weapon.spares, spends: weapon.spends, reload: weapon.reload, kg: weapon.kg, kgEach: weapon.kgEach,
 });
 

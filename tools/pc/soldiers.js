@@ -39,15 +39,15 @@ const ITEMS = {
     radio: { n: 'Radio', kg: .323, tip: 'Without one, nobody hears him from far away.' },
 };
 
-// Weapons that anybody can take along instead of or besides his own, see Kit.h. drill: share of his aim that is left to somebody who
-// has not learned it by trade. airAim: share of its aim that a weapon keeps against something as small as a drone.
+// Weapons that anybody can take along instead of or besides his own, see Kit.h. airAim: share of its aim that a weapon keeps against
+// something as small as a drone.
 // Shotgun, read on 26 December 2026:
 //   hatsan.com.tr/urun/escort-bts12: the one that Ukraine bought 4,000 of (united24media.com): 3.7 kg, ten shells in a magazine
 //   militarnyi.com, on how special forces rate them against drones: 40 to 45 g of 3.5 mm shot, 50 to 75 m at the very most
 //   kgEach is ten times the shot alone. No source gives the weight of a whole shell, so a magazine is a little heavier than this.
 const ARMS = {
     shotgun: { id: 'shotgun', kg: 3.7, kgEach: .45, magazine: 10, spares: 2, spends: 2, reload: 2, points: 3, n: '12-gauge semi-automatic shotgun', short: 'Shotgun', icon: 'mg', slot: 'main', range: 50, acc: .5, shots: 2, dmg: 0, pen: 0,
-        need: 'los', falloff: .8, drill: 1, airAim: .8, tip: 'The last chance against a drone, when it is so close that you can see its battery. Of little use for anything else.' },
+        need: 'los', falloff: .8, airAim: .8, tip: 'The last chance against a drone, when it is so close that you can see its battery. Of little use for anything else.' },
 };
 
 const card = (name, type, description) => ({ name, type, description });

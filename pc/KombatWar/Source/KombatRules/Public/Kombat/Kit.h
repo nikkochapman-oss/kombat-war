@@ -20,7 +20,7 @@ KOMBATRULES_API const ItemKind& detailsOf(Item item);
 KOMBATRULES_API std::vector<const Weapon*> weaponsOf(const Unit& unit);
 /** One of them, or null. */
 KOMBATRULES_API const Weapon* weaponOf(const Unit& unit, WeaponId id);
-/** Does he use this weapon by trade? */
+/** Is it a weapon of his trade, or one that takes no training? With any other he aims worse. */
 KOMBATRULES_API bool isTrainedOn(const Unit& unit, const Weapon& weapon);
 
 /** What somebody of this kind carries when nobody has chosen anything else for him. */

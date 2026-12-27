@@ -17,10 +17,15 @@ constexpr double HANDOVER_REACH = 1.5 * CELL; // metres. Whoever is sent right u
 constexpr int PLATES_HOLD = 2;        // rifle bullets. One from a machine gun counts for both
 constexpr double PLATE_SHARE = .25;   // of the hits. Two plates of 25 x 30 cm leave most of a man uncovered
 
+/** One that every soldier can use as well as any other, or null. */
+const Weapon* armForAnybody(WeaponId id) {
+    const auto arm = std::ranges::find(armsForAnybody(), id, &Weapon::id);
+    return arm == armsForAnybody().end() ? nullptr : &*arm;
+}
+
 /** A weapon that is not his own: one for anybody, or that of the first soldier who carries it by trade. */
 const Weapon* anyWeapon(WeaponId id) {
-    const auto arm = std::ranges::find(armsForAnybody(), id, &Weapon::id);
-    if (arm != armsForAnybody().end()) return &*arm;
+    if (const Weapon* arm = armForAnybody(id)) return arm;
     for (std::size_t i = 0; i < COUNT_OF<KindId>; i++) {
         const UnitKind& kind = kindOf(static_cast<KindId>(i));
         if (const Weapon* weapon = kind.men == 1 ? weaponOf(kind, id) : nullptr) return weapon;
@@ -44,7 +49,7 @@ const Weapon* weaponOf(const Unit& unit, WeaponId id) {
     return own || std::ranges::find(unit.extras, id) == unit.extras.end() ? own : anyWeapon(id);
 }
 
-bool isTrainedOn(const Unit& unit, const Weapon& weapon) { return weaponOf(kindOf(unit), weapon.id) != nullptr; }
+bool isTrainedOn(const Unit& unit, const Weapon& weapon) { return armForAnybody(weapon.id) || weaponOf(kindOf(unit), weapon.id); }
 
 Kit kitOf(KindId id) {
     const UnitKind& kind = kindOf(id);

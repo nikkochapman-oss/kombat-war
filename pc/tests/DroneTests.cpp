@@ -151,11 +151,20 @@ TEST("he has to be near, unhurried and loaded, and every shot costs him shells")
     CHECK(ready.guard().loaded[WeaponId::Shotgun] == 8);
 }
 
-TEST("anybody can take along what is not his by trade: it weighs something, and he is worse at it") {
+TEST("with the weapon of another trade somebody aims worse, and with a shotgun he does not") {
+    const auto [x, z] = openField();
+    Battle battle = scene({{0, KindId::UaRocket, x, z}, {0, KindId::UaRifle, x, z}, {1, KindId::T90, x + 60, z}});
+    unitAt(battle, 1).extras = {WeaponId::Nlaw};
+    const Weapon& missile = weapon(KindId::UaRocket, WeaponId::Nlaw);
+    const auto aim = [&](std::size_t who) { return hitChance(battle, unitAt(battle, who), missile, unitAt(battle, 2)); };
+    CHECK(!isTrainedOn(unitAt(battle, 1), missile) && isNear(aim(1), aim(0) * .7, .01));
+}
+
+TEST("anybody can take along what is not his by trade: it weighs something, and he flies worse than a pilot") {
     Guard post;
     Unit& man = post.guard();
     CHECK(isNear(loadOf(man), loadOf(post.target()) + 3.7 + 3 * .45) && weaponsOf(man).size() == weaponsOf(post.target()).size() + 1);
-    CHECK(!weaponOf(post.target(), WeaponId::Shotgun) && !isTrainedOn(man, *weaponOf(man, WeaponId::Shotgun)));
+    CHECK(!weaponOf(post.target(), WeaponId::Shotgun) && isTrainedOn(man, *weaponOf(man, WeaponId::Shotgun)));
     CHECK(applyOrder(post.battle, order::Sector{man.id, WeaponId::Shotgun, post.drone(), false}));
     Kit kit = kitOf(KindId::UaRifle);
     kit.drones = DroneLoad{KindId::Quad, 1};
