@@ -1,6 +1,6 @@
 // Everything that is text: the six people, the dock with their orders, the cards, the briefing and the end.
 /* global Client */
-Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }) => {
+Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
     const { byId, element } = Client;
     const POSTURE_NAMES = { stand: 'Standing', crouch: 'Crouching', prone: 'Lying down' };
     const ALERT_WORDS = {
@@ -19,8 +19,6 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         missing: 'left behind on the field',
     };
     const NO_LIMIT = 1000; // rounds, as in TestBattle.cpp
-    const LEADER = 1; // uid
-    const MEDIC = 4;
     const { firstName } = book;
 
     // ── The missions ──
@@ -152,158 +150,10 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         group.scrollLeft = scrollLeft;
     }
 
-    // ── The dock ──
+    // ── Allies ──
 
-    function pressureWord({ pressure, pinned }) {
-        if (pinned) return 'pinned down';
-        return pressure >= 35 ? 'under pressure' : pressure >= 10 ? 'uneasy' : 'steady';
-    }
-
-    /** One mark for each action point, filled while he still has it. */
-    function pips({ points, pool }) {
-        const left = Math.floor(points + 0.05);
-        return element('span', { class: 'pips', title: `${left} of ${pool} action points` }, Array.from({ length: pool }, (_, i) => element('i', { class: i < left ? 'on' : '' })), element('b', {}, `${left} AP`));
-    }
-
-    function showWho(unit) {
-        const who = byId('who');
-        if (!unit) return who.replaceChildren(element('b', {}, 'Nobody chosen'), element('span', {}, 'Choose somebody'));
-        const isPerson = Boolean(unit.uid);
-        const trouble = [unit.wild && 'off the leash', unit.hurt && 'wounded', unit.pinned && 'pinned down', unit.carrying && 'carrying somebody'].filter(Boolean);
-        const lines = [
-            element('b', {}, isPerson ? unit.name : book.nameOf(unit.kind)),
-            element('span', {}, isPerson ? `${book.nameOf(unit.kind)}, ${unit.rank.toLowerCase()}` : book.kinds[unit.kind].weapons.length ? 'One way: gone when it hits' : 'Only looks: finds people and helps to aim'),
-            isPerson ? pips(unit) : element('span', {}, `${Math.floor(unit.left)} m left`),
-            ...(isPerson ? [element('span', {}, `walks ${Math.floor(unit.left)} m, ${pressureWord(unit)}`)] : []),
-        ];
-        if (trouble.length) lines.push(element('span', { class: 'warn' }, trouble.join(', ')));
-        return who.replaceChildren(...lines);
-    }
-
-    const price = points => `${points} AP`;
-
-    function actionButton({ text, note, tip, why, isOn, action }) {
-        return element(
-            'button',
-            { type: 'button', class: isOn ? 'on' : '', 'aria-disabled': why ? 'true' : null, title: why || tip || null, onclick: () => (why ? hint(why, true) : onAction(action)) },
-            text,
-            note ? element('small', {}, note) : null
-        );
-    }
-
-    const BACK = { kind: 'move' }; // what a tap on the field means when nothing else has been chosen
-
-    function callButton({ battery, smoke, short, tip, left, points, why, carried, running }, mode) {
-        const calls = left ? `${left} ${left > 1 ? 'calls' : 'call'} left` : 'no more calls';
-        const stock = carried ? `carries ${left || 'none'}` : running ? 'shifts the fire' : calls;
-        return {
-            text: short,
-            note: [points && price(points), stock].filter(Boolean).join(', '),
-            tip,
-            why,
-            isOn: mode.battery === battery && mode.isSmoke === smoke,
-            action: { kind: 'callfire', battery, carried, isSmoke: smoke },
-        };
-    }
-
-    /** What the buttons are while somebody is on the radio to the guns, or while they ask whether he means it. Nothing at any other time. */
-    function radioButtons(unit, { calls, cease }, mode) {
-        if (mode.kind === 'confirm') return [{ text: 'Yes, fire', action: { order: mode.order } }, { text: 'No, another place', action: mode.call }];
-        const byRadio = calls.filter(call => !call.carried);
-        if (mode.kind !== 'radio' && !byRadio.some(call => mode.battery === call.battery)) return null;
-        return [
-            ...byRadio.map(call => callButton(call, mode)),
-            ...(cease === undefined ? [] : [{ text: 'Cease fire', note: 'ends what was called', why: cease, action: { order: `cease ${unit.id}` } }]),
-            { text: 'Back', action: BACK },
-        ];
-    }
-
-    /** Buttons for everything that the selected unit can do. `mode` is what the next tap on the field will mean. */
-    function showActions(unit, options, mode) {
-        const special = unit && radioButtons(unit, options, mode);
-        const nodes = [];
-        const add = button => nodes.push(actionButton(button));
-        const gap = () => nodes.push(element('span', { class: 'gap' }));
-        if (special) special.forEach(add);
-        else if (unit) {
-            const weapons = options.weapons.map(({ id }) => book.weapon(unit.kind, id));
-            weapons.forEach((weapon, i) => {
-                const { ammo, why, modes } = options.weapons[i];
-                const isOn = mode.kind === 'fire' && mode.weapon === weapon.id;
-                if (weapon.modes.length > 1) {
-                    weapon.modes.forEach((way, k) => add({ text: i ? `${weapon.short}: ${way.name.toLowerCase()}` : way.name, note: price(way.points), tip: way.tip, why: modes[k], isOn: isOn && mode.way === way.id, action: { kind: 'fire', weapon: weapon.id, way: way.id } }));
-                    return;
-                }
-                const { loaded = ammo } = options.weapons[i];
-                const note = weapon.suicide ? 'dives into it' : `${price(weapon.points)}, ${loaded} left`;
-                add({ text: weapon.short, note, why, isOn, action: { kind: 'fire', weapon: weapon.id, way: 'burst' } });
-            });
-            for (const call of options.calls) if (call.carried) add(callButton(call, mode));
-            const byRadio = options.calls.filter(call => !call.carried);
-            if (byRadio.length) add({ text: 'Call for fire', note: 'over the radio', tip: 'Mortars and howitzers far behind you.', why: options.cease === undefined && byRadio.every(({ why }) => why) ? byRadio[0].why : '', action: { kind: 'radio' } });
-            const [main] = weapons;
-            const [first] = options.weapons;
-            if (book.kinds[unit.kind].soldier) {
-                const { costs } = options;
-                gap();
-                add({ text: 'Sector of fire', note: `${price(main.points)} or more`, why: first.sector, isOn: mode.kind === 'sector', action: { kind: 'sector', weapon: main.id } });
-                if (main.id === 'pk') add({ text: 'Final line', note: `${price(main.points)} or more`, why: first.final, isOn: mode.kind === 'final', action: { kind: 'final', weapon: main.id } });
-                if (first.suppresses) add({ text: 'Suppress', note: price(main.points), why: first.suppress, isOn: mode.kind === 'suppress', action: { kind: 'suppress', weapon: main.id } });
-                gap();
-                for (const { id, name, why } of options.runaways) add({ text: `Call back ${firstName(name)}`, note: 'his whole turn', why, action: { order: `callback ${unit.id} ${id}` } });
-                weapons.forEach(({ id, short }, i) => {
-                    const { loaded, full, magazines, reload, reloadCost } = options.weapons[i];
-                    if (full === false) add({ text: 'Reload', note: `${price(reloadCost)}, ${loaded} in it, ${magazines} left`, tip: short, why: reload, action: { order: `reload ${unit.id} ${id}` } });
-                });
-                for (const { to, name, weapon, short, why } of options.handovers) add({ text: `${short} to ${firstName(name)}`, note: price(costs.handover), why, action: { order: `handover ${unit.id} ${weapon} ${to}` } });
-                for (const casualty of options.aid) {
-                    const name = firstName(casualty.name);
-                    if (casualty.id !== unit.carrying) {
-                        add({ text: `Treat ${name}`, note: price(costs.treat), why: casualty.treat, action: { order: `treat ${unit.id} ${casualty.id}` } });
-                        add({ text: `Carry ${name}`, note: price(costs.lift), why: casualty.lift, action: { order: `lift ${unit.id} ${casualty.id}` } });
-                    }
-                }
-                if (unit.carrying) add({ text: 'Put down', action: { order: `setdown ${unit.id}` } });
-                if (unit.uid === MEDIC || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) add({ text: 'Collection point', note: price(costs.establish), why: options.establish, action: { order: `establish ${unit.id}` } });
-                if (unit.drones > 0) add({ text: `Launch ${book.nameOf(unit.flies)}`, note: `${price(costs.launch)}, ${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
-                if (options.jam !== undefined) add({ text: unit.jamming ? 'Jammer off' : 'Jammer on', note: price(costs.jam), tip: `Cuts off drones on radio within ${book.jammer} m, and every radio of ours as well.`, isOn: unit.jamming, why: options.jam, action: { order: `jam ${unit.id} ${unit.jamming ? 0 : 1}` } });
-                book.postures.forEach(({ id, name, tip }, i) => {
-                    const isNow = unit.posture === id;
-                    add({ text: name, note: isNow ? 'now' : price(costs.pose), why: isNow ? tip : options.postures[i], isOn: isNow, action: { order: `pose ${unit.id} ${id}` } });
-                });
-                add({ text: 'Dig in', note: 'all he has left', tip: 'A shallow scrape. It takes about two turns, and helps whoever lies in it.', why: options.dig, action: { order: `dig ${unit.id}` } });
-                add({ text: unit.holdsFire ? 'Fire at will' : 'Hold fire', why: '', action: { order: `hold ${unit.id} ${unit.holdsFire ? 0 : 1}` } });
-            } else if (options.recall !== undefined) {
-                add({ text: 'Bring it back', why: options.recall, action: { order: `recall ${unit.id}` } });
-            }
-        }
-        const actions = byId('actions');
-        const { scrollLeft } = actions;
-        actions.replaceChildren(...nodes);
-        actions.scrollLeft = scrollLeft;
-    }
-
-    function hint(text, isBad = false) {
-        const node = byId('hint');
-        node.textContent = text || '';
-        node.classList.toggle('bad', isBad);
-    }
-
-    const PUSH = 1; // number of the call, see Call::Kind
     /** Where the player attacks beside a tank and a squad, not much comes of it without them. */
     const isWaitingForCall = state => Boolean(missionOf(state).needsAllies) && !state.call && state.units.some(unit => unit.allied);
-
-    function showCalls(mode, state) {
-        const CALLS = state.units.some(unit => unit.allied) ? ['Allies: hold here', 'Allies: push here'] : [];
-        const isWanted = isWaitingForCall(state);
-        byId('calls').replaceChildren(
-            ...CALLS.map((text, kind) => {
-                const isOn = mode.kind === 'call' && mode.call === kind;
-                const isStanding = state.call?.kind === kind;
-                return element('button', { type: 'button', class: isOn ? 'on' : isWanted && kind === PUSH ? 'wanted' : '', onclick: () => onCall(kind) }, isStanding ? `${text} ✓` : text);
-            })
-        );
-    }
 
     // ── Cards ──
 
@@ -315,7 +165,7 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
         const kind = book.kinds[unit.kind];
         const person = book.people[unit.uid - 1];
         const state = [];
-        if (kind.soldier) state.push(POSTURE_NAMES[unit.posture], pressureWord(unit));
+        if (kind.soldier) state.push(POSTURE_NAMES[unit.posture], book.moodOf(unit));
         else if (unit.hp !== undefined) state.push(`Hull ${Math.round(unit.hp * 100)}%`, ...unit.faults);
         if (unit.hurt) state.push('wounded');
         card.replaceChildren(
@@ -426,5 +276,5 @@ Client.createScreen = ({ book, ask, onSelect, onAction, onCall, onEnd, onStart }
     byId('end').addEventListener('click', onEnd);
     byId('help').addEventListener('click', () => showBriefing(true));
 
-    return { showRound, showSky, directionOf, banner, showGroup, showWho, showActions, showCalls, isWaitingForCall, hint, showCard, showBriefing, showEnd, closeSheet };
+    return { showRound, showSky, directionOf, banner, showGroup, isWaitingForCall, showCard, showBriefing, showEnd, closeSheet };
 };

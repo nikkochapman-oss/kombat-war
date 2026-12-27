@@ -10,7 +10,7 @@ Written by the cloud side, in this order. Push after every step and strike it ou
    - Show only what the player's side sees.
    - Shoot, throw, treat, dig in, reload, hand over, change posture, sector of fire, calls to the allies. The same words about a chance as in the browser: no dice, and never how bad a wound is.
    - Play the events one after another so that the player can follow what happened, with a way to speed it up or skip.
-   - A plain panel for the chosen person, the round, the news, and the end of the battle.
+   - A panel for the chosen person with the kinds of buttons of `docs/PC_PANEL.md`, the round, the news, and the end of the battle.
 4. **Vehicle material**, as `docs/PC_VEHICLES.md` describes it.
 
 Not now: soldier models, animations, sound. If the rules lack something, make the small addition in `KombatRules` with a test and say so in the commit message. The rules are still being worked on, so keep such additions small and pull often.

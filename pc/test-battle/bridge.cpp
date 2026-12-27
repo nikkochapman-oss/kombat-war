@@ -188,7 +188,7 @@ void writeState(Json& json) {
 void write(Json& json, const Weapon& weapon, bool isCarried) {
     json.open('{').pair("id", keyOf(weapon.id)).pair("name", weapon.name).pair("short", weapon.shortName).pair("tip", weapon.tip).pair("icon", keyOf(weapon.icon)).pair("slot", keyOf(weapon.slot));
     json.pair("range", weapon.range).pair("min", weapon.min).pair("area", weapon.area).pair("smoke", weapon.clouds > 0).pair("arc", weapon.arc).pair("top", weapon.top).pair("shots", weapon.shots).pair("suicide", weapon.suicide);
-    json.pair("points", weapon.points).key("modes").open('[');
+    json.pair("points", weapon.points).pair("magazine", weapon.magazine).key("modes").open('[');
     for (const FireMode mode : {FireMode::Snap, FireMode::Burst, FireMode::Aimed}) {
         if (!isCarried || !hasMode(weapon, mode)) continue;
         const Weapon way = inMode(weapon, mode);

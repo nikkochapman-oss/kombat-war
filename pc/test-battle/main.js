@@ -71,6 +71,8 @@
     book.nameOf = kind => DRONE_NAMES[kind] || book.kinds[kind].name;
     /** What they call each other. */
     book.firstName = name => name.split(' ')[0];
+    /** What the fire that passes close does to somebody, in words. */
+    book.moodOf = ({ pressure, pinned }) => (pinned ? 'pinned down' : pressure >= 35 ? 'under pressure' : pressure >= 10 ? 'uneasy' : 'steady');
     /** A weapon by its id, as it is in the hands of this kind of unit: his own, or one that he has taken along. */
     book.weapon = (kind, id) => book.kinds[kind].weapons.find(weapon => weapon.id === id) || book.extras[id];
     terrain.setGoal(book.goal);
@@ -84,7 +86,8 @@
     const aiming = Client.createAiming({ rules, book, scene, marks: plans, standing, labels, figures, requestFrame });
     const playback = Client.createPlayback({ timeline, camera, effects, audio, labels, figures, terrain, book, requestFrame, pace: () => (isFast ? 0.45 : 1) });
     const radio = Client.createRadio({ layer: byId('radio') });
-    const ui = Client.createScreen({ book, ask: rules.ask, onSelect: choose, onAction: act, onCall: call, onEnd: endTurn, onStart: start });
+    const ui = Client.createScreen({ book, ask: rules.ask, onSelect: choose, onEnd: endTurn, onStart: start });
+    const panel = Client.createPanel({ book, onAction: act });
 
     function newSeed() {
         return Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
@@ -141,10 +144,9 @@
         ui.showRound(state);
         ui.showSky(state);
         ui.showGroup(state, selected);
-        ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
-        if (!isBusy) ui.showActions(unit?.wild ? null : unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
-        ui.showCalls(mode, state);
+        if (isBusy) panel.showWho(unit);
+        else panel.show(unit, unit && !unit.wild ? rules.ask(`options ${unit.id}`) : null, mode, state, ui.isWaitingForCall(state));
         figures.highlight(selected);
         const canPlan = isRunning && !isBusy && !state.over;
         terrain.setReach(canPlan && unit && !unit.wild && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
@@ -152,7 +154,7 @@
         figures.showOdds(weapon ? aiming.oddsFor(unit, weapon, mode.way, state) : undefined);
         aiming.showSectors(state);
         aiming.showStanding(state);
-        ui.hint(canPlan ? hintFor() : '', mode.kind === 'confirm');
+        panel.hint(canPlan ? hintFor() : '', mode.kind === 'confirm');
         fitDock();
         requestFrame();
     }
@@ -194,14 +196,8 @@
             give(action.order);
             return;
         }
-        const isSame = ['kind', 'weapon', 'way', 'battery', 'isSmoke'].every(part => mode[part] === action[part]);
+        const isSame = ['kind', 'weapon', 'way', 'battery', 'isSmoke', 'call'].every(part => mode[part] === action[part]);
         mode = isSame ? { kind: 'move' } : action;
-        refresh();
-    }
-
-    function call(kind) {
-        if (isBusy || state.over) return;
-        mode = mode.kind === 'call' && mode.call === kind ? { kind: 'move' } : { kind: 'call', call: kind };
         refresh();
     }
 
@@ -258,8 +254,8 @@
 
     function showPlan(next) {
         plan = next;
-        if (!next) ui.hint(hintFor());
-        else ui.hint(next.why || next.words || hintFor(), Boolean(next.why || next.isRisky));
+        if (!next) panel.hint(hintFor());
+        else panel.hint(next.why || next.words || hintFor(), Boolean(next.why || next.isRisky));
     }
 
     const isSamePlan = (a, b) => a && b && a.order && b.order && (a.target ? a.target === b.target : !b.target && Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) < SAME_SPOT);
@@ -287,7 +283,7 @@
         const order = isMouse ? next?.order : plan?.order;
         if (isAgreed) return void give(order);
         showPlan(next);
-        if (next?.order) ui.hint(`${next.words || ''} Tap there again to do it.`.trim(), next.isRisky);
+        if (next?.order) panel.hint(`${next.words || ''} Tap there again to do it.`.trim(), next.isRisky);
         if (next?.why) audio.play('denied');
     }
 
@@ -337,7 +333,7 @@
         if (danger) return void askAgain(order, danger);
         if (!outcome.ok) {
             audio.play('denied');
-            ui.hint('That is not possible now.', true);
+            panel.hint('That is not possible now.', true);
             return;
         }
         audio.play('confirm');
@@ -380,7 +376,7 @@
         if (ui.isWaitingForCall(state) && !isReminded) {
             isReminded = true;
             audio.play('denied');
-            ui.hint('The tank and the squad still wait for your call. Send them with “Allies: push here”, or end the turn again to go on without them.', true);
+            panel.hint('The tank and the squad still wait for your call. Send them with “Allies: push here”, or end the turn again to go on without them.', true);
             return;
         }
         isBusy = true;

@@ -95,6 +95,9 @@ def use_new_kit(page, picture, press, is_phone):
     def choose(uid):
         page.evaluate('uid => TestBattle.choose(TestBattle.state.units.find(unit => unit.uid === uid))', uid)
 
+    def order(name):
+        page.get_by_role('button', name=name, exact=True).click()
+
     def order_at(x, z, name):
         """Taps the field, and on a phone a second time, after the plan has been shown."""
         page.evaluate('([x, z]) => { Object.assign(TestBattle.camera.pose, { x, z }); TestBattle.camera.apply(); }', [x, z])
@@ -122,30 +125,30 @@ def use_new_kit(page, picture, press, is_phone):
     picture('packed')
 
     choose(5)
-    page.click('text=Launch Quadcopter')
+    order('Launch Quadcopter')
     idle()
     picture('quadcopter')
     assert page.evaluate("TestBattle.state.units.some(unit => unit.kind === 'quad')"), 'the quadcopter is not in the air'
 
     choose(1)
-    page.click('text=Jammer on')
+    order('Jammer on')
     idle()
     picture('jammer')
-    page.click('text=Jammer off')
+    order('Jammer off')
     idle()
-    page.click('text=Call for fire')
+    order('Call for fire')
     picture('call')
-    page.click('#actions button >> nth=0')
+    page.click('#radio-set button >> nth=0')
     order_at(500, 770, 'call-place')
     page.wait_for_selector('text=Yes, fire')
     picture('confirm')
-    page.click('text=Yes, fire')
+    order('Yes, fire')
     idle()
     picture('called')
     assert page.evaluate('TestBattle.state.fires.length') == 1, 'no fire has been called'
 
     choose(3)
-    page.click('#actions button >> text=60 mm mortar')
+    order('60 mm mortar')
     order_at(500, 660, 'mortar')
     idle()
     picture('mortar-fired')
