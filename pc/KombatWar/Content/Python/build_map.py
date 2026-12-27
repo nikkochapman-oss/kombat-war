@@ -2,6 +2,7 @@
 
 From outside the editor (Build-Game.bat does this):  UnrealEditor.exe KombatWar.uproject -ExecutePythonScript="build_map.py village"
 In the editor's Output Log, set to Cmd:              py build_map.py village
+A second word chooses the light, one of battlefield.LIGHTS:  py build_map.py village evening
 
 Everything in Content that this script makes can be thrown away and made again. Do not edit those files by hand: change
 the script or the files in pc/art instead.
@@ -17,7 +18,7 @@ from kombat.files import read_json
 STEPS = 7
 
 
-def build(map_name):
+def build(map_name, light=next(iter(battlefield.LIGHTS))):
     """A step that fails does not stop the others, so that one run shows everything that is wrong. The build still counts as failed."""
     world = read_json(f'terrain/{map_name}/map.json')
     failed = []
@@ -42,7 +43,7 @@ def build(map_name):
             battlefield.place_fences(world, meshes)
 
         def finish():
-            battlefield.light(world)
+            battlefield.light(light)
             battlefield.place_player(world)
 
         battlefield.open_empty(map_name)
@@ -59,4 +60,4 @@ def build(map_name):
 
 
 if __name__ == '__main__':
-    build(sys.argv[1] if len(sys.argv) > 1 else 'village')
+    build(*sys.argv[1:3] or ['village'])
