@@ -1,3 +1,4 @@
+#include "Kombat/Kit.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -5,7 +6,9 @@ namespace {
 
 constexpr double SHREDDED = 1.5;       // how much more a burst does inside a light vehicle
 constexpr double SPLINTER_RISK = .35; // chance that splinters which come through armour strike somebody
-constexpr double DEFT = 1.15, EVASIVE = .6, SLIPS_BY = .5; // a legend on the sticks: his aim, how easily his drone is hit, and how much less the guns round its target matter
+constexpr double DEFT = 1.15, EVASIVE = .6; // a legend on the sticks: his aim, and how easily his drone is hit
+constexpr double UNGUIDED_SCATTER = 28; // metres that a guided shell lands off the mark when its guide fails, like any other shell of its gun
+constexpr double UNTRAINED = .7;       // share of his aim that is left to somebody with a weapon of another trade
 constexpr double GUIDED = 1.1;         // aim of a drone when a second pair of eyes watches the picture
 
 // ── May it fire? ──
@@ -39,18 +42,6 @@ Refusal whyNoShotKnowing(const Battle& battle, const Unit& unit, const Weapon& w
 
 /** Share of its damage that a hit does through armour. Far too weak a hit just bounces. */
 double bite(double pen, double armour) { return pen <= armour * .7 ? .04 : std::clamp(.35 + (pen - armour) / 60, .1, 1.0); }
-
-/** Is this one of the machine guns that shoot at a drone diving on `target`? */
-bool screens(const Unit& other, int attackingSide, Point target) {
-    if (other.side == attackingSide || kindOf(other).air || gap(other, target) >= MG_SCREEN_RANGE) return false;
-    return std::ranges::any_of(kindOf(other).weapons, [](const Weapon& weapon) { return weapon.icon == WeaponIcon::Mg; });
-}
-
-/** Does this unit's anti-air weapon cover `target` against a diving drone? */
-bool guardsAir(const Unit& other, int attackingSide, Point target) {
-    if (other.side == attackingSide || gap(other, target) >= AIR_GUARD_RANGE) return false;
-    return std::ranges::any_of(kindOf(other).weapons, [&](const Weapon& weapon) { return weapon.antiAir && (!weapon.ammo || other.ammo[weapon.id]); });
-}
 
 /** A spotter drone of this side that watches a unit or a point, and so corrects artillery fire on it. */
 const Unit* correctorOf(const Battle& battle, int side, const Target& target) {
@@ -146,6 +137,8 @@ struct Attack {
     const Weapon& weapon;
     Target target;
     double chance; // to hit
+    double lost;   // to be lost on the way, if it does not hit. Only drones are
+    double trust;  // share of its precision that a guided shell keeps
     event::Shot shot; // what every round has in common, for the view
 
     /** The unit fired at, or null for the ground. */
@@ -157,19 +150,6 @@ struct Attack {
         action.events.push_back(std::move(landed));
     }
 };
-
-event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target) {
-    event::Shot shot;
-    shot.unit = unit.id;
-    shot.kind = unit.kind;
-    shot.weapon = weapon.id;
-    shot.icon = weapon.icon;
-    shot.from = unit;
-    shot.atDrone = target.unit && kindOf(*target.unit).air;
-    shot.arc = weapon.arc;
-    shot.suicide = weapon.suicide;
-    return shot;
-}
 
 Outcome laySmoke(Battle& battle, const Unit& unit, const Weapon& weapon, Point target) {
     Outcome outcome;
@@ -201,10 +181,11 @@ void fireAtSoldier(const Attack& attack, Unit& squad, const std::vector<std::siz
 
 /** Where a round lands: on the mark, or some way off after a miss or from a weapon that scatters. */
 Point landing(const Attack& attack, bool hit) {
-    const auto& [battle, unit, weapon, target, chance, shot] = attack;
+    const auto& [battle, unit, weapon, target, chance, lost, trust, shot] = attack;
     if (hit && (target.unit || weapon.scatter == 0)) return target;
     const double share = hit && weapon.flat ? .3 : .35 + random(battle.rng) * .65, steadied = weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target) ? CORRECTED : 1;
-    const double off = (weapon.scatter > 0 ? weapon.scatter : 9) * share * steadied, angle = random(battle.rng) * 7;
+    const double scatter = weapon.homing == Homing::None ? weapon.scatter : std::lerp(UNGUIDED_SCATTER, weapon.scatter, trust);
+    const double off = (scatter > 0 ? scatter : 9) * share * steadied, angle = random(battle.rng) * 7;
     return {target.x + math::cos(angle) * off, target.z + math::sin(angle) * off};
 }
 
@@ -217,13 +198,13 @@ void hitHull(const Attack& attack, Unit& victim, Action& action) {
     if (bite(attack.weapon.pen, impact.armour) < BOUNCE) action.events.push_back(event::Said{event::Note::Bounced, 0, at});
 }
 
-/** One shell, rocket, missile or diving drone. Returns false if the drone was shot down on the way in. */
+/** One shell, rocket, missile or diving drone. Returns false if the drone was lost on the way in. */
 bool fireRound(Attack& attack, Action& action) {
-    const auto& [battle, unit, weapon, target, chance, shot] = attack;
+    const auto& [battle, unit, weapon, target, chance, lost, trust, shot] = attack;
     const bool hit = random(battle.rng) < chance;
     const Point at = landing(attack, hit);
-    if (weapon.suicide && !hit && random(battle.rng) < DOWNED) {
-        attack.shot.shotDown = true;
+    if (weapon.suicide && !hit && random(battle.rng) < lost) {
+        (battle.rules == RuleSet::Phone || pastGuns(battle, unit, target) < 1 ? attack.shot.shotDown : attack.shot.astray) = true;
         attack.show(action, {unit.x + (target.x - unit.x) * .8, unit.z + (target.z - unit.z) * .8}, false);
         return false;
     }
@@ -236,7 +217,7 @@ bool fireRound(Attack& attack, Action& action) {
 
 /** Fires round after round, until the weapon stops or there is nothing left to fire at. */
 void fireRounds(Attack& attack, Action& action) {
-    const auto& [battle, unit, weapon, target, chance, shot] = attack;
+    const auto& [battle, unit, weapon, target, chance, lost, trust, shot] = attack;
     const std::vector<std::size_t> gunners = weapon.perMan > 0 ? shootersAt(battle, unit, target) : std::vector<std::size_t>{};
     const int rounds = roundsOf(weapon, gunners.size());
     attack.shot.quick = rounds > 2;
@@ -265,7 +246,21 @@ void surrender(Battle& battle, Action& action) {
 
 } // namespace
 
+event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target) {
+    event::Shot shot;
+    shot.unit = unit.id;
+    shot.kind = unit.kind;
+    shot.weapon = weapon.id;
+    shot.icon = weapon.icon;
+    shot.from = unit;
+    shot.atDrone = target.unit && kindOf(*target.unit).air;
+    shot.arc = weapon.arc;
+    shot.suicide = weapon.suicide;
+    return shot;
+}
+
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
+    if (weapon.called) return Refusal::IsCalled;
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;
@@ -327,6 +322,11 @@ double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Uni
     return smallArmOf(weapon) ? damage * pierceChance(weapon, target, impact, gap(from, target)) : weighed(weapon, impact, damage);
 }
 
+/** Does what flies itself to the target get there? Anything else always does, and so does everything by the rules of the phone game. */
+double arrivalFor(const Battle& battle, const Unit& unit, const Weapon& weapon, Point target) {
+    return weapon.suicide && battle.rules == RuleSet::Pc ? arrivalOf(battle, unit, target) : 1;
+}
+
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
     const UnitKind& kind = kindOf(target);
     const double falloff = weapon.flat ? 0 : weapon.falloff * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
@@ -336,20 +336,17 @@ double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, c
     const double cover = isSoldier(target) ? coverFrom(battle, target, unit, target.posture) * (weapon.airburst ? .5 : 1) : coverOf(*battle.map, target, weapon.airburst, isDirect ? &inView : nullptr);
     double chance = weapon.acc * handsOf(unit) * steadinessOf(unit, weapon) * nerveOf(unit) * exposureOf(target) * knackOf(unit, gap(unit, target)) * (1 - falloff) * (1 - cover * weapon.coverLeft * (weapon.flat ? .4 : 1));
     chance *= rankAt(target.skill).exposed * target.boost.exposed;
-    if (kind.air) chance *= (weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
+    if (kind.air) chance *= (weapon.airAim > 0 ? weapon.airAim : weapon.antiAir ? AIR_DEFENCE_AIM : DRONE_AIM) * (has(target, SoldierTrait::SticksLegend) ? EVASIVE : 1);
     if (weapon.arc && !weapon.flat && correctorOf(battle, unit.side, target)) chance *= 1.4;
     if (kind.inf && weapon.shots == 1 && !weapon.blast && !smallArmOf(weapon)) chance *= .5; // one dart against spread-out soldiers
     if (weapon.suicide) {
         const bool isLegend = has(unit, SoldierTrait::SticksLegend);
-        const auto past = [&](double guard) { return isLegend ? std::lerp(guard, 1, SLIPS_BY) : guard; };
-        chance *= signalAt(battle, unit, target) * (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1);
-        chance *= traitFactor(target, &Effects::fromAbove);
-        for (const Unit& other : battle.units) {
-            if (guardsAir(other, unit.side, target)) chance *= past(AIR_GUARD);
-            else if (screens(other, unit.side, target)) chance *= past(MG_SCREEN);
-        }
+        chance *= (isLegend ? DEFT : 1) * (isGuided(battle.units, unit) ? GUIDED : 1) * traitFactor(target, &Effects::fromAbove);
+        if (battle.rules == RuleSet::Phone) chance = pastGuns(battle, unit, target, chance);
     }
-    return std::clamp(chance, kind.air ? .02 : .05, .95);
+    if (isSoldier(unit) && !isTrainedOn(unit, weapon)) chance *= UNTRAINED;
+    chance *= trustIn(battle, unit, weapon, target);
+    return std::clamp(chance, kind.air ? .02 : .05, .95) * arrivalFor(battle, unit, weapon, target);
 }
 
 double ringDamage(const Rings& rings, double distance) {
@@ -387,6 +384,7 @@ Expected expectedResult(const Battle& battle, const Unit& unit, const Weapon& we
             expected.men = std::min(static_cast<double>(expected.inView), rounds * p * (weapon.shots == 1 ? 1 : .8)); // some hits only wound
         }
     }
+    if (!target.unit && weapon.suicide && battle.rules == RuleSet::Pc) expected.p = arrivalOf(battle, unit, target);
     if (weapon.blast) expectBlast(battle, unit, weapon, target, known, expected);
     return expected;
 }
@@ -484,8 +482,9 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     spendRound(battle, unit, weapon);
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);
     Action action;
-    const Point at = target;
+    const Point at = target, from = unit;
     shoot(battle, unit, weapon, target, 1, false, action);
+    burnInside(battle, weapon, from, action);
     startle(battle, given.unit, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
@@ -497,7 +496,11 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     for (const Unit& other : battle.units) {
         if (other.side != unit.side) foes.push_back(&other);
     }
-    Attack attack{battle, unit, weapon, target, target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : 1, shotOf(unit, weapon, target)};
+    const double arrival = arrivalFor(battle, unit, weapon, target), trust = trustIn(battle, unit, weapon, target);
+    const bool isFendedOff = weapon.suicide && battle.rules == RuleSet::Pc && fendOff(battle, unit, target, action);
+    const double chance = isFendedOff ? 0 : target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : arrival * trust;
+    const double lost = battle.rules == RuleSet::Phone ? DOWNED : isFendedOff ? 1 : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
+    Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
     attack.shot.reaction = isReaction;
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);

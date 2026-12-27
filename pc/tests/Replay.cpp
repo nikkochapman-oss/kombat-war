@@ -137,7 +137,7 @@ private:
 
     void comparePreview(const Step& step, const order::Fire& fire) {
         const Unit& unit = *findUnit(*battle, fire.unit);
-        const Weapon& weapon = *weaponOf(kindOf(unit.kind), fire.weapon);
+        const Weapon& weapon = *weaponOf(kindOf(unit), fire.weapon);
         const Point* at = std::get_if<Point>(&fire.target);
         const Target target = at ? Target(*at) : Target(*findUnit(*battle, std::get<int>(fire.target)));
         const Refusal noWeapon = whyNoWeapon(unit, weapon), why = noWeapon == Refusal::Allowed ? whyNoShot(*battle, unit, weapon, target) : noWeapon;

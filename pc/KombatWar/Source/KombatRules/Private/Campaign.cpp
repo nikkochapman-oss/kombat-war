@@ -86,7 +86,7 @@ NewCrew muster(Campaign& campaign, KindId kind, const std::vector<std::string>& 
     for (const SpareCrew& spare : campaign.crews) taken.insert(spare.crew.begin(), spare.crew.end());
     for (const Remembered& dead : campaign.wall) taken.insert(dead.name);
     std::uint32_t dice = campaign.seed + ++campaign.named * 7919u;
-    return fillCrew(dice, Faction::UA, kind, taken, crew, trait);
+    return fillCrew(dice, Faction::UA, kindOf(kind), taken, crew, trait);
 }
 
 /** Takes the most experienced crew without a vehicle for one of this size. A smaller one leaves some of them behind. */

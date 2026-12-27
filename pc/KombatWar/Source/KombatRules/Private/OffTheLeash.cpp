@@ -28,7 +28,8 @@ bool isTooCloseToFriends(const Battle& battle, const Unit& unit, const Weapon& w
 const Weapon* grab(const Battle& battle, const Unit& unit, const Unit& target) {
     const Weapon* best = nullptr;
     double most = 0;
-    for (const Weapon& weapon : kindOf(unit).weapons) {
+    for (const Weapon* carried : weaponsOf(unit)) {
+        const Weapon& weapon = *carried;
         if (weapon.clouds || whyNoWeapon(unit, weapon) != Refusal::Allowed || whyNoShot(battle, unit, weapon, target) != Refusal::Allowed) continue;
         if (isTooCloseToFriends(battle, unit, weapon, target) || (weapon.blast && gap(unit, target) <= weapon.blast->lethal)) continue;
         const bool isLauncher = weapon.blast && !weapon.arc;

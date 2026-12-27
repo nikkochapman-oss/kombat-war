@@ -16,8 +16,6 @@ struct Action {
     std::list<Unit> gone;
 };
 
-inline const UnitKind& kindOf(const Unit& unit) { return kindOf(unit.kind); }
-
 /** The armour that a hit meets. */
 struct Impact {
     double armour = 0;
@@ -86,7 +84,7 @@ struct NewCrew {
     std::optional<Trait> trait;
 };
 /** Fills the empty places of a crew with new people whose names are not in `taken`. Whoever comes first in `crew` leads, and keeps `trait` if there is one. */
-NewCrew fillCrew(std::uint32_t& dice, Faction faction, KindId kind, std::set<std::string>& taken, std::vector<std::string> crew = {}, std::optional<Trait> trait = {});
+NewCrew fillCrew(std::uint32_t& dice, Faction faction, const UnitKind& kind, std::set<std::string>& taken, std::vector<std::string> crew = {}, std::optional<Trait> trait = {});
 /** Gives a crew to every unit of a battle that has none. */
 void nameCrews(Battle& battle);
 /** Does this squad give up? Conscripts and reservists do when half of them are down. */
@@ -212,8 +210,8 @@ void noteKill(Battle& battle, Unit& unit, const Unit& foe);
 bool isInHand(const Unit& unit);
 /** Works out anew what the leaders do for everybody. Call it when somebody has moved or is gone. */
 void guide(Battle& battle);
-/** A leader goes down. If he was a really good one, his people go off the leash. */
-void loseLeader(Battle& battle, const Unit& leader, Action& action);
+/** One of ours goes down. Some of those who were close to him, or whom he led really well, go off the leash. */
+void lose(Battle& battle, const Unit& fallen, Action& action);
 std::optional<Outcome> doCallBack(Battle& battle, Unit& leader, Unit& soldier);
 /** Everybody off the leash in the acting group does what he wants. */
 void runWild(Battle& battle, Outcome& outcome);
@@ -262,6 +260,8 @@ double stopsBlast(const Field& field, Point at, Posture posture, Point blast, bo
 Point wayOut(const Battle& battle, const Unit& unit, double metres);
 /** Something strikes the ground here. A heavy shell brings down the roof of a dugout before it does its work. */
 void crushRoofs(Battle& battle, const Rings& rings, Point at, Action& action);
+/** A launcher that throws its fire backwards has been used at this place. In a dugout it burns everybody. */
+void burnInside(Battle& battle, const Weapon& weapon, Point at, Action& action);
 std::optional<Outcome> doDig(Battle& battle, Unit& unit);
 // ── Leaving.cpp ──
 
@@ -288,6 +288,8 @@ std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Instincts.cpp ──
 
+/** Shells come down there, and he does something about it by himself. */
+void takeCover(Battle& battle, Unit& unit, Point from, Action& action);
 /** Is this unit about to fire from where its enemies have not seen it? */
 bool isAmbushing(const Battle& battle, const Unit& unit);
 /** A unit has fired at this place. Whoever is near it and did not expect that does something by himself. */
@@ -303,8 +305,39 @@ double showsAt(const Unit& unit);
 double bricksOn(const Unit& unit, Plate plate);
 /** Share of a hit's damage that gets through a cage or screens. */
 double harmThrough(const Unit& target, const Weapon& weapon, Plate plate);
-/** Factor on the chance that a drone hits a target there: a jammer, no matter whose, cuts off the ones that are steered by radio. */
-double signalAt(const Battle& battle, const Unit& drone, Point target);
+
+// ── Cameras.cpp ──
+
+/** Factor on the distance at which a drone finds what is hidden: more if somebody beside the pilot watches as well. */
+double pictureKeenness(const Field& field, const Unit& drone);
+
+// ── Steering.cpp ──
+
+/** Chance that a diving drone gets to its target at all, past jammers, trees and guns. By the rules of the phone game that is part of hitting it. */
+double arrivalOf(const Battle& battle, const Unit& drone, Point target);
+/** What the guns round a target leave of such a chance of a diving drone. */
+double pastGuns(const Battle& battle, const Unit& drone, Point target, double chance = 1);
+/** Does this unit's anti-air weapon cover `target` against a diving drone? */
+bool guardsAir(const Unit& other, int attackingSide, Point target);
+/** Share of its precision that a guided shell keeps, 0 to 1: the satellites are jammed, or nobody holds a laser on the target. */
+double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Point target);
+
+// ── Fires.cpp ──
+
+std::optional<Outcome> doCallFire(Battle& battle, Unit& unit, const order::CallFire& call);
+std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit);
+/** At the start of a round: what has been called and is due comes down. */
+void fallShells(Battle& battle, Outcome& outcome);
+
+// ── AntiDrone.cpp ──
+
+/** Can he talk to anybody far away? */
+bool isOnRadio(const Battle& battle, const Unit& unit);
+/** A radio drone that comes to where a jammer runs, or hovers there when it is switched on, may fall. */
+bool losesControl(Battle& battle, Unit& drone, Action& action);
+std::optional<Outcome> doJam(Battle& battle, Unit& unit, bool on);
+/** Everybody close to its target who has a shotgun in his hands fires at a drone in its dive. Is it down? */
+bool fendOff(Battle& battle, const Unit& drone, Point target, Action& action);
 
 // ── Pilots.cpp ──
 
@@ -328,6 +361,8 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact);
 /** Fires without asking whether it is allowed. `aim`: factor on the chance to hit. */
 void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action);
+/** What every round of a shot has in common, for the view. */
+event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */
 double ringDamage(const Rings& rings, double distance);
 /** The forecast without the spotter, which the computer weighs thousands of times a turn and has no use for. */

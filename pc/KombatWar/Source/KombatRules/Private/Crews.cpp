@@ -70,16 +70,16 @@ const Hero& hunter() { return *heroFor(Faction::RU, KindId::T90); }
 
 // ── Putting a crew together ──
 
-NewCrew fillCrew(std::uint32_t& dice, Faction faction, KindId kind, std::set<std::string>& taken, std::vector<std::string> crew, std::optional<Trait> trait) {
-    const std::size_t size = kindOf(kind).jobs.size();
+NewCrew fillCrew(std::uint32_t& dice, Faction faction, const UnitKind& kind, std::set<std::string>& taken, std::vector<std::string> crew, std::optional<Trait> trait) {
+    const std::size_t size = kind.jobs.size();
     if (crew.size() > size) crew.resize(size);
-    if (const Hero* hero = heroFor(faction, kind); hero && crew.empty() && taken.emplace(hero->name).second) {
+    if (const Hero* hero = heroFor(faction, kind.id); hero && crew.empty() && taken.emplace(hero->name).second) {
         crew.emplace_back(hero->name);
         trait = hero->trait;
     }
     while (crew.size() < size) crew.push_back(newName(dice, faction, taken));
     if (!trait) {
-        const std::vector<Trait> traits = traitsFor(kindOf(kind));
+        const std::vector<Trait> traits = traitsFor(kind);
         trait = traits[static_cast<std::size_t>(random(dice) * static_cast<double>(traits.size()))];
     }
     return {std::move(crew), trait};
@@ -94,7 +94,7 @@ void nameCrews(Battle& battle) {
     for (const Escaped& crew : battle.escaped) taken.insert(crew.crew.begin(), crew.crew.end());
     for (Unit& unit : battle.units) {
         if (!unit.crew.empty() || kindOf(unit).jobs.empty()) continue;
-        auto [crew, trait] = fillCrew(dice, battle.sides[static_cast<std::size_t>(unit.side)], unit.kind, taken);
+        auto [crew, trait] = fillCrew(dice, battle.sides[static_cast<std::size_t>(unit.side)], kindOf(unit), taken);
         unit.crew = std::move(crew);
         if (!isSoldier(unit)) unit.trait = trait; // a soldier has traits of his own
     }

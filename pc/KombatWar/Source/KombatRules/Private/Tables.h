@@ -17,6 +17,7 @@ struct Discovery {
     double by(bool fromAir) const { return fromAir ? inAir : onGround; }
 };
 extern const Discovery MAN_IN_WOODS, VEHICLE_IN_WOODS, MAN_IN_TRENCH;
+constexpr Discovery MAN_IN_DUGOUT = {40, 25}; // through the entrance: it is dark in there
 
 /** Where the men of a squad stand in the open: metres to the right and forward. */
 struct Offset {

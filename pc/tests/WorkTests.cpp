@@ -122,10 +122,10 @@ TEST("a pilot below ground sends his drone out through the entrance") {
 TEST("a team in a trench with its pilot below ground lives through a drone attack far better than one in the open") {
     const auto [x, z] = openField();
     const std::vector<Work> dugIn = {{{x, z}, WorkKind::Dugout, 0, 0}, {{x + 12, z}, WorkKind::Trench, 0, 0}, {{x + 20, z}, WorkKind::Trench, 0, 0}};
-    int inTheOpen = 0, below = 0;
+    int inTheOpen = 0, below = 0; // people lost
     for (std::uint32_t seed = 1; seed <= 40; seed++) {
-        inTheOpen += survivorsOf({}, seed);
-        below += survivorsOf(dugIn, seed);
+        inTheOpen += 3 - survivorsOf({}, seed);
+        below += 3 - survivorsOf(dugIn, seed);
     }
-    CHECK(below > 80 && below > inTheOpen * 3);
+    CHECK(inTheOpen > 40 && below * 5 < inTheOpen);
 }

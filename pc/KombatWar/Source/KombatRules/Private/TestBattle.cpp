@@ -9,12 +9,12 @@ using enum KindId;
 using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
-    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true},
+    {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true, {}, 3},
     {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, WeaponId::Nlaw},
-    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision})},
-    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner})},
+    {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision}), false, {}, 1},
+    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner}), false, {}, 6},
     {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
-    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes})},
+    {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes}), false, {}, 4},
 };
 
 /** The four of the first morning, before any of them had been in a fight. See pc/words/first_morning.json. */
@@ -56,11 +56,11 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
     const Point* place = places.begin();
     for (const Person& person : group) {
         PlannedUnit unit = planned({*place++, person.kind}, person.skill);
-        const std::optional<DroneLoad>& load = kindOf(person.kind).drones;
         const int uid = static_cast<int>(units.size()) + 1;
-        unit.veteran = PlannedUnit::Veteran{uid, kindOf(person.kind).hp, {std::string(person.name)}, std::nullopt, load ? load->count : 0};
+        unit.veteran = PlannedUnit::Veteran{uid, kindOf(person.kind).hp, {std::string(person.name)}, std::nullopt, 0}; // his drones are in his kit
         unit.traits = person.traits;
         unit.leads = person.leads;
+        if (person.closeTo) unit.friends = {person.closeTo};
         unit.kit = kitOf(person.kind);
         if (person.bringsOne) unit.kit->ammo[*person.bringsOne]++;
         units.push_back(std::move(unit));
@@ -169,7 +169,7 @@ Plan raidTheGun() {
     guards.back().veteran = PlannedUnit::Veteran{0, kindOf(Msta).hp, {}, std::nullopt, 0}; // nobody is in it
     guards.back().fitted[Upgrade::Netting] = guards.back().fitted[Upgrade::Cage] = true;
     addEnemies(guards, RESERVIST, 1, {{{641, 697}, RuRifle}});
-    addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuGunner}, {{608, 744}, RuRifle}});
+    addEnemies(guards, CONSCRIPT, 1, {{{602, 704}, RuRifle}, {{608, 744}, RuRifle}});
     for (PlannedUnit& guard : guards) {
         guard.isGuard = true;
         guard.holdsFire = !guard.isTarget;

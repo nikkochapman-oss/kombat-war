@@ -1083,7 +1083,7 @@
   "gun25": {
     "name": "M242 25 mm gun",
     "side": "UA",
-    "explains": ["25 mm M919 armour-piercing dart", "25 mm M792 high-explosive"],
+    "explains": ["25 mm M791 armour-piercing", "25 mm M792 high-explosive"],
     "short": "M242, 25 mm automatic gun of the Bradley, tears light vehicles open",
     "card": {
       "specs": [
@@ -1184,7 +1184,7 @@
   "gun35": {
     "name": "KDA 35 mm twin guns",
     "side": "UA",
-    "explains": ["Twin 35 mm Oerlikon, high-explosive", "35 mm armour-piercing", "76 mm smoke launchers"],
+    "explains": ["Twin 35 mm KDA, high-explosive", "35 mm armour-piercing", "76 mm smoke launchers"],
     "short": "KDA, the twin 35 mm guns of the Gepard",
     "card": {
       "specs": [
@@ -1656,6 +1656,102 @@
       "first": ["White smoke across the street."],
       "some": ["Smoke means somebody wants to cross."],
       "known": ["It can be a trick, with the attack on the other side."]
+    }
+  },
+  "quad": {
+    "name": "Small quadcopter",
+    "side": "both",
+    "kind": "quad",
+    "short": "Small quadcopter with a zoom camera, finds people, carries no weapon",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "958 g", "sources": ["maker-quad"]},
+        {"name": "In the air", "value": "up to 43 minutes", "sources": ["maker-quad"]},
+        {"name": "Speed", "value": "up to 75 km/h", "sources": ["maker-quad"]},
+        {"name": "Camera", "value": "zoom up to 28 times", "sources": ["maker-quad"]},
+        {"name": "Control", "value": "radio", "sources": ["ar-quad"]}
+      ],
+      "history": [
+        {"text": "Both sides have flown such drones in great numbers since 2022.", "sources": ["ar-quad"]},
+        {"text": "In Ukraine people gave their own ones to the army.", "sources": ["armscontrol-2023"]},
+        {"text": "Russian platoons turned to them after the middle of 2022.", "sources": ["armscontrol-2023"]}
+      ],
+      "goodAt": [
+        {"text": "It finds people and shows where shells land.", "sources": ["armscontrol-2023", "ar-quad"]},
+        {"text": "One soldier carries it in his rucksack.", "sources": ["maker-quad"]}
+      ],
+      "badAt": [
+        {"text": "It often fails when somebody jams it.", "sources": ["ar-quad"]},
+        {"text": "Its signal can show where the pilot is.", "sources": ["armscontrol-2023"]}
+      ]
+    },
+    "manual": {
+      "first": ["A small frame that hangs in the air and does not come closer.", "It has no weapon. What comes after it has."],
+      "some": ["A jammer brings it down.", "Under trees it hardly finds anybody who keeps still."],
+      "known": ["After 43 minutes at the latest it has to go home.", "Whoever flies it is not far away."]
+    }
+  },
+  "uaRadioFpv": {
+    "name": "10-inch radio FPV",
+    "side": "UA",
+    "kind": "uaRadioFpv",
+    "short": "10-inch radio FPV, faster than one on a fibre, can be jammed",
+    "card": {
+      "specs": [
+        {"name": "Control", "value": "radio", "sources": ["up-ud10"]},
+        {"name": "Reach", "value": "15 km with 2.5 kg, 11 km with 3.5 kg", "sources": ["up-ud10"]},
+        {"name": "Speed", "value": "up to 149 km/h, 67 km/h on the way", "sources": ["up-ud10"]},
+        {"name": "Warhead", "value": "PG-7VL, about 500 mm of steel", "sources": ["roe-pg7vl"]}
+      ],
+      "history": [
+        {"text": "A Ukrainian drone of this size went into service in August 2025.", "sources": ["up-ud10"]},
+        {"text": "By late summer 2023 FPVs had ended movement by daylight for kilometres behind the front.", "sources": ["carnegie-2023"]},
+        {"text": "Today more than nine in ten unmanned aircraft in the combat zone are FPVs.", "sources": ["jamestown-2026"]}
+      ],
+      "goodAt": [
+        {"text": "It is more than twice as fast as a fibre-optic one.", "sources": ["up-ud10", "rferl-fibre"]},
+        {"text": "No thread can catch in a tree.", "sources": ["rferl-fibre"]}
+      ],
+      "badAt": [
+        {"text": "Most never arrive: 60 to 80 in a hundred on the Ukrainian side.", "sources": ["rusi-2025feb"]},
+        {"text": "Jammers and bad weather bring it down.", "sources": ["rusi-2025feb", "rusi-2025oct"]}
+      ]
+    },
+    "manual": {
+      "first": ["Quick, and gone with the first jammer.", "Its picture is good for flying and for little else."],
+      "some": ["Look for their jammer before you send it.", "Send it low, and send a second one after it."],
+      "known": ["Most are lost on the way. Count on that.", "With 2.5 kg it reaches 15 km."]
+    }
+  },
+  "shotgun": {
+    "name": "12-gauge shotgun",
+    "side": "both",
+    "explains": ["12-gauge semi-automatic shotgun"],
+    "short": "12-gauge shotgun, the last chance against a drone that dives",
+    "card": {
+      "specs": [
+        {"name": "Weight", "value": "3.7 kg", "sources": ["maker-shotgun"]},
+        {"name": "Magazine", "value": "up to 10 shells", "sources": ["maker-shotgun"]},
+        {"name": "Shot", "value": "3.5 mm, 40 to 45 g in a shell", "sources": ["militarnyi-shotgun"]},
+        {"name": "Reach", "value": "50 to 75 m at the most", "sources": ["militarnyi-shotgun", "u24-shotgun"]}
+      ],
+      "history": [
+        {"text": "Ukraine bought 4,000 of these from Turkey.", "sources": ["u24-shotgun"]},
+        {"text": "Russian soldiers use shotguns against drones as well.", "sources": ["militarnyi-shotgun"]},
+        {"text": "On patrol the man who carries it walks in the middle.", "sources": ["u24-shotgun"]}
+      ],
+      "goodAt": [
+        {"text": "A cloud of shot hits a drone that a rifle would miss.", "sources": ["militarnyi-shotgun"]}
+      ],
+      "badAt": [
+        {"text": "It is of use only up close, against a drone that is low and slow.", "sources": ["militarnyi-shotgun"]},
+        {"text": "There are only seconds to fire.", "sources": ["u24-shotgun"]}
+      ]
+    },
+    "manual": {
+      "first": ["For birds, and for what sounds like a big one.", "Wait until it is close. Then do not wait."],
+      "some": ["Its bearer belongs in the middle of the group.", "It does not help against a drone that only watches from high up."],
+      "known": ["Beyond 50 m you are making noise.", "Whoever carries it needs his eyes in the sky, not on his rifle."]
     }
   }
 }

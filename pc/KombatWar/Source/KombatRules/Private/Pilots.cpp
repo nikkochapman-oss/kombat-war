@@ -5,6 +5,11 @@
 #include "Rules.h"
 
 namespace kombat {
+namespace {
+
+constexpr int UNTRAINED = 2;           // ranks that somebody flies below his own who is no pilot
+
+} // namespace
 
 const Unit* pilotOf(const Battle& battle, const Unit& unit) { return unit.pilot ? findUnit(battle, unit.pilot) : nullptr; }
 
@@ -16,7 +21,7 @@ const Unit* droneOf(const Battle& battle, const Unit& team) {
 bool isFlying(const Battle& battle, const Unit& unit) { return droneOf(battle, unit) != nullptr; }
 
 Refusal whyNoLaunch(const Battle& battle, const Unit& team) {
-    if (!kindOf(team).drones) return Refusal::HasNoDrones;
+    if (!team.flies) return Refusal::HasNoDrones;
     if (battle.setup) return Refusal::BattleNotBegun;
     if (isFlying(battle, team)) return Refusal::AlreadyFlying;
     if (team.drones == 0) return Refusal::NoneLeft;
@@ -32,12 +37,12 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     if (usesPoints(team)) pay(team, costOf(team, Deed::Launch));
     else team.main = false;
     team.drones--;
-    Unit& drone = addUnit(battle, team.side, kindOf(team).drones->kind, {std::clamp(team.x + ahead.x, 1.0, MW - 1), std::clamp(team.z + ahead.z, 1.0, MH - 1)});
+    Unit& drone = addUnit(battle, team.side, *team.flies, {std::clamp(team.x + ahead.x, 1.0, MW - 1), std::clamp(team.z + ahead.z, 1.0, MH - 1)});
     drone.face = team.face;
     drone.pilot = team.id;
     drone.trait = team.trait;
     drone.traits = team.traits;
-    drone.skill = team.skill;
+    drone.skill = kindOf(team).drones ? team.skill : std::max(CONSCRIPT, team.skill - UNTRAINED); // whoever has not learned it still gets it into the air
     drone.boost = team.boost;
     drone.relief = team.relief;
     joinGroup(battle, drone, team, Reason::Launched);

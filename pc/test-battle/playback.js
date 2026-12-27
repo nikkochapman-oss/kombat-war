@@ -104,7 +104,7 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
             figures.place(figure);
         });
         figures.remove(figure);
-        if (shot.shotDown) labels.note('Shot down', shot.x, shot.z, toneFor(figure.unit.side, false));
+        if (shot.shotDown || shot.astray) labels.note(shot.astray ? 'Lost its way' : 'Shot down', shot.x, shot.z, toneFor(figure.unit.side, false));
     }
 
     async function playShot(scene, shot) {

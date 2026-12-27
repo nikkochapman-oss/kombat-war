@@ -215,7 +215,7 @@ public:
     }
     void operator()(const event::Shot& shot) {
         json.open('{').pair("t", "shot").pair("id", shot.unit).pair("kind", keyOf(shot.kind)).pair("weapon", keyOf(shot.weapon)).at(shot.at).key("from").open('{').at(shot.from).close('}');
-        json.pair("hit", shot.hit).pair("reaction", shot.reaction).pair("air", shot.atDrone).pair("quick", shot.quick).pair("shotDown", shot.shotDown).close('}');
+        json.pair("hit", shot.hit).pair("reaction", shot.reaction).pair("air", shot.atDrone).pair("quick", shot.quick).pair("shotDown", shot.shotDown).pair("astray", shot.astray).close('}');
     }
     void operator()(const event::Smoke& smoke) { json.open('{').pair("t", "smoke").pair("id", smoke.unit).at(smoke.at).pair("r", smoke.r).close('}'); }
     void operator()(const event::Blast& blast) { json.open('{').pair("t", "blast").at(blast.at).key("rings").open('[').value(blast.rings.lethal).value(blast.rings.severe).value(blast.rings.light).close(']').close('}'); }

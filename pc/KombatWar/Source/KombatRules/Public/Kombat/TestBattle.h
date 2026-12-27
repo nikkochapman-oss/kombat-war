@@ -17,6 +17,7 @@ struct Person {
     Traits traits{};
     bool leads = false;
     std::optional<WeaponId> bringsOne{}; // more than usual, for himself or for whoever has such a weapon
+    int closeTo = 0;                   // the friend he would miss most: a number in the same list, from 1
 };
 
 /**

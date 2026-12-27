@@ -47,16 +47,43 @@ struct Guidance {
     Effects help;
 };
 
+/** Mortars or guns behind the edge of the map that answer a call, see Fires.h. */
+struct Support {
+    BatteryId battery{};
+    int side = 0;
+    int skill = REGULAR;               // of the crews
+    int missions = 1;                  // how often they can be called in this battle
+    int busyUntil = 0;                 // the first round in which they have time again
+};
+/** Where a gun is pointed, and by whose eyes. */
+struct Laying {
+    int observer = 0;                  // his id
+    Point at, off;                     // the place that is meant, and how far from it the rounds fall
+    Point gun;                         // where the mortar stood, for the one that is carried
+};
+/** Fire that has been called and falls once a round until it is over. */
+struct FireMission {
+    BatteryId battery{};
+    bool isSmoke = false;
+    int side = 0, crew = REGULAR;
+    int due = 0;                       // the next round of the battle in which it falls
+    int salvos = 0;                    // that are still to come
+    Laying laying;
+};
+
 /** What a soldier takes along, see Kit.h. */
 struct Kit {
     EnumArray<Item, bool> gear;
     EnumArray<WeaponId, int> ammo;     // spare magazines, or pieces of what has none. He can carry some for others
+    std::vector<WeaponId> extras;      // weapons besides those of his kind: one that anybody can use, or that of another soldier
+    std::optional<DroneLoad> drones;   // whoever does not fly them by trade can still try
 };
 
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
     KindId kind{};
+    RuleSet rules = RuleSet::Pc;       // those of the battle it is in
     double face = 0, aim = 0;          // where the hull and the turret point: radians, clockwise from up the map
     double hp = 0;                     // of a vehicle or a drone; soldiers have their own
     double left = 0;                   // metres it can still move
@@ -96,9 +123,13 @@ struct Unit : Point {
     int carrying = 0;                  // the id of a casualty
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
+    std::vector<WeaponId> extras;      // weapons besides those of his kind
+    std::optional<Laying> laying;      // of the mortar that he carries
+    bool isJamming = false;            // his jammer runs
     int plates = 0;                    // hits that his plates can still take
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
+    std::vector<int> friends;          // uids of the people who are closest to him
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
@@ -107,12 +138,15 @@ struct Unit : Point {
     bool isAllied = false;             // on the player's side, but the computer gives its orders
 
     int drones = 0;                    // that a team has left
+    std::optional<KindId> flies;       // of which kind
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     int band = 0;                      // number in Plan::bands, from 1
     bool isTarget = false;             // what the player has come for, see Leaving.h
     std::optional<int> uid;            // which unit of a campaign's army this is
 };
+
+inline const UnitKind& kindOf(const Unit& unit) { return kindOf(unit.kind, unit.rules); }
 
 /** Places that people have dug, from the least shelter to the most. See Works.h. */
 enum class WorkKind : std::uint8_t { Scrape, Trench, Dugout };
@@ -205,6 +239,7 @@ struct PlannedUnit : Point {
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
+    std::vector<int> friends{};
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
     bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
     int band = 0;                      // number in Plan::bands, from 1
@@ -232,12 +267,12 @@ struct Plan {
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
+    std::vector<Support> support;
+    double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
-/** The PC version adds fire in the enemy's turn, armour that stops what it was built to stop, and crews who get hurt. */
-enum class RuleSet : std::uint8_t { Phone, Pc };
 enum class BattleSize : std::uint8_t { Skirmish, Full };
 enum class Ending : std::uint8_t { Wiped, Goal, Time, Retreat, Broken, Away }; // Away: they did what they were sent for, and have left
 struct Verdict {
@@ -263,6 +298,8 @@ struct Battle {
     std::list<Unit> units;             // living ones on the field. A list, so that a unit stays where it is in memory when others come and go
     std::vector<Smoke> smokes;
     std::vector<Work> works;
+    std::vector<Support> support;
+    std::vector<FireMission> missions; // that are on their way
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;

@@ -550,10 +550,6 @@
       "name": "Grease monkey",
       "tip": "Gets a dead engine going with wire and bad language. Cannot walk past a wreck."
     },
-    "clearVoice": {
-      "name": "Clear voice",
-      "tip": "On the radio everybody understands {him} the first time. {He} is on it a little too often."
-    },
     "lightSleeper": {
       "name": "Light sleeper",
       "tip": "Nobody surprises {him} at night. Nobody finds {him} rested either."

@@ -1,5 +1,7 @@
 #include "Kombat/Leaders.h"
 
+#include <ranges>
+
 #include "Rules.h"
 
 namespace kombat {
@@ -8,12 +10,15 @@ namespace {
 constexpr double NEAR_LEADER = 30;                            // metres within which he is heard and seen
 constexpr double BY_RADIO = .5;                               // share of his grip that the radio carries
 constexpr double ORDINARY = .4, BY_RANK = .12, BY_TRAIT = .1; // authority of a regular, and what adds to it
-constexpr double REALLY_GOOD = .7, OUTSTANDING = .85;         // authority from which his people cannot bear to lose him
+constexpr double TRUE_LEADER = .8, OUTSTANDING = .9;          // authority from which those beside him cannot bear to lose him
+constexpr std::ptrdiff_t MOST_RUN = 2;                        // people off the leash at the same time. The others hold each other back
 constexpr double OBEYED = .5;                                 // authority that is enough to call somebody back for good
 constexpr double IN_HAND = .5;                                // grip under which people behave
 
-/** Beside each other, or both with a radio. */
-bool canHear(const Unit& leader, const Unit& unit) { return gap(leader, unit) <= NEAR_LEADER || (leader.gear[Item::Radio] && unit.gear[Item::Radio]); }
+/** Beside each other, or both with a radio that no jammer drowns. */
+bool canHear(const Battle& battle, const Unit& leader, const Unit& unit) {
+    return gap(leader, unit) <= NEAR_LEADER || (isOnRadio(battle, leader) && isOnRadio(battle, unit));
+}
 
 bool isUnder(const Unit& leader, const Unit& unit) {
     return leader.leads && isFighting(leader) && isSoldier(unit) && leader.id != unit.id && leader.side == unit.side && leader.isAllied == unit.isAllied;
@@ -50,7 +55,7 @@ void guide(Battle& battle) {
         if (!isSoldier(unit)) continue;
         Guidance best;
         for (const Unit& leader : battle.units) {
-            if (!isUnder(leader, unit) || !canHear(leader, unit)) continue;
+            if (!isUnder(leader, unit) || !canHear(battle, leader, unit)) continue;
             const Guidance guidance = guidanceFrom(leader, unit);
             if (!best.leader || guidance.grip > best.grip) best = guidance;
         }
@@ -63,22 +68,44 @@ void guide(Battle& battle) {
 
 bool isOffTheLeash(const Unit& unit) { return unit.wild > 0; }
 
-void loseLeader(Battle& battle, const Unit& leader, Action& action) {
-    const double authority = authorityOf(leader);
-    if (!isOurs(leader) || authority < REALLY_GOOD) return;
+namespace {
+
+/** Turns for which losing him makes somebody run wild, or 0. */
+int turnsWithout(const Battle& battle, const Unit& fallen, const Unit& unit) {
+    const double authority = authorityOf(fallen);
+    const bool sawItsLeaderFall = isUnder(fallen, unit) && !has(unit, SoldierTrait::LoneWolf) && gap(fallen, unit) <= NEAR_LEADER;
+    if (sawItsLeaderFall && authority >= TRUE_LEADER) return authority >= OUTSTANDING ? 4 : 3;
+    return isCloseTo(unit, fallen) && canHear(battle, fallen, unit) ? 2 : 0;
+}
+
+/** Other leaders keep their heads, and whoever has a friend on his shoulders or a drone in the air stays with that. */
+bool couldRun(const Battle& battle, const Unit& fallen, const Unit& unit) {
+    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && !isOffTheLeash(unit) && !isFlying(battle, unit);
+}
+
+} // namespace
+
+bool isCloseTo(const Unit& unit, const Unit& other) { return other.uid && std::ranges::find(unit.friends, *other.uid) != unit.friends.end(); }
+
+void lose(Battle& battle, const Unit& fallen, Action& action) {
+    if (!isOurs(fallen)) return;
+    std::vector<Unit*> stricken;
     for (Unit& unit : battle.units) {
-        const bool wasHis = isUnder(leader, unit) && !unit.leads && !has(unit, SoldierTrait::LoneWolf);
-        if (!wasHis || unit.carrying || isFlying(battle, unit)) continue; // whoever has a friend on his shoulders or a drone in the air stays with that
-        unit.wild = authority >= OUTSTANDING ? 4 : 3;
-        unit.pressure = 0;
-        unit.sector.reset();
-        action.events.push_back(event::OffTheLeash{unit.id, unit.wild});
+        if (couldRun(battle, fallen, unit) && turnsWithout(battle, fallen, unit) > 0) stricken.push_back(&unit);
+    }
+    std::ranges::stable_sort(stricken, {}, [&](const Unit* unit) { return std::pair(!isCloseTo(*unit, fallen), gap(*unit, fallen)); });
+    const std::ptrdiff_t room = MOST_RUN - std::ranges::count_if(battle.units, isOffTheLeash);
+    for (Unit* unit : stricken | std::views::take(std::max<std::ptrdiff_t>(room, 0))) {
+        unit->wild = turnsWithout(battle, fallen, *unit);
+        unit->pressure = 0;
+        unit->sector.reset();
+        action.events.push_back(event::OffTheLeash{unit->id, unit->wild});
     }
 }
 
 Refusal whyNoCallingBack(const Battle& battle, const Unit& leader, const Unit& soldier) {
     if (!isUnder(leader, soldier) || !isOffTheLeash(soldier)) return Refusal::NotNow;
-    if (!canHear(leader, soldier)) return Refusal::TooFarAway;
+    if (!canHear(battle, leader, soldier)) return Refusal::TooFarAway;
     if (leader.points < leader.allotted) return Refusal::NeedsWholeTurn;
     return placeInOrder(battle, leader) < placeInOrder(battle, soldier) ? Refusal::Allowed : Refusal::ActsTooLate;
 }

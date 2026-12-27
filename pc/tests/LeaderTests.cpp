@@ -118,25 +118,60 @@ TEST("a lone wolf is hard to lead, and keeps his head when nobody is there") {
     CHECK(!isInHand(team.unit(team.near)) && traitFactor(team.unit(team.far), &Effects::shock) < .7 && isNear(traitFactor(team.unit(team.near), &Effects::shock), 1));
 }
 
-TEST("when a really good leader goes down his people go off the leash, and for an ordinary one they do not") {
-    Team ordinary(REGULAR);
-    ordinary.loseTheLeader();
-    CHECK(!isOffTheLeash(ordinary.unit(ordinary.near)));
-    Team good(VETERAN, GOOD), best(ELITE, GOOD);
-    good.unit(good.near).pressure = 90;
-    good.loseTheLeader();
-    best.loseTheLeader();
-    const Unit& wild = good.unit(good.near);
-    CHECK(wild.wild == 3 && best.unit(best.near).wild == 4 && wild.pressure == 0);
-    CHECK(!isActive(good.battle, wild) && active(std::as_const(good.battle)).empty() && !applyOrder(good.battle, order::Pose{wild.id, Posture::Prone}));
+TEST("when a true leader goes down whoever is beside him goes off the leash, and for a good one nobody does") {
+    for (const auto& [skill, traits, turns] : {std::tuple{REGULAR, GOOD, 0}, std::tuple{VETERAN, traitsOf({KnowsHisPeople}), 0}, std::tuple{VETERAN, GOOD, 3}, std::tuple{ELITE, GOOD, 4}}) {
+        Team team(skill, traits);
+        team.unit(team.near).pressure = 50;
+        team.loseTheLeader();
+        const Unit &near = team.unit(team.near), &far = team.unit(team.far);
+        CHECK(near.wild == turns && far.wild == 0 && isActive(team.battle, far));
+        if (turns) CHECK(near.pressure == 0 && !isActive(team.battle, near) && !applyOrder(team.battle, order::Pose{near.id, Posture::Prone}));
+        else CHECK(near.pressure >= 50 && isActive(team.battle, near));
+    }
+}
+
+TEST("a close friend runs for two turns whoever it was, wherever he hears it") {
+    Team team(CONSCRIPT);
+    team.unit(team.far).friends = {team.leader};
+    CHECK(isCloseTo(team.unit(team.far), team.unit(team.leader)) && !isCloseTo(team.unit(team.near), team.unit(team.leader)));
+    Team silent = team;
+    silent.unit(silent.far).gear[Item::Radio] = false;
+    team.loseTheLeader();
+    silent.loseTheLeader();
+    CHECK(team.unit(team.far).wild == 2 && team.unit(team.near).wild == 0 && silent.unit(silent.far).wild == 0);
 }
 
 TEST("whoever has a drone in the air stays with it when his leader goes down") {
     Team team(VETERAN, GOOD);
-    Unit& pilot = addUnit(team.battle, 0, KindId::UaPilot, {openField().x, openField().z + 40});
+    Unit& pilot = addUnit(team.battle, 0, KindId::UaPilot, {openField().x, openField().z - 5});
+    pilot.uid = pilot.id;
     addUnit(team.battle, 0, KindId::Fpv, openField()).pilot = pilot.id;
     team.loseTheLeader();
     CHECK(isOffTheLeash(team.unit(team.near)) && !isOffTheLeash(pilot));
+}
+
+TEST("a lone wolf does not run for his leader, and nobody runs with a friend on his shoulders") {
+    for (const bool isLoneWolf : {true, false}) {
+        Team team(VETERAN, GOOD, isLoneWolf ? traitsOf({LoneWolf}) : Traits{});
+        if (!isLoneWolf) team.unit(team.near).carrying = 99;
+        team.loseTheLeader();
+        CHECK(!isOffTheLeash(team.unit(team.near)));
+    }
+}
+
+TEST("no more than two people run at once, friends before anybody else") {
+    Team team(VETERAN, GOOD);
+    for (const double beside : {5., 10., 25.}) {
+        Unit& unit = addUnit(team.battle, 0, KindId::UaRifle, {openField().x, openField().z - beside});
+        unit.uid = unit.id;
+    }
+    Unit& last = team.battle.units.back();
+    last.friends = {team.leader};
+    team.loseTheLeader();
+    CHECK(std::ranges::count_if(team.battle.units, isOffTheLeash) == 2 && last.wild == 3 && unitAt(team.battle, 3).wild == 3);
+    Action action;
+    lose(team.battle, team.unit(team.near), action);
+    CHECK(action.events.empty());
 }
 
 TEST("somebody off the leash runs along the line that was shown, and fires") {
@@ -204,11 +239,11 @@ TEST("a battle in which people run wild ends, and comes to the same from its ord
         for (Battle* battle : {&played, &again}) {
             Unit& leader = *std::ranges::find_if(battle->units, [](const Unit& unit) { return unit.leads && isOurs(unit); });
             leader.skill = ELITE;
-            loseLeader(*battle, leader, action);
+            lose(*battle, leader, action);
             runs += static_cast<int>(std::ranges::count_if(battle->units, isOffTheLeash));
         }
         playOut(played);
         CHECK(replay(again, played.orders) && textOf(again) == textOf(played));
     }
-    CHECK(runs >= 40);
+    CHECK(runs == 6 * 2 * 2);
 }

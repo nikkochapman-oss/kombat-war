@@ -44,7 +44,7 @@ double paceWith(std::initializer_list<SoldierTrait> list, bool carries = false) 
 } // namespace
 
 TEST("every trait gives something and costs something") {
-    constexpr Traits GIVES_BY_NAME = traitsOf({CalmUnderFire, EagleEyes, SticksLegend, Tourniquet, Hunter, LoneWolf}), COSTS_BY_NAME = traitsOf({EagleEyes}); // these have tests of their own
+    constexpr Traits GIVES_BY_NAME = traitsOf({CalmUnderFire, EagleEyes, SticksLegend, Tourniquet, Hunter, LoneWolf, MortarMan}), COSTS_BY_NAME = traitsOf({EagleEyes}); // these have tests of their own
     for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
         const auto trait = static_cast<SoldierTrait>(i);
         const TraitKind& kind = detailsOf(trait);
@@ -256,15 +256,15 @@ TEST("a legend on the sticks flies better, and so does anybody with eagle eyes b
 TEST("eagle eyes find somebody in a trench from further off") {
     const Map& map = *mapOf(MapId::Treelines);
     const Point trench = map.trenches[0][0];
-    const Discovery usual = MAN_IN_TRENCH;
     for (const bool isGuided : {true, false}) {
         Battle battle = newBattle(mapOf(MapId::Treelines), Faction::UA, 1);
         battle.units.clear();
         const int pilot = addUnit(battle, 0, KindId::UaPilot, {60, 1300}).id;
         addUnit(battle, 0, KindId::UaLeader, {64, 1300}).traits[EagleEyes] = isGuided;
-        Unit& drone = addUnit(battle, 0, KindId::Fpv, {trench.x + usual.inAir * 1.25, trench.z});
+        Unit& drone = addUnit(battle, 0, KindId::Fpv, trench);
         drone.pilot = pilot;
         const Unit& hidden = addUnit(battle, 1, KindId::RuRifle, trench);
+        drone.x += shownWithin(Field(map, {}), drone, hidden, trench) * 1.25; // without anybody beside the pilot
         CHECK(spotsFrom(battle, drone, drone, hidden) == isGuided);
     }
 }

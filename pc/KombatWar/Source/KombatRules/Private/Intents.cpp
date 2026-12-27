@@ -24,7 +24,10 @@ Point destination(const Battle& battle, const Unit& unit) {
         if (gun != battle.units.end()) return {gun->x, gun->z - forward * 150};
     }
     if (kind.high) return {goal.x, goal.z - forward * kind.post};
-    if (kind.air) return {goal.x + (unit.x < 500 ? -150 : 150), goal.z - forward * 60};
+    if (kind.air) {
+        const double beside = battle.rules == RuleSet::Phone ? 150 : 30; // the cheap cameras of the PC version show little from further away
+        return {goal.x + (unit.x < 500 ? -beside : beside), goal.z - forward * 60};
+    }
     const bool hasFlownAll = kind.drones && unit.drones == 0;
     if (kind.post > 0 && !hasFlownAll) return {std::clamp(unit.x, goal.x - 120, goal.x + 120), goal.z - forward * kind.post};
     return isGun(kind) ? Point{500, unit.side ? 100.0 : 1300.0} : Point(goal);

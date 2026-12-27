@@ -24,7 +24,7 @@ KOMBATRULES_API bool hasMode(const Weapon& weapon, FireMode mode);
 KOMBATRULES_API Weapon inMode(const Weapon& weapon, FireMode mode);
 
 /** What takes time but no weapon. */
-enum class Deed : std::uint8_t { Pose, Treat, Lift, Launch, Establish, HandOver };
+enum class Deed : std::uint8_t { Pose, Treat, Lift, Launch, Establish, HandOver, Jam };
 KOMBATRULES_API int costOf(const Unit& unit, Deed deed);
 
 } // namespace kombat

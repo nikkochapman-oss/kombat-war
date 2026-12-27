@@ -83,6 +83,36 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - PG-7VL goes through more than 500 mm of steel, PG-7VR through about 600 mm behind reactive armour ([RPG-7](https://en.wikipedia.org/wiki/RPG-7)).
 - In January 2024 a Bradley's 25 mm gun probably smashed the sights of a T-90M. The crew left it and a drone finished it ([TWZ](https://www.twz.com/armor-experts-breakdown-video-of-ukrainian-m2-bradley-mauling-russian-t-90m-tank)).
 
+## Drones and guided shells
+
+- **Numbers of our own.** Where the phone game is wrong about a weapon, the PC version has its own number in `tools/pc/corrections.js`. `kindOf(kind, rules)` returns the one or the other.
+- **Two steps.** A diving drone first has to arrive (`arrivalOf()`, `Steering.cpp`) and then to hit. RUSI counts 60 to 80 of 100 that never reach their target. Ours: with nothing in the way 70% of radio drones arrive and 80% of those on a fibre, more with a good pilot. Each machine gun and each anti-air gun near the target takes some of that away. A jammer leaves radio drones 35%. Trees tear a fibre: up to 60% are lost in deep wood.
+- **Fibre or radio.** A drone on a fibre flies two thirds as far as one with a radio in a turn, and no jammer stops it.
+- **Cameras.** Each drone has a value for its picture: .2 for the cheap camera of an attack drone, .7 for a small quadcopter with zoom, 1 for a fixed wing. It decides from how far off the drone finds a soldier (`shownWithin()`, `Cameras.cpp`): 190, 370 or 480 m for somebody who walks in the open. Keeping still leaves 55% of that, lying down 75%, a trench 60%, trees 30%, and into a dugout nothing sees further than 25 m. Whoever has fired is seen as if he stood in the open.
+- **Shotgun.** Anybody can take one along. In his own turn he can fire at a drone up to 50 m away. In the enemy's turn he fires at one that dives on somebody within 25 m of him, for two shells, and a regular brings down three of ten (`AntiDrone.cpp`). Against people it is of use only up close.
+- **Portable jammer.** `order::Jam` switches it for a point. For 70 m round it only 35% of the radio drones still arrive, and one that hovers there falls in half of all cases. It does the same to the own ones, and nobody in there hears his leader over the radio. It weighs 15 kg.
+- **Whose drones.** `Kit::drones` gives somebody other drones than his kind usually has, or some to a man who is no pilot. He flies two ranks below his own. `quad` finds people and carries nothing. `uaRadioFpv` is faster than a drone on a fibre and can be jammed.
+- **Guided shells.** Excalibur needs satellites. `Plan::satelliteTrust` says how far they can be trusted: about .06 from August 2023 on (Carnegie). Krasnopol needs somebody who holds a laser on the target: eyes on the ground or a drone with a good camera. Without its guide such a shell lands up to 28 m off.
+- **Backblast.** An M72 or an RPG-7 fired out of a dugout burns everybody in it. The NLAW is made for closed places.
+
+## Called fire
+
+`order::CallFire` (`Fires.h`, the numbers in `tools/pc/fires.js`). Two people decide how well it falls.
+
+- **The observer** is whoever sees the place. A regular's first rounds are 40 m off on average, and each correction takes away 55% of that. Rank and the trait forward observer change both. With somebody beside the pilot, or for the pilot himself, the picture of a drone counts: the cheap camera of an attack drone makes the error more than twice as large, a quadcopter with zoom a fifth larger, a fixed wing 40% smaller. A correction is lost when the observer goes down, when the place moves by more than 40 m, or when the mortar moves.
+- **The crew** decides how close together the rounds fall, by its rank.
+
+| | Rounds | First ones fall | Spread |
+| --- | --- | --- | --- |
+| 60 mm mortar, carried by the group | one for each call | at once | 9 m |
+| 82 mm mortar platoon, by radio | three times three | next round | 13 m |
+| 155 mm howitzers, by radio | twice three | after two rounds, or one with a clear voice | 18 m |
+
+- **The 60 mm mortar** is for two: the gunner carries the tube, somebody beside him the rounds. Then a round costs 4 points, alone 8. Both keep their rifles. The tube weighs 6.6 kg, a high-explosive bomb 2 kg. 45 to 600 m, over cover, not out of a dugout. Anybody can fire it, one rank below his own unless he is a mortar man. There is no limit to how many the group brings.
+- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. From the call until two rounds after the last salvo they are busy for everybody else. Nobody gets through where a jammer runs.
+- **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
+- **Smoke** comes from all of them. Illumination waits until there is night in the rules.
+
 ## People inside
 
 - A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.
@@ -110,12 +140,12 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Weight.** Weapons, magazines, grenades and gear weigh what they really weigh (`tools/pc/soldiers.js`, with the sources beside the numbers). Up to 24.5 kg a soldier feels nothing. Every 4.5 kg more cost him an action point each turn, down to five. That is a fighting load of 30% of the body weight and the ten pounds that cost a seventh of the march in ATP 3-21.18, chapter 3. A rifleman with an M72 is just under it. An NLAW weighs 12.5 kg. With one missile the gunner carries 31 kg and loses one point until he has fired. With two it would be 44 kg, by the same manual a load for a march, and four points. So he brings one, and somebody strong brings the second: in the test battle the machine gunner, who is an ox and loses one point by it.
 - **Magazines.** A rifle fires three bursts from one magazine, a machine gun four from a belt of 100. Snap shots take half, an aimed shot one round, suppression two bursts, so it needs that many in the gun. `order::Reload` costs 2 points, a belt 4. At the start of his turn it happens by itself if there is too little left for a burst. A rifleman has seven magazines, a machine gunner three belts. Then he needs somebody who brings him more: `order::HandOver` gives a magazine, a belt, a grenade or a launcher to anybody beside him.
 - **Body armour.** Two class 4 plates stop a quarter of all rifle and machine gun hits: two from a rifle or one from a machine gun, then they are broken. A 12.7 mm bullet goes through. The vest halves the deadly wounds from splinters, but not in the lethal ring. Plates weigh 7 kg.
-- **Choosing the kit.** `PlannedUnit::kit` replaces what somebody of his kind usually has, `kitOf()`. He can carry ammunition for the weapon of somebody else.
+- **Choosing the kit.** `PlannedUnit::kit` replaces what somebody of his kind usually has, `kitOf()`. He can carry ammunition for the weapon of somebody else, or that weapon itself (`Kit::extras`, `weaponsOf()`). With the weapon of another trade his aim is 30% worse.
 - **Radio.** Without one a soldier hears his leader only within 30 m.
 - **Digging in.** `Works.cpp`. `order::Dig` spends all the points somebody has left on a shallow scrape: 16 points, so two turns for a regular. It stays on the map. Half finished it helps half as much, and only somebody who lies in it.
 - **Trenches and dugouts** take days, so nobody digs them in a fight. The trenches of a map count, and `Plan::works` brings more of both. A dugout can be seen into, fired into and seen out of only through its entrance, 100 degrees wide. What strikes the roof does 5% of its harm, what bursts in front of the entrance about half, and what comes in through it all of it. A shell with a lethal ring of more than 9 m brings the roof down. A pilot inside sends his drones out through the entrance.
 - **Leaders.** `Unit::leads`, for squad leaders and for whoever has been promoted (`Leaders.cpp`). Authority comes from rank and from the traits that help him lead. Near him (30 m), and half as much over the radio, he softens what the others' traits cost them. From half of a full grip on he also corrects a bad first reaction. He leaves a good one alone: whoever fires back lying down or from behind cover may go on. What a trait gives always stays.
-- **Off the leash.** When a leader of the player with an authority of .7 or more goes down, everybody he led runs wild for three turns, or four if he was outstanding. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, lone wolves, whoever carries a casualty and a pilot with a drone in the air stay sensible.
+- **Off the leash.** Losing somebody can make one of the player's people run wild. A close friend (`Unit::friends`) runs for two turns, as long as he sees it or hears it on the radio. A true leader, with an authority of .8 or more, makes those run who were within 30 m of him: three turns, or four from .9. No more than two people run at once, friends first and then the nearest. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, whoever carries a casualty and a pilot with a drone in the air stay sensible. A lone wolf runs only for a friend.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
@@ -135,6 +165,9 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Tourniquet | Treats as fast as a medic, 90% sure | A fifth less aim when he covers a sector |
 | Drag him | Lifts a casualty for one point and carries him 40% faster | Half as much pressure again when a friend goes down |
 | Field engineer | Digs 60% faster | Carries 10% less |
+| Forward observer | His first rounds fall almost twice as near, and he corrects faster | 15% less aim up close |
+| Clear voice | Howitzers answer a round sooner, and he observes a little better | Notices 80% of the usual arc |
+| Mortar man | Knows the 60 mm mortar | Finds hidden people later |
 | Hunter | 35% more aim after a turn of keeping still | 10% less after walking |
 | Jumpy | Finds hidden people 40% sooner | First reaction: fires wildly. Snap shot at the first glimpse, at any distance, badly aimed, even when he should hold his fire |
 | Hothead | 10% more aim up close | Stays up. 30% less aim when he covers a sector |

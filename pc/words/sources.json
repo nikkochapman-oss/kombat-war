@@ -308,5 +308,40 @@
     "label": "Wikipedia after FAS and UK MoD",
     "title": "Wikipedia, Krasnopol, citing FAS and the UK Ministry of Defence",
     "url": "https://en.wikipedia.org/wiki/Krasnopol_(weapon_system)"
+  },
+  "maker-quad": {
+    "label": "maker",
+    "title": "Data sheet of a small quadcopter with a zoom camera, read on 27 December 2026",
+    "url": "https://www.dji.com/mavic-3-pro/specs"
+  },
+  "armscontrol-2023": {
+    "label": "Arms Control Today",
+    "title": "Arms Control Association, \"Learning on the Fly: Drones in the Russian-Ukrainian War\", January 2023",
+    "url": "https://www.armscontrol.org/act/2023-01/features/learning-fly-drones-russian-ukrainian-war"
+  },
+  "ar-quad": {
+    "label": "Army Recognition",
+    "title": "Army Recognition, on Ukrainian reconnaissance drones that take the place of bought quadcopters, 2025",
+    "url": "https://www.armyrecognition.com/archives/archives-aerospace-defense/defense-news-aerospace-2025/ukraines-indigenous-recon-drones-challenge-chinas-dji-mavic-3-across-the-battlefield"
+  },
+  "up-ud10": {
+    "label": "Ukrainska Pravda",
+    "title": "Ukrainska Pravda, \"Ukrainian UD-10 drone system codified for armed forces use\", 5 August 2025",
+    "url": "https://www.pravda.com.ua/eng/news/2025/08/5/7524833"
+  },
+  "maker-shotgun": {
+    "label": "maker",
+    "title": "Data sheet of the shotgun, read on 26 December 2026",
+    "url": "https://hatsan.com.tr/urun/escort-bts12/"
+  },
+  "militarnyi-shotgun": {
+    "label": "Militarnyi",
+    "title": "Militarnyi, \"Ukrainian SOF analyzes Russia’s use of shotguns to protect against FPV drones\"",
+    "url": "https://militarnyi.com/en/news/ukrainian-sof-analyzes-russia-s-use-of-shotguns-to-protect-against-fpv-drones/"
+  },
+  "u24-shotgun": {
+    "label": "United24 Media",
+    "title": "United24 Media, \"Why Shotguns Are Fast Becoming Ukrainian Soldiers’ Last Line of Defense Against Russian Drones\"",
+    "url": "https://united24media.com/war-in-ukraine/why-shotguns-are-fast-becoming-ukrainian-soldiers-last-line-of-defense-against-russian-drones-6035"
   }
 }

@@ -23,7 +23,7 @@ const Weapon& MACHINE_GUN = weapon(KindId::UaGunner, WeaponId::Pk);
 
 TEST("everybody carries what his weapons and his gear really weigh") {
     Position rifleman, gunner(KindId::UaGunner), launcher(KindId::UaRocket);
-    CHECK(isNear(loadOf(rifleman.man()), 3.1 + 7 * .551 + 3.6 + 2 * .4 + 2 * .54 + 1.3 + 3 + 7 + .323));
+    CHECK(isNear(loadOf(rifleman.man()), 3.1 + 7 * .551 + 3.6 + 2 * .4 + 2 * .5 + 1.3 + 3 + 7 + .323));
     CHECK(loadOf(rifleman.man()) < comfortableLoad(rifleman.man()) && loadOf(gunner.man()) > 28 && isNear(loadOf(launcher.man()), 2.7 + 7 * .551 + 12.5 + 2 * .4 + 1.3 + 3 + 7 + .323));
 }
 
