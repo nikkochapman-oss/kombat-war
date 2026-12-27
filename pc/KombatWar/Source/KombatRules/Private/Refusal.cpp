@@ -35,6 +35,10 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::AlreadyDugIn: return "Already dug in";
         case Refusal::GroundTooHard: return "The ground is too hard";
         case Refusal::HasToReload: return "Has to reload";
+        case Refusal::IsCalled: return "Needs a place and somebody who sees it";
+        case Refusal::NoRadio: return "No radio, or it is jammed";
+        case Refusal::BatteryBusy: return "The guns are busy";
+        case Refusal::RoofOverhead: return "There is a roof overhead";
         case Refusal::NeedsMedic: return "Takes the medic, or the leader once the medic is down";
         case Refusal::PointCloseBy: return "There is a collection point close by";
         case Refusal::EnemyTooClose: return "The enemy is too close";

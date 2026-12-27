@@ -259,6 +259,7 @@ void surrender(Battle& battle, Action& action) {
 } // namespace
 
 Refusal whyNoWeapon(const Unit& unit, const Weapon& weapon) {
+    if (weapon.called) return Refusal::IsCalled;
     if (unit.carrying && !weapon.clouds) return Refusal::HandsFull;
     if (const Refusal refusal = whyNoTime(unit, weapon); refusal != Refusal::Allowed) return refusal;
     if (weapon.ammo && !unit.ammo[weapon.id]) return Refusal::NoneLeft;

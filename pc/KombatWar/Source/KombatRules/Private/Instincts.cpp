@@ -31,6 +31,7 @@ void fireBack(Battle& battle, Unit& unit, int shooter, bool isWild, Action& acti
     fireAtOnce(battle, unit, *weapon, *target, isWild ? WILD_AIM : 1, action);
 }
 
+/** `shooter`: 0 for shells, which nobody can answer. */
 void react(Battle& battle, Unit& unit, int shooter, Point from, Action& action) {
     const Instinct instinct = instinctOf(battle, unit, from);
     const auto getLow = [&](Posture posture) {
@@ -55,6 +56,11 @@ Instinct instinctOf(const Battle& battle, const Unit& unit, Point from) {
     if (own && (!isInHand(unit) || isSensible(*own, unit, hasCover))) return *own;
     if (isOffTheLeash(unit)) return Instinct::StayUp;
     return hasCover && unit.skill >= SEASONED ? Instinct::GetDown : Instinct::HitTheDeck;
+}
+
+void takeCover(Battle& battle, Unit& unit, Point from, Action& action) {
+    unit.hasBeenShotAt = true;
+    react(battle, unit, 0, from, action);
 }
 
 bool isAmbushing(const Battle& battle, const Unit& unit) { return battle.rules == RuleSet::Pc && !seen(battle, 1 - unit.side, unit); }

@@ -1,6 +1,7 @@
 // Written by tools/export-rules.js from bf/data.js and bf/core/. Do not edit: change those and run it again.
 
 #include "../Tables.h"
+#include "Kombat/Fires.h"
 #include "Kombat/Kit.h"
 
 namespace kombat {
@@ -354,7 +355,15 @@ constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
 
 constexpr Weapon ALL_ARMS[] = {
     {.id = WeaponId::Shotgun, .name = "12-gauge semi-automatic shotgun", .shortName = "Shotgun", .tip = "The last chance against a drone, when it is so close that you can see its battery. Of little use for anything else.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 50, .acc = 0.5, .shots = 2, .dmg = 0, .pen = 0, .falloff = 0.8, .points = 3, .drill = 1, .airAim = 0.8, .magazine = 10, .spares = 2, .spends = 2, .reload = 2, .kg = 3.7, .kgEach = 0.45},
+    {.id = WeaponId::Mortar60, .name = "60 mm mortar, high-explosive", .shortName = "60 mm mortar", .tip = "Falls from above. Whoever lies in a scrape or a trench has a much better chance.", .icon = WeaponIcon::He, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .dmg = 14, .pen = 8, .blast = Rings{5, 11, 18}, .ammo = 4, .area = true, .arc = true, .called = true, .kg = 6.6, .kgEach = 2},
+    {.id = WeaponId::Mortar60Smoke, .name = "60 mm mortar, smoke", .shortName = "60 mm smoke", .tip = "A cloud where it falls. Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .ammo = 2, .clouds = 1, .cloudR = 12, .area = true, .arc = true, .called = true, .kgEach = 1.68},
 };
+
+constexpr EnumArray<BatteryId, Battery> ALL_BATTERIES{{{
+    {.name = "60 mm mortar", .tip = "One fires, the other brings the rounds. Alone it goes at half the pace.", .min = 45, .range = 600, .rounds = 1, .salvos = 1, .delay = 0, .spread = 9, .he = {.id = WeaponId::Mortar60, .name = "60 mm mortar, high-explosive", .shortName = "60 mm mortar", .tip = "Falls from above. Whoever lies in a scrape or a trench has a much better chance.", .icon = WeaponIcon::He, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .dmg = 14, .pen = 8, .blast = Rings{5, 11, 18}, .ammo = 4, .area = true, .arc = true, .called = true, .kg = 6.6, .kgEach = 2}, .smoke = {.id = WeaponId::Mortar60Smoke, .name = "60 mm mortar, smoke", .shortName = "60 mm smoke", .tip = "A cloud where it falls. Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .ammo = 2, .clouds = 1, .cloudR = 12, .area = true, .arc = true, .called = true, .kgEach = 1.68}},
+    {.name = "82 mm mortar platoon", .tip = "Quick to answer. Three times three bombs.", .rounds = 3, .salvos = 3, .delay = 1, .spread = 13, .he = {.id = WeaponId::Mortars82, .name = "82 mm mortar bomb", .shortName = "82 mm", .tip = "Falls from above. Whoever lies in a scrape or a trench has a much better chance.", .icon = WeaponIcon::He, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .dmg = 22, .pen = 14, .blast = Rings{7, 14, 24}, .area = true, .arc = true, .called = true}, .smoke = {.id = WeaponId::Mortars82Smoke, .name = "82 mm smoke bomb", .shortName = "82 mm smoke", .tip = "A cloud where it falls. Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .clouds = 1, .cloudR = 15, .area = true, .arc = true, .called = true}},
+    {.name = "155 mm howitzer battery", .tip = "Takes longer, and two salvos are enough for most things.", .rounds = 3, .salvos = 2, .delay = 2, .spread = 18, .he = {.id = WeaponId::Howitzers155, .name = "155 mm high-explosive shell", .shortName = "155 mm", .tip = "Falls from above. Whoever lies in a scrape or a trench has a much better chance.", .icon = WeaponIcon::He, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .dmg = 75, .pen = 48, .blast = Rings{15, 30, 50}, .area = true, .arc = true, .called = true}, .smoke = {.id = WeaponId::Howitzers155Smoke, .name = "155 mm smoke shell from the battery", .shortName = "155 mm smoke", .tip = "A cloud where it falls. Nothing sees or aims through it for 2 rounds.", .icon = WeaponIcon::Smoke, .slot = WeaponSlot::Main, .need = Need::Spot, .acc = 1, .shots = 1, .clouds = 1, .cloudR = 34, .area = true, .arc = true, .called = true}},
+}}};
 
 constexpr EnumArray<Item, ItemKind> ALL_ITEMS{{{
     {"Helmet", "Stops splinters, not rifle bullets.", 1.3},
@@ -376,6 +385,7 @@ constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = {UAReinforcements, RURe
 const UnitKind& kindOf(KindId kind, RuleSet rules) { return (rules == RuleSet::Phone ? PHONE_KINDS : PC_KINDS)[kind]; }
 const PropKind& propKindOf(PropId prop) { return ALL_PROPS[prop]; }
 const ItemKind& detailsOf(Item item) { return ALL_ITEMS[item]; }
+const Battery& detailsOf(BatteryId battery) { return ALL_BATTERIES[battery]; }
 std::span<const Weapon> armsForAnybody() { return ALL_ARMS; }
 std::span<const KindId> forcesOf(Faction faction) { return ALL_FORCES[static_cast<std::size_t>(faction)]; }
 std::span<const KindId> reinforcementsOf(Faction faction) { return ALL_REINFORCEMENTS[static_cast<std::size_t>(faction)]; }

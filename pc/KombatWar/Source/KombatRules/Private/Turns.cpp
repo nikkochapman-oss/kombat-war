@@ -123,6 +123,7 @@ void endRound(Battle& battle, Outcome& outcome) {
     battle.turn++;
     outcome.events.push_back(event::Round{});
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
+    fallShells(battle, outcome);
     holdPoints(battle, outcome);
     bleed(battle, outcome);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
@@ -247,6 +248,14 @@ public:
         Unit* unit = find(jam.unit);
         return unit ? doJam(battle, *unit, jam.on) : std::nullopt;
     }
+    std::optional<Outcome> operator()(const order::CallFire& call) const {
+        Unit* unit = find(call.unit);
+        return unit ? doCallFire(battle, *unit, call) : std::nullopt;
+    }
+    std::optional<Outcome> operator()(const order::CeaseFire& cease) const {
+        Unit* unit = find(cease.unit);
+        return unit ? doCeaseFire(battle, *unit) : std::nullopt;
+    }
     std::optional<Outcome> operator()(const order::CallBack& back) const {
         Unit *leader = find(back.unit), *soldier = find(back.soldier);
         return leader && soldier ? doCallBack(battle, *leader, *soldier) : std::nullopt;
@@ -292,6 +301,7 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
         for (const PlannedUnit& planned : plan.forces[indexOf(side)]) addPlanned(battle, side, planned);
     }
     battle.works = plan.works;
+    battle.support = plan.support;
     battle.plan = std::move(plan);
     startBattle(battle);
     return battle;

@@ -94,6 +94,24 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Guided shells.** Excalibur needs satellites. `Plan::satelliteTrust` says how far they can be trusted: about .06 from August 2023 on (Carnegie). Krasnopol needs somebody who holds a laser on the target: eyes on the ground or a drone with a good camera. Without its guide such a shell lands up to 28 m off.
 - **Backblast.** An M72 or an RPG-7 fired out of a dugout burns everybody in it. The NLAW is made for closed places.
 
+## Called fire
+
+`order::CallFire` (`Fires.h`, the numbers in `tools/pc/fires.js`). Two people decide how well it falls.
+
+- **The observer** is whoever sees the place. A regular's first rounds are 40 m off on average, and each correction takes away 55% of that. Rank and the trait forward observer change both. With somebody beside the pilot, or for the pilot himself, the picture of a drone counts: the cheap camera of an attack drone makes the error more than twice as large, a quadcopter with zoom a fifth larger, a fixed wing 40% smaller. A correction is lost when the observer goes down, when the place moves by more than 40 m, or when the mortar moves.
+- **The crew** decides how close together the rounds fall, by its rank.
+
+| | Rounds | First ones fall | Spread |
+| --- | --- | --- | --- |
+| 60 mm mortar, carried by the group | one for each call | at once | 9 m |
+| 82 mm mortar platoon, by radio | three times three | next round | 13 m |
+| 155 mm howitzers, by radio | twice three | after two rounds, or one with a clear voice | 18 m |
+
+- **The 60 mm mortar** is for two: the gunner carries the tube, somebody beside him the rounds. Then a round costs 4 points, alone 8. Both keep their rifles. The tube weighs 6.6 kg, a high-explosive bomb 2 kg. 45 to 600 m, over cover, not out of a dugout. Anybody can fire it, one rank below his own unless he is a mortar man. There is no limit to how many the group brings.
+- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. Afterwards they are busy for two rounds. Nobody gets through where a jammer runs.
+- **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
+- **Smoke** comes from all of them. Illumination waits until there is night in the rules.
+
 ## People inside
 
 - A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.
@@ -145,6 +163,9 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Tourniquet | Treats as fast as a medic, 90% sure | A fifth less aim when he covers a sector |
 | Drag him | Lifts a casualty for one point and carries him 40% faster | Half as much pressure again when a friend goes down |
 | Field engineer | Digs 60% faster | Carries 10% less |
+| Forward observer | His first rounds fall almost twice as near, and he corrects faster | 15% less aim up close |
+| Clear voice | Howitzers answer a round sooner, and he observes a little better | Notices 80% of the usual arc |
+| Mortar man | Knows the 60 mm mortar | Finds hidden people later |
 | Hunter | 35% more aim after a turn of keeping still | 10% less after walking |
 | Jumpy | Finds hidden people 40% sooner | First reaction: fires wildly. Snap shot at the first glimpse, at any distance, badly aimed, even when he should hold his fire |
 | Hothead | 10% more aim up close | Stays up. 30% less aim when he covers a sector |

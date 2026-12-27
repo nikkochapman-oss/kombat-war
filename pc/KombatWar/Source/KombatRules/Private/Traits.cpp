@@ -24,6 +24,9 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Field engineer", .tip = "Has a spade in his hand before anybody has said a word. Drags his tools everywhere.", .gift = {.digs = 1.6}, .cost = {.carries = .9}},
     {.name = "Mule", .tip = "There is always something for somebody else in his bag, and the bag sticks up out of every ditch.", .gift = {.carries = 1.25}, .cost = {.exposed = 1.1}},
     {.name = "Quick hands", .tip = "Can change a magazine in the dark, asleep. Pulls the trigger just as quickly.", .gift = {.fumbles = .5}, .cost = {.far = .85}},
+    {.name = "Forward observer", .tip = "Thinks in grid squares. Whoever stands right in front of him has to wait.", .gift = {.observes = 1.8}, .cost = {.near = .85}},
+    {.name = "Clear voice", .tip = "Three words on the radio, and everybody knows. Has one ear on the handset even in his sleep.", .gift = {.observes = 1.15}, .cost = {.view = .8}},
+    {.name = "Mortar man", .tip = "Feels the range in his arms. The tube has taken some of his hearing.", .cost = {.nose = .75}},
     {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4}, .instinct = Instinct::FireWildly},
     {.name = "Hothead", .tip = "Quick to anger, and bad at waiting.", .gift = {.near = 1.1}, .cost = {.watching = .7}, .instinct = Instinct::StayUp},
     {.name = "Reckless", .tip = "Thinks about danger afterwards.", .gift = {.grief = -2, .rushed = .4}, .cost = {.exposed = 1.2}, .instinct = Instinct::StayUp},
@@ -47,9 +50,9 @@ ServiceRecord* recordOf(Battle& battle, const Unit& unit) { return isOurs(unit) 
 const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
 Effects Effects::operator*(const Effects& other) const {
-    static_assert(sizeof(Effects) == 20 * sizeof(double), "a new effect has to be multiplied here as well");
+    static_assert(sizeof(Effects) == 21 * sizeof(double), "a new effect has to be multiplied here as well");
     return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
-        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
+        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, observes * other.observes, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
 }
 
 std::vector<SoldierTrait> traitsIn(const Traits& traits) {

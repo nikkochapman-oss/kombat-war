@@ -46,6 +46,30 @@ struct Guidance {
     Effects help;
 };
 
+/** Mortars or guns behind the edge of the map that answer a call, see Fires.h. */
+struct Support {
+    BatteryId battery{};
+    int side = 0;
+    int skill = REGULAR;               // of the crews
+    int missions = 1;                  // how often they can be called in this battle
+    int busyUntil = 0;                 // the first round in which they have time again
+};
+/** Where a gun is pointed, and by whose eyes. */
+struct Laying {
+    int observer = 0;                  // his id
+    Point at, off;                     // the place that is meant, and how far from it the rounds fall
+    Point gun;                         // where the mortar stood, for the one that is carried
+};
+/** Fire that has been called and falls once a round until it is over. */
+struct FireMission {
+    BatteryId battery{};
+    bool isSmoke = false;
+    int side = 0, crew = REGULAR;
+    int due = 0;                       // the next round of the battle in which it falls
+    int salvos = 0;                    // that are still to come
+    Laying laying;
+};
+
 /** What a soldier takes along, see Kit.h. */
 struct Kit {
     EnumArray<Item, bool> gear;
@@ -99,6 +123,7 @@ struct Unit : Point {
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
     std::vector<WeaponId> extras;      // weapons besides those of his kind
+    std::optional<Laying> laying;      // of the mortar that he carries
     bool isJamming = false;            // his jammer runs
     int plates = 0;                    // hits that his plates can still take
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
@@ -235,6 +260,7 @@ struct Plan {
     bool sideBySide = false;           // the whole of one side acts, then the whole of the other
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
+    std::vector<Support> support;
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
@@ -264,6 +290,8 @@ struct Battle {
     std::list<Unit> units;             // living ones on the field. A list, so that a unit stays where it is in memory when others come and go
     std::vector<Smoke> smokes;
     std::vector<Work> works;
+    std::vector<Support> support;
+    std::vector<FireMission> missions; // that are on their way
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;

@@ -280,6 +280,8 @@ std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Instincts.cpp ──
 
+/** Shells come down there, and he does something about it by himself. */
+void takeCover(Battle& battle, Unit& unit, Point from, Action& action);
 /** Is this unit about to fire from where its enemies have not seen it? */
 bool isAmbushing(const Battle& battle, const Unit& unit);
 /** A unit has fired at this place. Whoever is near it and did not expect that does something by himself. */
@@ -306,6 +308,13 @@ double pastGuns(const Battle& battle, const Unit& drone, Point target, double ch
 bool guardsAir(const Unit& other, int attackingSide, Point target);
 /** Share of its precision that a guided shell keeps, 0 to 1: the satellites are jammed, or nobody holds a laser on the target. */
 double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Point target);
+
+// ── Fires.cpp ──
+
+std::optional<Outcome> doCallFire(Battle& battle, Unit& unit, const order::CallFire& call);
+std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit);
+/** At the start of a round: what has been called and is due comes down. */
+void fallShells(Battle& battle, Outcome& outcome);
 
 // ── AntiDrone.cpp ──
 

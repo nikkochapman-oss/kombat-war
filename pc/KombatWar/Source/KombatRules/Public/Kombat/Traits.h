@@ -18,12 +18,12 @@ struct Battle;
 struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
-    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer, Mule, QuickHands,
+    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer, Mule, QuickHands, ForwardObserver, ClearVoice, MortarMan,
     Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision, LoneWolf,
     LeadsFromTheFront, SteadyVoice, KnowsHisPeople, HardButFair,
 };
-template <> inline constexpr std::array<std::string_view, 25> KEYS<SoldierTrait> = {
-    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer", "mule", "quickHands",
+template <> inline constexpr std::array<std::string_view, 28> KEYS<SoldierTrait> = {
+    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer", "mule", "quickHands", "forwardObserver", "clearVoice", "mortarMan",
     "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision", "loneWolf",
     "leadsFromTheFront", "steadyVoice", "knowsHisPeople", "hardButFair",
 };
@@ -57,6 +57,7 @@ struct Effects {
     double nose = 1;                   // how far off he finds somebody who is hidden
     double light = 1, deadly = 1;      // share of his light and of his deadly wounds that stay what they are. The rest are serious
     double digs = 1;                   // how fast
+    double observes = 1;               // how near to a place his first rounds fall when he calls fire on it, and how quickly he corrects
     double carries = 1;                // how much weight he does not feel
     double fumbles = 1;                // how long he takes to reload
     double listens = 1;                // how much a leader does for him
@@ -86,6 +87,7 @@ struct ServiceRecord {
     int roundsUnderFire = 0, roundsPinned = 0;
     int answers = 0;                   // times that he fired back out of an ambush
     int wounds = 0;
+    int firesCalled = 0;               // from guns behind the map
     int treated = 0, broughtIn = 0;    // casualties whose bleeding he stopped, and whom he carried to a collection point
     double metres = 0;                 // on foot
 };

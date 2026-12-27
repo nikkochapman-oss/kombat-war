@@ -112,6 +112,8 @@ struct OrderWriter {
     void operator()(const order::Reload& reload) { words.add("reload").add(reload.unit).add(reload.weapon); }
     void operator()(const order::HandOver& given) { words.add("handover").add(given.unit).add(given.to).add(given.weapon); }
     void operator()(const order::Jam& jam) { words.add("jam").add(jam.unit).add(jam.on); }
+    void operator()(const order::CallFire& call) { words.add("callfire").add(call.unit).add(call.battery).add(call.isSmoke).add(call.at).add(call.isConfirmed); }
+    void operator()(const order::CeaseFire& cease) { words.add("ceasefire").add(cease.unit); }
     void operator()(const order::CallBack& back) { words.add("callback").add(back.unit).add(back.soldier); }
     void operator()(const order::Call& call) { words.add("call").add(static_cast<int>(call.call.kind)).add(call.call.at); }
     void operator()(const order::End&) { words.add("end"); }
@@ -164,6 +166,9 @@ struct EventWriter {
     void operator()(const event::HandedOver& given) { words.add("handedover").add(given.unit).add(given.to).add(given.weapon); }
     void operator()(const event::Stopped& stopped) { words.add("stopped").add(stopped.unit); }
     void operator()(const event::Jamming& jamming) { words.add("jamming").add(jamming.unit).add(jamming.on); }
+    void operator()(const event::FireCalled& call) { words.add("firecalled").add(call.unit).add(call.observer).add(call.battery).add(call.at).add(call.rounds); }
+    void operator()(const event::DangerClose& danger) { words.add("dangerclose").add(danger.unit).add(danger.battery).add(danger.at).addAll(danger.inside); }
+    void operator()(const event::Incoming& incoming) { words.add("incoming").add(incoming.battery).add(incoming.at); }
     void operator()(const event::GaveUp& prisoner) { words.add("giveup").add(prisoner.unit); }
     void operator()(const event::Arrived& arrived) { words.add("arrive").addAll(arrived.units); }
     void operator()(const event::Round&) { words.add("round"); }
@@ -238,6 +243,8 @@ void addLines(const Battle& battle, Lines& lines) {
     Words& smokes = lines["smokes"];
     for (const Smoke& smoke : battle.smokes) smokes.add(Point(smoke)).real(smoke.r).add(smoke.rounds);
     for (const Work& work : battle.works) lines["works"].add(work.kind).add(Point(work)).real(work.face).real(work.left);
+    for (const Support& support : battle.support) lines["support"].add(support.battery).add(support.side).add(support.missions).add(support.busyUntil);
+    for (const FireMission& mission : battle.missions) lines["missions"].add(mission.battery).add(mission.due).add(mission.salvos).add(mission.laying.at).add(mission.laying.off);
     Words& scars = lines["scars"];
     for (const Scar& scar : battle.scars) scars.add(Point(scar)).real(scar.r);
     Words& wrecks = lines["wrecks"];
@@ -251,7 +258,7 @@ void addLines(const Battle& battle, Lines& lines) {
     }
     for (const ServiceRecord& record : battle.service) {
         Words& words = lines["service" + std::to_string(record.uid)].add(record.shots).add(record.kills).add(record.killsNear).add(record.killsFar).add(record.droneKills).add(record.dronesDowned);
-        words.add(record.roundsUnderFire).add(record.roundsPinned).add(record.answers).add(record.wounds).add(record.treated).add(record.broughtIn).real(record.metres);
+        words.add(record.roundsUnderFire).add(record.roundsPinned).add(record.answers).add(record.wounds).add(record.treated).add(record.firesCalled).add(record.broughtIn).real(record.metres);
     }
     Words& units = lines["units"];
     for (const Unit& unit : battle.units) units.add(unit.id);

@@ -44,7 +44,7 @@ double paceWith(std::initializer_list<SoldierTrait> list, bool carries = false) 
 } // namespace
 
 TEST("every trait gives something and costs something") {
-    constexpr Traits GIVES_BY_NAME = traitsOf({CalmUnderFire, EagleEyes, SticksLegend, Tourniquet, Hunter, LoneWolf}), COSTS_BY_NAME = traitsOf({EagleEyes}); // these have tests of their own
+    constexpr Traits GIVES_BY_NAME = traitsOf({CalmUnderFire, EagleEyes, SticksLegend, Tourniquet, Hunter, LoneWolf, MortarMan}), COSTS_BY_NAME = traitsOf({EagleEyes}); // these have tests of their own
     for (std::size_t i = 0; i < COUNT_OF<SoldierTrait>; i++) {
         const auto trait = static_cast<SoldierTrait>(i);
         const TraitKind& kind = detailsOf(trait);

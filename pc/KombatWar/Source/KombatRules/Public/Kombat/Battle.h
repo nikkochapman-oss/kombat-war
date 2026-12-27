@@ -21,6 +21,7 @@
 #include "Kombat/Crews.h"
 #include "Kombat/Deploy.h"
 #include "Kombat/Drones.h"
+#include "Kombat/Fires.h"
 #include "Kombat/Instincts.h"
 #include "Kombat/Kit.h"
 #include "Kombat/Leaders.h"

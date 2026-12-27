@@ -2,7 +2,7 @@
 //   node tools/export-rules.js
 // Run it again after every change to bf/data.js or to the numbers, names, maps and missions in bf/core/.
 //
-// The single soldiers and the small drones of the PC version come from tools/pc/soldiers.js and drones.js, and what it changes in the rest from tools/pc/corrections.js.
+// The single soldiers and the small drones of the PC version come from tools/pc/soldiers.js and drones.js, and what it changes in the rest from tools/pc/corrections.js. Fire that is called comes from tools/pc/fires.js.
 //
 // Written to pc/KombatWar/Source/KombatRules/:
 //   Public/Kombat/Generated/Ids.h         an enum for everything that has an id: kinds of unit, weapons, ground, maps ...
@@ -30,6 +30,7 @@
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
 const { KINDS: SOLDIERS, ITEMS, ARMS } = require('./pc/soldiers'), { KINDS: DRONES } = require('./pc/drones');
+const { BATTERIES, CARRIED } = require('./pc/fires');
 const { CORRECTIONS, corrected } = require('./pc/corrections');
 const { KINDS: PHONE_KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
 /** Everything on the phone, then the single soldiers of the PC version. */
@@ -61,7 +62,7 @@ function write(file, body) {
 
 // ── Ids ──
 
-const weaponIds = [...new Set([...Object.values(KINDS).flatMap(kind => kind.weapons), ...Object.values(ARMS)].map(weapon => weapon.id))];
+const weaponIds = [...new Set([...Object.values(KINDS).flatMap(kind => kind.weapons), ...Object.values(ARMS), ...Object.values(BATTERIES).flatMap(({ he, smoke }) => [he, smoke])].map(weapon => weapon.id))];
 const icons = [...new Set(Object.values(KINDS).flatMap(kind => kind.weapons.map(weapon => weapon.icon)))];
 const ENUMS = {
     KindId: ['Kinds of unit, the keys of KINDS.', Object.keys(KINDS)],
@@ -75,6 +76,7 @@ const ENUMS = {
     Trait: ['What the leader of a crew is good at.', Object.keys(TRAITS)],
     Link: ['What steers a drone. Without one it finds the last stretch by itself.', ['none', 'radio', 'fibre']],
     Homing: ['What a guided shell needs on its way.', ['none', 'satellite', 'laser']],
+    BatteryId: ['Mortars and guns that are called, see tools/pc/fires.js.', Object.keys(BATTERIES)],
     Shape: ['How the men of a squad arrange themselves.', Object.keys(SHAPES)],
     MapId: ['The battlefields.', Object.keys(MAPS)],
     Item: ['What a single soldier wears and carries besides his weapons.', Object.keys(ITEMS)],
@@ -153,7 +155,7 @@ const weaponRecord = weapon => record({
     blast: weapon.blast && `Rings${list(weapon.blast)}`, scatter: weapon.scatter, ammo: weapon.ammo, setup: weapon.setup,
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
     falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
-    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points, homing: weapon.homing && `Homing::${pascal(weapon.homing)}`, backblast: flag(weapon.backblast), drill: weapon.drill, airAim: weapon.airAim,
+    quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points, homing: weapon.homing && `Homing::${pascal(weapon.homing)}`, backblast: flag(weapon.backblast), drill: weapon.drill, airAim: weapon.airAim, called: flag(weapon.called),
     magazine: weapon.magazine, spares: weapon.spares, spends: weapon.spends, reload: weapon.reload, kg: weapon.kg, kgEach: weapon.kgEach,
 });
 
@@ -180,6 +182,7 @@ function writeUnits() {
     const forceArrays = [[FORCES, 'Forces'], [REINFORCEMENTS, 'Reinforcements']].flatMap(([table, name]) => Object.entries(table).map(([side, ids]) => `constexpr KindId ${side}${name}[] = ${list(ids.map(kindId))};`));
     write('Private/Generated/UnitData.cpp', `
 #include "../Tables.h"
+#include "Kombat/Fires.h"
 #include "Kombat/Kit.h"
 
 namespace kombat {
@@ -196,7 +199,10 @@ constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
 ${Object.values(PROP_KINDS).map(({ n, w, l, h, solid }) => `    ${record({ name: text(n), halfWidth: w, halfLength: l, height: h, solid: flag(solid) })},\n`).join('')}}}};
 
 constexpr Weapon ALL_ARMS[] = {
-${Object.values(ARMS).map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};
+${[...Object.values(ARMS), ...Object.values(CARRIED)].map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};
+
+constexpr EnumArray<BatteryId, Battery> ALL_BATTERIES{{{
+${Object.values(BATTERIES).map(({ n, tip, he, smoke, ...numbers }) => `    ${record({ name: text(n), tip: text(tip), ...numbers, he: weaponRecord(he), smoke: weaponRecord(smoke) })},\n`).join('')}}}};
 
 constexpr EnumArray<Item, ItemKind> ALL_ITEMS{{{
 ${Object.values(ITEMS).map(({ n, tip, kg }) => `    {${text(n)}, ${text(tip)}, ${kg}},\n`).join('')}}}};
@@ -210,6 +216,7 @@ constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = ${forces(REINFORCEMENTS
 const UnitKind& kindOf(KindId kind, RuleSet rules) { return (rules == RuleSet::Phone ? PHONE_KINDS : PC_KINDS)[kind]; }
 const PropKind& propKindOf(PropId prop) { return ALL_PROPS[prop]; }
 const ItemKind& detailsOf(Item item) { return ALL_ITEMS[item]; }
+const Battery& detailsOf(BatteryId battery) { return ALL_BATTERIES[battery]; }
 std::span<const Weapon> armsForAnybody() { return ALL_ARMS; }
 std::span<const KindId> forcesOf(Faction faction) { return ALL_FORCES[static_cast<std::size_t>(faction)]; }
 std::span<const KindId> reinforcementsOf(Faction faction) { return ALL_REINFORCEMENTS[static_cast<std::size_t>(faction)]; }

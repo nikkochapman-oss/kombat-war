@@ -48,13 +48,15 @@ struct Dig { int unit = 0; };                                          // a scra
 struct Reload { int unit = 0; WeaponId weapon{}; };
 struct HandOver { int unit = 0; int to = 0; WeaponId weapon{}; };       // one magazine, or whatever that weapon fires
 struct Jam { int unit = 0; bool on = true; };                          // switches a portable jammer on or off
+struct CallFire { int unit = 0; BatteryId battery{}; bool isSmoke = false; Point at; bool isConfirmed = false; }; // isConfirmed: although people of his own are close to it
+struct CeaseFire { int unit = 0; };                                    // ends all fire that he has called
 struct CallBack { int unit = 0; int soldier = 0; };                    // a leader spends his turn on somebody who is off the leash
 struct Call { kombat::Call call; };                                    // to the allies
 struct End {};                                                         // ends the acting group's turn
 struct Retreat {};                                                     // campaign only
 } // namespace order
 
-using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::Dig, order::Reload, order::HandOver, order::Jam, order::CallBack, order::Call, order::End, order::Retreat>;
+using Order = std::variant<order::Setup, order::Place, order::Begin, order::Move, order::Form, order::Board, order::Unload, order::Launch, order::Recall, order::Fire, order::Sector, order::HoldFire, order::Swap, order::Pose, order::Suppress, order::Treat, order::Lift, order::SetDown, order::Establish, order::Dig, order::Reload, order::HandOver, order::Jam, order::CallFire, order::CeaseFire, order::CallBack, order::Call, order::End, order::Retreat>;
 
 /** What happened, for a view to show in this order. `unit`, `carrier`, `drone` and `team` are ids of units. */
 namespace event {
@@ -113,12 +115,15 @@ struct Reloaded { int unit = 0; WeaponId weapon{}; };
 struct HandedOver { int unit = 0; int to = 0; WeaponId weapon{}; };
 struct Stopped { int unit = 0; };                                      // his body armour has stopped a bullet
 struct Jamming { int unit = 0; bool on = true; };
+struct FireCalled { int unit = 0, observer = 0; BatteryId battery{}; Point at; int rounds = 0; }; // rounds: of the battle until it falls
+struct DangerClose { int unit = 0; BatteryId battery{}; Point at; std::vector<int> inside; }; // nothing has happened yet: his own people are this close
+struct Incoming { BatteryId battery{}; Point at; };                    // the rounds that were meant for this place fall now
 struct GaveUp { int unit = 0; };                                       // a soldier has put his hands up
 struct Arrived { std::vector<int> units; };                            // a wave of enemies has come onto the field
 struct Round {};                                                       // a new round began
 } // namespace event
 
-using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::OffTheLeash, event::CalledBack, event::Dug, event::Collapsed, event::Reloaded, event::HandedOver, event::Stopped, event::Jamming, event::GaveUp, event::Arrived, event::Round>;
+using Event = std::variant<event::Moved, event::Said, event::Shot, event::Smoke, event::Blast, event::Hurt, event::Down, event::CrewHit, event::Broken, event::Exploded, event::Abandoned, event::Swapped, event::Covering, event::Posed, event::Grazed, event::Suppressed, event::Aid, event::Established, event::Overrun, event::Dead, event::Crew, event::Launched, event::Recalled, event::Formed, event::Boarded, event::Unloaded, event::Bailed, event::Surrendered, event::Reacted, event::OffTheLeash, event::CalledBack, event::Dug, event::Collapsed, event::Reloaded, event::HandedOver, event::Stopped, event::Jamming, event::FireCalled, event::DangerClose, event::Incoming, event::GaveUp, event::Arrived, event::Round>;
 
 /** What an order brought about. */
 struct Outcome {

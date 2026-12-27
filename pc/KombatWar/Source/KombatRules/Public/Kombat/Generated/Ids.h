@@ -14,8 +14,8 @@ enum class KindId : std::uint8_t { T64, T90, Btr, Mtlb, Bohdana, Fpv, Ghoul, Lan
 template <> inline constexpr std::array<std::string_view, 35> KEYS<KindId> = {"t64", "t90", "btr", "mtlb", "bohdana", "fpv", "ghoul", "lancet", "bradley", "bmd4", "gepard", "msta", "leleka", "zala", "stugna", "kornet", "verba", "uaSquad", "ruSquad", "fpvTeam", "ghoulTeam", "lancetTeam", "lelekaTeam", "zalaTeam", "uaLeader", "uaRifle", "uaGunner", "uaRocket", "uaMedic", "uaPilot", "ruRifle", "ruGunner", "ruRocket", "quad", "uaRadioFpv"};
 
 /** Weapons. Different kinds of unit can carry one with the same id and other numbers. */
-enum class WeaponId : std::uint8_t { Ap, Heat, He, Atgm, Coax, Hmg, Smoke, Pkt, He155, Excal, Smoke155, Dive, Tow, He100, Arkan, Flak, He152, Krasnopol, Stugna, StugnaHe, Rifle, Kornet, KornetTb, Verba, Nlaw, Frag, Smokeg, Rpg, Ak, Law, Pk, Shotgun };
-template <> inline constexpr std::array<std::string_view, 32> KEYS<WeaponId> = {"ap", "heat", "he", "atgm", "coax", "hmg", "smoke", "pkt", "he155", "excal", "smoke155", "dive", "tow", "he100", "arkan", "flak", "he152", "krasnopol", "stugna", "stugnaHe", "rifle", "kornet", "kornetTb", "verba", "nlaw", "frag", "smokeg", "rpg", "ak", "law", "pk", "shotgun"};
+enum class WeaponId : std::uint8_t { Ap, Heat, He, Atgm, Coax, Hmg, Smoke, Pkt, He155, Excal, Smoke155, Dive, Tow, He100, Arkan, Flak, He152, Krasnopol, Stugna, StugnaHe, Rifle, Kornet, KornetTb, Verba, Nlaw, Frag, Smokeg, Rpg, Ak, Law, Pk, Shotgun, Mortar60, Mortar60Smoke, Mortars82, Mortars82Smoke, Howitzers155, Howitzers155Smoke };
+template <> inline constexpr std::array<std::string_view, 38> KEYS<WeaponId> = {"ap", "heat", "he", "atgm", "coax", "hmg", "smoke", "pkt", "he155", "excal", "smoke155", "dive", "tow", "he100", "arkan", "flak", "he152", "krasnopol", "stugna", "stugnaHe", "rifle", "kornet", "kornetTb", "verba", "nlaw", "frag", "smokeg", "rpg", "ak", "law", "pk", "shotgun", "mortar60", "mortar60Smoke", "mortars82", "mortars82Smoke", "howitzers155", "howitzers155Smoke"};
 
 /** What sort of weapon it is. */
 enum class WeaponIcon : std::uint8_t { Ap, Heat, He, Missile, Mg, Smoke };
@@ -52,6 +52,10 @@ template <> inline constexpr std::array<std::string_view, 3> KEYS<Link> = {"none
 /** What a guided shell needs on its way. */
 enum class Homing : std::uint8_t { None, Satellite, Laser };
 template <> inline constexpr std::array<std::string_view, 3> KEYS<Homing> = {"none", "satellite", "laser"};
+
+/** Mortars and guns that are called, see tools/pc/fires.js. */
+enum class BatteryId : std::uint8_t { Mortar60, Mortars82, Howitzers155 };
+template <> inline constexpr std::array<std::string_view, 3> KEYS<BatteryId> = {"mortar60", "mortars82", "howitzers155"};
 
 /** How the men of a squad arrange themselves. */
 enum class Shape : std::uint8_t { Cover, Line, Spread, Stack };
