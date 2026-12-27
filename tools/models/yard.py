@@ -324,7 +324,7 @@ class Crossroads(Yard):
 
 
 NO_ROOFS = {name: ('storey0', 'storey1') for name in Crossroads.places}
-OVERVIEWS = {'crossroads': ((-24, -58, 56), (-1.5, 25, 0), 29, {}), 'crossroads_rooms': ((-14, -40, 78), (-1, 29, 0), 30.5, NO_ROOFS)}
+OVERVIEWS = {'crossroads': ((-24, -58, 56), (-2.5, 25, 0), 27.5, {}), 'crossroads_rooms': ((-14, -40, 78), (-2.5, 28, 0), 28.5, NO_ROOFS)}
 
 
 def main(folder, *names):

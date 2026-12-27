@@ -1312,9 +1312,9 @@
    "set": "Straw",
    "tile": 1.2,
    "tint": [
-    0.6105,
-    0.5711,
-    0.4793
+    0.4342,
+    0.4564,
+    0.6308
    ],
    "roughnessScale": 1.0,
    "twoSided": true,

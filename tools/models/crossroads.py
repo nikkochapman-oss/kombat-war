@@ -26,7 +26,7 @@ def _bagged(h, w, side, *numbers):
 def _columns(h, w, along, wide, deep):
     """Four round columns under a pediment, two storeys high."""
     at, floor, tall = w.place('front', along), w.look.floor, w.tall - .35
-    h.mesh.box('Concrete', (0, -deep / 2, floor / 2), (wide, deep, floor), at)
+    h.mesh.box('Concrete', (0, -deep / 2, floor / 2), (wide, deep, floor + .02), at)                        # a hair over the steps of the doors
     h.mesh.boxes('Concrete', [((0, -deep - .15 - .3 * i, floor - .15 * (i + 1) - .075), (wide - 1, .32, .15)) for i in range(3)], at)
     with h.on(1):
         for i in range(4):

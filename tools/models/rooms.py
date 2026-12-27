@@ -164,7 +164,8 @@ def furnish(h, r, use, state='lived'):
         floor = Floor(h, r)
         if state == 'held': _soldiers(floor, rng)
         USES[use](_Thinned(floor, KEPT[state]), rng)
-        if state in ('left', 'looted'): h.put(f.fallen_plaster, r.middle(rng.uniform(.3, .7), rng.uniform(.3, .7)), count=int(rng.uniform(14, 34)))
+        if state in ('left', 'looted') and r.look['paint'].startswith('Plaster'):
+            h.put(f.fallen_plaster, r.middle(rng.uniform(.3, .7), rng.uniform(.3, .7)), count=int(rng.uniform(14, 34)))
         if state == 'looted': h.put(litter_of_things, r.middle(rng.uniform(.35, .65), rng.uniform(.35, .65)))
 
 

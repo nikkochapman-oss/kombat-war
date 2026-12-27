@@ -311,8 +311,11 @@ class House:
             pile = min(deep - .5, 1.0)
             self.firewood(inward @ move(long - .3, pile) @ spin(math.pi), long - .6, 1.7, pile)           # the ends of the logs look out
         elif filled == 'hay':
-            self.mesh.box('Straw', (long / 2, deep / 2 - .1, .75), (long - .7, deep - .9, 1.5), inward)
-            loose(self.mesh, inward @ move(long / 2, deep / 2, 1.45), 'Straw', 24, (.8, .4, .3), min(long, deep) * .33, .35)
+            count = max(2, round(long / 2))
+            for x in (np.arange(count) + .5) * long / count:                                  # forked in from the open side, one heap into the next
+                heap(self.mesh, inward @ move(x, deep / 2 - .1), min(1.5, long / 2 - .1), deep / 2 - .15, self.mesh.rng.uniform(1.1, 1.6), 'Straw',
+                     7, 18)
+            loose(self.mesh, inward @ move(long / 2, deep / 2, .9), 'Straw', 24, (.6, .12, .05), min(long, deep) * .33, .4)
         elif filled == 'junk': self._junk(inward, long, deep)
 
     def _junk(self, at, long, deep):

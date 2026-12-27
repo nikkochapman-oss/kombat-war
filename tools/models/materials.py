@@ -81,7 +81,7 @@ SLOTS = {
             '#33302e'),
     'Glass': Slot('Glass'), 'Gilt': Slot('Gilt'), 'Burlap': Slot('Burlap'), 'Bark': Slot('Bark'), 'Bark_Pale': Slot('Bark',
             '#e8e2d4'), 'LogEnd': Slot('WoodGrey', '#ecd0a0'),
-    'Rubble': Slot('Rubble'), 'Straw': Slot('Straw', '#cdc7b8', two_sided=True), 'Tarp_Blue': Slot('PlasterInside', '#4677b5', .55,
+    'Rubble': Slot('Rubble'), 'Straw': Slot('Straw', '#b0b4d0', two_sided=True), 'Tarp_Blue': Slot('PlasterInside', '#4677b5', .55,
             True), 'Tarp_Olive': Slot('PlasterInside', '#74764f', .8, True),
     'GrassDry': Slot('GrassDry'), 'DirtRoad': Slot('DirtRoad'), 'Asphalt': Slot('Asphalt'), 'Ploughed': Slot('Ploughed'), 'Stubble': Slot('Stubble'), 'GardenSoil': Slot('GardenSoil'),
     **{name: Slot(name, two_sided=True) for name in SHEETS},

@@ -500,7 +500,7 @@ def glazed_wall(m, at, length, tall, look, door=None, floor=.3, diamonds=False):
     unseen = () if look.glass == 'Pane' else FRONT_ONLY
     for a, b in spans:
         if b - a < .15: continue
-        m.box(look.wall if look.wooden else look.trim, ((a + b) / 2, .015, knee / 2), (b - a, .03, knee), at, unseen, grain=True)
+        m.box(look.wall if look.wooden else look.trim, ((a + b) / 2, .015, knee / 2), (b - a, .03, knee), at, unseen)
         m.polygon(look.glass, [(a, knee), (b, knee), (b, head), (a, head)], (), at @ move(y=.05))
         count = max(1, round((b - a) / .52))
         uprights = [((a + (b - a) * i / count, .02, (knee + head) / 2), (.045 if 0 < i < count else .09, .06, head - knee)) for i in range(count + 1)]

@@ -198,7 +198,7 @@ def _ruin_rooms(h, main, side, rear, byre):
         h.put(f.cupboard, garage.at('back', .35), 1.4, .5, 1.7, slot='WoodGrey'); h.put(f.canister, garage.middle(.3, .7) )
         h.put(f.bag_wall, kitchen.at('front', .60), 1.5, .9, stops='earth')
         for x in (.62, .74): h.tyres(garage.middle(x, .86), 3)
-    furnish(h, wash, 'wash', 'looted'); furnish(h, stalls, 'byre', 'left')
+    furnish(h, wash, 'wash', 'left'); furnish(h, stalls, 'byre', 'left')
     h.mesh.box('BrickRed_Dark', (6.28, 7.14, 2.05), (.50, .44, 1.7))
     with h.on(ROOF):
         h.chimney(6.28, 7.14, 5.9, 'BrickRed_Dark', cap=False); h.mesh.box('BrickRed_Dark', (6.28, 7.14, 3.75), (.50, .44, 1.7))
