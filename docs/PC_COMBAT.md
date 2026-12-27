@@ -103,6 +103,58 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way.
 - **Sector of fire.** Watching a sector takes all the points that are left. The more there were, the more often he fires.
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
+- **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row with what it gives and what it costs, in factors, for instance on his pace or his aim far away. A few are asked for by name in the rules. Every trait has two sides. A soldier has any number of them, and the factors multiply. No trait takes an order away from the player. `PlannedUnit::traits` brings them into a battle.
+- **First reaction.** When fire comes within 30 m for the first time in a battle, or from an enemy nobody had seen, everybody there does something by himself (`Instincts.cpp`). Most hit the deck. From seasoned soldiers on, whoever has good cover only crouches. Some traits decide otherwise. It costs no points, and it ends a walk. On his own turn he does what the player says.
+- **Weight.** Weapons, magazines, grenades and gear weigh what they really weigh (`tools/pc/soldiers.js`, with the sources beside the numbers). Up to 24.5 kg a soldier feels nothing. Every 4.5 kg more cost him an action point each turn, down to five. That is a fighting load of 30% of the body weight and the ten pounds that cost a seventh of the march in ATP 3-21.18, chapter 3. A rifleman with an M72 is just under it. An NLAW weighs 12.5 kg. With one missile the gunner carries 31 kg and loses one point until he has fired. With two it would be 44 kg, by the same manual a load for a march, and four points. So he brings one, and somebody strong brings the second: in the test battle the machine gunner, who is an ox and loses one point by it.
+- **Magazines.** A rifle fires three bursts from one magazine, a machine gun four from a belt of 100. Snap shots take half, an aimed shot one round, suppression two bursts, so it needs that many in the gun. `order::Reload` costs 2 points, a belt 4. At the start of his turn it happens by itself if there is too little left for a burst. A rifleman has seven magazines, a machine gunner three belts. Then he needs somebody who brings him more: `order::HandOver` gives a magazine, a belt, a grenade or a launcher to anybody beside him.
+- **Body armour.** Two class 4 plates stop a quarter of all rifle and machine gun hits: two from a rifle or one from a machine gun, then they are broken. A 12.7 mm bullet goes through. The vest halves the deadly wounds from splinters, but not in the lethal ring. Plates weigh 7 kg.
+- **Choosing the kit.** `PlannedUnit::kit` replaces what somebody of his kind usually has, `kitOf()`. He can carry ammunition for the weapon of somebody else.
+- **Radio.** Without one a soldier hears his leader only within 30 m.
+- **Digging in.** `Works.cpp`. `order::Dig` spends all the points somebody has left on a shallow scrape: 16 points, so two turns for a regular. It stays on the map. Half finished it helps half as much, and only somebody who lies in it.
+- **Trenches and dugouts** take days, so nobody digs them in a fight. The trenches of a map count, and `Plan::works` brings more of both. A dugout can be seen into, fired into and seen out of only through its entrance, 100 degrees wide. What strikes the roof does 5% of its harm, what bursts in front of the entrance about half, and what comes in through it all of it. A shell with a lethal ring of more than 9 m brings the roof down. A pilot inside sends his drones out through the entrance.
+- **Leaders.** `Unit::leads`, for squad leaders and for whoever has been promoted (`Leaders.cpp`). Authority comes from rank and from the traits that help him lead. Near him (30 m), and half as much over the radio, he softens what the others' traits cost them. From half of a full grip on he also corrects a bad first reaction. He leaves a good one alone: whoever fires back lying down or from behind cover may go on. What a trait gives always stays.
+- **Off the leash.** When a leader of the player with an authority of .7 or more goes down, everybody he led runs wild for three turns, or four if he was outstanding. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, lone wolves, whoever carries a casualty and a pilot with a drone in the air stay sensible.
+- **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
+- **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
+
+| Trait | Gives | Costs |
+| --- | --- | --- |
+| Calm under fire | First reaction: stays up and fires a burst back, which rattles the enemy | Stays up |
+| Range washout | 20% more aim up to 30 m | 40% less from 100 m, and a sector of 100 m at most |
+| Range star | 30% more aim from 100 m | 25% less up to 30 m |
+| Ox | 80% faster with a casualty, and carries 40% more | 12% slower |
+| Runner | 18% faster | 30% slower with a casualty, and carries 15% less |
+| Mule | Carries 25% more | A tenth easier to hit |
+| Quick hands | Reloads in half the time | 15% less aim from 100 m |
+| Eagle eyes | Beside a pilot: the drone finds hidden people half as far again and hits a tenth more often | Does not notice an enemy who moves within 15 m |
+| Legend on the sticks | His drones hit 15% more often, and are hit 40% less | Notices 70% of the usual arc |
+| Old hand | A third less pressure | Drones hit him 15% more often |
+| Tourniquet | Treats as fast as a medic, 90% sure | A fifth less aim when he covers a sector |
+| Drag him | Lifts a casualty for one point and carries him 40% faster | Half as much pressure again when a friend goes down |
+| Field engineer | Digs 60% faster | Carries 10% less |
+| Hunter | 35% more aim after a turn of keeping still | 10% less after walking |
+| Jumpy | Finds hidden people 40% sooner | First reaction: fires wildly. Snap shot at the first glimpse, at any distance, badly aimed, even when he should hold his fire |
+| Hothead | 10% more aim up close | Stays up. 30% less aim when he covers a sector |
+| Reckless | Pressure hardly slows him, and a friend who goes down clears his head | Stays up. A fifth easier to hit |
+| Freezes | A fifth more aim when he covers a sector | Stays as he is. From 45 pressure he does not react and loses a third of his next turn |
+| Glass jaw | Half as many deadly wounds | Half as many light ones |
+| Tunnel vision | 10% more aim | Notices 40% of the usual arc |
+| Lone wolf | 40% less pressure when no leader is near | A leader has a third of the usual hold on him |
+
+| Trait of a leader | What the others get | What it costs |
+| --- | --- | --- |
+| Leads from the front | Those beside him forget pressure faster | He is 15% easier to hit |
+| Steady voice | A fifth less pressure for everybody, also over the radio | 15% less aim of his own |
+| Knows his people | A much firmer grip on their flaws | Half as much pressure again on him when one of them goes down |
+| Hard but fair | A friend who goes down shakes them less, most of all beside him | A weaker grip on their flaws |
+
+| Stops | Aimed fire | Fragments from the side | Overhead |
+| --- | --- | --- | --- |
+| Scrape, lying down | 45% | 50% | nothing |
+| Trench | 60% | 51% | 25% |
+| Dugout | 50% of what comes in at the entrance | 95% | 95% |
+
+A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
 `TestBattle.cpp` puts all of this into two small missions. `TestMission::Hold`: waves attack a village and the player has to last ten rounds. `TestMission::Assault`: every defender is on the map from the start, and they fall back once seven in ten are lost. `pc/test-battle` makes both playable in a browser.

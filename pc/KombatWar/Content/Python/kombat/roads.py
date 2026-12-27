@@ -86,13 +86,17 @@ def write_png(file, across, down, channels):
                   + chunk(b'IDAT', zlib.compress(bytes(rows), 1)) + chunk(b'IEND', b''))
 
 
-# What the land material makes of the two distances, in metres, and of the brightness of the asphalt picture laid out large.
+# What the land material makes of the two distances, in metres, of the brightness of the asphalt picture laid out large,
+# and of the light and dark areas of the land, which are tens of metres wide.
 # x: 1 on the paved road. y: how dark the asphalt is, with its wheel tracks, cracks and broken rim.
 # z: how dark a dirt road is, with its two ruts. w: 1 on the strip of grass that is left between them.
+# Wheel tracks that run on unchanged look painted: these come and go with the areas of the land, and the lighter stains of the asphalt break them up.
+# They are there in full on a third of the road and not at all on another third: 0.99 and 0.12 are fitted to what land.patches gives.
 MARKS = f"""float width = {ROAD_HALF_M};
-float tracks = max(exp(-pow((Paved - 0.95) / 0.3, 2)), exp(-pow((Paved - 2.55) / 0.3, 2)));
+float worn = saturate((Patches - 0.99) / 0.12) * saturate((0.22 - Large) / 0.1);
+float tracks = max(exp(-pow((Paved - 0.95) / 0.3, 2)), exp(-pow((Paved - 2.55) / 0.3, 2))) * worn;
 float cracked = saturate((0.1 - Large) * 22);
 float rim = saturate((Paved - (width - 0.5)) / 0.5);
-float asphalt = (1 - 0.3 * tracks) * (1 - 0.7 * cracked) * (1 - 0.3 * rim);
+float asphalt = (1 - 0.24 * tracks) * (1 - 0.7 * cracked) * (1 - 0.3 * rim);
 float ruts = exp(-pow((Lane - {RUT_M}) / 0.3, 2));
 return float4(saturate((width - Paved) / 0.08), asphalt, 1 - 0.4 * ruts, saturate((0.45 - Lane) / 0.2));"""

@@ -29,7 +29,7 @@
 //   u32    number of things;      each: u8 kind, numbered like the enum PropId;  f64 x, z, turn
 const fs = require('fs'), path = require('path');
 const { rules, ROOT } = require('../tests/core/load');
-const SOLDIERS = require('./pc/soldiers').KINDS;
+const { KINDS: SOLDIERS, ITEMS } = require('./pc/soldiers');
 const { KINDS: PHONE_KINDS, MAPS, PROP_KINDS, G, TOLL, TRAITS, SHAPES, JOBS, HEROES, NAMES, PRICE, DRONE_PRICE, WORTH, FORCES, REINFORCEMENTS, GX, GZ, useMap } = rules;
 /** Everything on the phone, then the single soldiers of the PC version. */
 const KINDS = { ...PHONE_KINDS, ...SOLDIERS };
@@ -72,6 +72,7 @@ const ENUMS = {
     Trait: ['What the leader of a crew is good at.', Object.keys(TRAITS)],
     Shape: ['How the men of a squad arrange themselves.', Object.keys(SHAPES)],
     MapId: ['The battlefields.', Object.keys(MAPS)],
+    Item: ['What a single soldier wears and carries besides his weapons.', Object.keys(ITEMS)],
 };
 
 function writeIds() {
@@ -148,6 +149,7 @@ const weaponRecord = weapon => record({
     clouds: weapon.clouds, cloudR: weapon.cloudR, throwTo: weapon.throwTo,
     falloff: weapon.falloff, area: flag(weapon.area), arc: flag(weapon.arc), top: flag(weapon.top), still: flag(weapon.still), flat: flag(weapon.flat), dart: flag(weapon.dart), airburst: flag(weapon.airburst),
     quiet: flag(weapon.quiet), suicide: flag(weapon.suicide), antiAir: flag(weapon.antiAir), airOnly: flag(weapon.airOnly), points: weapon.points,
+    magazine: weapon.magazine, spares: weapon.spares, spends: weapon.spends, reload: weapon.reload, kg: weapon.kg, kgEach: weapon.kgEach,
 });
 
 const jobsOf = id => JOBS[id] || (SOLDIERS[id] && [SOLDIERS[id].job]);
@@ -156,7 +158,7 @@ const kindRecord = (id, kind) => record({
     faction: `Faction::${kind.side}`, inf: flag(kind.inf), air: flag(kind.air), high: flag(kind.high), swims: flag(kind.swims), team: flag(kind.team),
     men: kind.men, hp: kind.hp, armour: list(kind.armour), move: kind.move, drive: `Drive::${pascal(kind.drive)}`, seats: kind.seats,
     sight: kind.sight, radar: kind.radar, sense: kind.sense, eye: kind.eye, size: kind.size, post: kind.post,
-    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, weapons: kind.weapons.length ? `${id}Weapons` : undefined, jobs: jobsOf(id) && `${id}Jobs`,
+    drones: kind.drones && `DroneLoad{${kindId(kind.drones.k)}, ${kind.drones.n}}`, weapons: kind.weapons.length ? `${id}Weapons` : undefined, jobs: jobsOf(id) && `${id}Jobs`, gear: kind.gear && `${id}Gear`,
     worth: WORTH[id] ?? kind.worth, price: PRICE[id] ?? DRONE_PRICE[id] ?? kind.price,
 });
 
@@ -165,10 +167,12 @@ function writeUnits() {
     const arrays = kinds.flatMap(([id, kind]) => [
         ...(kind.weapons.length ? [`constexpr Weapon ${id}Weapons[] = {\n${kind.weapons.map(weapon => `    ${weaponRecord(weapon)},\n`).join('')}};`] : []),
         ...(jobsOf(id) ? [`constexpr std::string_view ${id}Jobs[] = ${list(jobsOf(id).map(text))};`] : []),
+        ...(kind.gear ? [`constexpr Item ${id}Gear[] = ${list(kind.gear.map(item => `Item::${pascal(item)}`))};`] : []),
     ]);
     const forceArrays = [[FORCES, 'Forces'], [REINFORCEMENTS, 'Reinforcements']].flatMap(([table, name]) => Object.entries(table).map(([side, ids]) => `constexpr KindId ${side}${name}[] = ${list(ids.map(kindId))};`));
     write('Private/Generated/UnitData.cpp', `
 #include "../Tables.h"
+#include "Kombat/Kit.h"
 
 namespace kombat {
 namespace {
@@ -181,6 +185,9 @@ ${kinds.map(([id, kind]) => `    ${kindRecord(id, kind)},\n`).join('')}}}};
 constexpr EnumArray<PropId, PropKind> ALL_PROPS{{{
 ${Object.values(PROP_KINDS).map(({ n, w, l, h, solid }) => `    ${record({ name: text(n), halfWidth: w, halfLength: l, height: h, solid: flag(solid) })},\n`).join('')}}}};
 
+constexpr EnumArray<Item, ItemKind> ALL_ITEMS{{{
+${Object.values(ITEMS).map(({ n, tip, kg }) => `    {${text(n)}, ${text(tip)}, ${kg}},\n`).join('')}}}};
+
 ${forceArrays.join('\n')}
 constexpr std::span<const KindId> ALL_FORCES[] = ${forces(FORCES)};
 constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = ${forces(REINFORCEMENTS)};
@@ -189,6 +196,7 @@ constexpr std::span<const KindId> ALL_REINFORCEMENTS[] = ${forces(REINFORCEMENTS
 
 const UnitKind& kindOf(KindId kind) { return ALL_KINDS[kind]; }
 const PropKind& propKindOf(PropId prop) { return ALL_PROPS[prop]; }
+const ItemKind& detailsOf(Item item) { return ALL_ITEMS[item]; }
 std::span<const KindId> forcesOf(Faction faction) { return ALL_FORCES[static_cast<std::size_t>(faction)]; }
 std::span<const KindId> reinforcementsOf(Faction faction) { return ALL_REINFORCEMENTS[static_cast<std::size_t>(faction)]; }
 

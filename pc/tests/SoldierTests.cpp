@@ -19,6 +19,7 @@ Results woundsBy(KindId shooter, WeaponId id) {
         battle.rng = static_cast<std::uint32_t>(i * 7919 + 1);
         Unit& man = unitAt(battle, 0);
         man.uid = 1;
+        man.plates = 0;
         Action action;
         injure(battle, man, weapon(shooter, id), action);
         results.light += isOnField(battle, man);
@@ -33,6 +34,7 @@ struct Bedside {
     Battle battle = fight();
     Unit& medic() { return *std::ranges::find(battle.units, KindId::UaMedic, &Unit::kind); }
     Bedside() {
+        for (Unit& unit : battle.units) unit.traits = {};
         Unit& gunner = *std::ranges::find(battle.units, KindId::UaGunner, &Unit::kind);
         gunner.x = medic().x + 3;
         gunner.z = medic().z;
@@ -86,7 +88,7 @@ TEST("a wall helps against fire from its side only") {
     const Map& map = *mapOf(MapId::Village);
     const WallPost post = map.shelter.wallPosts[0][5];
     const Point behindWall = {post.x - post.outX * 60, post.z - post.outZ * 60}, inTheOpen = {post.x + post.outX * 60, post.z + post.outZ * 60};
-    CHECK(coverFrom(map, post, behindWall) >= .5 && coverFrom(map, post, inTheOpen) < .3);
+    CHECK(coverFrom(Field(map, {}), post, behindWall) >= .5 && coverFrom(Field(map, {}), post, inTheOpen) < .3);
 }
 
 TEST("suppression pins people, conscripts sooner than old hands, and wears off") {
@@ -98,7 +100,7 @@ TEST("suppression pins people, conscripts sooner than old hands, and wears off")
         target.skill = skill;
         const int id = target.id;
         const double move = moveOf(target);
-        CHECK(applyOrder(battle, order::Suppress{unitAt(battle, 0).id, WeaponId::Pk, {x + 146, z}}) && isNear(unitAt(battle, 0).points, 4));
+        CHECK(applyOrder(battle, order::Suppress{unitAt(battle, 0).id, WeaponId::Pk, {x + 146, z}}) && isNear(unitAt(battle, 0).points, 3));
         const Unit* after = findUnit(std::as_const(battle), id);
         if (!after) continue;
         CHECK(after->pressure > 0 && moveOf(*after) < move && nerveOf(*after) < 1);
@@ -142,7 +144,7 @@ TEST("a casualty can be carried home, at half the pace and with no hand free") {
     const double before = medic.left;
     CHECK(applyOrder(bed.battle, order::Lift{medic.id, bed.casualty().id}) && isNear(medic.points, 7) && medic.left < before * .7 / 2 + .01 && whyNoWeapon(medic, weapon(KindId::UaMedic, WeaponId::Ak)) == Refusal::HandsFull);
     refresh(medic);
-    CHECK(isNear(medic.left, 60 * (medic.trait == Trait::Legs ? 1.15 : 1) / 2, .6));
+    CHECK(isNear(medic.left, 60 / 2., .6));
     medic.left = 200;
     const CollectionPoint rear = bed.battle.collectionPoints.front();
     CHECK(rear.isRear && applyOrder(bed.battle, order::Move{medic.id, rear}));

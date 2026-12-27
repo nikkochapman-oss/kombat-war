@@ -1,5 +1,7 @@
 # The campaign of the PC version
 
+**On its way out.** The campaign on the district map, `PC_CAMPAIGN_MAP.md`, replaces these eight battles as soon as the battle speaks its language (`Kombat/District/BattleContract.h`). Until then this one stays playable.
+
 A small army that gets better against a large one that does not. Nicholas, 26 December 2026: it is not meant to be balanced like a single battle.
 
 All of this is in `pc/KombatWar/Source/KombatRules`. The phone game keeps its own, older campaign.

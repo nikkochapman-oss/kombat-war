@@ -290,6 +290,12 @@ Client.createPlayback = ({ timeline, camera, effects, audio, labels, figures, te
             await land(scene);
             if (say(id, 'Light wound', false)) await wait(250);
         },
+        async stopped(scene, { id }) {
+            await land(scene);
+            if (say(id, 'The plate holds', true)) await wait(250);
+        },
+        async wild(scene, { id }) { say(id, 'Off the leash', false); },
+        async calledback(scene, { id }) { say(id, 'Called back', true); },
         async broken(scene, { id, text }) {
             await land(scene);
             if (say(id, text, false)) await wait(350);
