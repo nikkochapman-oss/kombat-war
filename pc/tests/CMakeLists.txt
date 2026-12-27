@@ -19,6 +19,9 @@ endif()
 if(SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -g)
     add_link_options(-fsanitize=address,undefined)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        add_compile_options(-Wno-array-bounds -Wno-stringop-overread) # g++ 13 sees faults in lists of one entry that are not there. The sanitizer itself finds the real ones
+    endif()
 endif()
 
 set(RULES ${CMAKE_CURRENT_SOURCE_DIR}/../KombatWar/Source/KombatRules)
