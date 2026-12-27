@@ -312,7 +312,7 @@ TEST("in the assault everybody is there from the start, and the rest fall back w
     Battle battle = fight(3, TestMission::Assault);
     const auto enemies = [&] { return std::ranges::count(battle.units, 1, &Unit::side); };
     const auto sent = enemies();
-    CHECK(sent >= 12 && battle.plan->waves.empty());
+    CHECK(sent >= 12);
     while (!battle.over) {
         battle.units.erase(std::ranges::find(battle.units, 1, &Unit::side));
         checkVictory(battle);
@@ -320,14 +320,23 @@ TEST("in the assault everybody is there from the start, and the rest fall back w
     CHECK(battle.over->winner == 0 && battle.over->why == Ending::Broken && enemies() > 2 && enemies() < sent / 2);
 }
 
-TEST("the attackers start out of sight of most of the enemy") {
-    const Battle battle = fight(1, TestMission::Assault);
-    for (const Unit& unit : battle.units) {
-        if (unit.uid && !unit.isAllied) CHECK(std::ranges::count_if(battle.units, [&](const Unit& foe) { return foe.side == 1 && hasLine(battle, foe, unit); }) <= 3);
+TEST("the attackers start unseen, and a round of waiting costs them nobody") {
+    for (std::uint32_t seed = 1; seed <= 10; seed++) {
+        Battle battle = fight(seed, TestMission::Assault);
+        const auto isOfTheGroup = [](const Unit& unit) { return unit.uid && !unit.isAllied; };
+        for (const Unit& unit : battle.units) {
+            if (isOfTheGroup(unit)) CHECK(std::ranges::none_of(battle.units, [&](const Unit& foe) { return foe.side == 1 && hasLine(battle, foe, unit); }));
+        }
+        Commander everybodyElse;
+        while (battle.turn == 1) {
+            const bool isMyTurn = std::ranges::any_of(active(battle), [&](const Unit* unit) { return unit->side == 0 && !unit->isAllied; });
+            if (isMyTurn || !everybodyElse.step(battle)) applyOrder(battle, order::End{});
+        }
+        CHECK(std::ranges::count_if(battle.units, isOfTheGroup) == std::ssize(testGroup()));
     }
 }
 
-TEST("the defenders stay near their places, all but the vehicle that goes out to meet the attack") {
+TEST("the defenders stay near their places") {
     Battle battle = fight(4, TestMission::Assault);
     for (int round = 0; round < 3 && !battle.over; round++) {
         applyOrder(battle, order::End{});

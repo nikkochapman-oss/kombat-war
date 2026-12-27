@@ -95,21 +95,26 @@ Plan holdTheSquare() {
     return plan;
 }
 
-/** The group starts behind a farmhouse, out of most of the enemy's sight. He is there from the start, dug in round the square, and falls back once enough of his people are lost. */
+/**
+ * House by house from the west end of the village. Nobody sees the group where it starts, with the tank beside it. The enemy is
+ * dug in round the square and falls back once enough of his people are lost. His carrier comes only after a few rounds.
+ */
 Plan takeTheSquare() {
-    Plan plan = planFor({440, 879});
+    Plan plan = planFor({352, 736});
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 1;
     plan.breaksAt = .7;
-    addGroup(plan.forces[0], {{{436, 849}, {432, 849}, {428, 849}, {436, 853}, {432, 853}, {428, 853}}});
-    addAllies(plan.forces[0], {{{582, 873}, T64}, {{583, 862}, UaLeader}, {{579, 862}, UaRifle}, {{575, 862}, UaGunner}, {{651, 868}, UaRifle}, {{647, 871}, UaRifle}});
+    addGroup(plan.forces[0], {{{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}}});
+    addAllies(plan.forces[0], {{{352, 693}, T64}, {{347, 700}, UaLeader}, {{347, 707}, UaRifle}, {{347, 714}, UaGunner}, {{348, 721}, UaRifle}, {{353, 724}, UaRifle}});
 
     std::vector<PlannedUnit>& enemies = plan.forces[1];
-    addEnemies(enemies, CONSCRIPT, {{{436, 740}, RuRifle}, {{468, 748}, RuRifle}, {{526, 746}, RuRifle}, {{612, 756}, RuRifle}, {{400, 734}, RuRifle}, {{504, 742}, RuRifle}, {{642, 760}, RuRifle}});
-    addEnemies(enemies, RESERVIST, {{{446, 718}, RuRifle}, {{560, 740}, RuRifle}, {{520, 690}, RuRocket}, {{606, 742}, RuRocket}});
-    addEnemies(enemies, SEASONED, {{{530, 712}, RuGunner}, {{468, 722}, RuGunner}, {{578, 728}, RuGunner}, {{480, 684}, RuRifle}, {{556, 684}, RuRocket}, {{428, 668}, RuRifle}});
-    addEnemies(enemies, REGULAR, {{{498, 664}, Btr}});
+    addEnemies(enemies, CONSCRIPT, {{{446, 712}, RuRifle}, {{470, 748}, RuRifle}, {{504, 742}, RuRifle}, {{526, 746}, RuRifle}, {{560, 740}, RuRifle}});
+    addEnemies(enemies, RESERVIST, {{{466, 734}, RuRifle}, {{560, 726}, RuRifle}, {{520, 690}, RuRocket}});
+    addEnemies(enemies, SEASONED, {{{530, 712}, RuGunner}, {{478, 740}, RuGunner}, {{500, 684}, RuRifle}, {{556, 684}, RuRocket}, {{468, 648}, RuRifle}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = true;
+    Wave help{4, {}};
+    addEnemies(help.units, REGULAR, {{{640, 706}, Btr}});
+    plan.waves = {help};
     return plan;
 }
 

@@ -1,0 +1,716 @@
+{
+  "voices": {
+    "calm": "Has seen it before and wastes no breath.",
+    "new": "Not here for long. Says too much or nothing.",
+    "gruff": "Older, short, a little rude, means well.",
+    "dry": "Makes it smaller than it is.",
+    "leader": "Whoever leads the group.",
+    "any": "Fits everybody.",
+    "net": "Correct radio traffic, whoever speaks."
+  },
+  "placeholders": {
+    "direction": "north, south and so on, or left and right, with a capital as {Direction}",
+    "distance": "such as two hundred metres, with a capital as {Distance}",
+    "count": "a number in words, with a capital as {Count}",
+    "place": "the nearest named thing, such as well, barn or yellow house",
+    "name": "first name of one of our people",
+    "you": "call sign of the station that is called",
+    "me": "call sign of the station that speaks",
+    "minutes": "a number in words, two or more, with a capital as {Minutes}",
+    "what": "kind of vehicle, with a capital as {What}",
+    "he": "he or she, for one of our people, with a capital as {He}",
+    "him": "him or her",
+    "his": "his or her"
+  },
+  "battle": {
+    "enemySeen": {
+      "when": "somebody sees an enemy for the first time",
+      "lines": [
+        {"voice": "calm", "text": "Contact, {direction}, {distance}."},
+        {"voice": "calm", "text": "{Count} of them, {direction}. Not looking at us."},
+        {"voice": "new", "text": "There. There, by the {place}."},
+        {"voice": "new", "text": "I see one. I think I see one."},
+        {"voice": "gruff", "text": "{Direction}. Wake up."},
+        {"voice": "dry", "text": "We have guests. {Direction}."},
+        {"voice": "leader", "text": "Everybody still. {Direction}, {distance}."},
+        {"voice": "any", "text": "Man at the {place}."}
+      ]
+    },
+    "fpvClose": {
+      "when": "an attack drone comes near",
+      "lines": [
+        {"voice": "calm", "text": "FPV, close, {direction}."},
+        {"voice": "calm", "text": "Drone. Inside, now."},
+        {"voice": "new", "text": "Drone. Drone. Where do I go?"},
+        {"voice": "new", "text": "I can hear it. I cannot see it."},
+        {"voice": "gruff", "text": "Roof. Get under a roof."},
+        {"voice": "dry", "text": "That one is for us."},
+        {"voice": "leader", "text": "Off the street, all of you."},
+        {"voice": "any", "text": "It has seen us."}
+      ]
+    },
+    "droneWatching": {
+      "when": "a reconnaissance drone circles overhead",
+      "lines": [
+        {"voice": "calm", "text": "Something is watching us. High up."},
+        {"voice": "calm", "text": "It is circling. Three minutes, then they fire."},
+        {"voice": "new", "text": "Is that ours?"},
+        {"voice": "gruff", "text": "Stop walking about."},
+        {"voice": "dry", "text": "Smile. Somebody is filming."},
+        {"voice": "leader", "text": "We are seen. Everybody changes place."}
+      ]
+    },
+    "shellsIncoming": {
+      "when": "shells are on their way or land close",
+      "lines": [
+        {"voice": "calm", "text": "Incoming."},
+        {"voice": "calm", "text": "Down. That one is close."},
+        {"voice": "new", "text": "Is that coming here?"},
+        {"voice": "gruff", "text": "Flat. Flatter."},
+        {"voice": "dry", "text": "Too short. The next one will not be."},
+        {"voice": "leader", "text": "Stay down. Count them."},
+        {"voice": "leader", "text": "Now, before the next. Move."}
+      ]
+    },
+    "tankSeen": {
+      "when": "a tank comes into sight",
+      "lines": [
+        {"voice": "calm", "text": "Tank, {direction}. Turret is turned away."},
+        {"voice": "calm", "text": "Tank. It has not seen us."},
+        {"voice": "new", "text": "That is a tank. That is really a tank."},
+        {"voice": "gruff", "text": "Tank. Rockets forward, the rest shut up."},
+        {"voice": "dry", "text": "Somebody ordered something heavy."},
+        {"voice": "leader", "text": "Tank, {direction}. Keep away from the front of it."},
+        {"voice": "any", "text": "Tank. Get off the road."}
+      ]
+    },
+    "vehicleSeen": {
+      "when": "another enemy vehicle comes into sight",
+      "lines": [
+        {"voice": "calm", "text": "Carrier, {direction}. Seven in the back, if it is full."},
+        {"voice": "new", "text": "Something on wheels. Eight wheels."},
+        {"voice": "gruff", "text": "Tin box, {direction}."},
+        {"voice": "leader", "text": "Vehicle first, then whoever gets out."},
+        {"voice": "any", "text": "Engine. {Direction}."}
+      ]
+    },
+    "pinned": {
+      "when": "somebody is pinned by fire",
+      "lines": [
+        {"voice": "calm", "text": "I cannot get up here."},
+        {"voice": "calm", "text": "They have me. Somebody else has to move."},
+        {"voice": "new", "text": "I cannot. I cannot."},
+        {"voice": "new", "text": "They are shooting at me. Only at me."},
+        {"voice": "gruff", "text": "I am staying down. Do something."},
+        {"voice": "dry", "text": "I am going to lie here for a while."}
+      ]
+    },
+    "iAmHit": {
+      "when": "the speaker is hit",
+      "lines": [
+        {"voice": "calm", "text": "I am hit. Leg. I can wait."},
+        {"voice": "calm", "text": "Hit. I am still here."},
+        {"voice": "new", "text": "I am, I think I am hit."},
+        {"voice": "new", "text": "It does not hurt. Why does it not hurt?"},
+        {"voice": "gruff", "text": "Damn. Arm."},
+        {"voice": "dry", "text": "That was me."},
+        {"voice": "any", "text": "Hit."}
+      ]
+    },
+    "friendHit": {
+      "when": "somebody else is hit",
+      "lines": [
+        {"voice": "calm", "text": "{name} is down. {He} is in the open."},
+        {"voice": "calm", "text": "Man down, by the {place}."},
+        {"voice": "new", "text": "{name}? {name}."},
+        {"voice": "new", "text": "{He} fell. {He} just fell."},
+        {"voice": "gruff", "text": "Do not stare. Get {him}."},
+        {"voice": "leader", "text": "Who is closest to {name}?"},
+        {"voice": "leader", "text": "Smoke, then get {name}."},
+        {"voice": "any", "text": "{name} is hit."}
+      ]
+    },
+    "helping": {
+      "when": "somebody treats a casualty",
+      "lines": [
+        {"voice": "calm", "text": "Tourniquet is on."},
+        {"voice": "calm", "text": "Press here. Harder."},
+        {"voice": "new", "text": "What do I do? Tell me what to do."},
+        {"voice": "new", "text": "Is this right? Somebody say if this is right."},
+        {"voice": "gruff", "text": "Stop looking at it. Look at me."},
+        {"voice": "dry", "text": "You have more of that than you think."},
+        {"voice": "any", "text": "I have you."}
+      ]
+    },
+    "dragging": {
+      "when": "a casualty is dragged or carried",
+      "lines": [
+        {"voice": "calm", "text": "Three more metres."},
+        {"voice": "calm", "text": "Hold on to my strap."},
+        {"voice": "gruff", "text": "What have you been eating?"},
+        {"voice": "new", "text": "{He} is heavy. {He} is so heavy."},
+        {"voice": "any", "text": "Nearly there."}
+      ]
+    },
+    "moving": {
+      "when": "somebody runs to the next cover",
+      "lines": [
+        {"voice": "calm", "text": "Moving."},
+        {"voice": "calm", "text": "Going to the {place}."},
+        {"voice": "new", "text": "I am going. Am I going?"},
+        {"voice": "gruff", "text": "Out of the way."},
+        {"voice": "leader", "text": "Next cover, the {place}. One at a time."},
+        {"voice": "any", "text": "Going."}
+      ]
+    },
+    "covering": {
+      "when": "somebody covers the others",
+      "lines": [
+        {"voice": "calm", "text": "I have the street."},
+        {"voice": "calm", "text": "Go. I have you."},
+        {"voice": "new", "text": "I am looking. Go."},
+        {"voice": "gruff", "text": "Run, I will not wait all day."},
+        {"voice": "dry", "text": "Take your time. Not that much time."},
+        {"voice": "any", "text": "Covering."}
+      ]
+    },
+    "reloading": {
+      "when": "somebody reloads",
+      "lines": [
+        {"voice": "calm", "text": "Changing magazine."},
+        {"voice": "calm", "text": "Empty. Cover me."},
+        {"voice": "new", "text": "Wait, wait, I have to load."},
+        {"voice": "gruff", "text": "Belt. Give me the belt."},
+        {"voice": "any", "text": "Loading."},
+        {"voice": "any", "text": "Loaded."}
+      ]
+    },
+    "fewRoundsLeft": {
+      "when": "somebody is running out of ammunition",
+      "lines": [
+        {"voice": "calm", "text": "Two magazines."},
+        {"voice": "calm", "text": "One more belt after this."},
+        {"voice": "new", "text": "I have nothing left. Who has something?"},
+        {"voice": "gruff", "text": "I will be throwing bricks soon."},
+        {"voice": "leader", "text": "Single shots from now on."},
+        {"voice": "any", "text": "One magazine."}
+      ]
+    },
+    "grenadeOut": {
+      "when": "somebody throws a grenade",
+      "lines": [
+        {"voice": "calm", "text": "Grenade. Heads in."},
+        {"voice": "new", "text": "I am throwing it."},
+        {"voice": "gruff", "text": "Mind your ears."},
+        {"voice": "any", "text": "Grenade."},
+        {"voice": "any", "text": "One is going in."}
+      ]
+    },
+    "grenadeIn": {
+      "when": "an enemy grenade lands close",
+      "lines": [
+        {"voice": "any", "text": "Grenade."},
+        {"voice": "any", "text": "Away from it."},
+        {"voice": "any", "text": "Behind the wall."},
+        {"voice": "new", "text": "What is that?"},
+        {"voice": "gruff", "text": "Out."}
+      ]
+    },
+    "smokeOut": {
+      "when": "somebody throws smoke",
+      "lines": [
+        {"voice": "calm", "text": "Smoke. Give it a moment."},
+        {"voice": "calm", "text": "Smoke is out. The wind is wrong."},
+        {"voice": "gruff", "text": "Now or never. It will not get thicker."},
+        {"voice": "leader", "text": "Wait for the smoke. Now."}
+      ]
+    },
+    "rocketOut": {
+      "when": "somebody fires a rocket or missile",
+      "lines": [
+        {"voice": "calm", "text": "Clear behind me?"},
+        {"voice": "calm", "text": "Rocket."},
+        {"voice": "new", "text": "Is anybody behind me? Is anybody behind me?"},
+        {"voice": "gruff", "text": "Behind me, get lost."},
+        {"voice": "any", "text": "Firing."}
+      ]
+    },
+    "enemyDown": {
+      "when": "an enemy is hit and falls",
+      "lines": [
+        {"voice": "calm", "text": "He is down."},
+        {"voice": "calm", "text": "One down at the {place}."},
+        {"voice": "new", "text": "I think I hit him."},
+        {"voice": "new", "text": "He is not getting up."},
+        {"voice": "gruff", "text": "That is one."},
+        {"voice": "any", "text": "Down."}
+      ]
+    },
+    "missed": {
+      "when": "a shot goes wide",
+      "lines": [
+        {"voice": "calm", "text": "Left of him."},
+        {"voice": "calm", "text": "High."},
+        {"voice": "new", "text": "I had him."},
+        {"voice": "gruff", "text": "Barn. Door."},
+        {"voice": "dry", "text": "He heard it, at least."}
+      ]
+    },
+    "sectorTaken": {
+      "when": "somebody takes a sector of fire",
+      "lines": [
+        {"voice": "calm", "text": "From the {place} to the corner. Mine."},
+        {"voice": "calm", "text": "I have it. Nobody crosses."},
+        {"voice": "new", "text": "From there to there. Right."},
+        {"voice": "gruff", "text": "Nobody gets past me."},
+        {"voice": "leader", "text": "Your left is the {place}, your right is the corner."}
+      ]
+    },
+    "holdFire": {
+      "when": "the order to hold fire",
+      "lines": [
+        {"voice": "calm", "text": "Not yet."},
+        {"voice": "calm", "text": "Let them come."},
+        {"voice": "new", "text": "How close?"},
+        {"voice": "gruff", "text": "Finger off."},
+        {"voice": "leader", "text": "Nobody fires. This is not all of them."},
+        {"voice": "leader", "text": "They want to see who shoots. Let them wait."}
+      ]
+    },
+    "ambushed": {
+      "when": "the group walks into an ambush",
+      "lines": [
+        {"voice": "calm", "text": "Window, {direction}. Upstairs."},
+        {"voice": "new", "text": "Where from? Where is it coming from?"},
+        {"voice": "gruff", "text": "Off the street."},
+        {"voice": "leader", "text": "Behind the wall, all of you."},
+        {"voice": "any", "text": "Contact. Close."}
+      ]
+    },
+    "roomClear": {
+      "when": "a room has been searched and is empty",
+      "lines": [
+        {"voice": "calm", "text": "Nobody in here."},
+        {"voice": "calm", "text": "Clear. The cellar is still to do."},
+        {"voice": "new", "text": "It is empty. I think it is empty."},
+        {"voice": "gruff", "text": "Nothing. Only a cat."},
+        {"voice": "dry", "text": "Nice kitchen."}
+      ]
+    },
+    "voicesInside": {
+      "when": "somebody hears people in the next room",
+      "lines": [
+        {"voice": "calm", "text": "Two voices. Behind this wall."},
+        {"voice": "new", "text": "There is somebody in there."},
+        {"voice": "gruff", "text": "Shh."},
+        {"voice": "any", "text": "Listen."}
+      ]
+    },
+    "mineFound": {
+      "when": "somebody finds a mine or a tripwire",
+      "lines": [
+        {"voice": "calm", "text": "Stop. Nobody moves a foot."},
+        {"voice": "calm", "text": "Mine. Walk back in your own tracks."},
+        {"voice": "new", "text": "There is a wire. There is a wire on my boot."},
+        {"voice": "gruff", "text": "Stand still, you idiot. Please."},
+        {"voice": "leader", "text": "Mine at the {place}. Everybody waits for the sapper."}
+      ]
+    },
+    "droneUp": {
+      "when": "the pilot launches a drone",
+      "lines": [
+        {"voice": "calm", "text": "It is up. I am blind now, watch the door."},
+        {"voice": "calm", "text": "Flying. Talk to me."},
+        {"voice": "new", "text": "Goggles on. Do not let anybody in."},
+        {"voice": "gruff", "text": "Nobody touches me now."},
+        {"voice": "any", "text": "In the air."}
+      ]
+    },
+    "droneHits": {
+      "when": "our drone reaches its target",
+      "lines": [
+        {"voice": "calm", "text": "Hit. It has stopped."},
+        {"voice": "calm", "text": "It went in at the back."},
+        {"voice": "new", "text": "Did you see that? I flew that."},
+        {"voice": "dry", "text": "Delivered."},
+        {"voice": "any", "text": "Hit."}
+      ]
+    },
+    "droneLost": {
+      "when": "our drone is lost",
+      "lines": [
+        {"voice": "calm", "text": "Picture is gone. Jammer, {direction}."},
+        {"voice": "calm", "text": "It hangs in the trees."},
+        {"voice": "new", "text": "It is snow. Only snow."},
+        {"voice": "gruff", "text": "Rubbish battery."},
+        {"voice": "any", "text": "Lost it."}
+      ]
+    },
+    "friendDead": {
+      "when": "one of ours is dead",
+      "lines": [
+        {"voice": "calm", "text": "{He} is gone."},
+        {"voice": "calm", "text": "Put a jacket over {him}."},
+        {"voice": "new", "text": "No. {He} was just talking."},
+        {"voice": "gruff", "text": "Close {his} eyes, somebody."},
+        {"voice": "leader", "text": "We come back for {him}. Now we go on."},
+        {"voice": "leader", "text": "Later. We will do that later. All of us."}
+      ]
+    },
+    "leaderDown": {
+      "when": "the leader is hit",
+      "lines": [
+        {"voice": "calm", "text": "{He} is down. I have the group until somebody better comes."},
+        {"voice": "new", "text": "Who is, who do we listen to now?"},
+        {"voice": "gruff", "text": "Listen to me. No, listen."},
+        {"voice": "any", "text": "The boss is hit."},
+        {"voice": "any", "text": "Who has the radio?"}
+      ]
+    },
+    "offTheLeash": {
+      "when": "people go off the leash after a good leader is killed",
+      "lines": [
+        {"voice": "calm", "text": "I am not staying here."},
+        {"voice": "calm", "text": "Do not call me back."},
+        {"voice": "new", "text": "They killed {him}. They killed {him}."},
+        {"voice": "gruff", "text": "Now they will get something."},
+        {"voice": "any", "text": "I am going in."}
+      ]
+    },
+    "rally": {
+      "when": "the leader steadies somebody",
+      "lines": [
+        {"voice": "leader", "text": "Look at me. Breathe out. Good."},
+        {"voice": "leader", "text": "{name}, you and me. To the {place}."},
+        {"voice": "leader", "text": "You are not hit. You are here. Get up."},
+        {"voice": "leader", "text": "They are lying down as well. Go on."},
+        {"voice": "leader", "text": "One thing at a time. Load."}
+      ]
+    },
+    "fallBack": {
+      "when": "the order to pull back",
+      "lines": [
+        {"voice": "calm", "text": "Back to the {place}, in pairs."},
+        {"voice": "new", "text": "Are we leaving?"},
+        {"voice": "gruff", "text": "Out. Now I mean it."},
+        {"voice": "leader", "text": "We are going back. Nobody stays here."},
+        {"voice": "leader", "text": "Back. Take {name} with you."}
+      ]
+    },
+    "fightOver": {
+      "when": "the fight is over",
+      "lines": [
+        {"voice": "calm", "text": "Quiet."},
+        {"voice": "calm", "text": "That was all of them. For now."},
+        {"voice": "new", "text": "Is it over?"},
+        {"voice": "new", "text": "My hands are shaking. Look."},
+        {"voice": "gruff", "text": "Anybody got a cigarette?"},
+        {"voice": "leader", "text": "Count yourselves. Out loud."}
+      ]
+    },
+    "fog": {
+      "when": "fog comes down",
+      "lines": [
+        {"voice": "calm", "text": "Nothing will fly in this."},
+        {"voice": "calm", "text": "Good for us. Good for them."},
+        {"voice": "new", "text": "I cannot see the next house."},
+        {"voice": "leader", "text": "Fog. If we want to go, we go now."}
+      ]
+    },
+    "enemyRuns": {
+      "when": "the enemy pulls back",
+      "lines": [
+        {"voice": "calm", "text": "They are going."},
+        {"voice": "calm", "text": "Let them. They will tell the others."},
+        {"voice": "new", "text": "They are running. They are really running."},
+        {"voice": "gruff", "text": "And do not come back."},
+        {"voice": "leader", "text": "Nobody goes after them."}
+      ]
+    }
+  },
+  "enemy": {
+    "enemyContact": {
+      "when": "they see us",
+      "lines": [{"voice": "any", "text": "There they are."}, {"voice": "any", "text": "Window. Second floor."}, {"voice": "any", "text": "Down."}]
+    },
+    "enemyMoves": {
+      "when": "they advance",
+      "lines": [{"voice": "leader", "text": "Forward. Keep your distance."}, {"voice": "leader", "text": "You two, go."}, {"voice": "new", "text": "Why us?"}]
+    },
+    "enemyHurt": {
+      "when": "one of them is hit",
+      "lines": [{"voice": "any", "text": "I am hit. Seryoga, I am hit."}, {"voice": "any", "text": "Help me."}, {"voice": "new", "text": "Mum."}]
+    },
+    "enemyBreaks": {
+      "when": "their leader is down or they pull back",
+      "lines": [
+        {"voice": "any", "text": "Where is the lieutenant?"},
+        {"voice": "any", "text": "Back. Back."},
+        {"voice": "new", "text": "I am not going out there again."}
+      ]
+    }
+  },
+  "net": {
+    "callForFire": {
+      "when": "we ask for artillery",
+      "lines": [
+        {"voice": "net", "text": "{you}, this is {me}. Fire mission, {place}, {count} men in the open."},
+        {"voice": "net", "text": "{you}, {me}. Fire on the {place}. Infantry digging in."},
+        {"voice": "net", "text": "{you}, {me}. Target at the {place}, one vehicle, standing."}
+      ]
+    },
+    "fireComing": {
+      "when": "the guns answer",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Shot out. {Minutes} minutes."},
+        {"voice": "net", "text": "{me}, {you}. On the way. Heads down."},
+        {"voice": "net", "text": "{me}, {you}. Three rounds, then nothing for a while."}
+      ]
+    },
+    "fireLate": {
+      "when": "the guns cannot fire yet",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Wait. The guns are moving."},
+        {"voice": "net", "text": "{me}, {you}. Not now. Somebody needs it more. Ask again in {minutes}."}
+      ]
+    },
+    "correction": {
+      "when": "we correct the fire",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. Left one hundred. Again."},
+        {"voice": "net", "text": "{you}, {me}. Short. Add fifty."},
+        {"voice": "net", "text": "{you}, {me}. That was good. Stay there."}
+      ]
+    },
+    "jammed": {
+      "when": "the enemy jams the net",
+      "lines": [
+        {"voice": "net", "text": "{you}, broken, say again."},
+        {"voice": "net", "text": "{you}, I hear every second word."},
+        {"voice": "net", "text": "If you hear me, press the button twice."}
+      ]
+    },
+    "tooMuchTalk": {
+      "when": "too much traffic, the enemy is listening",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Keep it short. We are not alone here."},
+        {"voice": "net", "text": "All stations, off the net unless you are bleeding."}
+      ]
+    },
+    "neighbourAskedYes": {
+      "when": "a neighbour we asked for help says yes",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Understood. We are coming, from {direction}. Do not shoot at us."},
+        {"voice": "net", "text": "{me}, {you}. We can do that. {Minutes} minutes."},
+        {"voice": "net", "text": "{me}, {you}. Our drone is free. Where do you want it?"},
+        {"voice": "net", "text": "{me}, {you}. We see your {place}. Keep your heads down, we are firing."}
+      ]
+    },
+    "neighbourAskedBusy": {
+      "when": "a neighbour we asked for help is busy",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Not yet. We have our own at the door."},
+        {"voice": "net", "text": "{me}, {you}. We are carrying two. After that."},
+        {"voice": "net", "text": "{me}, {you}. Our drone is over somebody else. Ask again in {minutes}."},
+        {"voice": "net", "text": "{me}, {you}. I hear you. I cannot leave here now."}
+      ]
+    },
+    "neighbourAskedCannot": {
+      "when": "a neighbour we asked for help cannot come",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. No. I have four people left who can walk."},
+        {"voice": "net", "text": "{me}, {you}. We cannot get across the road. I am sorry."},
+        {"voice": "net", "text": "{me}, {you}. No drones left. No rockets either."},
+        {"voice": "net", "text": "{me}, {you}. Negative. We are going back ourselves."}
+      ]
+    },
+    "neighbourAsksDrone": {
+      "when": "a drone team nearby asks us for help",
+      "lines": [
+        {"voice": "net", "text": "{you}, this is {me}. There is somebody on the stairs. Can you send two people?"},
+        {"voice": "net", "text": "{you}, {me}. They have found our cellar. We are not fighters, you know that."},
+        {"voice": "net", "text": "{you}, {me}. We are blind and it is close. Anything you have."}
+      ]
+    },
+    "neighbourAsksPlatoon": {
+      "when": "a platoon nearby asks us for help",
+      "lines": [
+        {"voice": "net", "text": "{you}, this is {me}. They are behind us now. Can you hold the {place}?"},
+        {"voice": "net", "text": "{you}, {me}. We have three we cannot carry alone."},
+        {"voice": "net", "text": "{you}, {me}. One machine gun at the {place} stops all of us. You can see it better."}
+      ]
+    },
+    "neighbourAsksVehicle": {
+      "when": "a vehicle crew nearby asks us for help",
+      "lines": [
+        {"voice": "net", "text": "{you}, this is {me}. Our track is off. Keep them away from us for {minutes} minutes."},
+        {"voice": "net", "text": "{you}, {me}. Tank at the {place}. We cannot see it and it can see us."},
+        {"voice": "net", "text": "{you}, {me}. We are out of the vehicle, on foot, three people, heading for you."}
+      ]
+    },
+    "weComeToHelp": {
+      "when": "we say yes to a neighbour",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are coming. Stay where you are."},
+        {"voice": "net", "text": "{you}, {me}. Two of us. {Minutes} minutes."},
+        {"voice": "net", "text": "{you}, {me}. We have the {place}. Go."}
+      ]
+    },
+    "weCannotHelp": {
+      "when": "we say no to a neighbour",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are pinned. I cannot."},
+        {"voice": "net", "text": "{you}, {me}. No. I have wounded here."},
+        {"voice": "net", "text": "{you}, {me}. I am too far away. I am sorry."},
+        {"voice": "net", "text": "{you}, {me}. Not now. Hold on."}
+      ]
+    },
+    "neighbourThanks": {
+      "when": "a neighbour thanks us",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. That was you, was it not? Thank you."},
+        {"voice": "net", "text": "{you}, {me}. All out. We owe you one."},
+        {"voice": "net", "text": "{you}, {me}. Everybody is alive. Tell your people."}
+      ]
+    },
+    "neighbourSilent": {
+      "when": "a neighbour no longer answers",
+      "lines": [
+        {"voice": "net", "text": "{you}, this is {me}."},
+        {"voice": "net", "text": "{you}, {me}. Answer."},
+        {"voice": "net", "text": "{you}, {me}. If you can hear me, we are still here."}
+      ]
+    },
+    "capturedVehicle": {
+      "when": "we come back in an enemy vehicle and warn our own side",
+      "lines": [
+        {"voice": "net", "text": "All stations, {me}. We are coming from {direction} in one of theirs. {What}. Do not fire."},
+        {"voice": "net", "text": "{you}, {me}. The {what} on the road is us. I say again, it is us."},
+        {"voice": "net", "text": "{you}, {me}. Ours are sitting on theirs. Yellow tape on the front. Hold your fire."}
+      ]
+    },
+    "capturedVehicleHeard": {
+      "when": "our own side answers",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. The {what} is you. Understood. Drive slowly and wave."},
+        {"voice": "net", "text": "{me}, {you}. Everybody knows. Everybody I can reach."},
+        {"voice": "net", "text": "{me}, {you}. Stop at the {place} and get out one by one."}
+      ]
+    },
+    "comingHome": {
+      "when": "the group comes back through our own line",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are coming in, {count} people, by the {place}."},
+        {"voice": "net", "text": "{you}, {me}. We are on the way back, {count} of us."},
+        {"voice": "net", "text": "{you}, {me}. One of us is walking slowly. Wait for {him}."}
+      ]
+    },
+    "woundedComing": {
+      "when": "a casualty is on his way to a collection point",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. One on a stretcher, two walking. Have blankets ready."},
+        {"voice": "net", "text": "{you}, {me}. {name} is on the way to you. {He} is awake."}
+      ]
+    },
+    "overrun": {
+      "when": "the enemy is at a collection point",
+      "lines": [
+        {"voice": "net", "text": "All stations, they are at the {place}. We have wounded here."},
+        {"voice": "net", "text": "{you}, {me}. We cannot move them. Come back."}
+      ]
+    },
+    "supplyDrone": {
+      "when": "a drone or ground robot brings supplies",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Look up. That one is ours, it has your batteries."},
+        {"voice": "net", "text": "{me}, {you}. Two boxes by the {place}. Water and magazines."}
+      ]
+    },
+    "brigadeOrder": {
+      "when": "brigade speaks at the start of a mission",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. You have the {place}. Do what you can, and bring them back."},
+        {"voice": "net", "text": "{me}, {you}. Nobody else is near enough. I would not ask otherwise."},
+        {"voice": "net", "text": "{me}, {you}. It is your decision how. Tell me when it is done."}
+      ]
+    },
+    "holdAtAnyCost": {
+      "when": "brigade orders us to hold whatever it costs",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. You stay at the {place}. Whatever it costs. I know what I am saying."},
+        {"voice": "net", "text": "{me}, {you}. Nobody goes back today. Not you either."},
+        {"voice": "net", "text": "{me}, {you}. If the {place} goes, the road goes. Hold it."},
+        {"voice": "net", "text": "{me}, {you}. Hold. I have nobody to send you, and I am telling you now."}
+      ]
+    },
+    "holdAtAnyCostHeard": {
+      "when": "we answer the order to hold whatever it costs",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. Understood. We are staying."},
+        {"voice": "net", "text": "{you}, {me}. I heard you. Send water, if you can."},
+        {"voice": "net", "text": "{you}, {me}. We hold. Write down who gave the order."}
+      ]
+    },
+    "leaveAgainstOrder": {
+      "when": "we leave although we were ordered to hold",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are coming out. All of us who can still be carried."},
+        {"voice": "net", "text": "{you}, {me}. I have the order. I am not doing it."},
+        {"voice": "net", "text": "{you}, {me}. We are leaving the {place}. It was my decision, nobody else's."},
+        {"voice": "net", "text": "{you}, {me}. There is nothing left here to hold it with. We are going."}
+      ]
+    },
+    "leaveAgainstOrderHeard": {
+      "when": "brigade answers when we leave against the order",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. You had an order."},
+        {"voice": "net", "text": "{me}, {you}. Then they have it by tonight. Bring your people in."},
+        {"voice": "net", "text": "{me}, {you}. I cannot stop you from here. We will talk about it."},
+        {"voice": "net", "text": "{me}, {you}. Noted. Which way are you coming?"}
+      ]
+    },
+    "pullOutOrder": {
+      "when": "brigade orders us to pull out",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. That was long enough. Get out of there."},
+        {"voice": "net", "text": "{me}, {you}. Leave the {place}. Take everybody, leave the rest."},
+        {"voice": "net", "text": "{me}, {you}. You can go now. I mean go, not look round once more."},
+        {"voice": "net", "text": "{me}, {you}. We are ready behind you. Come back."}
+      ]
+    },
+    "pullOutHeard": {
+      "when": "we answer the order to pull out",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. Understood. We are going."},
+        {"voice": "net", "text": "{you}, {me}. Gladly."},
+        {"voice": "net", "text": "{you}, {me}. On our way. Tell your people not to shoot at us."}
+      ]
+    },
+    "stayedAndWon": {
+      "when": "we stayed although we could go, beat all of them and report it",
+      "lines": [
+        {"voice": "net", "text": "{you}, {me}. We are still at the {place}. They are not. No need to pull back."},
+        {"voice": "net", "text": "{you}, {me}. About the order to leave. There is nobody left to leave for."},
+        {"voice": "net", "text": "{you}, {me}. It is quiet here. You can keep the {place} on your map."},
+        {"voice": "net", "text": "{you}, {me}. We did not go. It is over, and we are still here."}
+      ]
+    },
+    "stayedAndWonHeard": {
+      "when": "brigade answers that report",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Say again?"},
+        {"voice": "net", "text": "{me}, {you}. I told you to go. Good. Stay where you are."},
+        {"voice": "net", "text": "{me}, {you}. Then I will rub out the line I have just drawn. How are your people?"},
+        {"voice": "net", "text": "{me}, {you}. All of them? Understood. I will remember that."}
+      ]
+    },
+    "brigadeAfter": {
+      "when": "brigade speaks after a mission",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. Well done. Sleep."},
+        {"voice": "net", "text": "{me}, {you}. We saw what you could not do. Nobody blames you for that."},
+        {"voice": "net", "text": "{me}, {you}. How many? I am sorry."}
+      ]
+    }
+  }
+}
