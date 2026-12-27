@@ -20,6 +20,7 @@ SAMPLER = {
     'Normal': unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
 }
 CUT_AT = .4  # leaves are solid where the opacity picture is above this
+DUST = (.33, .31, .27)  # what lies on every leaf at the end of a dry summer
 
 edit = unreal.MaterialEditingLibrary
 
@@ -76,6 +77,12 @@ def picture(nodes, parameter, texture):
 def build_parent(name, example, two_sided=False, cut_out=False):
     """The parent of all solid surfaces, or of all leaves. `example` is any texture set, needed for the materials to compile."""
     material = new_asset(f'{FOLDER}/{name}', unreal.Material, unreal.MaterialFactoryNew())
+    fill_parent(material, example, two_sided, cut_out)
+    return material
+
+
+def fill_parent(material, example, two_sided, cut_out):
+    """All the nodes of a parent material, in a material that has none."""
     material.set_editor_property('two_sided', two_sided)
     nodes = Nodes(material)
 
@@ -86,30 +93,38 @@ def build_parent(name, example, two_sided=False, cut_out=False):
     tinted = nodes.multiply((colour, 'RGB'), paint)
     roughness = nodes.multiply((orm, 'G'), nodes.add(unreal.MaterialExpressionScalarParameter, parameter_name='RoughnessScale', default_value=1))
 
+    if cut_out:
+        tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'])
     nodes.result(tinted, unreal.MaterialProperty.MP_BASE_COLOR)
     nodes.result(picture(nodes, 'Normal', example['normal']), unreal.MaterialProperty.MP_NORMAL, 'RGB')
     nodes.result(orm, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, 'R')
     nodes.result(orm, unreal.MaterialProperty.MP_METALLIC, 'B')
     nodes.result(roughness, unreal.MaterialProperty.MP_ROUGHNESS)
-    if cut_out:
-        make_leafy(material, nodes, tinted, example['opacity'])
     for usage in (unreal.MaterialUsage.MATUSAGE_NANITE, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES):
         edit.set_base_material_usage(material, usage)
     edit.recompile_material(material)
-    return material
 
 
-def make_leafy(material, nodes, colour, opacity):
-    """Cut out, lit through from behind, and moving in the wind."""
+def make_leafy(material, nodes, colour, roughness, opacity):
+    """Cut out, dry and dusty, and moving in the wind. Returns the colour and the roughness of the leaf as it is shown.
+
+    Fresh leaves let much light through and shine, which makes a whole field glow. These are faded, dull under their dust, and let little through.
+    """
     material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
     material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     material.set_editor_property('opacity_mask_clip_value', CUT_AT)
     nodes.result(picture(nodes, 'Opacity', opacity), unreal.MaterialProperty.MP_OPACITY_MASK, 'R')
-    nodes.result(nodes.multiply(colour, nodes.number(.6)), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    faded = nodes.add(unreal.MaterialExpressionDesaturation, [('', colour), ('Fraction', nodes.number(.3))])
+    dust = nodes.add(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*DUST, 1))
+    dusty = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', faded), ('B', dust)], const_alpha=.22)
+    dull = nodes.add(unreal.MaterialExpressionLinearInterpolate, [('A', roughness)], const_b=1, const_alpha=.7)
+    nodes.result(nodes.multiply(dusty, nodes.number(.12)), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    nodes.result(nodes.number(.2), unreal.MaterialProperty.MP_SPECULAR)
     place, time = nodes.add(unreal.MaterialExpressionWorldPosition), nodes.add(unreal.MaterialExpressionTime)
     sway = nodes.add(unreal.MaterialExpressionCustom, [('Place', place, 'XYZ'), ('Time', time)], description='Wind', code=WIND,
                      output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[custom_input('Place'), custom_input('Time')])
     nodes.result(sway, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return dusty, dull
 
 
 # Slow gusts that cross the map, and a quick flutter that differs from leaf to leaf. In cm.
