@@ -9,7 +9,9 @@ void giveUp(Battle& battle, Unit& unit, Action& action) {
     unit.hasGivenUp = true;
     unit.posture = Posture::Crouch;
     unit.sector.reset();
-    unit.points = unit.left = 0;
+    unit.points = 0;
+    letGo(battle, unit);
+    if (Unit* drone = droneOf(battle, unit)) destroy(battle, *drone, action, true);
     action.events.push_back(event::GaveUp{unit.id});
     guide(battle);
     checkVictory(battle);

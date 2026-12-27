@@ -157,6 +157,8 @@ bool isFrozen(const Unit& unit);
 /** A bullet, or a blast that would do so much damage, has hit a soldier. */
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
+/** Puts down the casualty that a soldier carries, if there is one. */
+void letGo(Battle& battle, Unit& unit);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** A round has gone by for everybody who is bleeding. */

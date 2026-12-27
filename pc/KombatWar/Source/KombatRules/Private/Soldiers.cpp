@@ -55,12 +55,6 @@ int roundsLeft(Severity severity) { return severity == Severity::Crippling ? 3 :
 
 Casualty* casualtyOf(Battle& battle, int id) { return const_cast<Casualty*>(findCasualty(std::as_const(battle), id)); }
 
-void letGo(Battle& battle, Unit& unit) {
-    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
-    unit.carrying = 0;
-    settle(unit); // he walks at his own pace again
-}
-
 void goDown(Battle& battle, Unit& unit, Severity severity, Action& action) {
     const std::string name = unit.crew.empty() ? "" : unit.crew[0];
     action.events.push_back(event::Down{unit.id, 0, name});
@@ -103,6 +97,13 @@ void die(Battle& battle, Casualty& casualty) {
     casualty.severity = Severity::Deadly;
     casualty.carrier = 0;
     battle.fallen.push_back({0, casualty.kind, casualty.name, kindOf(casualty.kind).jobs[0]});
+}
+
+/** Suppression is a long burst. */
+Weapon inSuppression(const Weapon& weapon) {
+    Weapon changed = weapon;
+    changed.spends *= 2;
+    return changed;
 }
 
 /** Does something solid stand here, big enough to hide behind? */
@@ -201,7 +202,7 @@ void calmDown(Unit& unit) { unit.pressure = std::max(0.0, unit.pressure - FORGOT
 
 Refusal whyNoSuppression(const Battle& battle, const Unit& unit, const Weapon& weapon, Point at) {
     if (!smallArmOf(weapon) || weapon.slot != WeaponSlot::Main || !isSoldier(unit)) return Refusal::NoMachineGun;
-    if (const Refusal refusal = whyNoWeapon(unit, weapon); refusal != Refusal::Allowed) return refusal;
+    if (const Refusal refusal = whyNoWeapon(unit, inSuppression(weapon)); refusal != Refusal::Allowed) return refusal;
     if (!isPoint(at)) return Refusal::OffTheMap;
     if (gap(unit, at) > weapon.range) return Refusal::OutOfRange;
     return hasLine(battle, unit, at) ? Refusal::Allowed : Refusal::LineBlocked;
@@ -213,9 +214,7 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
     const bool isAmbush = isAmbushing(battle, unit);
     spendTime(unit, weapon);
     unit.aim = math::atan2(at.x - unit.x, unit.z - at.z);
-    Weapon longBurst = weapon;
-    longBurst.spends *= 2;
-    spendRound(battle, unit, longBurst);
+    spendRound(battle, unit, inSuppression(weapon));
     note(battle, unit, &ServiceRecord::shots);
     Action action;
     action.events.push_back(event::Suppressed{unit.id, weapon.id, at});
@@ -310,6 +309,12 @@ std::optional<Outcome> doSetDown(Battle& battle, Unit& unit) {
     Action action;
     tell(action, event::Aid::SetDown, *casualty, unit.id);
     return Outcome{std::move(action.events)};
+}
+
+void letGo(Battle& battle, Unit& unit) {
+    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
+    unit.carrying = 0;
+    settle(unit); // he walks at his own pace again
 }
 
 void bringAlong(Battle& battle, Unit& unit, Action& action) {

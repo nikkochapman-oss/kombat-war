@@ -1,3 +1,4 @@
+#include "Kombat/TestBattle.h"
 #include "Scene.h"
 #include "Testing.h"
 
@@ -23,14 +24,17 @@ const Weapon& MACHINE_GUN = weapon(KindId::UaGunner, WeaponId::Pk);
 TEST("everybody carries what his weapons and his gear really weigh") {
     Position rifleman, gunner(KindId::UaGunner), launcher(KindId::UaRocket);
     CHECK(isNear(loadOf(rifleman.man()), 3.1 + 7 * .551 + 3.6 + 2 * .4 + 2 * .54 + 1.3 + 3 + 7 + .323));
-    CHECK(loadOf(rifleman.man()) < comfortableLoad(rifleman.man()) && loadOf(gunner.man()) > 28 && loadOf(launcher.man()) > 40);
+    CHECK(loadOf(rifleman.man()) < comfortableLoad(rifleman.man()) && loadOf(gunner.man()) > 28 && isNear(loadOf(launcher.man()), 2.7 + 7 * .551 + 12.5 + 2 * .4 + 1.3 + 3 + 7 + .323));
 }
 
 TEST("too much weight costs action points, and an ox feels it later than a runner") {
     Position position(KindId::UaRocket);
     Unit& man = position.man();
     const int laden = poolOf(man);
-    CHECK(laden == pointsAt(REGULAR) - 4);
+    CHECK(laden == pointsAt(REGULAR) - 1);
+    man.ammo[WeaponId::Nlaw] = 2;
+    CHECK(poolOf(man) == pointsAt(REGULAR) - 4);
+    man.ammo[WeaponId::Nlaw] = 1;
     man.traits[Ox] = true;
     CHECK(poolOf(man) > laden);
     man.traits = traitsOf({Runner});
@@ -64,6 +68,9 @@ TEST("aimed shots and snap shots save rounds, and suppression eats them") {
     const int id = gunner.id;
     CHECK(applyOrder(position.battle, order::Suppress{id, WeaponId::Pk, unitAt(position.battle, 2)}));
     CHECK(findUnit(position.battle, id)->loaded[WeaponId::Pk] == MACHINE_GUN.magazine - 2 * MACHINE_GUN.spends);
+    gunner.points = 10;
+    gunner.loaded[WeaponId::Pk] = MACHINE_GUN.spends;
+    CHECK(whyNoWeapon(gunner, MACHINE_GUN) == Refusal::Allowed && whyNoSuppression(position.battle, gunner, MACHINE_GUN, unitAt(position.battle, 2)) == Refusal::HasToReload);
 }
 
 TEST("whoever has time can reload before he has to, and quick hands do it in half of it") {
@@ -88,6 +95,21 @@ TEST("a machine gunner without belts is of use again once somebody brings him on
     friendly.ammo[WeaponId::Pk] = 1;
     friendly.z += 20;
     CHECK(whyNoHandover(friendly, gunner, WeaponId::Pk) == Refusal::TooFarAway);
+}
+
+TEST("in the test battle nobody is worn down by his kit, and the second missile comes from the machine gunner") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Assault, 1);
+    for (const Unit& unit : battle.units) {
+        if (isOurs(unit)) CHECK(poolOf(unit) >= pointsAt(unit.skill) - 1);
+    }
+    Unit& launcher = *std::ranges::find(battle.units, KindId::UaRocket, &Unit::kind);
+    Unit& gunner = *std::ranges::find_if(battle.units, [](const Unit& unit) { return isOurs(unit) && unit.kind == KindId::UaGunner; });
+    const Weapon& missile = weapon(KindId::UaRocket, WeaponId::Nlaw);
+    spendRound(battle, launcher, missile);
+    launcher.x = gunner.x + 2;
+    launcher.z = gunner.z;
+    CHECK(whyNoWeapon(launcher, missile) == Refusal::NoneLeft && applyOrder(battle, order::HandOver{gunner.id, launcher.id, WeaponId::Nlaw}));
+    CHECK(whyNoWeapon(launcher, missile) == Refusal::Allowed && gunner.ammo[WeaponId::Nlaw] == 0);
 }
 
 TEST("plates stop a rifle bullet twice at most, a machine gun once, and a heavy one never") {

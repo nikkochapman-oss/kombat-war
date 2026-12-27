@@ -11,19 +11,20 @@
 //   en.wikipedia.org/wiki/NLAW 12.5 kg, /M72_LAW 3.6 kg, /RPG-7: PG-7VL 2.6 kg, /M67_grenade 400 g, /RGN_hand_grenade 310 g, /M18_smoke_grenade 540 g
 // Rounds. A burst stands for the fire of about six seconds at the practical rate: ten rounds from a rifle, 25 from a machine gun.
 // `shots` are those of them that are aimed well enough to count. How many magazines somebody brings is ours.
+// One NLAW is all that a man can fight with: two make 44 kg, by ATP 3-21.18 a load for a march. Somebody else brings the second.
 const FOOT = { gear: ['helmet', 'vest', 'plates', 'radio'], inf: 1, men: 1, hp: 100, armour: [0, 0, 0, 0], move: 48, drive: 'foot', sight: 240, sense: 2, senseNote: 'Eyes, ears and binoculars', eye: 1.6, size: 1.5 };
 
 const AK = (n, kg, tip = 'The closer, the better.') => ({ kg, kgEach: .551, magazine: 30, spares: 6, spends: 10, reload: 2, id: 'ak', points: 5, n, short: n, icon: 'mg', slot: 'main', range: 230, acc: .46, shots: 3, dmg: 1, pen: 2, need: 'los', falloff: .8, tip });
 const PK = (n, kg) => ({ kg, kgEach: 3.4, magazine: 100, spares: 2, spends: 25, reload: 4, id: 'pk', points: 6, n, short: n, icon: 'mg', slot: 'main', range: 280, acc: .27, shots: 7, dmg: 6, pen: 3, need: 'los', falloff: .65, tip: 'Seven rounds. Keeps heads down over a whole patch of ground, and can lay a final protective line.' });
 const FRAG = (n, kgEach, blast) => ({ kgEach, id: 'frag', points: 4, n, short: 'Grenade', icon: 'he', slot: 'bonus', range: 32, acc: .8, scatter: 3, shots: 1, dmg: 4, pen: 3, blast, area: 1, arc: 1, need: 'los', ammo: 2, tip: 'Thrown over walls. Check who stands near.' });
 const SMOKE = n => ({ kgEach: .54, id: 'smokeg', points: 3, n, short: 'Smoke', icon: 'smoke', slot: 'bonus', range: 32, clouds: 1, cloudR: 11, area: 1, arc: 1, need: 'any', ammo: 2, tip: 'Nothing sees or aims through it for 2 rounds.' });
-const NLAW = { kgEach: 12.5, id: 'nlaw', points: 7, n: 'NLAW anti-tank missile', short: 'NLAW', icon: 'missile', slot: 'main', range: 260, min: 20, acc: .85, shots: 1, dmg: 66, pen: 68, blast: [3, 6, 9], need: 'los', ammo: 2, top: 1, tip: 'Flies over the tank and strikes its thin roof.' };
+const NLAW = { kgEach: 12.5, id: 'nlaw', points: 7, n: 'NLAW anti-tank missile', short: 'NLAW', icon: 'missile', slot: 'main', range: 260, min: 20, acc: .85, shots: 1, dmg: 66, pen: 68, blast: [3, 6, 9], need: 'los', ammo: 1, top: 1, tip: 'Flies over the tank and strikes its thin roof.' };
 const LAW = { kgEach: 3.6, id: 'law', points: 6, n: 'M72 light anti-tank weapon', short: 'M72', icon: 'heat', slot: 'main', range: 130, min: 10, acc: .72, shots: 1, dmg: 50, pen: 54, blast: [3, 5, 8], need: 'los', ammo: 1, area: 1, tip: 'Light and short-ranged. Good against light vehicles, and against a tank only from the side or behind.' };
 const RPG = { kg: 6.3, kgEach: 2.6, id: 'rpg', points: 7, n: 'RPG-7V2 with PG-7VL rocket', short: 'RPG-7V2', icon: 'heat', slot: 'main', range: 160, min: 12, acc: .66, shots: 1, dmg: 56, pen: 64, blast: [3, 6, 9], need: 'los', ammo: 2, area: 1, tip: 'Hits hard from the side. Weak against the front of a tank.' };
 
 // What else somebody wears and carries. Sources, read on 26 December 2026:
 //   helmet  en.wikipedia.org/wiki/Kaska-1M, size M
-//   vest, plates  rarog.ua/en/blog/skilky-maie-vazhyty-bronezhylet: a class 4 vest with steel plates 9.5 to 11.5 kg, each plate 3 to 4 kg
+//   vest, plates  rarog.ua/en/blog/skilky-maie-vazhyty-bronezhylet: a class 4 vest with metal plates 9.5 to 11.5 kg, each plate 3 to 4 kg
 //   radio   e-catalog.co.uk, a DMR handheld radio of the kind both armies use, 323 g
 const ITEMS = {
     helmet: { n: 'Helmet', kg: 1.3, tip: 'Stops splinters, not rifle bullets.' },

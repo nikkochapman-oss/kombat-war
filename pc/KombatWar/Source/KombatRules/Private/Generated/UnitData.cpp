@@ -155,7 +155,7 @@ constexpr std::string_view uaGunnerJobs[] = {"Machine gunner"};
 constexpr Item uaGunnerGear[] = {Item::Helmet, Item::Vest, Item::Plates, Item::Radio};
 constexpr Weapon uaRocketWeapons[] = {
     {.id = WeaponId::Ak, .name = "AKS-74U", .shortName = "AKS-74U", .tip = "Short and light, for a man who carries something heavier.", .icon = WeaponIcon::Mg, .slot = WeaponSlot::Main, .need = Need::Los, .range = 230, .acc = 0.46, .shots = 3, .dmg = 1, .pen = 2, .falloff = 0.8, .points = 5, .magazine = 30, .spares = 6, .spends = 10, .reload = 2, .kg = 2.7, .kgEach = 0.551},
-    {.id = WeaponId::Nlaw, .name = "NLAW anti-tank missile", .shortName = "NLAW", .tip = "Flies over the tank and strikes its thin roof.", .icon = WeaponIcon::Missile, .slot = WeaponSlot::Main, .need = Need::Los, .range = 260, .min = 20, .acc = 0.85, .shots = 1, .dmg = 66, .pen = 68, .blast = Rings{3, 6, 9}, .ammo = 2, .top = true, .points = 7, .kgEach = 12.5},
+    {.id = WeaponId::Nlaw, .name = "NLAW anti-tank missile", .shortName = "NLAW", .tip = "Flies over the tank and strikes its thin roof.", .icon = WeaponIcon::Missile, .slot = WeaponSlot::Main, .need = Need::Los, .range = 260, .min = 20, .acc = 0.85, .shots = 1, .dmg = 66, .pen = 68, .blast = Rings{3, 6, 9}, .ammo = 1, .top = true, .points = 7, .kgEach = 12.5},
     {.id = WeaponId::Frag, .name = "M67 fragmentation grenade", .shortName = "Grenade", .tip = "Thrown over walls. Check who stands near.", .icon = WeaponIcon::He, .slot = WeaponSlot::Bonus, .need = Need::Los, .range = 32, .acc = 0.8, .shots = 1, .dmg = 4, .pen = 3, .blast = Rings{5, 10, 15}, .scatter = 3, .ammo = 2, .area = true, .arc = true, .points = 4, .kgEach = 0.4},
 };
 constexpr std::string_view uaRocketJobs[] = {"NLAW gunner"};

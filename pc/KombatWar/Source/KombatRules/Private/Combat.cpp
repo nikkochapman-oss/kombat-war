@@ -77,8 +77,7 @@ double pastWalls(const Map& map, Point from, Point to) {
 
 bool isInBlast(const Weapon& weapon, Point at, const Unit& target) { return (!kindOf(target).air || weapon.airburst) && gap(at, target) <= weapon.blast->light + SQUAD_REACH; }
 
-/** What a blast does to a soldier of a squad. */
-/** `cameIn`: through the entrance of a dugout, and not onto its roof. */
+/** What a blast does to a soldier. `cameIn`: through the entrance of a dugout, and not onto its roof. */
 double blastOnMan(const Field& field, const Weapon& weapon, Point at, bool cameIn, const Unit& squad, const Soldier& man) {
     if (man.hp <= 0) return 0;
     const Map& map = field.map;

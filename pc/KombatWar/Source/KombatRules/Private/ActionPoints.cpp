@@ -61,6 +61,7 @@ int costOf(const Unit& unit, Deed deed) {
         case Deed::Lift: return has(unit, SoldierTrait::DragHim) ? 1 : 3;
         case Deed::Launch: return 6;
         case Deed::Establish: return isMedic(unit) ? 6 : 8;
+        case Deed::HandOver: return 2;
     }
     return 0;
 }

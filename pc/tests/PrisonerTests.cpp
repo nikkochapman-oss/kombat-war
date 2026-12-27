@@ -31,6 +31,19 @@ TEST("whoever has given up is out of the fight, and cannot be aimed at or hurt")
     CHECK(isOnField(battle, theirs) && !theirs.isHurt);
 }
 
+TEST("he lets go of a casualty, and his drone falls") {
+    Battle battle = encounter();
+    Unit &carrier = unitAt(battle, 0), &pilot = unitAt(battle, 1);
+    battle.casualties.push_back({carrier, 99, 2, KindId::UaRifle, "", Severity::Serious, 4, false, false, false, carrier.id});
+    carrier.carrying = 99;
+    const int drone = addUnit(battle, 1, KindId::Ghoul, {500, 500}).id;
+    findUnit(battle, drone)->pilot = pilot.id;
+    Action action;
+    giveUp(battle, carrier, action);
+    giveUp(battle, pilot, action);
+    CHECK(carrier.carrying == 0 && battle.casualties[0].carrier == 0 && !findUnit(battle, drone));
+}
+
 TEST("he does nothing more, and a side of which everybody has given up has lost") {
     Battle battle = encounter();
     Action action;

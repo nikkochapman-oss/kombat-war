@@ -11,7 +11,6 @@ constexpr double FIGHTING_LOAD = 24.5, ONE_POINT_MORE = 4.5; // kilograms
 constexpr int LEAST_POOL = 5;         // points that anybody has left, whatever he carries
 
 constexpr double HANDOVER_REACH = 4;  // metres
-constexpr int HANDOVER_POINTS = 2;
 
 // Class 4 plates stop rifle bullets up to 7.62 x 54 mm LPS and are tested with three shots (DSTU 8782:2018, rarog.ua, read on
 // 26 December 2026). Ours give way sooner, since nobody aims beside the last hit.
@@ -56,7 +55,8 @@ double loadOf(const Unit& unit) {
         const auto id = static_cast<WeaponId>(i);
         if (unit.ammo[id] == 0) continue;
         const Weapon* own = weaponOf(kindOf(unit), id);
-        kilograms += unit.ammo[id] * (own ? own : anyWeapon(id))->kgEach;
+        const Weapon* weapon = own ? own : anyWeapon(id);
+        kilograms += weapon ? unit.ammo[id] * weapon->kgEach : 0;
     }
     return kilograms;
 }
@@ -107,14 +107,14 @@ std::optional<Outcome> doReload(Battle& battle, Unit& unit, const Weapon& weapon
 Refusal whyNoHandover(const Unit& unit, const Unit& to, WeaponId weapon) {
     if (!isSoldier(unit) || !isSoldier(to) || unit.id == to.id || unit.side != to.side || !isFighting(to)) return Refusal::NotNow;
     if (!unit.ammo[weapon]) return Refusal::NoneLeft;
-    if (!canPay(unit, HANDOVER_POINTS)) return Refusal::NotEnoughTime;
+    if (!canPay(unit, costOf(unit, Deed::HandOver))) return Refusal::NotEnoughTime;
     return gap(unit, to) > HANDOVER_REACH ? Refusal::TooFarAway : Refusal::Allowed;
 }
 
 std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId weapon) {
     if (battle.over || !isActive(battle, unit) || whyNoHandover(unit, to, weapon) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::HandOver{unit.id, to.id, weapon});
-    pay(unit, HANDOVER_POINTS);
+    pay(unit, costOf(unit, Deed::HandOver));
     unit.ammo[weapon]--;
     to.ammo[weapon]++;
     return Outcome{{event::HandedOver{unit.id, to.id, weapon}}};
