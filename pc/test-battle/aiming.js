@@ -1,6 +1,6 @@
 // What an order would do, drawn on the ground before it is given: the way, the danger, the blast, the sector.
 /* global Client, THREE, surface */
-Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) => {
+Client.createAiming = ({ rules, scene, marks, standing, labels, figures, requestFrame }) => {
     const { PAINT } = marks;
     const LIFT = 0.8;
     const STEPS_ACROSS = 24;
@@ -62,6 +62,13 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
         clearList(sectors);
         for (const unit of state.units) if (unit.sector) drawSector(unit, unit.sector, unit.side ? THEIRS : OURS, sectors);
         requestFrame();
+    }
+
+    /** What stays on the ground whatever is being planned: places that people have dug, and in red where somebody off the leash will run. */
+    function showStanding(state) {
+        standing.clear();
+        for (const { x, z, r } of state.works) standing.ring(x, z, r - 0.3, r, PAINT.uncovered);
+        for (const { charge } of state.units) if (charge?.length) standing.ribbon(charge, 0.45, PAINT.dangerEdge);
     }
 
     const planned = [];
@@ -185,5 +192,5 @@ Client.createAiming = ({ rules, scene, marks, labels, figures, requestFrame }) =
         return odds;
     }
 
-    return { clear, showSectors, move, fireAtUnit, fireAtGround, suppress, sector, call, oddsFor };
+    return { clear, showSectors, showStanding, move, fireAtUnit, fireAtGround, suppress, sector, call, oddsFor };
 };
