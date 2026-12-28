@@ -404,7 +404,6 @@ void refresh(Unit& unit) {
     const double ready = isFrozen(unit) ? FROZEN : 1;
     unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
-    unit.waits = false;
     unit.left = moveOf(unit);
     if (usesPoints(unit)) unit.points = poolOf(unit) * ready, settle(unit);
     reloadIfEmpty(unit);

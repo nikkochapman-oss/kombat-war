@@ -242,7 +242,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 
 A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
-`TestBattle.cpp` puts all of this into five small missions, and `pc/test-battle` makes them playable in a browser.
+`TestBattle.cpp` puts all of this into six small missions, and `pc/test-battle` makes them playable in a browser.
 
 | Mission | What happens |
 | --- | --- |

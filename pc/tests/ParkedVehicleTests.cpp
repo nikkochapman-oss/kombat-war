@@ -258,6 +258,24 @@ TEST("a casualty who has been carried may still ride, but after that nobody take
     CHECK(applyOrder(yard.battle, order::GetIn{third.id, other.id, {}}) && whyNoDriving(other) != Refusal::Allowed && other.waits);
 }
 
+TEST("a guard who gets out after a ride does not walk on with his prisoner in the same turn, but alone he may") {
+    Yard yard;
+    yard.ally.x = 100;
+    static_cast<Point&>(yard.enemy) = {yard.gunner.x + 4, yard.gunner.z};
+    addUnit(yard.battle, 1, KindId::RuRifle, {900, 60});
+    const int guard = yard.gunner.id;
+    Action action;
+    giveUp(yard.battle, yard.enemy, action);
+    CHECK(applyOrder(yard.battle, order::Capture{guard, yard.enemy.id}) && yard.getIn(yard.gunner) && yard.getIn(yard.driver, DRIVER));
+    refresh(yard.vehicle);
+    CHECK(yard.drive(60));
+    for (Unit& rider : yard.vehicle.riders) rider.acted = 0; // both got in the round before
+    CHECK(applyOrder(yard.battle, order::GetOut{yard.vehicle.id, guard, {yard.vehicle.x, yard.vehicle.z + 10}}));
+    const Unit& out = *findUnit(std::as_const(yard.battle), guard);
+    CHECK(out.waits && out.left == 0 && out.points > 0);
+    CHECK(applyOrder(yard.battle, order::LeaveBe{guard}) && out.left > 0);
+}
+
 TEST("shots and kills from a taken vehicle are its gunner's, and those of the machine gun on the roof its commander's") {
     Yard yard;
     yard.ally.x = 100;
