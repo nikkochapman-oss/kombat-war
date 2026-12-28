@@ -175,6 +175,12 @@ public:
     }
 
 private:
+    /** What the ground, the weather and the night do to somebody without a name, on either side. */
+    Boost usualShape(KindId kind) const {
+        if (!kindOf(kind).inf) return {.move = VEHICLE_PACE};
+        return {.move = order.isMuddy ? IN_MUD : 1, .sight = viewOn(order, IN_THE_DARK)};
+    }
+
     // ── Theirs ──
 
     int addBand(Band band) {
@@ -188,8 +194,7 @@ private:
         unit.kind = kind;
         unit.skill = within(CONSCRIPT, skill, ELITE);
         unit.band = band;
-        if (kindOf(kind).inf) unit.boost = {.move = order.isMuddy ? IN_MUD : 1, .sight = viewOn(order, IN_THE_DARK)};
-        else unit.boost.move = VEHICLE_PACE;
+        unit.boost = usualShape(kind);
         return unit;
     }
 
@@ -293,8 +298,7 @@ private:
         unit.kind = kind;
         unit.isAllied = true;
         unit.band = band;
-        if (kindOf(kind).inf) unit.boost = {.move = order.isMuddy ? IN_MUD : 1, .sight = viewOn(order, IN_THE_DARK)};
-        else unit.boost.move = VEHICLE_PACE;
+        unit.boost = usualShape(kind);
         return unit;
     }
 
@@ -374,14 +378,14 @@ private:
         const std::vector<Point> places = field.arrive(lane, static_cast<std::size_t>(number), watchers);
         const bool isFirst = wave == 0, isColumn = isFirst && order.phase == Phase::Armour && order.enemy.vehicles;
         const bool canHide = order.phase == Phase::SmallGroups && order.enemy.skill >= REGULAR;
-        Band band{Way::Assault, {}, wave == 1 ? 1 + firstWave : 0};
+        Band band{Way::Assault, {}, wave == 1 ? firstWave : 0};
         if (isColumn) band = {Way::Column, {}};
         else if (isFirst && order.phase != Phase::Armour) band = {Way::Probe, {}};
         else if (!isFirst && canHide) band = {Way::Infiltrate, {field.nearest({field.middle.x + (lane < .5 ? -95 : 95), field.middle.z - 45})}};
-        const int number1 = addBand(std::move(band));
-        if (isFirst) firstWave = number1 - 1;
-        std::vector<PlannedUnit> units = squad(places, order.enemy.skill - (isFirst ? 1 : 0) + (wave == 2 ? 1 : 0), number1);
-        if (isColumn) units.insert(units.begin(), theirs(vehicleKind(0), field.nearest({places.front().x, field.area.top}, true), order.enemy.skill, number1));
+        const int bandNumber = addBand(std::move(band));
+        if (isFirst) firstWave = bandNumber;
+        std::vector<PlannedUnit> units = squad(places, order.enemy.skill - (isFirst ? 1 : 0) + (wave == 2 ? 1 : 0), bandNumber);
+        if (isColumn) units.insert(units.begin(), theirs(vehicleKind(0), field.nearest({places.front().x, field.area.top}, true), order.enemy.skill, bandNumber));
         plan.waves.push_back({round, std::move(units)});
     }
 
@@ -435,7 +439,7 @@ private:
         sneakIn();
         plan.goal.limit = SHORT_VISIT;
         plan.goal.r = 12;
-        plan.goal.name = "the house where he sleeps";
+        plan.goal.name = "the place where he sleeps";
         const Point bed = field.watch(Holder::Them, {field.middle.x, field.middle.z - 20}, 40, 1).front();
         static_cast<Point&>(plan.goal) = bed;
         if (order.isTargetThere) {
@@ -459,8 +463,7 @@ private:
         plan.goal.limit = SHORT_VISIT;
         const Point from = sneakIn();
         guard({field.middle.x, field.middle.z - 30}, 80);
-        const double share = .5;
-        const Point at = field.nearest({from.x + (field.middle.x - from.x) * share, from.z + (field.middle.z - from.z) * share});
+        const Point at = field.nearest({(from.x + field.middle.x) / 2, (from.z + field.middle.z) / 2});
         static_cast<Point&>(plan.goal) = at;
         plan.goal.r = 10;
         plan.goal.name = "where he was last seen";

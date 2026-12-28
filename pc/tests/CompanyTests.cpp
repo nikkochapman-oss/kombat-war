@@ -185,6 +185,15 @@ TEST("one rescue makes friends, nearly being shot by somebody does the opposite,
     CHECK(tieBetween(campaign.picture, team[5], team[1]) == Tie::DoesNotGetOn);
 }
 
+TEST("nobody learns from the battle in which he fell or was left behind") {
+    for (const Fate fate : {Fate::Unhurt, Fate::Dead, Fate::Missing}) {
+        Campaign campaign = quietCampaign();
+        const int id = rookie(campaign, 19), before = personOf(campaign.picture, id).xp;
+        CHECK(fight(campaign, RAID, {.isWon = true, .people = {{.id = id, .fate = fate}}}));
+        CHECK((personOf(campaign.picture, id).xp > before) == (fate == Fate::Unhurt) && personOf(campaign.picture, id).fights == 1);
+    }
+}
+
 TEST("somebody young can be among the best after five good battles if he is led well, and nobody else can") {
     const auto skillAfterFive = [](int age, int leadership, TraitName ofLeader) {
         Campaign campaign = quietCampaign();

@@ -132,6 +132,10 @@ void teach(Campaign& campaign, const Sortie& sortie, const BattleResult& result)
         Person& person = personIn(picture, id);
         const auto entry = std::ranges::find(result.people, id, &Fared::id);
         const Fared fared = entry == result.people.end() ? Fared{.id = id} : *entry;
+        if (fared.fate == Fate::Dead || fared.fate == Fate::Missing) {
+            person.fights++;
+            continue;
+        }
         const Lesson lesson = lessonFor(campaign, person, sortie.people.front());
         takeOver(campaign, person, fared);
         practise(person, fared.usedAs.value_or(person.speciality));

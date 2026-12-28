@@ -261,7 +261,8 @@ TEST("the dead, the wounded, those left behind and whoever saved them come back 
         finish(battle, isWon ? 0 : 1, isWon ? Ending::Broken : Ending::Retreat);
         const BattleResult result = resultOf(battle, order);
         CHECK(result.isWon == isWon && result.isWithdrawn != isWon && result.people.size() == 3);
-        CHECK(find(result, idOf(2))->fate == (isWon ? Fate::SeriousWound : Fate::Missing) && find(result, idOf(2))->savedBy == idOf(3) && find(result, idOf(2))->isAlive);
+        CHECK(find(result, idOf(2))->fate == (isWon ? Fate::SeriousWound : Fate::Missing) && find(result, idOf(2))->isAlive);
+        CHECK(find(result, idOf(2))->savedBy == (isWon ? std::optional(idOf(3)) : std::nullopt)); // nobody has got him home
         CHECK(find(result, idOf(4))->fate == Fate::Dead && find(result, idOf(4))->isBroughtOut == isWon && find(result, idOf(5))->fate == Fate::LightWound);
     }
 }
@@ -327,6 +328,10 @@ TEST("a rescue is done when he is out, and the hunt for a man when he is dead") 
     battle.errandRounds = 1;
     CHECK(!resultOf(battle, order).isWon && !find(resultOf(battle, order), 40)); // they got to him and left him there
     battle.casualties[0].isSafe = true;
+    CHECK(resultOf(battle, order).isWon && find(resultOf(battle, order), 40)->fate == Fate::SeriousWound);
+    battle.casualties[0].isSafe = false;
+    battle.errandRounds = 0;
+    finish(battle, 0, Ending::Wiped); // nobody was with him yet, but nobody is left to keep them from him
     CHECK(resultOf(battle, order).isWon && find(resultOf(battle, order), 40)->fate == Fate::SeriousWound);
 
     for (const bool isThere : {true, false}) {

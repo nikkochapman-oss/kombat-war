@@ -91,7 +91,7 @@ void watchForAttack(Campaign& campaign) {
 
 void forgetOldNews(Picture& picture) {
     std::erase_if(picture.reports, [&](const Report& report) { return picture.day - report.day > REPORT_LASTS || picture.holders[report.place] == Holder::Us; });
-    std::erase_if(picture.warnings, [&](const Warning& warning) { return picture.day - warning.day > WARNING_LASTS; });
+    std::erase_if(picture.warnings, [&](const Warning& warning) { return picture.day - warning.day > WARNING_LASTS || (warning.target && picture.holders[*warning.target] == Holder::Them); });
     if (picture.tip && (picture.day - picture.tip->day > TIP_LASTS || picture.holders[picture.tip->place] == Holder::Us)) picture.tip.reset();
 }
 

@@ -69,13 +69,11 @@ public:
     }
 
 private:
-    bool hasFound() const {
-        const Fate fate = fateOf(battle, static_cast<int>(order.people.size()) + 1);
-        return isErrandDone(battle) && fate != Fate::Missing;
-    }
+    /** They have got to him and home again, or the field is theirs. */
+    bool hasFound() const { return (isErrandDone(battle) || holdsField(battle)) && fateOf(battle, static_cast<int>(order.people.size()) + 1) != Fate::Missing; }
 
     bool hasDoneIt() const {
-        if (order.kind == Rescue) return hasFound() || holdsField(battle);
+        if (order.kind == Rescue) return hasFound();
         return order.kind != KillOrCapture || isTargetHit(battle);
     }
 
@@ -94,7 +92,8 @@ private:
         const ServiceRecord* record = serviceOf(battle, uid);
         fared.wasOverwhelmed = record && record->roundsPinned >= PINNED_FOR_LONG;
         const auto casualty = std::ranges::find(battle.casualties, uid, &Casualty::uid);
-        if (casualty != battle.casualties.end() && casualty->savedBy && casualty->savedBy <= static_cast<int>(order.people.size()) && casualty->savedBy != uid) fared.savedBy = order.people[static_cast<std::size_t>(casualty->savedBy - 1)].id;
+        const bool isHome = fared.fate != Fate::Dead && fared.fate != Fate::Missing;
+        if (isHome && casualty != battle.casualties.end() && casualty->savedBy && casualty->savedBy <= static_cast<int>(order.people.size())) fared.savedBy = order.people[static_cast<std::size_t>(casualty->savedBy - 1)].id;
         if (fared.fate == Fate::Missing) fared.isAlive = casualty->isStable || happens(rng, LIVES_ON);
         if (fared.fate == Fate::Dead) fared.isBroughtOut = holdsField(battle) || uid > static_cast<int>(order.people.size()); // whoever went to look for him brings him
         if (fared.fate != Fate::Unhurt || fared.wasOverwhelmed) result.people.push_back(fared);
