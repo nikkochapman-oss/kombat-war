@@ -190,7 +190,7 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     .gun { grid-template-columns: 96px minmax(0, 1fr) 46px; width: 100%; height: 54px; }
     #dock .gun .outline svg { width: 82px; height: 27px; }
     .gun .ways button { flex: 1; min-width: 0; }
-    .patch { width: 58px; height: 56px; }
+    .patch { width: 66px; height: 56px; }
     #dock .patch .word { font-size: 11.5px; margin-left: -4px; margin-right: -4px; }
     #dock .patch svg { width: 32px; height: 24px; }
     .area { gap: 3px; }
