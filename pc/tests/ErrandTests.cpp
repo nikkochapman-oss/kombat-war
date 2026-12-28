@@ -115,6 +115,9 @@ TEST("they are noticed if the enemy sees them first, and not any more once they 
         noticeIntruders(battle);
         CHECK(battle.isNoticed != hasStruck);
     }
+    Battle seenAtOnce = errandOf(Errand::Look, {{500, 760}}, {500, 740});
+    applyOrder(seenAtOnce, order::End{});
+    CHECK(seenAtOnce.isNoticed);
     Battle hidden = errandOf(Errand::Look, {{500, 880}});
     noticeIntruders(hidden);
     CHECK(!hidden.isNoticed);

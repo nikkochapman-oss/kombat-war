@@ -234,6 +234,8 @@ TEST("an enemy who has seen through us is awake, and his help is nearer") {
     const Battle ready = battleOf(order);
     const auto isUnaware = [](const Battle& battle) { return std::ranges::any_of(battle.units, [](const Unit& unit) { return unit.side == 1 && isSoldier(unit) && unit.holdsFire; }); };
     CHECK(isUnaware(quiet) && !isUnaware(ready) && ready.plan->waves.front().round < quiet.plan->waves.front().round);
+    const auto guard = std::ranges::find_if(quiet.units, [](const Unit& unit) { return unit.side == 1 && isSoldier(unit); });
+    CHECK(guard->skill < quiet.plan->waves.front().units.front().skill); // the best of them do not stand guard
 }
 
 TEST("a raid finds the most dangerous thing he has there, or the carrier that brings his supplies") {
@@ -323,6 +325,19 @@ TEST("the dead, the wounded, those left behind and whoever saved them come back 
     }
 }
 
+TEST("whoever was left behind bleeding may live or not, and whoever had been treated lives") {
+    const BattleOrder order = orderFor(Assault, HirkaKrynytsia);
+    for (const bool isTreated : {true, false}) {
+        Battle battle = battleOf(order);
+        goDown(battle, 2, Severity::Serious);
+        battle.casualties[0].isStable = isTreated;
+        finish(battle, 1, Ending::Retreat);
+        int alive = 0;
+        for (battle.rng = 1; battle.rng <= 100; battle.rng++) alive += resultOf(battle, order).people[0].isAlive;
+        CHECK(isTreated ? alive == 100 : alive > 20 && alive < 80);
+    }
+}
+
 TEST("whoever was pinned for long was overwhelmed") {
     const BattleOrder order = orderFor(Assault, HirkaKrynytsia);
     Battle battle = battleOf(order);
@@ -375,6 +390,20 @@ TEST("a place that brigade wanted held for a time counts as given up in time, an
     }
 }
 
+TEST("how much was done by the time they broke off: of the time if brigade had set one, of the enemy otherwise, and in a raid nothing") {
+    BattleOrder order = orderFor(Hold, RachyiBrid);
+    order.order = HoldOrder::ThenLeave;
+    const auto doneIn = [&](OperationKind kind) {
+        order.kind = kind;
+        Battle battle = battleOf(order);
+        battle.turn = 5;
+        for (int i = 0; i < 2 && kind != Hold; i++) battle.units.erase(std::ranges::find_if(battle.units, [](const Unit& unit) { return unit.side == 1 && !unit.isTarget; }));
+        finish(battle, 1, Ending::Retreat);
+        return resultOf(battle, order).done;
+    };
+    CHECK(doneIn(Hold) == 50 && doneIn(Assault) > 0 && doneIn(Assault) < 60 && doneIn(Raid) == 0);
+}
+
 TEST("a rescue is done when he is out, and the hunt for a man when he is dead") {
     BattleOrder order = orderFor(Rescue, HirkaKrynytsia);
     order.sought = 40;
@@ -389,6 +418,10 @@ TEST("a rescue is done when he is out, and the hunt for a man when he is dead") 
     battle.errandRounds = 0;
     finish(battle, 0, Ending::Wiped); // nobody was with him yet, but nobody is left to keep them from him
     CHECK(resultOf(battle, order).isWon && find(resultOf(battle, order), 40)->fate == Fate::SeriousWound);
+    battle.casualties[0].severity = Severity::Deadly;
+    battle.errandRounds = 1;
+    finish(battle, 0, Ending::Away);
+    CHECK(find(resultOf(battle, order), 40)->fate == Fate::Dead && find(resultOf(battle, order), 40)->isBroughtOut); // they have brought him with them
 
     for (const bool isThere : {true, false}) {
         BattleOrder hunt = orderFor(KillOrCapture, HirkaKrynytsia);

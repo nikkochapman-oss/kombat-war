@@ -244,7 +244,7 @@ TEST("somebody left behind can be fetched while he is still there, dead or alive
         const auto rescue = std::ranges::find(campaign.picture.operations, lost, &Operation::sought);
         CHECK(rescue != campaign.picture.operations.end() && rescue->kind == Rescue && rescue->target == HirkaKrynytsia);
         const Operation operation = *rescue;
-        CHECK(begin(campaign, operation, 1) && battleOrderOf(campaign)->isSoughtAlive == isAlive);
+        CHECK(begin(campaign, operation, 1) && battleOrderOf(campaign)->isSoughtAlive == isAlive && battleOrderOf(campaign)->soughtName == personOf(campaign.picture, lost).name);
         CHECK(settle(campaign, {.isWon = true, .people = {{.id = lost, .fate = isAlive ? Fate::SeriousWound : Fate::Dead}}}));
         CHECK(personOf(campaign.picture, lost).whereabouts == (isAlive ? Whereabouts::InHospital : Whereabouts::Dead) && campaign.truth.leftBehind.empty());
     }

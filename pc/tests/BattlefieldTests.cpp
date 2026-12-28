@@ -74,6 +74,16 @@ TEST("whoever only waits for a round loses nobody and nobody is hurt, wherever a
     });
 }
 
+TEST("whoever attacks appears where nobody in the trenches can see him, wherever the ground allows it") {
+    const auto isHidden = [](PlaceId place) {
+        const Battle battle = battleOf(orderFor(OperationKind::Hold, place, {.soldiers = 6}));
+        return std::ranges::none_of(battle.plan->waves.front().units, [&](const PlannedUnit& arrived) {
+            return std::ranges::any_of(battle.units, [&](const Unit& unit) { return isOurs(unit) && clear(battle, unit, 1.6, flip(arrived), 1.5); });
+        });
+    };
+    CHECK(std::ranges::count_if(allPlaces(), isHidden) >= 12); // of 16. By chance it would be 4
+}
+
 TEST("everybody has room and can get to the middle of the place, those too who come later") {
     everywhere([](const BattleOrder& order) {
         const Battle battle = battleOf(order);
