@@ -234,6 +234,70 @@ TEST("a casualty and a prisoner ride along, and come out again") {
     CHECK(whyNoLift(yard.battle, medic, yard.battle.casualties[0]) == Refusal::Allowed);
 }
 
+TEST("a casualty who has been carried may still ride, but after that nobody takes him further in this turn") {
+    Yard yard;
+    yard.ally.x = 100;
+    yard.battle.casualties.push_back({yard.gunner, 50, 9, KindId::UaRifle, "", Severity::Serious, 4, true, false, false, 0});
+    const Point at = yard.at;
+    CHECK(applyOrder(yard.battle, order::Lift{yard.gunner.id, 50}) && applyOrder(yard.battle, order::Move{yard.gunner.id, {at.x - 5, at.z - 8}, {}}));
+    refresh(yard.gunner);
+    Unit& third = addUnit(yard.battle, 0, KindId::UaRifle, {yard.gunner.x, yard.gunner.z - 5});
+    joinGroup(yard.battle, third, yard.gunner, Reason::Dismounted);
+    refresh(third);
+    CHECK(applyOrder(yard.battle, order::SetDown{yard.gunner.id}) && applyOrder(yard.battle, order::Lift{third.id, 50}));
+    CHECK(whyNoDriving(third) == Refusal::HasToWait && applyOrder(yard.battle, order::SetDown{third.id}) && whyNoDriving(third) == Refusal::Allowed);
+    CHECK(applyOrder(yard.battle, order::Lift{yard.gunner.id, 50}) && yard.getIn(yard.gunner) && yard.getIn(yard.driver, DRIVER));
+    refresh(yard.vehicle);
+    waitForCompany(yard.battle, yard.vehicle);
+    CHECK(yard.drive(60));
+    static_cast<Point&>(third) = {yard.vehicle.x, yard.vehicle.z - 7};
+    refresh(third);
+    CHECK(applyOrder(yard.battle, order::Lift{third.id, 50}) && third.left == 0 && !applyOrder(yard.battle, order::Move{third.id, {third.x, third.z - 10}, {}}));
+    Unit& other = addUnit(yard.battle, 1, KindId::Btr, {third.x, third.z - 8});
+    other.isParked = true;
+    CHECK(applyOrder(yard.battle, order::GetIn{third.id, other.id, {}}) && whyNoDriving(other) != Refusal::Allowed && other.waits);
+}
+
+TEST("shots and kills from a taken vehicle are its gunner's, and those of the machine gun on the roof its commander's") {
+    Yard yard;
+    yard.ally.x = 100;
+    yard.man();
+    static_cast<Point&>(yard.enemy) = {yard.at.x + 60, yard.at.z};
+    addUnit(yard.battle, 1, KindId::RuRifle, {900, 60});
+    const Weapon& gun = *weaponsOf(yard.vehicle).front();
+    while (isOnField(yard.battle, yard.enemy) && !yard.battle.over) {
+        refresh(yard.vehicle);
+        yard.vehicle.ammo[gun.id] = 9;
+        if (!applyOrder(yard.battle, order::Fire{yard.vehicle.id, gun.id, yard.enemy.id})) break;
+    }
+    const Unit& gunner = *findPerson(yard.battle, 2);
+    CHECK(serviceOf(yard.battle, 2)->shots > 0 && serviceOf(yard.battle, 2)->kills == 1 && gunner.kills == 1 && yard.vehicle.kills == 0 && serviceOf(yard.battle, 1)->shots == 0);
+    Weapon roof = gun;
+    roof.id = WeaponId::Hmg;
+    CHECK(marksmanOf(yard.vehicle, gun).uid == 2 && &marksmanOf(yard.vehicle, roof) == &yard.vehicle); // nobody sits up there
+}
+
+TEST("whoever drives has brought in the casualty who lies in the back, to a collection point or off the map") {
+    for (const bool isOff : {false, true}) {
+        Yard yard;
+        yard.ally.x = 100;
+        yard.man();
+        yard.battle.casualties.push_back(lying(50, yard.vehicle));
+        if (isOff) {
+            yard.battle.plan = Plan{};
+            yard.battle.plan->leaveFrom = 1;
+            yard.vehicle.z = MH - 5;
+            letOut(yard.battle);
+            CHECK(yard.battle.away.size() == 1);
+        } else {
+            yard.battle.collectionPoints = {{{yard.at.x + 60, yard.at.z}, true}};
+            CHECK(yard.drive(60));
+        }
+        CHECK(serviceOf(yard.battle, 1)->broughtIn == 1 && serviceOf(yard.battle, 2)->broughtIn == 0);
+        CHECK(std::ranges::count(yard.battle.shared, Shared{Shared::BroughtIn, 1, 9}) == 1);
+    }
+}
+
 TEST("a vehicle that drives up to a collection point brings the casualty in it to safety") {
     Yard yard;
     yard.ally.x = 100;

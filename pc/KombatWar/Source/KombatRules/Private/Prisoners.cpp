@@ -18,10 +18,10 @@ Refusal whyNoGuard(const Battle& battle, const Unit& unit) {
     return isFlying(battle, unit) ? Refusal::AlreadyFlying : Refusal::Allowed;
 }
 
-void takeCharge(Unit& unit, int prisoner) {
+void takeCharge(Battle& battle, Unit& unit, int prisoner) {
     unit.prisoners.push_back(prisoner);
     unit.sector.reset();
-    settle(unit); // from now on he walks at the prisoner's pace
+    waitForCompany(battle, unit); // from now on he walks at the prisoner's pace, if at all
 }
 
 /** The place so many metres before the end of a path, or its beginning if it is not that long. */
@@ -84,7 +84,7 @@ std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner) {
     if (battle.over || !isActive(battle, unit) || whyNoCapture(battle, unit, prisoner) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Capture{unit.id, prisoner.id});
     pay(unit, costOf(unit, Deed::Capture));
-    takeCharge(unit, prisoner.id);
+    takeCharge(battle, unit, prisoner.id);
     prisoner.posture = Posture::Stand;
     return Outcome{{event::Captured{prisoner.id, unit.id}}};
 }
@@ -101,7 +101,8 @@ std::optional<Outcome> doPassOn(Battle& battle, Unit& unit, Unit& prisoner, Unit
     battle.orders.push_back(order::PassOn{unit.id, prisoner.id, to.id});
     std::erase(unit.prisoners, prisoner.id);
     pay(unit, costOf(unit, Deed::PassOn));
-    takeCharge(to, prisoner.id);
+    takeCharge(battle, to, prisoner.id);
+    waitForCompany(battle, unit);
     return Outcome{{event::PassedOn{prisoner.id, unit.id, to.id}}};
 }
 
@@ -109,7 +110,7 @@ std::optional<Outcome> doLeaveBe(Battle& battle, Unit& unit) {
     if (battle.over || !isActive(battle, unit) || unit.prisoners.empty()) return std::nullopt;
     battle.orders.push_back(order::LeaveBe{unit.id});
     unit.prisoners.clear();
-    settle(unit);
+    waitForCompany(battle, unit);
     return Outcome{};
 }
 

@@ -313,7 +313,8 @@ std::optional<Outcome> doLift(Battle& battle, Unit& unit, int id) {
     unit.carrying = id;
     casualty->carrier = unit.id;
     casualty->isCollected = false;
-    pay(unit, costOf(unit, Deed::Lift)); // and he walks at half his pace from now on
+    pay(unit, costOf(unit, Deed::Lift));
+    waitForCompany(battle, unit); // he walks at half his pace from now on, if at all
     Action action;
     tell(action, event::Aid::Lifted, *casualty, unit.id);
     bringAlong(battle, unit, action);
@@ -340,7 +341,7 @@ void letGo(Battle& battle, Unit& unit) {
         if (Unit* prisoner = findUnit(battle, id)) static_cast<Point&>(*prisoner) = unit; // unless both sit in a vehicle
     }
     unit.prisoners.clear();
-    settle(unit); // he walks at his own pace again
+    waitForCompany(battle, unit); // he walks at his own pace again
 }
 
 void bringAlong(Battle& battle, Unit& unit, Action& action) {
@@ -349,9 +350,14 @@ void bringAlong(Battle& battle, Unit& unit, Action& action) {
     casualty->x = unit.x;
     casualty->z = unit.z;
     if (!takeIn(battle, *casualty, action, unit.id)) return;
-    note(battle, unit, &ServiceRecord::broughtIn);
-    remember(battle, Shared::BroughtIn, unit.uid.value_or(0), casualty->uid);
+    noteRescue(battle, unit, *casualty);
     letGo(battle, unit);
+}
+
+void noteRescue(Battle& battle, const Unit& unit, const Casualty& casualty) {
+    const Unit& bringer = bringerOf(unit);
+    note(battle, bringer, &ServiceRecord::broughtIn);
+    remember(battle, Shared::BroughtIn, bringer.uid.value_or(0), casualty.uid);
 }
 
 void bleed(Battle& battle, Outcome& outcome) {

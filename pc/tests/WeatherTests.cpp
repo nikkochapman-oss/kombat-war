@@ -139,7 +139,7 @@ TEST("rain drowns a leader's voice, and the noise of whoever is in a trench, but
 
 TEST("mud slows people a little, tracks more and wheels most of all, and does nothing to a road") {
     const Conditions dry{}, muddy{Weather::Fog, true}, raining{Weather::RainAndWind, false};
-    CHECK(acrossTheField(KindId::UaRifle, muddy) > acrossTheField(KindId::UaRifle, dry) * 1.03);
+    CHECK(acrossTheField(KindId::UaRifle, muddy) > acrossTheField(KindId::UaRifle, dry) * 1.03 && acrossTheField(KindId::UaRifle, muddy) < acrossTheField(KindId::UaRifle, dry) * 1.1);
     CHECK(acrossTheField(KindId::T64, muddy) > acrossTheField(KindId::T64, dry) * 1.15);
     CHECK(acrossTheField(KindId::Btr, muddy) > acrossTheField(KindId::Btr, dry) * 2.7);
     CHECK(acrossTheField(KindId::Btr, raining) == acrossTheField(KindId::Btr, muddy));

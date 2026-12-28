@@ -43,6 +43,7 @@ std::string describe(Refusal refusal, const Weapon* weapon) {
         case Refusal::PointCloseBy: return "There is a collection point close by";
         case Refusal::EnemyTooClose: return "The enemy is too close";
         case Refusal::NobodyDrives: return "Nobody at the wheel";
+        case Refusal::HasToWait: return "Whoever is with him has come as far as he can this turn";
         case Refusal::Immobilised: return "Immobilised";
         case Refusal::GunBroken: return "Gun out of action";
         case Refusal::NoSuchSeat: return "No such seat";

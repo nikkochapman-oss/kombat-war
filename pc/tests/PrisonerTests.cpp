@@ -145,6 +145,31 @@ TEST("a prisoner can be handed to somebody else, who then leads him, or left whe
     CHECK(applyOrder(scene.battle, order::LeaveBe{scene.friendly.id}) && !guardOf(scene.battle, scene.prisoner) && !applyOrder(scene.battle, order::LeaveBe{scene.friendly.id}));
 }
 
+TEST("a prisoner gets no further in a turn than one guard takes him, so a chain of guards does not bring him across the map") {
+    Taking scene;
+    const auto walk = [&](Unit& unit, double metres) { return applyOrder(scene.battle, order::Move{unit.id, {unit.x + metres, unit.z}, {}}).has_value(); };
+    CHECK(scene.take() && walk(scene.guard, 15));
+    static_cast<Point&>(scene.friendly) = {scene.guard.x, scene.guard.z + 5};
+    scene.rest();
+    CHECK(applyOrder(scene.battle, order::PassOn{scene.guard.id, scene.prisoner.id, scene.friendly.id}));
+    CHECK(whyNoDriving(scene.friendly) == Refusal::HasToWait && scene.friendly.left == 0 && scene.friendly.points > 0 && !walk(scene.friendly, 15));
+    CHECK(applyOrder(scene.battle, order::PassOn{scene.friendly.id, scene.prisoner.id, scene.guard.id}) && walk(scene.guard, 5)); // the first one has not used up what he could walk
+    CHECK(scene.friendly.left > 0);
+    CHECK(applyOrder(scene.battle, order::PassOn{scene.guard.id, scene.prisoner.id, scene.friendly.id}) && applyOrder(scene.battle, order::LeaveBe{scene.friendly.id}) && walk(scene.friendly, 5));
+}
+
+TEST("whoever takes over a prisoner who has come as far as he can waits until the next round, not only until his own turn") {
+    Taking scene;
+    CHECK(scene.take() && applyOrder(scene.battle, order::Move{scene.guard.id, {scene.guard.x + 15, scene.guard.z}, {}}));
+    static_cast<Point&>(scene.friendly) = {scene.guard.x, scene.guard.z + 5};
+    CHECK(applyOrder(scene.battle, order::PassOn{scene.guard.id, scene.prisoner.id, scene.friendly.id}));
+    startGroup(scene.battle);
+    CHECK(scene.friendly.waits && scene.friendly.left == 0);
+    scene.battle.turn++;
+    startGroup(scene.battle);
+    CHECK(!scene.friendly.waits && scene.friendly.left > 0);
+}
+
 TEST("at a collection point somebody else looks after him, until the point is lost") {
     Taking scene;
     scene.battle.collectionPoints = {{{openField().x, openField().z - 25}, false}};

@@ -388,6 +388,7 @@ void refresh(Unit& unit) {
     const double ready = isFrozen(unit) ? FROZEN : 1;
     unit.hasWaited = unit.acted > 0 && !unit.moved && !unit.loud;
     calmDown(unit);
+    unit.waits = false;
     unit.left = moveOf(unit);
     if (usesPoints(unit)) unit.points = poolOf(unit) * ready, settle(unit);
     reloadIfEmpty(unit);
@@ -504,6 +505,7 @@ std::size_t startGroup(Battle& battle) {
         if (unit->pressure > UNDER_FIRE) note(battle, *unit, &ServiceRecord::roundsUnderFire);
         if (isPinned(*unit)) note(battle, *unit, &ServiceRecord::roundsPinned);
         refresh(*unit);
+        waitForCompany(battle, *unit);
         unit->acted = battle.turn;
     }
     return group.size();

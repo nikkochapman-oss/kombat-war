@@ -65,11 +65,21 @@ TEST("the first window counts that nobody of ours is near and from which he can 
     CHECK(window({490, 1200}) == 560 && window({550, 1150}) == 460);
 }
 
+TEST("nobody fires from a window from which he cannot see the man") {
+    Battle battle = firstMorning(1);
+    const Point far = {510, 100};
+    battle.plan->scriptedHit->windows.front() = windowAt(far);
+    const Unit& victim = *findPerson(battle, 3);
+    CHECK(!clear(battle, far, MAN_HEIGHT, victim, bodyOf(victim)));
+    playTo(battle, 2);
+    CHECK(findUnit(std::as_const(battle), battle.shooter)->x == 460);
+}
+
 TEST("whoever has fired is an enemy like any other: in sight, armed, and without a second shot in that turn") {
     Battle battle = firstMorning(1);
     playTo(battle, 2);
     const Unit* shooter = findUnit(std::as_const(battle), battle.shooter);
-    CHECK(shooter && shooter->side == 1 && !shooter->crew.empty() && seen(battle, 0, *shooter) && !shooter->snap && battle.units.size() == 5);
+    CHECK(shooter && shooter->side == 1 && !shooter->crew.empty() && seen(battle, 0, *shooter) && shooter->loud && !shooter->snap && battle.units.size() == 5);
 }
 
 TEST("nobody has won while the hit is to come or its shooter is still at his window") {
@@ -130,7 +140,8 @@ TEST("beaten enemies who are back at their end of the field are gone, while the 
     letBeatenGo(battle);
     CHECK(std::ranges::count(battle.units, 1, &Unit::side) == 4); // nobody is beaten yet
     battle.plan->forces[1].resize(6, battle.plan->forces[1].front());
-    letBeatenGo(battle);
+    findUnit(battle, shooter)->z = 20;
+    playTo(battle, 3);
     CHECK(std::ranges::count(battle.units, 1, &Unit::side) == 3 && findUnit(battle, shooter) && !battle.over);
 }
 

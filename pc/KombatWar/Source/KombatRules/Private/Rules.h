@@ -98,6 +98,7 @@ bool losesHeart(const Unit& unit);
 void takeSeats(Unit& unit, std::size_t people);
 /** Whose job it is to fire this weapon. */
 Station stationOf(const Unit& unit, const Weapon& weapon);
+Station stationNamed(std::string_view job);
 /** Factor on the chance to hit when whoever fires this weapon is hurt or in the wrong seat. */
 double steadinessOf(const Unit& unit, const Weapon& weapon);
 /** Something came through the armour. It may hurt one of the crew, or of the squad inside if it did not come from the front. */
@@ -170,6 +171,8 @@ void letGo(Battle& battle, Unit& unit);
 void die(Battle& battle, Casualty& casualty);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
+/** Somebody of ours has brought a casualty to a collection point, or off the map. */
+void noteRescue(Battle& battle, const Unit& unit, const Casualty& casualty);
 /** A round has gone by for everybody who is bleeding. */
 void bleed(Battle& battle, Outcome& outcome);
 Area areaOf(const Battle& battle);
@@ -199,6 +202,13 @@ void leadAlong(Battle& battle, Unit& guard, const std::vector<Point>& path, Acti
 /** At the end of a round: prisoners whom nobody looks after go off with their own people, if those are nearest. */
 void fetchPrisoners(Battle& battle, Outcome& outcome);
 
+// ── Escorts.cpp ──
+
+/** The unit moves, and everybody with him has been moved in this turn. */
+void noteEscort(Battle& battle, Unit& unit);
+/** Somebody has joined the unit or left it. If one of those with him has been moved by somebody else in this turn, all of them wait for the next. */
+void waitForCompany(Battle& battle, Unit& unit);
+
 // ── ParkedVehicles.cpp ──
 
 std::optional<Outcome> doGetIn(Battle& battle, Unit& unit, Unit& vehicle, std::optional<std::size_t> job);
@@ -208,6 +218,10 @@ std::optional<Outcome> doTell(Battle& battle, Unit& unit);
 bool knowsJob(const Unit& vehicle, std::size_t job);
 /** Would this unit take a vehicle of its own side for one of the enemy's? */
 bool mistakes(const Unit& unit, const Unit& other);
+/** Whose doing it is when this unit fires that weapon: in a vehicle that has been taken, that of whoever sits at it. */
+Unit& marksmanOf(Unit& unit, const Weapon& weapon);
+/** And when it brings somebody in: that of whoever drives it. */
+const Unit& bringerOf(const Unit& unit);
 /** Whoever sits or lies inside goes where the vehicle goes. */
 void carryRiders(Battle& battle, Unit& vehicle, Action& action);
 /** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */

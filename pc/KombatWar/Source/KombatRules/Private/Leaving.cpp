@@ -54,8 +54,9 @@ void letOut(Battle& battle) {
         if (isLeaving(unit) || isLedOut(unit)) leaving.push_back(&unit);
     }
     for (const Unit* unit : leaving) {
-        const Casualty* casualty = findCasualty(battle, unit->carrying);
-        if (casualty) remember(battle, Shared::BroughtIn, unit->uid.value_or(0), casualty->uid);
+        for (const Casualty& casualty : battle.casualties) {
+            if (casualty.carrier == unit->id) noteRescue(battle, *unit, casualty);
+        }
         transfer(battle.units, *unit, battle.away);
     }
 }

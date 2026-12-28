@@ -21,6 +21,12 @@ std::vector<int> idsOf(const std::list<Unit>& units) {
     return ids;
 }
 
+/** Whoever has this job in it. */
+const Unit* riderDoing(const Unit& vehicle, Station station) {
+    const std::span<const std::string_view> jobs = kindOf(vehicle).jobs;
+    return riderAt(vehicle, static_cast<std::size_t>(std::ranges::find(jobs, station, stationNamed) - jobs.begin()));
+}
+
 bool hasRadioman(const Battle& battle, const Unit& vehicle) {
     return std::ranges::any_of(vehicle.riders, [&](const Unit& rider) { return isFighting(rider) && isOnRadio(battle, rider); });
 }
@@ -50,9 +56,8 @@ void manSeats(Battle& battle, Unit& vehicle) {
     for (const Unit& rider : vehicle.riders) {
         if (rider.seat) vehicle.wounds[*rider.seat] = rider.isHurt ? Wound::Light : Wound::None;
     }
-    const std::span<const std::string_view> jobs = kindOf(vehicle).jobs;
-    for (const std::string_view job : {"Driver", "Gunner"}) { // it is as good as its gunner, or else as its driver
-        const Unit* rider = riderAt(vehicle, static_cast<std::size_t>(std::ranges::find(jobs, job) - jobs.begin()));
+    for (const Station station : {Station::Drive, Station::Gun}) { // it is as good as its gunner, or else as its driver
+        const Unit* rider = riderDoing(vehicle, station);
         if (rider) vehicle.skill = rider->skill;
     }
     if (std::ranges::any_of(vehicle.riders, isFighting)) return;
@@ -87,6 +92,17 @@ bool knowsJob(const Unit& vehicle, std::size_t job) {
     const Unit* rider = riderAt(vehicle, job);
     const std::string_view name = kindOf(vehicle).jobs[job];
     return !rider || (name == "Driver" ? rider->drives : name == "Gunner" ? rider->guns : true);
+}
+
+Unit& marksmanOf(Unit& unit, const Weapon& weapon) {
+    if (!unit.isTaken) return unit;
+    const Unit* rider = riderDoing(unit, stationOf(unit, weapon));
+    return rider ? *findRider(unit, rider->id) : unit;
+}
+
+const Unit& bringerOf(const Unit& unit) {
+    const Unit* driver = unit.isTaken ? riderDoing(unit, Station::Drive) : nullptr;
+    return driver ? *driver : unit;
 }
 
 bool mistakes(const Unit& unit, const Unit& other) { return unit.isAllied && unit.side == other.side && other.isTaken && !other.isIdentified; }
@@ -138,6 +154,7 @@ std::optional<Outcome> doGetIn(Battle& battle, Unit& unit, Unit& vehicle, std::o
     manSeats(battle, vehicle);
     Action action;
     carryRiders(battle, vehicle, action);
+    waitForCompany(battle, vehicle);
     guide(battle);
     action.events.push_back(event::GotIn{unit.id, vehicle.id, job});
     return Outcome{std::move(action.events)};
@@ -165,6 +182,8 @@ std::optional<Outcome> doGetOut(Battle& battle, Unit& vehicle, int id, Point at)
     for (const int prisoner : rider.prisoners) transfer(vehicle.riders, *findRider(vehicle, prisoner), battle.units);
     Action action;
     leadAlong(battle, rider, {door, at}, action);
+    waitForCompany(battle, rider);
+    waitForCompany(battle, vehicle);
     manSeats(battle, vehicle);
     guide(battle);
     action.events.push_back(event::GotOut{id, vehicle.id, at});
@@ -182,7 +201,9 @@ void carryRiders(Battle& battle, Unit& vehicle, Action& action) {
         if (casualty.carrier != vehicle.id) continue;
         casualty.x = vehicle.x;
         casualty.z = vehicle.z;
-        if (takeIn(battle, casualty, action, vehicle.id)) casualty.carrier = 0;
+        if (!takeIn(battle, casualty, action, vehicle.id)) continue;
+        noteRescue(battle, vehicle, casualty);
+        casualty.carrier = 0;
     }
 }
 
