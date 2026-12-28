@@ -1,34 +1,53 @@
 #include "Players.h"
 
+#include <cmath>
+#include <utility>
+
+#include "Kombat/Drones.h"
 #include "Kombat/Leaving.h"
+#include "Kombat/Listening.h"
+#include "Kombat/Works.h"
 
 using namespace kombat;
 
 namespace {
 
 constexpr Point LEFT_OF_THE_SQUARE = {460, 750};
+constexpr Point BEHIND_THE_HOUSES = {355, 708}; // where the group of Assault begins
+
+Point ahead(Point from, double face, double metres) { return {from.x + std::sin(face) * metres, from.z - std::cos(face) * metres}; }
 
 bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAllied; }
 
 /** Leads the group as a careful person might, within the limits of a computer. */
 class Leader {
 public:
-    Leader(Battle& played, TestMission mission, bool leaves) : battle(played), leavesAtOnce(leaves) {
-        battle.plan->bands.push_back(bandFor(mission));
+    Leader(Battle& played, TestMission mission, Player player) : battle(played), leavesAtOnce(player == Player::Leaving), isWary(player == Player::Wary), isWaiting(player == Player::Late) {
+        std::vector<Band>& bands = battle.plan->bands;
+        const bool usesDrones = mission == TestMission::Drones; // his pilots work together as the enemy's do
+        if (usesDrones) bands.push_back({Way::Fly, {}});
+        bands.push_back(isWaiting ? Band{Way::Defend, {BEHIND_THE_HOUSES}} : bandFor(mission));
         for (Unit& unit : battle.units) {
-            if (isOwn(unit)) unit.band = static_cast<int>(battle.plan->bands.size());
+            if (isOwn(unit)) unit.band = static_cast<int>(bands.size()) - (usesDrones && unit.flies);
         }
-        if (mission == TestMission::Assault) applyOrder(battle, order::Call{{Call::Push, battle.goal}});
+        if (mission == TestMission::Assault) applyOrder(battle, order::Call{isWaiting ? Call{Call::Hold, BEHIND_THE_HOUSES} : Call{Call::Push, battle.goal}});
         if (mission == TestMission::Hold) applyOrder(battle, order::Call{{Call::Hold, LEFT_OF_THE_SQUARE}});
     }
 
     void beginTurn() {
+        constexpr int LATE = 9; // rounds
+        if (isWaiting && battle.turn > LATE) {
+            isWaiting = false;
+            battle.plan->bands.back() = bandFor(TestMission::Assault);
+            applyOrder(battle, order::Call{{Call::Push, battle.goal}});
+        }
         if (isGoing()) {
             battle.plan->bands.back() = {Way::Withdraw, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
             recallDrones();
         }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
         for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
+        if (isWary) beWary();
     }
 
 private:
@@ -37,7 +56,8 @@ private:
 
     static Band bandFor(TestMission mission) {
         switch (mission) {
-            case TestMission::Assault: return {Way::Assault, {}};
+            case TestMission::Assault:
+            case TestMission::Drones: return {Way::Assault, {}};
             case TestMission::Raid: return {Way::Assault, {{630, 677}}};
             case TestMission::Hold: return {Way::Defend, {{500, 745}}};
             case TestMission::FirstContact: break;
@@ -81,8 +101,44 @@ private:
         if (there && !there->carrying) give(order::Sector{who, kindOf(there->kind).weapons[0].id, {there->x, there->z - 50}}); // he stays with him
     }
 
+    /** Listens, runs the jammer while an attack drone is about, and hides whoever is near one. */
+    void beWary() {
+        constexpr double DANGER = 140;  // metres from it
+        constexpr double GUESSED = 100; // metres to one that is heard and not seen
+        std::vector<Point> drones;
+        for (const Heard& heard : heardBy(battle, 0)) {
+            const Unit &drone = *findUnit(std::as_const(battle), heard.drone), &listener = *findUnit(std::as_const(battle), heard.by);
+            if (kindOf(drone).weapons.empty()) continue;
+            drones.push_back(seen(battle, 0, drone) ? Point(drone) : ahead(listener, heard.face, GUESSED));
+        }
+        std::vector<int> people;
+        for (const Unit& unit : battle.units) {
+            if (isOwn(unit) && isActive(battle, unit)) people.push_back(unit.id);
+        }
+        for (const int id : people) {
+            applyOrder(battle, order::Jam{id, !drones.empty()});
+            const Unit& unit = *findUnit(std::as_const(battle), id);
+            if (std::ranges::any_of(drones, [&](Point drone) { return gap(drone, unit) < DANGER; })) hide(id);
+        }
+    }
+
+    /** Into the nearest trench or cellar that he can reach, or flat on the ground where he is. */
+    void hide(int id) {
+        const auto unit = [&] { return findUnit(std::as_const(battle), id); };
+        const Reach reach = flood(battle, *unit(), unit()->left * .8);
+        const Work* nearest = nullptr;
+        for (const Work& work : battle.works) {
+            const bool isFree = std::ranges::none_of(battle.units, [&](const Unit& other) { return other.id != id && gap(other, work) < detailsOf(work.kind).r; });
+            if (isFree && reach.cost[cellAt(work)] < reach.limit && (!nearest || gap(work, *unit()) < gap(*nearest, *unit()))) nearest = &work;
+        }
+        if (nearest && gap(*nearest, *unit()) > detailsOf(nearest->kind).r) applyOrder(battle, order::Move{id, *nearest});
+        if (!unit()) return;
+        applyOrder(battle, order::Pose{id, Posture::Prone});
+        applyOrder(battle, order::Sector{id, kindOf(unit()->kind).weapons[0].id, ahead(*unit(), unit()->aim, 50)}); // and stays there
+    }
+
     Battle& battle;
-    bool leavesAtOnce;
+    bool leavesAtOnce, isWary, isWaiting;
 };
 
 /** Everybody goes the same way at once, wherever it leads. */
@@ -100,12 +156,23 @@ void walkTogether(Battle& battle) {
     }
 }
 
+/** People of the group whom a drone has struck. */
+int struckByDrones(const std::vector<Event>& events) {
+    bool isDrone = false;
+    int struck = 0;
+    for (const Event& event : events) {
+        if (const event::Shot* shot = std::get_if<event::Shot>(&event)) isDrone = shot->suicide;
+        struck += isDrone && (std::holds_alternative<event::Down>(event) || std::holds_alternative<event::Grazed>(event));
+    }
+    return struck;
+}
+
 } // namespace
 
-std::vector<int> play(Battle& battle, TestMission mission, Player player, int lastRound) {
-    const bool isAble = player == Player::Able || player == Player::Leaving;
+std::vector<int> play(Battle& battle, TestMission mission, Player player, int lastRound, int* hitByDrones) {
+    const bool isLeading = player != Player::Passive && player != Player::Clumsy;
     std::optional<Leader> leader;
-    if (isAble) leader.emplace(battle, mission, player == Player::Leaving);
+    if (isLeading) leader.emplace(battle, mission, player);
     Commander everybody, allies(Commander::Whose::Allies);
     const auto size = std::ranges::count_if(battle.units, isOwn);
     std::vector<int> fallen;
@@ -115,8 +182,11 @@ std::vector<int> play(Battle& battle, TestMission mission, Player player, int la
     };
     beginTurn();
     while (!battle.over && battle.turn <= lastRound) {
-        Commander& commander = isAble || battle.side == 1 ? everybody : allies;
-        if (commander.step(battle)) continue;
+        Commander& commander = isLeading || battle.side == 1 ? everybody : allies;
+        if (const std::optional<Outcome> outcome = commander.step(battle)) {
+            if (hitByDrones && battle.side == 1) *hitByDrones += struckByDrones(outcome->events);
+            continue;
+        }
         const int round = battle.turn;
         applyOrder(battle, order::End{});
         if (battle.over || battle.turn > round) fallen.push_back(static_cast<int>(size - std::ranges::count_if(battle.units, isOwn) - std::ssize(battle.away)));

@@ -327,6 +327,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     leadAlong(battle, unit, points, action);
     carryRiders(battle, unit, action);
     guide(battle);
+    findThreads(battle);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
     Outcome outcome{std::move(action.events)};

@@ -42,8 +42,9 @@ Wish ownWish(const Situation& now, const Unit& unit) {
     const bool isHeldByFriend = std::ranges::any_of(battle.units, [&](const Unit& other) {
         return &other != &unit && other.side == unit.side && !kindOf(other).air && gap(other, battle.goal) < battle.goal.r;
     });
-    // Vehicles wait short of the goal until someone has found the enemy.
-    const bool isWary = !kind.air && !kind.inf && !isGun(kind) && battle.turn < 4 && onTheGround(now.foes).empty();
+    // Vehicles wait short of the goal until someone has found the enemy, unless the player has called them.
+    const bool isCalled = unit.isAllied && battle.call;
+    const bool isWary = !isCalled && !kind.air && !kind.inf && !isGun(kind) && battle.turn < 4 && onTheGround(now.foes).empty();
     double fear = isUrgent ? .35 : .6;
     if (isSoldier(unit)) fear = unit.skill <= CONSCRIPT ? RECKLESS : unit.skill >= SEASONED ? CAREFUL : fear; // conscripts are sent straight on
     const double pull = isSoldier(unit) ? SOLDIER_PRIZE : 1;

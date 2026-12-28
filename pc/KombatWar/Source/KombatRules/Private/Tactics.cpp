@@ -38,6 +38,21 @@ constexpr double ENOUGH_GATHERED = .6;  // share of those who are left
 constexpr int HIDES_FOR = 9;            // rounds, and then they strike with whoever is there
 constexpr double POINT_BLANK = 30;      // metres at which nobody hopes to stay unseen
 
+} // namespace
+
+std::vector<Point> allPlaces(const Battle& battle) {
+    std::vector<Point> places;
+    const Area area = areaOf(battle);
+    for (double z = area.top + PLACES_APART / 2; z < area.bottom; z += PLACES_APART) {
+        for (double x = area.left + PLACES_APART / 2; x < area.right; x += PLACES_APART) places.push_back({x, z});
+    }
+    return places;
+}
+
+bool isFound(const Situation& now, const Unit& unit) { return unit.pressure > 0 || unit.isHurt || isWatched(now, unit, POINT_BLANK); }
+
+namespace {
+
 /** Stages of an attack. For a band that defends, the number of places it has given up. */
 enum : std::size_t { WAITING, ATTACKING, SEARCHING };
 
@@ -278,15 +293,6 @@ bool isSearching(const Council& council) {
     return battle.hold[side] > battle.goal.win[side] && std::ranges::any_of(council.people, [&](const Unit* unit) { return gap(*unit, battle.goal) < battle.goal.r; });
 }
 
-std::vector<Point> allPlaces(const Battle& battle) {
-    std::vector<Point> places;
-    const Area area = areaOf(battle);
-    for (double z = area.top + PLACES_APART / 2; z < area.bottom; z += PLACES_APART) {
-        for (double x = area.left + PLACES_APART / 2; x < area.right; x += PLACES_APART) places.push_back({x, z});
-    }
-    return places;
-}
-
 /** The place nearest on foot into which nobody has looked yet. After the last one it begins again. */
 std::optional<Point> nextPlace(const Council& council, const Unit& first) {
     const Battle& battle = council.now.battle;
@@ -328,8 +334,6 @@ void search(const Council& council) {
 }
 
 // ── Infiltrate ──
-
-bool isFound(const Situation& now, const Unit& unit) { return unit.pressure > 0 || unit.isHurt || isWatched(now, unit, POINT_BLANK); }
 
 void infiltrate(const Council& council) {
     const auto& [now, band, log, people, wishes] = council;
@@ -382,6 +386,7 @@ void fight(const Council& council) {
         case Way::Column: return march(council);
         case Way::Probe: return probe(council);
         case Way::Infiltrate: return infiltrate(council);
+        case Way::Fly: return planFlights(council.now, council.people, council.log, council.wishes);
         case Way::Withdraw: return withdraw(council);
     }
 }

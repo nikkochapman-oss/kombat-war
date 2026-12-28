@@ -47,6 +47,7 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     drone.boost = team.boost;
     drone.relief = team.relief;
     joinGroup(battle, drone, team, Reason::Launched);
+    hearLaunch(battle, team, drone);
     battle.orders.push_back(order::Launch{team.id});
     return Outcome{{event::Launched{drone.id, team.id}}, findsNewEnemy(battle, team.side, known)};
 }

@@ -108,9 +108,24 @@ template <class AnyBattle> auto groupOf(AnyBattle& battle, bool withWild) {
     return group;
 }
 
+/** Has this wave come onto the field? */
+bool hasArrived(const Battle& battle, const Wave& wave) {
+    const bool isStillToCome = battle.plan->sideBySide && battle.side == 0; // this round's comes after the player's turn
+    return wave.round < battle.turn || (wave.round == battle.turn && !isStillToCome);
+}
+
+/** Is nobody of side 0 much nearer to the goal than at the start? Shots from there are no attack. */
+bool isLeftAlone(const Battle& battle) {
+    constexpr double GAINED = 30; // metres
+    double before = MW + MH;
+    for (const PlannedUnit& unit : battle.plan->forces[0]) before = std::min(before, gap(unit, battle.goal));
+    return std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.side == 0 && isFighting(unit) && !kindOf(unit).air && gap(unit, battle.goal) < before - GAINED; });
+}
+
 /** Brings on the enemies whose time has come. Whoever finds his place taken stands beside it. */
 void reinforce(Battle& battle, Outcome& outcome) {
     if (!battle.plan) return;
+    if (!isLeftAlone(battle)) std::erase_if(battle.plan->waves, [&](const Wave& wave) { return wave.isAnswerToQuiet && wave.round == battle.turn; }); // they are needed elsewhere
     event::Arrived arrived;
     for (const Wave& wave : battle.plan->waves) {
         if (wave.round != battle.turn) continue;
@@ -146,7 +161,8 @@ void endRound(Battle& battle, Outcome& outcome) {
         return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
     };
     const bool ours = isHolding(0), theirs = isHolding(1);
-    if (ours != theirs) battle.hold[ours ? 0 : 1]++;
+    if (ours && !theirs && canHoldGoal(battle)) battle.hold[0]++;
+    if (theirs && !ours) battle.hold[1]++;
     checkVictory(battle);
 }
 
@@ -409,17 +425,21 @@ void transfer(std::list<Unit>& from, const Unit& unit, std::list<Unit>& to) {
 
 std::size_t stillToCome(const Battle& battle) {
     if (!battle.plan) return 0;
-    const int next = battle.plan->sideBySide && battle.side == 0 ? battle.turn : battle.turn + 1; // this round's are still to come during the player's turn
     std::size_t count = 0;
-    for (const Wave& wave : battle.plan->waves) count += wave.round >= next ? wave.units.size() : 0;
+    for (const Wave& wave : battle.plan->waves) count += hasArrived(battle, wave) || wave.isAnswerToQuiet ? 0 : wave.units.size();
     return count;
+}
+
+bool canHoldGoal(const Battle& battle) {
+    const auto fighting = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 0 && isFighting(unit) && !kindOf(unit).air; });
+    return !battle.plan || fighting >= battle.plan->fewestToHold;
 }
 
 Side1Tally tallyOfSide1(const Battle& battle) {
     Side1Tally tally;
     if (!battle.plan) return tally;
     tally.sent = battle.plan->forces[1].size();
-    for (const Wave& wave : battle.plan->waves) tally.sent += wave.units.size();
+    for (const Wave& wave : battle.plan->waves) tally.sent += hasArrived(battle, wave) || !wave.isAnswerToQuiet ? wave.units.size() : 0;
     tally.left = stillToCome(battle) + static_cast<std::size_t>(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; }));
     return tally;
 }
@@ -547,9 +567,17 @@ std::string describe(const Reason& reason) {
 
 namespace {
 
+/** Is this a pilot who has an attack drone left, in his bag or in the air? */
+bool canStrikeFromAbove(const Battle& battle, const Unit& unit) {
+    const bool isAttacker = unit.flies && !kindOf(*unit.flies, battle.rules).weapons.empty();
+    return isAttacker && isFighting(unit) && (unit.drones > 0 || isFlying(battle, unit));
+}
+
 /** Has side 1 lost so many of its units that the rest fall back? */
 bool hasBroken(const Battle& battle) {
-    if (!battle.plan || battle.plan->breaksAt == 0) return false;
+    if (!battle.plan) return false;
+    if (battle.plan->restsOnDrones && stillToCome(battle) == 0 && std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.side == 1 && canStrikeFromAbove(battle, unit); })) return true;
+    if (battle.plan->breaksAt == 0) return false;
     const Side1Tally tally = tallyOfSide1(battle);
     return static_cast<double>(tally.left) <= static_cast<double>(tally.sent) * (1 - battle.plan->breaksAt);
 }
