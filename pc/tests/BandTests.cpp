@@ -677,7 +677,7 @@ TEST("whoever is carried out is safe, and whoever is left behind is missing even
         battle.units.erase(std::ranges::find_if(battle.units, &Unit::isTarget));
         battle.units.erase(std::ranges::find(battle.units, 6, &Unit::uid));
         moveOwn(battle, {600, 880});
-        battle.casualties.push_back({{600, isCarried ? 880.0 : 700.0}, 99, 6, KindId::UaRifle, "", Severity::Serious, 3, true, false, false, 0});
+        battle.casualties.push_back({{600, isCarried ? 880.0 : 700.0}, 99, 6, KindId::UaRifle, "", Severity::Serious, 3, false, false, false, 0});
         letOut(battle);
         checkVictory(battle);
         CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 6) == (isCarried ? Fate::SeriousWound : Fate::Missing));

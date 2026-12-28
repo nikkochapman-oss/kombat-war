@@ -2,6 +2,8 @@
 
 #include <iterator>
 
+#include "Kombat/Leaving.h"
+
 namespace kombat {
 namespace {
 
@@ -387,11 +389,17 @@ const Unit* findPerson(const Battle& battle, int uid) {
     return nullptr;
 }
 
+/** Whoever gets away takes along everybody whose bleeding was stopped, but not those whom they came for: they have to be fetched. */
+bool isBroughtAlong(const Battle& battle, const Casualty& casualty) {
+    const auto isOneOfUs = [](const Unit& unit) { return isOurs(unit) || std::ranges::any_of(unit.riders, isOurs); };
+    return casualty.isStable && !isSought(battle, casualty) && (std::ranges::any_of(battle.away, isOneOfUs) || std::ranges::any_of(battle.units, isOneOfUs));
+}
+
 Fate fateOf(const Battle& battle, int uid) {
     if (const Unit* unit = findPerson(battle, uid)) return unit->isHurt ? Fate::LightWound : Fate::Unhurt;
     const auto casualty = std::ranges::find(battle.casualties, uid, &Casualty::uid);
     if (casualty == battle.casualties.end() || casualty->severity == Severity::Deadly) return Fate::Dead;
-    const bool isLost = battle.over && (battle.over->winner != 0 || battle.over->why == Ending::Away) && !casualty->isSafe; // nobody can go back for him
+    const bool isLost = battle.over && (battle.over->winner != 0 || battle.over->why == Ending::Away) && !casualty->isSafe && !isBroughtAlong(battle, *casualty); // nobody can go back for him
     if (isLost) return Fate::Missing;
     return casualty->severity == Severity::Crippling ? Fate::Crippled : Fate::SeriousWound;
 }

@@ -13,7 +13,7 @@ constexpr int MOST_VEHICLES = 4, MOST_DRONES = 6; // in that attack
 constexpr int QUIET_FOR = 2;                      // days without a fight before he digs again
 constexpr int HOME_LOST = -10, HOME_FREE = 15;    // morale of those who grew up there
 constexpr int WORKS_FACE_WRONG = 2;               // so whoever takes a place can use only half of them
-constexpr int LEFT_ALONE_AFTER = 3;               // days without a visit of ours
+constexpr int LEFT_ALONE_AFTER = 4;               // days without a visit of ours
 constexpr int COME_FOR_IT = 2;                    // soldiers more for the district every night, for each such place
 constexpr int GETS_BETTER = 15, AT_BEST = SEASONED; // percent chance a night there, and how good they become
 constexpr int SHELLS_A_NIGHT = 2;                 // soldiers of brigade who fall opposite such a place, if he has guns or drones there

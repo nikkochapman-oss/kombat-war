@@ -22,6 +22,8 @@ bool fight(Campaign& campaign, const Operation& operation, const BattleResult& r
 
 Person& anyone(Campaign& campaign, std::size_t team = 0);
 bool isInNews(const Campaign& campaign, NewsKind kind);
+/** What the first team would go into, whoever holds that place. */
+BattleOrder orderFor(OperationKind kind, PlaceId place, const Force& enemy = {.soldiers = 12});
 /** All that the player can see, as text. */
 std::string pictureOf(const Campaign& campaign);
 

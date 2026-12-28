@@ -3,7 +3,6 @@
 #include <algorithm>
 
 #include "District/Dice.h"
-#include "PaperBattle.h"
 
 using namespace kombat;
 using namespace kombat::district;
@@ -23,7 +22,7 @@ struct Style {
     CommanderPlan commander;
 };
 //   the numbers: assault, hold, raid, snatch, reconnaissance, kill or capture, break out, rescue
-const Style& styleOf(Player player) {
+const Style& styleOf(Campaigner player) {
     using enum Capability;
     using enum TraitName;
     static const std::array<Style, 5> STYLES = {{
@@ -57,6 +56,34 @@ void nameCommander(Campaign& campaign, School school) {
     if (!hasCommander(picture)) decide(campaign, decision::Appoint{std::ranges::max_element(picture.people, {}, readiness)->id, school});
 }
 
+/** Every team wants somebody for each of these jobs before it takes a second one. */
+constexpr std::array JOBS = {Speciality::MachineGun, Speciality::Drones, Speciality::Medic, Speciality::Rockets};
+
+/** Whoever does a job that his team has twice goes to a team that has nobody for it, and somebody without a special job takes his place. */
+void mixTeams(Campaign& campaign) {
+    const Picture& picture = campaign.picture;
+    const auto thoseWith = [&](std::size_t team, auto isMeant) {
+        std::vector<int> people = membersOf(picture, team);
+        std::erase_if(people, [&](int id) { return !isMeant(personOf(picture, id)); });
+        return people;
+    };
+    const auto isPlain = [](const Person& person) { return std::ranges::find(JOBS, person.speciality) == JOBS.end(); };
+    for (std::size_t to = 0; to < TEAMS; to++) {
+        for (const Speciality job : JOBS) {
+            const auto does = [&](const Person& person) { return person.speciality == job; };
+            const std::vector<int> spare = thoseWith(to, [&](const Person& person) { return isPlain(person) && person.id != picture.commander; });
+            if (membersOf(picture, to).empty() || spare.empty() || !thoseWith(to, does).empty()) continue;
+            for (std::size_t from = to + 1; from < TEAMS; from++) { // the first team comes first
+                const std::vector<int> candidates = thoseWith(from, does);
+                if (candidates.empty() || !decide(campaign, decision::Assign{spare.front(), {}})) continue;
+                if (decide(campaign, decision::Assign{candidates.front(), to})) decide(campaign, decision::Assign{spare.front(), from});
+                else decide(campaign, decision::Assign{spare.front(), to});
+                break;
+            }
+        }
+    }
+}
+
 /** What every player does who is not a fool: welcome new people, fill the teams, hand over prisoners, praise where it is due. */
 void keepHouse(Campaign& campaign) {
     const Picture& picture = campaign.picture;
@@ -64,6 +91,7 @@ void keepHouse(Campaign& campaign) {
     for (const int id : peopleWho(picture, Whereabouts::Ready, false)) {
         for (std::size_t team = 0; team < TEAMS && !personOf(picture, id).team; team++) decide(campaign, decision::Assign{id, team});
     }
+    mixTeams(campaign);
     while (!picture.captives.empty()) decide(campaign, decision::HandOver{picture.captives.front().id});
     for (const Person& person : picture.people) decide(campaign, decision::Promote{person.id});
 }
@@ -76,8 +104,11 @@ void lookAfterPeople(Campaign& campaign) {
     }
 }
 
+constexpr std::size_t SHORT_OF_PEOPLE = 12;
+
 void askBrigade(Campaign& campaign, const Style& style) {
     const Picture& picture = campaign.picture;
+    if (peopleWho(picture, Whereabouts::Ready, true).size() < SHORT_OF_PEOPLE) decide(campaign, decision::Ask{Capability::People, {}});
     for (const Capability what : style.asksFor) {
         std::optional<PlaceId> weakest;
         for (const PlaceId place : allPlaces()) {
@@ -88,11 +119,30 @@ void askBrigade(Campaign& campaign, const Style& style) {
     }
 }
 
+constexpr std::size_t FEWEST_PEOPLE = 4;           // without whom nobody looks for a fight
+constexpr int WORN_OUT = 60;                       // tiredness of somebody who is not asked to help another team
+
+/** Who could go if this team does: its own people, and then the freshest from teams that have not acted. */
+std::vector<int> readyPeopleIn(const Picture& picture, std::size_t team) {
+    std::vector<int> people = membersOf(picture, team), others;
+    for (std::size_t other = 0; other < TEAMS; other++) {
+        if (other == team || picture.teams[other].hasActed || !isSupplied(picture.holders, picture.teams[other].at)) continue;
+        std::ranges::copy_if(membersOf(picture, other), std::back_inserter(others), [&](int id) { return personOf(picture, id).tiredness < WORN_OUT; });
+    }
+    std::ranges::stable_sort(others, {}, [&](int id) { return personOf(picture, id).tiredness; });
+    const bool canJoin = !people.empty() && isSupplied(picture.holders, picture.teams[team].at);
+    for (const int id : others) {
+        if (canJoin && people.size() < TEAM_SIZE) people.push_back(id);
+    }
+    return people;
+}
+
 /** How much he wants to do this with that team, or 0. */
 int appealOf(const Picture& picture, const Style& style, std::size_t team, const Operation& operation) {
     const int tired = tirednessOf(picture, team);
     if (operation.isLast) return 200 - tired;
     const bool canWait = operation.kind != Hold && operation.kind != BreakOut;
+    if (canWait && readyPeopleIn(picture, team).size() < FEWEST_PEOPLE) return 0;
     int appeal = style.likes[operation.kind];
     if (!appeal || (canWait && tired >= style.restsFrom)) return 0;
     const Report* report = newestReport(picture, operation.target);
@@ -129,7 +179,9 @@ void launchBest(Campaign& campaign, const Style& style) {
             bestAppeal = appeal;
         }
     }
-    if (best) decide(campaign, withEverything(picture, *best));
+    if (!best) return;
+    for (const int id : readyPeopleIn(picture, best->team)) decide(campaign, decision::Assign{id, best->team});
+    decide(campaign, withEverything(picture, *best));
 }
 
 /** Teams that are not fighting rest, or stand where he is expected and look out. */
@@ -137,6 +189,7 @@ void postTeams(Campaign& campaign, const Style& style) {
     const Picture& picture = campaign.picture;
     for (std::size_t team = 0; team < TEAMS; team++) {
         if (picture.teams[team].hasActed || membersOf(picture, team).empty()) continue;
+        if (picture.last && picture.last->kind == Hold && decide(campaign, decision::March{team, picture.last->target})) continue; // whoever is not there in time misses it
         if (tirednessOf(picture, team) >= style.restsFrom / 2) {
             decide(campaign, decision::SetDuty{team, Duty::Rest});
             continue;
@@ -165,27 +218,23 @@ void doAnything(Campaign& campaign, std::uint32_t& rng) {
     decide(campaign, pick(rng, ideas));
 }
 
-void fight(Campaign& campaign) {
-    if (const std::optional<BattleOrder> order = battleOrderOf(campaign)) settle(campaign, fightOnPaper(*order));
-}
-
 } // namespace
 
-Campaign beginAs(Player player, std::uint32_t seed) { return *newCampaign(seed, styleOf(player).commander); }
+Campaign beginAs(Campaigner player, std::uint32_t seed) { return *newCampaign(seed, styleOf(player).commander); }
 
-bool playDay(Campaign& campaign, Player player, std::uint32_t& rng) {
+bool playDay(Campaign& campaign, Campaigner player, std::uint32_t& rng, const Fight& fight) {
     const Style& style = styleOf(player);
-    if (player == Player::Random) {
+    if (player == Campaigner::Random) {
         for (int i = 0; i < 25; i++) doAnything(campaign, rng);
     } else {
         nameCommander(campaign, style.commander.school);
         keepHouse(campaign);
-        if (player != Player::Greedy) lookAfterPeople(campaign);
+        if (player != Campaigner::Greedy) lookAfterPeople(campaign);
         askBrigade(campaign, style);
         launchBest(campaign, style);
     }
-    fight(campaign);
-    if (player != Player::Random) postTeams(campaign, style);
+    if (const std::optional<BattleOrder> order = battleOrderOf(campaign)) settle(campaign, fight(*order));
+    if (player != Campaigner::Random) postTeams(campaign, style);
     nameCommander(campaign, style.commander.school); // he may have fallen
     return campaign.epilogue || endDay(campaign);
 }

@@ -730,9 +730,70 @@
     "nineteen",
     "twenty"
   ],
+  "battle": {
+    "assault": {
+      "text": "They are dug in there, and you start out of their sight. Go from cover to cover, and never all at once over open ground. The place is yours if nobody of theirs has stood in the middle of it for three rounds while you do, or if so many of them are down that the rest fall back. Soldiers of brigade who come along wait until you call them.",
+      "task": "Drive them out",
+      "won": "The place is yours",
+      "lost": "The attack has failed"
+    },
+    "hold": {
+      "text": "They come in waves. If they stand in the middle of the place alone for three rounds, it is lost. When too many of them are down, the rest go home. Soldiers of brigade beside you let the enemy come close, unless you call them.",
+      "task": "Hold them off",
+      "won": "The attack is beaten off",
+      "lost": "The place is lost"
+    },
+    "raid": {
+      "text": "There are only a few guards, and they expect nobody. Destroy what you have come for, or end a round right beside it with no enemy near. Then get everybody out along your own edge of the map before help comes.",
+      "task": "Destroy what you came for",
+      "won": "It is done",
+      "lost": "The raid has failed"
+    },
+    "reconnaissance": {
+      "text": "Somebody has to have the middle of the place in sight for two rounds, from no more than 130 metres. A drone with a good camera will do. Then get everybody out along your own edge of the map. It is best if nobody notices you.",
+      "task": "Get a look at the place",
+      "won": "You know what is there",
+      "lost": "You have seen too little"
+    },
+    "killOrCapture": {
+      "text": "Somebody important is said to sleep there tonight. Find him, and make sure that he gives no more orders. If he is not there, you will know when one of you has been to the place. Nobody can be taken alive in a battle yet.",
+      "task": "Find him",
+      "won": "He gives no more orders",
+      "lost": "He is still out there, or never was here"
+    },
+    "rescue": {
+      "text": "The ring shows where ours were last seen. Get there, pick up whoever you find, and carry him out along your own edge of the map.",
+      "task": "Get to them",
+      "won": "You have brought somebody home",
+      "lost": "Nobody has come home from there"
+    },
+    "heldLongEnough": "Brigade wants the place held for eight rounds. After that you may go.",
+    "reasons": {
+      "goal": "Whoever stood in the middle of the place has it now.",
+      "time": "Time has run out.",
+      "away": "Everybody who lives is out.",
+      "retreat": "You broke it off, and everybody who lives and could be brought along is out."
+    },
+    "getOut": "Get everybody out",
+    "mayGo": "You have held long enough. Go, or stay and beat them",
+    "theyAreOnIt": "They have had the middle to themselves for {count} of 3 rounds",
+    "leaving": "Everybody who gets to your edge of the map is out",
+    "breakOff": "Break off",
+    "breakOffMeans": "It ends nothing by itself. Your people have to walk to your own edge of the map, and whoever is still bleeding by then is left behind, unless somebody carries him out.",
+    "back": "Back to the district",
+    "later": "Leave it for now"
+  },
   "page": {
+    "fightIt": "Fight it",
+    "settleOnPaper": "On paper",
+    "howToGoOn": "Your people are there. Do you want to lead them yourself?",
+    "hasBegun": "The battle has begun. It waits just as you left it.",
+    "backToBattle": "Back to the battle",
+    "noBattleYet": "There is no battle for this kind of operation yet, so it was settled on paper.",
+    "wasOnPaper": "It was settled on paper.",
+    "cannotFight": "The battle could not be opened here. You can still settle it on paper.",
     "title": "The district",
-    "onPaper": "Battles are decided on paper here: a quick reckoning of strength, weather and luck, for this test page only. In the game you fight every one of them yourself.",
+    "onPaper": "Most operations can be fought here, turn by turn, on a map of the place. Each of them can also be settled on paper: a quick reckoning of strength, weather and luck.",
     "loading": "Unfolding the map.",
     "cannotStart": "This page needs an up to date Chrome, Edge, Firefox or Safari.",
     "goOn": "Go on where you were",
@@ -772,6 +833,7 @@
     "dayToday": "today",
     "dayYesterday": "yesterday",
     "daysAgo": "{count} days ago",
+    "tip": "{Source}, {days}: he sleeps there.",
     "dug": "dug in: {what}",
     "hasGuns": "guns",
     "hasDrones": "drones",
@@ -809,7 +871,7 @@
     "onFoot": "On foot",
     "with": "With",
     "alreadyFought": "The day is spent. The rest can wait until tomorrow.",
-    "lookingFor": "Out there: {name}.",
+    "lookingFor": "Out there: {names}.",
     "droneCrew": "Out there: a drone crew of brigade.",
     "isLast": "Brigade has spoken of this for days. Everything you have goes into it.",
     "ourTeamCutOff": "Team {team} is cut off there.",
@@ -855,9 +917,11 @@
     "saysNoMore": "He has said all that he is going to say.",
     "won": "It is done",
     "lost": "It did not work",
-    "withdrew": "You broke it off and brought them out",
+    "withdrew": "You broke it off",
     "broughtOut": "{other} got {him} out.",
     "allBack": "Everybody else came back unhurt.",
+    "alliesLost": "{Count} of brigade's soldiers fell beside you.",
+    "allyLost": "One of brigade's soldiers fell beside you.",
     "everybodyBack": "Everybody came back unhurt.",
     "prisonersTaken": "You have brought back {count} prisoners.",
     "prisonerTaken": "You have brought back a prisoner.",

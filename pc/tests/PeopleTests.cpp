@@ -43,6 +43,16 @@ TEST("people who join are never the same twice, those written by hand come first
     CHECK(std::ranges::find(people, "ryan", &Person::key) < people.begin() + 20 && people[20].key.empty());
 }
 
+TEST("nobody new has the first name of somebody who is with us") {
+    std::uint32_t rng = 3;
+    for (int company = 0; company < 40; company++) {
+        std::vector<Person> people;
+        std::set<std::string> firstNames;
+        while (people.size() < 18) people.push_back(stranger(rng, people));
+        for (const Person& person : people) CHECK(firstNames.insert(person.name.substr(0, person.name.find(' '))).second);
+    }
+}
+
 TEST("the dice give the same people with every compiler") {
     std::uint32_t rng = 11;
     CHECK(stranger(rng, {}).name == "Oleh Ostapchuk");

@@ -50,7 +50,7 @@ bool isHeld(const Battle& battle, const Unit& prisoner) {
 bool isAmongHisOwn(const Battle& battle, const Unit& unit) {
     const Unit* nearest = nullptr;
     for (const Unit& other : battle.units) {
-        if (other.id == unit.id || !isSoldier(other) || !isFighting(other) || gap(other, unit) > FETCHED_WITHIN) continue;
+        if (other.id == unit.id || !isSoldier(other) || !isFighting(other) || other.isUnarmed || gap(other, unit) > FETCHED_WITHIN) continue;
         if (!nearest || gap(other, unit) < gap(*nearest, unit)) nearest = &other;
     }
     return nearest && nearest->side == unit.side;

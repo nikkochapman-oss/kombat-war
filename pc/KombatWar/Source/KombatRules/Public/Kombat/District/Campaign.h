@@ -78,7 +78,7 @@ struct Operation {
     PlaceId target{};
     std::optional<std::size_t> team{}; // BreakOut: the one that is cut off
     std::optional<NeighbourKind> neighbour{};
-    std::optional<int> sought{};       // see BattleOrder
+    std::vector<int> sought{};         // Rescue: ids, see BattleOrder
     HoldOrder order{};
     bool isLast = false;
 };

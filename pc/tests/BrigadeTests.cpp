@@ -48,6 +48,21 @@ TEST("requests take longer when we have a bad name, and when the crossroads are 
     CHECK(daysFor(Capability::Rockets, [](Campaign& campaign) { campaign.picture.holders[TryDorohy] = Holder::Them; }) > usual + 1);
 }
 
+TEST("if we ask for people three come at once, but no more than there is room for") {
+    for (const auto& [dead, come] : {std::pair{8, 3}, std::pair{0, 3}, std::pair{-2, 1}}) {
+        Campaign campaign = quietCampaign();
+        for (int i = 0; i < -dead; i++) sendReplacement(campaign);
+        for (int i = 0; i < dead; i++) send(campaign.picture, anyone(campaign, static_cast<std::size_t>(i) / 4), Whereabouts::Dead);
+        const std::size_t before = headcountOf(campaign.picture);
+        CHECK(decide(campaign, decision::Ask{Capability::People}));
+        for (int day = 0; day < 60 && headcountOf(campaign.picture) == before; day++) {
+            campaign.picture.day++;
+            answerRequests(campaign);
+        }
+        CHECK(headcountOf(campaign.picture) == before + static_cast<std::size_t>(come));
+    }
+}
+
 TEST("a good radio operator gets things a day sooner, and without one everything takes longer") {
     const auto withRadio = [](int xp, bool isThere) {
         Campaign campaign = quietCampaign();

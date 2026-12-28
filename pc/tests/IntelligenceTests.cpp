@@ -48,6 +48,16 @@ TEST("nobody speaks of old reports any more, or of places that are ours by now")
     CHECK(std::ranges::none_of(campaign.picture.reports, [&](const Report& report) { return report.place == SokolynaMohyla || report.day != campaign.picture.day; }));
 }
 
+TEST("nobody warns of an attack on a place any more that he has taken by now") {
+    for (const Holder holder : {Holder::Us, Holder::Them}) {
+        Campaign campaign = quietCampaign();
+        campaign.picture.warnings.push_back({.day = campaign.picture.day, .source = Source::HighGround, .target = SovynyiHai});
+        campaign.picture.holders[SovynyiHai] = holder;
+        listenAtDawn(campaign);
+        CHECK(std::ranges::any_of(campaign.picture.warnings, [](const Warning& warning) { return warning.target == SovynyiHai; }) == (holder == Holder::Us));
+    }
+}
+
 TEST("what is known about an attack starts vague and gets sharper with every source") {
     Campaign campaign = quietCampaign();
     warn(campaign, Source::Locals);

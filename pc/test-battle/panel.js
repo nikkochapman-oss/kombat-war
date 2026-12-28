@@ -4,8 +4,7 @@
 Client.createPanel = ({ book, onAction }) => {
     const { byId, element, picture } = Client;
     const HELD_AFTER = 450; // ms that a finger stays on something to read about it
-    const MEDIC = 4; // uid
-    const LEADER = 1;
+    const LEADER = 1; // uid
     const BACK = { kind: 'move' }; // what a tap on the field means when nothing else has been chosen
     const { firstName } = book;
     const left = unit => Math.floor(unit.points + 0.05);
@@ -192,7 +191,7 @@ Client.createPanel = ({ book, onAction }) => {
             list.push(deed('lift', { name: `Carry ${name}`, cost: costs.lift, why: casualty.lift, action: { order: `lift ${unit.id} ${casualty.id}` } }));
         }
         if (unit.carrying) list.push(deed('setdown', { name: 'Put down', action: { order: `setdown ${unit.id}` } }));
-        if (unit.uid === MEDIC || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) list.push(deed('point', { name: 'Collection point', cost: costs.establish, tip: 'The bleeding stops there.', why: options.establish, action: { order: `establish ${unit.id}` } }));
+        if (unit.kind === 'uaMedic' || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) list.push(deed('point', { name: 'Collection point', cost: costs.establish, tip: 'The bleeding stops there.', why: options.establish, action: { order: `establish ${unit.id}` } }));
         for (const { to, name, weapon, short, why } of options.handovers) list.push(deed('handover', { name: `${short} to ${firstName(name)}`, cost: costs.handover, why, action: { order: `handover ${unit.id} ${weapon} ${to}` } }));
         for (const [weapon, option] of arms) if (option.full === false) list.push(deed('reload', { ...reloadChoice(unit, weapon, option), count: undefined }));
         if (options.dig !== 'Already dug in') list.push(deed('dig', { name: 'Dig in', cost: left(unit), tip: 'A shallow scrape, with all he has left. It takes about two turns, and helps whoever lies in it.', why: options.dig, action: { order: `dig ${unit.id}` } }));
@@ -205,8 +204,8 @@ Client.createPanel = ({ book, onAction }) => {
 
     const PUSH = 1; // number of the call, see Call::Kind
     const ALLIES = [
-        { name: 'Allies: hold here', word: 'Hold', drawing: 'hold', tip: 'The tank and the squad stay at a place and defend it.' },
-        { name: 'Allies: push here', word: 'Push', drawing: 'push', tip: 'The tank and the squad attack a place.' },
+        { name: 'Allies: hold here', word: 'Hold', drawing: 'hold', tip: 'Whoever fights beside you stays at a place and defends it.' },
+        { name: 'Allies: push here', word: 'Push', drawing: 'push', tip: 'Whoever fights beside you attacks a place.' },
     ];
 
     const key = (drawing, choice) => control(`key ${choice.isWanted ? 'wanted' : ''}`, choice, picture(drawing));
@@ -225,7 +224,7 @@ Client.createPanel = ({ book, onAction }) => {
         }
         const keys = [];
         if (calls.length) keys.push(key('guns', { name: 'Call for fire', word: 'Guns', tip: 'Mortars and howitzers far behind you.', why: cease === undefined && calls.every(({ why }) => why) ? calls[0].why : '', action: { kind: 'radio' } }));
-        if (!state.units.some(other => other.allied)) return keys;
+        if (!state.units.some(other => other.allied && !other.unarmed)) return keys;
         ALLIES.forEach(({ drawing, ...choice }, kind) => {
             const isStanding = state.call?.kind === kind;
             keys.push(key(drawing, { ...choice, word: isStanding ? `${choice.word} ✓` : choice.word, isOn: mode.kind === 'call' && mode.call === kind, isWanted: isWaiting && kind === PUSH, action: { kind: 'call', call: kind } }));

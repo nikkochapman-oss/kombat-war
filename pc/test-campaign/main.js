@@ -4,6 +4,7 @@
 (async () => {
     const { byId } = Client;
     const SAVED = 'kombat-war-campaign'; // the name under which the browser keeps it
+    const BATTLE = 'kombat-war-battle'; // and the battle in which the player is
     const TOLD_FOR = 4000; // milliseconds that a short message stays
 
     let rules;
@@ -40,6 +41,20 @@
         byId('unsaved').hidden = Boolean(isKept);
     }
 
+    let battle = null; // the one that has begun: its order, and the lines with which it was played so far
+
+    /** What has been played of the battle that waits. An older one that was never decided does not count. */
+    function playedOf(order) {
+        const kept = storage(store => JSON.parse(store.getItem(BATTLE)));
+        if (battle?.order !== order) battle = kept?.order === order ? kept : { order, played: [] };
+        return battle.played;
+    }
+
+    function keepBattle(line) {
+        battle.played.push(line);
+        storage(store => store.setItem(BATTLE, JSON.stringify(battle)));
+    }
+
     // ── Showing it ──
 
     let hideMessage = 0;
@@ -66,7 +81,8 @@
     /** Draws everything, and opens the sheet that cannot wait. */
     function show() {
         draw();
-        if (picture.epilogue) sheets.showEnd(picture, start);
+        if (picture.isFighting) decideBattle();
+        else if (picture.epilogue) sheets.showEnd(picture, start);
         else if (!picture.hasCommander && picture.people.some(({ whereabouts }) => whereabouts === 'ready')) sheets.showAppointment(picture, appoint);
     }
 
@@ -103,14 +119,41 @@
     }
 
     function launch(line) {
-        const before = picture.news.length;
         const why = ask(`do ${line}`);
         if (why) return tell(why);
-        const outcome = ask('fight');
+        draw();
+        return decideBattle();
+    }
+
+    /** A battle waits. It stays there until it has been decided, also when the page is closed in the middle of it. Once it has begun it has to be fought to its end. */
+    function decideBattle(isRefused = false) {
+        const sortie = ask('sortie');
+        if (!sortie.canBeFought) return takeOutcome(ask('fight'), 'noBattleYet');
+        return sheets.askHow(sortie, { isRefused, hasBegun: playedOf(ask('order')).length > 0 }, { onFight: () => fight(sortie), onPaper: () => takeOutcome(ask('fight'), 'wasOnPaper') });
+    }
+
+    async function fight({ operation }) {
+        const name = teller.fill(words.operation[operation.kind].name, { place: teller.placeName(operation.target) });
+        const { text, ...mission } = words.battle[operation.kind];
+        const isTimed = operation.order === 'thenLeave';
+        const order = ask('order');
+        try {
+            const result = await window.openBattle({ order, played: playedOf(order), onPlayed: keepBattle, words: words.battle, title: name, mission: { id: operation.kind, name, text: isTimed ? `${text} ${words.battle.heldLongEnough}` : text, ...mission } });
+            const outcome = result && ask(`settle ${result}`);
+            if (outcome) takeOutcome(outcome);
+            else decideBattle();
+        } catch (error) {
+            Client.reportError(error);
+            decideBattle(true);
+        }
+    }
+
+    function takeOutcome(outcome, how) {
+        const before = picture.news.length;
         picture = ask('picture');
         teller.look(picture);
         const news = picture.news.slice(before).map(teller.newsText);
-        sheets.showOutcome(outcome, news, () => {
+        sheets.showOutcome(outcome, how, news, () => {
             sheets.close();
             turnTo('today');
             show();

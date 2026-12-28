@@ -8,22 +8,22 @@ namespace {
 using enum PlaceId;
 
 constexpr EnumArray<PlaceId, Place> PLACES = {{{
-    {"Honcharna Sloboda", PlaceUse::Depot, Region::Centre, MapId::Village, Holder::Us, 6},
-    {"Lypova Hreblia", PlaceUse::Hospital, Region::North, MapId::River, Holder::Us, 5},
-    {"Kolisnyi Dvir", PlaceUse::RepairYard, Region::South, MapId::Town, Holder::Us, 4},
-    {"Try Dorohy", PlaceUse::Crossroads, Region::Centre, MapId::Treelines, Holder::Us, 5},
-    {"Medova Balka", PlaceUse::DroneWorkshop, Region::North, MapId::Village, Holder::Us, 4},
-    {"Vilkhova Stantsiia", PlaceUse::RailStop, Region::South, MapId::Town, Holder::Us, 5},
-    {"Sovynyi Hai", PlaceUse::Village, Region::North, MapId::Treelines, Holder::Us, 2},
-    {"Rachyi Brid", PlaceUse::Bridge, Region::Centre, MapId::River, Holder::Us, 4},
-    {"Dovhi Sady", PlaceUse::Village, Region::South, MapId::Village, Holder::Us, 2},
-    {"Sokolyna Mohyla", PlaceUse::HighGround, Region::North, MapId::Treelines, Holder::Them, 4},
-    {"Hirka Krynytsia", PlaceUse::Village, Region::Centre, MapId::Village, Holder::Them, 2},
-    {"Chornyi Terykon", PlaceUse::HighGround, Region::South, MapId::Mine, Holder::Them, 4},
-    {"Mokri Kuty", PlaceUse::Village, Region::North, MapId::River, Holder::Them, 3},
-    {"Horilyi Mlyn", PlaceUse::RepairYard, Region::Centre, MapId::Mine, Holder::Them, 3},
-    {"Kozachyi Zymnyk", PlaceUse::CommandPost, Region::South, MapId::Town, Holder::Them, 5},
-    {"Dubovi Kolodiazi", PlaceUse::Railhead, Region::Centre, MapId::Town, Holder::Them, 6},
+    {"Honcharna Sloboda", PlaceUse::Depot, Region::Centre, MapId::Village, Holder::Us, 6, {255, 900}, "the farm yard"},
+    {"Lypova Hreblia", PlaceUse::Hospital, Region::North, MapId::River, Holder::Us, 5, {345, 990}, "the hospital yard"},
+    {"Kolisnyi Dvir", PlaceUse::RepairYard, Region::South, MapId::Town, Holder::Us, 4, {640, 925}, "the repair yard"},
+    {"Try Dorohy", PlaceUse::Crossroads, Region::Centre, MapId::Treelines, Holder::Us, 5, {840, 890}, "the farm at the crossroads"},
+    {"Medova Balka", PlaceUse::DroneWorkshop, Region::North, MapId::Village, Holder::Us, 4, {235, 690}, "the west end of the village"},
+    {"Vilkhova Stantsiia", PlaceUse::RailStop, Region::South, MapId::Town, Holder::Us, 5, {375, 470}, "the station"},
+    {"Sovynyi Hai", PlaceUse::Village, Region::North, MapId::Treelines, Holder::Us, 2, {175, 485}, "the farm in the trees"},
+    {"Rachyi Brid", PlaceUse::Bridge, Region::Centre, MapId::River, Holder::Us, 4, {515, 775}, "the houses at the bridge"},
+    {"Dovhi Sady", PlaceUse::Village, Region::South, MapId::Village, Holder::Us, 2, {770, 725}, "the east end of the village"},
+    {"Sokolyna Mohyla", PlaceUse::HighGround, Region::North, MapId::Treelines, Holder::Them, 4, {500, 700}, "the trench on the hill"},
+    {"Hirka Krynytsia", PlaceUse::Village, Region::Centre, MapId::Village, Holder::Them, 2, {500, 712}, "the village square"},
+    {"Chornyi Terykon", PlaceUse::HighGround, Region::South, MapId::Mine, Holder::Them, 4, {500, 700}, "the mine yard"},
+    {"Mokri Kuty", PlaceUse::Village, Region::North, MapId::River, Holder::Them, 3, {640, 400}, "the farm by the wood"},
+    {"Horilyi Mlyn", PlaceUse::RepairYard, Region::Centre, MapId::Mine, Holder::Them, 3, {750, 350}, "the row of cottages"},
+    {"Kozachyi Zymnyk", PlaceUse::CommandPost, Region::South, MapId::Town, Holder::Them, 5, {500, 700}, "the town square"},
+    {"Dubovi Kolodiazi", PlaceUse::Railhead, Region::Centre, MapId::Town, Holder::Them, 6, {840, 610}, "the goods yard"},
 }}};
 
 struct Road {

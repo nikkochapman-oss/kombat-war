@@ -112,6 +112,9 @@ TEST("he needs somebody in front of him to give up to: not far away and not pinn
     corner.ours.pressure = 100;
     CHECK(corner.givesUp() == 0);
     corner.ours.pressure = 0;
+    corner.ours.isUnarmed = true;
+    CHECK(corner.givesUp() == 0);
+    corner.ours.isUnarmed = false;
     corner.ours.x -= 80;
     CHECK(corner.givesUp() == 0);
 }

@@ -196,6 +196,8 @@ TEST("whom nobody looks after is fetched by his own people, unless one of ours i
     guarded.guard.x -= 20;
     guarded.friendly.x = alone.guard.x = alone.friendly.x = 100;
     CHECK(alone.isFetched() && alone.battle.units.size() == 3 && !ours.isFetched() && !guarded.isFetched());
+    ours.guard.isUnarmed = ours.friendly.isUnarmed = true; // a reporter does not hold anybody
+    CHECK(ours.isFetched());
 }
 
 TEST("they come for him when the round is over") {

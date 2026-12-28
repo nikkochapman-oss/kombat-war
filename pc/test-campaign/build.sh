@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the campaign for a browser into build/test-campaign. Needs Python with the package ziglang (pip install ziglang).
+# Builds the campaign for a browser into build/test-campaign, with the page for its battles in the folder battle. Needs Python with the package ziglang (pip install ziglang).
 #   sh pc/test-campaign/build.sh
 set -e
 cd "$(dirname "$0")/../.."
@@ -28,6 +28,7 @@ packed = base64.b64encode((out / 'rules.wasm').read_bytes()).decode()
 (out / 'rules.wasm').unlink()
 shutil.copy('pc/test-battle/wasm-link.js', out)
 shutil.copy('bf/client/core.js', out)
-for name in ['index.html', 'style.css', 'teller.js', 'map.js', 'panels.js', 'sheets.js', 'main.js']: shutil.copy(f'pc/test-campaign/{name}', out)
+for name in ['index.html', 'style.css', 'teller.js', 'battle-door.js', 'map.js', 'panels.js', 'sheets.js', 'main.js']: shutil.copy(f'pc/test-campaign/{name}', out)
 PY
+sh pc/test-battle/build.sh "$OUT/battle" village river treelines town mine > /dev/null
 ls -la "$OUT"

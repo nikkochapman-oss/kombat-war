@@ -363,6 +363,10 @@ void destroyByHand(Battle& battle, Outcome& outcome);
 void letBeatenGo(Battle& battle);
 /** At the end of a round: whoever stands at a way out leaves the battlefield if they may, with the casualty he carries. */
 void letOut(Battle& battle);
+/** Somebody of ours may be where the errand is done. */
+void runErrand(Battle& battle);
+/** Has the enemy seen them before they struck? */
+void noticeIntruders(Battle& battle);
 
 // ── Reactions.cpp ──
 

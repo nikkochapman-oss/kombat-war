@@ -127,6 +127,8 @@ void reportOn(Campaign& campaign, PlaceId place, Source source, int right, int d
 /** Somebody has noticed something about the coming attack. The more often, the more is known. */
 void warn(Campaign& campaign, Source source, int steps = 1);
 void listenAtDawn(Campaign& campaign);
+/** How strong this seems to somebody who sees it all. */
+Strength strengthOf(const Force& force);
 /** How somebody asks. It suits one prisoner and not the other. */
 enum class Manner : std::uint8_t { Usual, Calm, Talker, Hothead };
 Manner mannerOf(const Campaign& campaign, const Person& person);
@@ -139,6 +141,11 @@ Answer question(Campaign& campaign, const Captive& captive, PrisonerNature natur
 /** The enemy's places next to ground of ours that has a way back. */
 std::vector<PlaceId> inReach(const Holders& holders);
 void offerOperations(Campaign& campaign);
+
+// ── BattlePlan.cpp ──
+
+/** What takes part in the battle of all that he has there. The rest is busy beside us, and bad weather keeps drones on the ground. */
+Force whoComes(const BattleOrder& order);
 
 // ── Brigade.cpp ──
 

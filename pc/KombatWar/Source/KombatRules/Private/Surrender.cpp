@@ -26,7 +26,7 @@ bool isOutOfAmmo(const Unit& unit) {
 std::vector<const Unit*> captorsOf(const Battle& battle, const Unit& unit) {
     std::vector<const Unit*> captors;
     for (const Unit& other : battle.units) {
-        if (other.side != unit.side && isSoldier(other) && isFighting(other) && !isPinned(other) && gap(other, unit) <= AT_HAND && spotsFrom(battle, other, other, unit)) captors.push_back(&other);
+        if (other.side != unit.side && isSoldier(other) && isFighting(other) && !other.isUnarmed && !isPinned(other) && gap(other, unit) <= AT_HAND && spotsFrom(battle, other, other, unit)) captors.push_back(&other);
     }
     return captors;
 }

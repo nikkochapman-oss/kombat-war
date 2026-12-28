@@ -501,10 +501,10 @@
       ]
     },
     "alliesWaiting": {
-      "when": "a tank and a squad beside us wait for a call",
+      "when": "those who fight beside us wait for a call",
       "lines": [
         {"voice": "net", "text": "{me}, {you}. We are beside you, engine warm. Tell us where."},
-        {"voice": "net", "text": "{me}, {you}. The tank and the squad are ready. Nobody moves before you say so."},
+        {"voice": "net", "text": "{me}, {you}. Your allies are ready. Nobody moves before you say so."},
         {"voice": "net", "text": "{me}, {you}. Give us a place and we go. Until then we sit here."}
       ]
     },

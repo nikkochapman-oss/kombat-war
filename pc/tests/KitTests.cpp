@@ -122,6 +122,19 @@ TEST("in the test battle nobody is worn down by his kit, and the second missile 
     CHECK(whyNoWeapon(launcher, missile) == Refusal::Allowed && gunner.ammo[WeaponId::Nlaw] == 0);
 }
 
+TEST("a man with the NLAW has learned on the RPG-7, and the computer fires what somebody was given on top") {
+    Battle battle = scene({{0, KindId::UaRocket, openField().x, openField().z}, {0, KindId::UaRifle, openField().x, openField().z + 3}, {1, KindId::Btr, openField().x + 90, openField().z}});
+    Unit& man = unitAt(battle, 0);
+    const Weapon& launcher = weapon(KindId::RuRocket, WeaponId::Rpg);
+    CHECK(isTrainedOn(man, launcher) && !isTrainedOn(unitAt(battle, 1), launcher));
+    man.ammo = {};
+    man.extras = {WeaponId::Rpg};
+    man.ammo[WeaponId::Rpg] = 2;
+    Commander everybody;
+    while (everybody.step(battle)) {}
+    CHECK(findUnit(battle, man.id)->ammo[WeaponId::Rpg] < 2);
+}
+
 TEST("plates stop a rifle bullet twice at most, a machine gun once, and a heavy one never") {
     for (const auto& [kind, id, most] : {std::tuple{KindId::RuRifle, WeaponId::Ak, 2}, std::tuple{KindId::RuGunner, WeaponId::Pk, 1}, std::tuple{KindId::T90, WeaponId::Hmg, 0}}) {
         int stoppedEver = 0;
