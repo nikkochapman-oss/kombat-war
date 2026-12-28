@@ -112,17 +112,20 @@ TEST("nobody leaves tracks where there is no snow") {
     CHECK(applyOrder(battle, order::Move{unitAt(battle, 0).id, {openField().x, openField().z + 20}, {}}) && !unitAt(battle, 0).hasLeftTracks);
 }
 
-TEST("rain drowns a leader's voice, and the noise of whoever hides") {
+TEST("rain drowns a leader's voice, and the noise of whoever is in a trench, but hides nobody in the open") {
     const auto [x, z] = openField();
-    Battle battle = scene({{0, KindId::UaLeader, x, z}, {0, KindId::UaRifle, x + 25, z}, {1, KindId::RuRifle, x + 150, z}});
+    Battle battle = scene({{0, KindId::UaLeader, x, z}, {0, KindId::UaRifle, x + 25, z}, {1, KindId::RuRifle, x + 110, z}});
     Unit &man = unitAt(battle, 1), &enemy = unitAt(battle, 2);
     man.gear[Item::Radio] = false;
-    enemy.posture = Posture::Crouch;
+    battle.works = {{enemy, WorkKind::Trench, 0, 0}};
     guide(battle);
     CHECK(man.guidance.isNear && seen(battle, 0, enemy));
     battle.conditions.weather = Weather::RainAndWind;
     guide(battle);
     CHECK(!man.guidance.leader && !seen(battle, 0, enemy));
+    battle.works.clear();
+    enemy.posture = Posture::Crouch;
+    CHECK(seen(battle, 0, enemy));
 }
 
 TEST("mud slows people, holds up tracks and all but stops wheels, and does nothing to a road") {
