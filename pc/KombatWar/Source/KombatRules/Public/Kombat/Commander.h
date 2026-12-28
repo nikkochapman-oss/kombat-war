@@ -44,6 +44,7 @@ struct BandLog {
         int id = 0;
     };
     std::vector<Member> people; // everybody it has had, the leader first
+    std::vector<Point> unsearched; // places into which nobody has looked since it began to search
 };
 
 /** Plays for whichever side has the turn, by the same orders as a player and without dice. Keep one for each battle: it remembers what each side has seen and planned, and how far it has got with each unit. */

@@ -71,15 +71,12 @@ auto* missionOf(auto& battle, const Unit& observer, BatteryId battery) {
     return mission == battle.missions.end() ? nullptr : &*mission;
 }
 
-Refusal whyNoMortar(const Battle& battle, const Unit& gunner, bool isSmoke, Point at) {
-    const Battery& mortar = detailsOf(BatteryId::Mortar60);
+Refusal whyNoMortar(const Battle& battle, const Unit& gunner, bool isSmoke) {
     const Weapon& shell = shellOf(BatteryId::Mortar60, isSmoke);
     const std::optional<Work> work = workAt(battle, gunner);
-    if (!weaponOf(gunner, mortar.he.id)) return Refusal::NotNow;
+    if (!weaponOf(gunner, detailsOf(BatteryId::Mortar60).he.id)) return Refusal::NotNow;
     if (gunner.ammo[shell.id] == 0 && !helperOf(battle, gunner, shell.id)) return Refusal::NoneLeft;
-    if (work && work->kind == WorkKind::Dugout) return Refusal::RoofOverhead;
-    if (gap(gunner, at) < mortar.min) return Refusal::TooClose;
-    return gap(gunner, at) > mortar.range ? Refusal::OutOfRange : Refusal::Allowed;
+    return work && work->kind == WorkKind::Dugout ? Refusal::RoofOverhead : Refusal::Allowed;
 }
 
 Refusal whyNoSupport(const Battle& battle, const Unit& caller, BatteryId battery) {
@@ -99,9 +96,12 @@ Point astray(Battle& battle, double least, double most) {
 
 bool isSamePlace(const Laying& before, Point at) { return gap(before.at, at) <= SAME_PLACE; }
 
-/** Points a gun at a place, better than before if the same observer has just seen where the last rounds fell. */
+/** Has the same observer just seen where the last rounds from this gun fell there? */
+bool hasSeenFall(const std::optional<Laying>& before, const Unit& observer, Point at, Point gun) { return before && before->observer == observer.id && isSamePlace(*before, at) && gap(before->gun, gun) < 1; }
+
+/** Points a gun at a place, better than before if somebody corrects it. */
 Laying lay(Battle& battle, const std::optional<Laying>& before, const Unit& observer, Point at, Point gun = {}) {
-    if (before && before->observer == observer.id && isSamePlace(*before, at) && gap(before->gun, gun) < 1) {
+    if (hasSeenFall(before, observer, at, gun)) {
         const double left = 1 - std::min(.9, LEARNT * skillOf(battle, observer, at));
         return {observer.id, at, {before->off.x * left, before->off.z * left}, gun};
     }
@@ -196,20 +196,34 @@ const Unit* observerFor(const Battle& battle, const Unit& unit, BatteryId batter
 
 double errorOf(const Battle& battle, const Unit& observer, Point at) { return FIRST_ERROR / skillOf(battle, observer, at); }
 
+bool isCorrection(const Battle& battle, const Unit& unit, BatteryId battery, Point at) {
+    const Unit* observer = observerFor(battle, unit, battery, at);
+    if (isCarried(battery)) return observer && hasSeenFall(unit.laying, *observer, at, unit);
+    const FireMission* running = missionOf(battle, voiceOf(battle, unit), battery);
+    return observer && running && running->salvos < detailsOf(battery).salvos && isSamePlace(running->laying, at);
+}
+
 int fireCallCost(const Battle& battle, const Unit& unit, BatteryId battery, bool isSmoke) {
     if (isCarried(battery)) return helperOf(battle, unit, shellOf(battery, isSmoke).id) ? WITH_HELP : ALONE;
     return missionOf(battle, voiceOf(battle, unit), battery) ? SHIFT : CALL;
 }
 
-Refusal whyNoFireCall(const Battle& battle, const Unit& unit, BatteryId battery, bool isSmoke, Point at) {
+Refusal whyNoFireCall(const Battle& battle, const Unit& unit, BatteryId battery, bool isSmoke) {
     const bool isDrone = kindOf(unit).air && pilotOf(battle, unit);
     if (!isSoldier(unit) && !(isDrone && !isCarried(battery))) return Refusal::NotNow;
-    if (!isPoint(at)) return Refusal::OffTheMap;
     if (voiceOf(battle, unit).carrying) return Refusal::HandsFull;
-    if (const Refusal refusal = isCarried(battery) ? whyNoMortar(battle, unit, isSmoke, at) : whyNoSupport(battle, voiceOf(battle, unit), battery); refusal != Refusal::Allowed) return refusal;
-    if (!observerFor(battle, unit, battery, at)) return Refusal::NotInSight;
+    if (const Refusal refusal = isCarried(battery) ? whyNoMortar(battle, unit, isSmoke) : whyNoSupport(battle, voiceOf(battle, unit), battery); refusal != Refusal::Allowed) return refusal;
     if (isDrone) return unit.main ? Refusal::Allowed : Refusal::ActionUsed;
     return canPay(unit, fireCallCost(battle, unit, battery, isSmoke)) ? Refusal::Allowed : Refusal::NotEnoughTime;
+}
+
+Refusal whyNoFireCall(const Battle& battle, const Unit& unit, BatteryId battery, bool isSmoke, Point at) {
+    if (const Refusal refusal = whyNoFireCall(battle, unit, battery, isSmoke); refusal != Refusal::Allowed) return refusal;
+    if (!isPoint(at)) return Refusal::OffTheMap;
+    const Battery& mortar = detailsOf(battery);
+    if (isCarried(battery) && gap(unit, at) < mortar.min) return Refusal::TooClose;
+    if (isCarried(battery) && gap(unit, at) > mortar.range) return Refusal::OutOfRange;
+    return observerFor(battle, unit, battery, at) ? Refusal::Allowed : Refusal::NotInSight;
 }
 
 std::vector<int> dangerClose(const Battle& battle, const Unit& unit, BatteryId battery, Point at) {
@@ -231,10 +245,16 @@ std::optional<Outcome> doCallFire(Battle& battle, Unit& unit, const order::CallF
     return isCarried(call.battery) ? fireMortar(battle, unit, call.isSmoke, call.at) : callSupport(battle, unit, call.battery, call.isSmoke, call.at);
 }
 
-std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit) {
+Refusal whyNoCeaseFire(const Battle& battle, const Unit& unit) {
     const Unit& caller = voiceOf(battle, unit);
-    if (battle.over || !isActive(battle, unit) || !isOnRadio(battle, caller)) return std::nullopt;
-    if (std::erase_if(battle.missions, [&](const FireMission& mission) { return mission.laying.observer == caller.id; }) == 0) return std::nullopt;
+    if (std::ranges::none_of(battle.missions, [&](const FireMission& mission) { return mission.laying.observer == caller.id; })) return Refusal::NotNow;
+    return isOnRadio(battle, caller) ? Refusal::Allowed : Refusal::NoRadio;
+}
+
+std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit) {
+    if (battle.over || !isActive(battle, unit) || whyNoCeaseFire(battle, unit) != Refusal::Allowed) return std::nullopt;
+    const int caller = voiceOf(battle, unit).id;
+    std::erase_if(battle.missions, [&](const FireMission& mission) { return mission.laying.observer == caller; });
     battle.orders.push_back(order::CeaseFire{unit.id});
     return Outcome{};
 }

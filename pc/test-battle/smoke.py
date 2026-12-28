@@ -1,6 +1,7 @@
 """Plays the test battle in a real browser, fails on any page error and takes pictures. Run build.sh first.
 
-    python3 pc/test-battle/smoke.py [folder for pictures] [--phone] [--rounds 10]
+    python3 pc/test-battle/smoke.py [folder for pictures] [--phone] [--rounds 10] [--mission hold]
+    python3 pc/test-battle/smoke.py [folder for pictures] --kits [--phone]       chooses the loadout for Hold and uses what is new in it
 
 Needs Playwright for Python and Google Chrome. Chrome draws in software here, which is slow, so it asks for reduced motion.
 """
@@ -35,10 +36,119 @@ ORDERS = """() => {
         }
         if (best) orders.push(best.order);
         else if (!options.launch && unit.drones) orders.push(`launch ${unit.id}`);
-        else if (!options.weapons[0].sector && !unit.sector) orders.push(`sector ${unit.id} ${options.weapons[0].id} ${unit.x} ${unit.z - 90}`);
+        else if (options.weapons.length && !options.weapons[0].sector && !unit.sector) orders.push(`sector ${unit.id} ${options.weapons[0].id} ${unit.x} ${unit.z - 90}`);
     }
     return orders;
 }"""
+
+# Names of the player's people who cannot be seen: outside the picture, or under a panel.
+HIDDEN = """() => {
+    const { state, camera } = TestBattle;
+    const panels = ['bar', 'dock', ...(innerWidth > 760 ? [] : ['group'])].map(id => document.getElementById(id).getBoundingClientRect());
+    panels.push(...[...document.querySelectorAll('#group button')].map(button => button.getBoundingClientRect()));
+    const isUnder = ({ x, y }) => panels.some(({ left, right, top, bottom }) => x > left - 5 && x < right + 5 && y > top - 5 && y < bottom + 5);
+    return state.units.filter(unit => unit.uid).filter(({ x, z }) => {
+        const at = camera.project(x, surface(x, z) + 1, z);
+        return at.x < 5 || at.x > innerWidth - 5 || at.y < 5 || at.y > innerHeight - 5 || isUnder(at);
+    }).map(unit => unit.name);
+}"""
+
+# A spot in the picture to which the leader can go, away from everybody's figure and from the panels.
+FREE_SPOT = """() => {
+    const { rules, state, camera, figures } = TestBattle;
+    const leader = state.units.find(unit => unit.uid === 1);
+    for (const distance of [14, 20, 26]) for (let turn = 0; turn < 6.2; turn += .4) {
+        const x = leader.x + Math.sin(turn) * distance, z = leader.z - Math.cos(turn) * distance;
+        const at = { ...camera.project(x, surface(x, z), z) };
+        const isOpen = document.elementFromPoint(at.x, at.y)?.id === 'view' && !figures.pick(at.x, at.y);
+        if (isOpen && rules.ask(`route ${leader.id} ${x} ${z}`).path.length) return at;
+    }
+}"""
+
+
+def begin(page, picture, tap, options):
+    """Begins with what is suggested, looks whether everybody can be seen, and sends the leader somewhere."""
+    page.click(f"text=Begin >> nth={MISSIONS.index(options.mission)}")
+    page.wait_for_timeout(1500)
+    picture('start')
+    hidden = page.evaluate(HIDDEN)
+    assert not hidden, f'cannot be seen at the start: {hidden}'
+    spot = page.evaluate(FREE_SPOT)
+    if not options.phone:
+        page.mouse.move(spot['x'], spot['y'])
+        page.wait_for_timeout(500)
+        picture('hover')
+    tap(spot['x'], spot['y'])
+    page.wait_for_timeout(700)
+    if options.phone:
+        picture('preview')
+        tap(spot['x'], spot['y'])
+    page.wait_for_function(IDLE)
+    assert page.evaluate('!(TestBattle.state.units.find(unit => unit.uid === 1)?.points >= 12)'), 'the leader has not moved'
+
+
+def use_new_kit(page, picture, press, is_phone):
+    """Packs a mortar, bombs, a quadcopter, a shotgun and a jammer in Hold, and uses all of it by the buttons."""
+    def idle():
+        page.wait_for_function(IDLE)
+
+    def choose(uid):
+        page.evaluate('uid => TestBattle.choose(TestBattle.state.units.find(unit => unit.uid === uid))', uid)
+
+    def order_at(x, z, name):
+        """Taps the field, and on a phone a second time, after the plan has been shown."""
+        page.evaluate('([x, z]) => { Object.assign(TestBattle.camera.pose, { x, z }); TestBattle.camera.apply(); }', [x, z])
+        at = page.evaluate('([x, z]) => ({ ...TestBattle.camera.project(x, surface(x, z), z) })', [x, z])
+        if is_phone:
+            press(at['x'], at['y'])
+        else:
+            page.mouse.move(at['x'], at['y'])
+        page.wait_for_timeout(300)
+        picture(name)
+        press(at['x'], at['y'])
+
+    page.click(f"text=Who carries what >> nth={MISSIONS.index('hold')}")
+    picture('loadout')
+    for name, loads in {'Taras': [('One less', 'NLAWs'), ('One more', '60 mm mortar')], 'Petro': [('One less', 'M72s'), ('One more', 'mortar bombs'), ('One more', 'mortar bombs')], 'Nadia': [('One more', 'quadcopters')],
+                        'Olena': [('One more', 'jammer')], 'Bohdan': [('One less', 'NLAWs'), ('One more', 'FPVs on radio')], 'Iryna': [('One more', 'shotgun')]}.items():
+        card = page.locator('.kits section', has_text=name)
+        card.get_by_role('button', name='Change').click()
+        for step, load in loads:
+            card.get_by_role('button', name=f'{step}: {load}', exact=True).click()
+        picture(f'loadout-{name}')
+        card.get_by_role('button', name='Done').click()
+    page.click('.go >> text=Begin')
+    page.wait_for_timeout(1500)
+    picture('packed')
+
+    choose(5)
+    page.click('text=Launch Quadcopter')
+    idle()
+    picture('quadcopter')
+    assert page.evaluate("TestBattle.state.units.some(unit => unit.kind === 'quad')"), 'the quadcopter is not in the air'
+
+    choose(1)
+    page.click('text=Jammer on')
+    idle()
+    picture('jammer')
+    page.click('text=Jammer off')
+    idle()
+    page.click('text=Call for fire')
+    picture('call')
+    page.click('#actions button >> nth=0')
+    order_at(500, 770, 'call-place')
+    page.wait_for_selector('text=Yes, fire')
+    picture('confirm')
+    page.click('text=Yes, fire')
+    idle()
+    picture('called')
+    assert page.evaluate('TestBattle.state.fires.length') == 1, 'no fire has been called'
+
+    choose(3)
+    page.click('#actions button >> text=60 mm mortar')
+    order_at(500, 660, 'mortar')
+    idle()
+    picture('mortar-fired')
 
 
 def serve():
@@ -57,10 +167,11 @@ def main():
     parser.add_argument('--phone', action='store_true')
     parser.add_argument('--rounds', type=int, default=10)
     parser.add_argument('--seed', type=int, default=5)
+    parser.add_argument('--kits', action='store_true')
     parser.add_argument('--mission', choices=MISSIONS, default='assault')
     options = parser.parse_args()
     options.pictures.mkdir(parents=True, exist_ok=True)
-    look = f"{'phone' if options.phone else 'pc'}-{options.mission}"
+    look = f"{'phone' if options.phone else 'pc'}-{'kits' if options.kits else options.mission}"
     size = {'width': 390, 'height': 780} if options.phone else {'width': 1280, 'height': 760}
     problems = []
 
@@ -74,22 +185,11 @@ def main():
         page.goto(f'{serve()}/index.html?seed={options.seed}')
         page.wait_for_selector('text=Begin >> nth=0')
         picture('briefing')
-        page.click(f"text=Begin >> nth={MISSIONS.index(options.mission)}")
-        page.wait_for_timeout(1500)
-        picture('start')
         tap = page.touchscreen.tap if options.phone else page.mouse.click
-        middle = size['width'] / 2
-        if not options.phone:
-            page.mouse.move(middle, size['height'] * .42)
-            page.wait_for_timeout(500)
-            picture('hover')
-        tap(middle, size['height'] * .42)
-        page.wait_for_timeout(700)
-        if options.phone:
-            picture('preview')
-            tap(middle, size['height'] * .42)
-        page.wait_for_function(IDLE)
-        assert page.evaluate('!(TestBattle.state.units.find(unit => unit.uid === 1)?.points >= 12)'), 'the leader has not moved'
+        if options.kits:
+            use_new_kit(page, picture, tap, options.phone)
+        else:
+            begin(page, picture, tap, options)
 
         start = time.time()
         for _ in range(options.rounds):
@@ -103,6 +203,8 @@ def main():
             if page.evaluate('Boolean(TestBattle.state.over)'):
                 break
             page.click('#end')
+            if page.is_visible('text=still wait for your call'):
+                page.click('#end')
             page.wait_for_function(f'{IDLE} && (TestBattle.state.over || TestBattle.state.turn > {round_now})', timeout=90_000)
             state = page.evaluate('({ mine: TestBattle.state.units.filter(u => u.uid).length, foes: TestBattle.state.units.filter(u => u.side).length, down: TestBattle.state.casualties.map(c => `${c.name}/${c.uid}`) })')
             print(f'round {round_now}: {time.time() - start:.0f} s', state, flush=True)

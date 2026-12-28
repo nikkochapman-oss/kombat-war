@@ -23,7 +23,8 @@ const Weapon* armForAnybody(WeaponId id) {
     return arm == armsForAnybody().end() ? nullptr : &*arm;
 }
 
-/** A weapon that is not his own: one for anybody, or that of the first soldier who carries it by trade. */
+} // namespace
+
 const Weapon* anyWeapon(WeaponId id) {
     if (const Weapon* arm = armForAnybody(id)) return arm;
     for (std::size_t i = 0; i < COUNT_OF<KindId>; i++) {
@@ -32,8 +33,6 @@ const Weapon* anyWeapon(WeaponId id) {
     }
     return nullptr;
 }
-
-} // namespace
 
 std::vector<const Weapon*> weaponsOf(const Unit& unit) {
     std::vector<const Weapon*> weapons;

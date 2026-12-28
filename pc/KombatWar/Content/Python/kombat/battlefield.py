@@ -3,6 +3,9 @@ import math
 
 import unreal
 
+from .files import read_json
+from .models import finished, mesh_name
+
 CM = 100
 SHADES = {'house': 8, 'barn': 8, 'church': 14, 'silo': 11}  # height in metres of the plain box that stands in for a missing model
 PLANTS = {  # what the map calls a plant: the models that show it, and their size next to the map's
@@ -38,9 +41,13 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
 
+def path_of(map_name):
+    return f'/Game/Maps/{map_name.capitalize()}'
+
+
 def open_empty(map_name):
     """A new level, or the one from last time with everything taken out. Nothing may use the old materials when they are replaced."""
-    path = f'/Game/Maps/{map_name.capitalize()}'
+    path = path_of(map_name)
     if not unreal.EditorAssetLibrary.does_asset_exist(path):
         opened = levels.new_level(path)
     else:
@@ -89,12 +96,23 @@ def stand_box(name, folder, spot, height):
 # ── What stands on the land ──
 
 def place_buildings(world, meshes):
+    with_rooms = {building['mapIndex']: building for building in finished(read_json('index.json'))}
     for index, spot in enumerate(world['buildings']):
         name = f"SM_{world['id']}_{index:02}_{spot['kind']}"
-        if name in meshes:
+        if index in with_rooms:
+            stand_in_layers(with_rooms[index], meshes, spot)
+        elif name in meshes:
             stand(meshes[name], name[3:], 'Buildings', spot)
         else:
             stand_box(f'{name[3:]} (box)', 'Buildings', spot, SHADES.get(spot['kind'], spot['storeys'] * 3 + 2))
+
+
+def stand_in_layers(building, meshes, spot):
+    """A building with rooms: every storey and the roof is a part of its own, which the game takes away to show who is inside."""
+    actor = actors.spawn_actor_from_class(unreal.Building, at(spot), turned(spot['turn']))
+    actor.fill({layer: meshes[mesh_name(values['file'])] for layer, values in building['layers'].items()})
+    actor.set_actor_label(building['name'])
+    actor.set_folder_path('Buildings')
 
 
 def place_things(world, meshes):
