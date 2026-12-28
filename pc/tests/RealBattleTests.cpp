@@ -89,6 +89,14 @@ TEST("they carry what is in the store, and no more than that") {
     CHECK(unitOf(armed, 2).ammo[WeaponId::Nlaw] == 1 && !unitOf(armed, 2).ammo[WeaponId::Rpg]);
 }
 
+TEST("the radio operator takes the jammer along, if there is one") {
+    BattleOrder order = orderFor(Assault, HirkaKrynytsia);
+    for (std::size_t i = 1; i < order.people.size(); i++) order.people[i].speciality = Speciality::Radio;
+    order.stores[Supply::Jammer] = 1;
+    const Battle battle = battleOf(order);
+    CHECK(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.gear[Item::Jammer]; }) == 1);
+}
+
 TEST("the 60 mm mortar comes to where we hold a place, for two people, and stays at home otherwise") {
     for (const OperationKind kind : {Hold, Raid}) {
         BattleOrder order = orderFor(kind, HirkaKrynytsia);
@@ -134,6 +142,19 @@ TEST("in the dark and in fog everybody sees less far, and a team that owns the n
     CHECK(sightsOf().first < ourDay && sightsOf().second < theirDay);
 }
 
+TEST("mud slows everybody down, and vehicles drive slowly on a field as small as this") {
+    BattleOrder order = orderFor(Assault, HirkaKrynytsia, {.soldiers = 9, .vehicles = 1});
+    order.vehicle = Vehicle{3, KindId::T64, 100};
+    const auto paceOf = [](const Battle& battle, auto isMeant) { return std::ranges::find_if(battle.units, isMeant)->boost.move; };
+    const auto isTheirs = [](const Unit& unit) { return unit.side == 1; };
+    const Battle dry = battleOf(order);
+    order.isMuddy = true;
+    const Battle muddy = battleOf(order);
+    CHECK(paceOf(muddy, isOurs) < paceOf(dry, isOurs) && paceOf(muddy, isTheirs) < paceOf(dry, isTheirs));
+    CHECK(paceOf(dry, [](const Unit& unit) { return unit.kind == KindId::T64; }) < .5);
+    CHECK(std::ranges::any_of(dry.plan->waves, [](const Wave& wave) { return wave.units.front().kind == KindId::Btr && wave.units.front().boost.move < .5; }));
+}
+
 TEST("a team brings what it has learned together") {
     BattleOrder order = orderFor(Raid, HirkaKrynytsia);
     order.people[1].speciality = Speciality::Rifle;
@@ -145,6 +166,9 @@ TEST("a team brings what it has learned together") {
     Battle ghosts = with(TeamTrait::Ghosts), worn = with(TeamTrait::WornThin), hunters = with(TeamTrait::DroneHunters);
     CHECK(unitOf(ghosts, 1).boost.exposed < unitOf(plain, 1).boost.exposed && unitOf(worn, 1).boost.aim < unitOf(plain, 1).boost.aim);
     CHECK(std::ranges::count_if(hunters.units, [](const Unit& unit) { return unit.ammo[WeaponId::Shotgun] > 0; }) == 1);
+    order.kind = Hold;
+    Battle holders = with(TeamTrait::BridgeHolders), others = with(TeamTrait::Ghosts);
+    CHECK(unitOf(holders, 1).boost.exposed < unitOf(others, 1).boost.exposed); // nobody is a ghost where he is expected
 }
 
 TEST("the enemy has the people, the rank, the trenches and the vehicles that stand there") {
@@ -166,6 +190,27 @@ TEST("not all of a big attack comes to where we are, but a bigger one is still a
     CHECK(some < 26 && enemiesIn(battleOf(order)) > some && enemiesIn(battleOf(order)) < 50);
     order.phase = Phase::Armour;
     CHECK(enemiesIn(battleOf(order)) > some + 5);
+}
+
+TEST("how he attacks depends on the phase of the war, and good troops slip past when they are few") {
+    const auto comesBy = [](Phase phase, int skill, Way way) {
+        BattleOrder order = orderFor(Hold, RachyiBrid, {.soldiers = 16, .skill = skill, .vehicles = 1});
+        order.phase = phase;
+        return std::ranges::any_of(battleOf(order).plan->bands, [&](const Band& band) { return band.way == way; });
+    };
+    CHECK(comesBy(Phase::Armour, REGULAR, Way::Column) && !comesBy(Phase::Drones, REGULAR, Way::Column) && comesBy(Phase::Drones, REGULAR, Way::Probe));
+    CHECK(comesBy(Phase::SmallGroups, REGULAR, Way::Infiltrate) && !comesBy(Phase::SmallGroups, CONSCRIPT, Way::Infiltrate) && !comesBy(Phase::Drones, REGULAR, Way::Infiltrate));
+}
+
+TEST("whoever attacks is driven on for longer than whoever is stormed, and his waves follow each other closely if he has seen through us") {
+    BattleOrder order = orderFor(Hold, RachyiBrid, {.soldiers = 26});
+    order.phase = Phase::Armour;
+    const auto lastOf = [](const Battle& battle) { return std::ranges::max(battle.plan->waves, {}, &Wave::round).round; };
+    const Battle attack = battleOf(order);
+    order.isExpected = true;
+    CHECK(lastOf(battleOf(order)) < lastOf(attack));
+    order.kind = Assault;
+    CHECK(battleOf(order).plan->breaksAt < attack.plan->breaksAt);
 }
 
 TEST("his drones come with pilots who can be found, fewer in bad weather") {
@@ -200,6 +245,17 @@ TEST("a raid finds the most dangerous thing he has there, or the carrier that br
     CHECK(targetOf({.soldiers = 9, .vehicles = 1}) == KindId::Btr && targetOf({.soldiers = 9}) == KindId::Mtlb);
 }
 
+TEST("behind his lines there are only scrapes, a howitzer lies under a net, and pilots who are raided do not come a second time") {
+    const Battle guns = battleOf(orderFor(Raid, HirkaKrynytsia, {.soldiers = 9, .hasGuns = true, .dug = 100}));
+    CHECK(!guns.works.empty() && std::ranges::all_of(guns.works, [](const Work& work) { return work.kind == WorkKind::Scrape; }));
+    CHECK(std::ranges::find_if(guns.units, &Unit::isTarget)->fitted[Upgrade::Netting]);
+    const auto pilotsIn = [](const Force& force) {
+        const Battle battle = battleOf(orderFor(Raid, HirkaKrynytsia, force));
+        return std::ranges::count_if(battle.plan->waves, [](const Wave& wave) { return wave.units.front().kit && wave.units.front().kit->drones; });
+    };
+    CHECK(pilotsIn({.soldiers = 9, .drones = 2, .hasGuns = true}) == 1 && pilotsIn({.soldiers = 9, .drones = 2}) == 0);
+}
+
 TEST("nobody sits in the vehicle that a raid is for: it neither fires nor looks out") {
     Battle battle = battleOf(orderFor(Raid, HirkaKrynytsia, {.soldiers = 9, .vehicles = 1}));
     const Unit& carrier = *std::ranges::find_if(battle.units, &Unit::isTarget);
@@ -230,7 +286,7 @@ TEST("the one we look for lies between us and the enemy, and nobody has to find 
     order.soughtName = "Somebody We Know";
     order.isSoughtAlive = true;
     const Battle alive = battleOf(order);
-    CHECK(alive.casualties.size() == 1 && alive.casualties[0].name == order.soughtName && alive.casualties[0].severity == Severity::Serious);
+    CHECK(alive.casualties.size() == 1 && alive.casualties[0].name == order.soughtName && alive.casualties[0].severity == Severity::Serious && alive.casualties[0].isStable);
     order.isSoughtAlive = false;
     CHECK(battleOf(order).casualties[0].severity == Severity::Deadly);
     BattleOrder hunt = orderFor(KillOrCapture, HirkaKrynytsia);
