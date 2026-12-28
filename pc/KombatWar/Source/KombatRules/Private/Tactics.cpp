@@ -370,6 +370,24 @@ void withdraw(const Council& council) {
     }
 }
 
+// ── Follow ──
+
+constexpr double NEAR_ENOUGH = 8; // metres from the place behind them where he wants to be
+
+void follow(const Council& council) {
+    const std::list<Unit>& units = council.now.battle.units;
+    const auto ahead = std::ranges::find_if(units, isOurs);
+    const double edge = areaOf(council.now.battle).bottom;
+    for (const Unit* unit : council.people) {
+        Wish wish = ownWish(council.now, *unit);
+        wish.goal = ahead == units.end() ? Point(*unit) : Point{ahead->x, std::min(ahead->z + council.band.apart, edge)};
+        wish.standOff = NEAR_ENOUGH;
+        wish.prize = 0;
+        wish.fear = CAREFUL;
+        council.wishes[unit->id] = wish;
+    }
+}
+
 // ── Everybody ──
 
 constexpr int CALLED = 0; // number of the band of allies who follow a call
@@ -388,6 +406,7 @@ void fight(const Council& council) {
         case Way::Infiltrate: return infiltrate(council);
         case Way::Fly: return planFlights(council.now, council.people, council.log, council.wishes);
         case Way::Withdraw: return withdraw(council);
+        case Way::Follow: return follow(council);
     }
 }
 
@@ -396,7 +415,7 @@ std::map<int, std::vector<const Unit*>> musterBands(const Battle& battle, int si
     std::map<int, std::vector<const Unit*>> bands;
     for (const Unit& unit : battle.units) {
         if (unit.side != side || !isFighting(unit) || kindOf(unit).air) continue;
-        if (unit.isAllied && battle.call) bands[CALLED].push_back(&unit);
+        if (unit.isAllied && !unit.isUnarmed && battle.call) bands[CALLED].push_back(&unit);
         else if (unit.band) bands[unit.band].push_back(&unit);
     }
     return bands;

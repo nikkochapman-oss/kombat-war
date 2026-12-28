@@ -31,11 +31,11 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 ## The rules that matter
 
 - **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place. What he is best at counts in every battle he goes to.
-- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that.
+- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that. Who asks brigade for people gets three at once, if there is room for them, and there are never fewer than six who can fight.
 - **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears "trusts" or "does not get on", the player only words. The one who trusted a dead man most keeps something of his, if he was brought out.
 - **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns faster in his first six battles: a little if he is worn out, more if he is rested and in good heart, and most if somebody who leads well takes him along as well. So he may become one of the best, or not. He takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
 - **Wounds and morale.** Serious wounds take days, longer without the hospital. Very low morale, and somebody refuses a risky operation. Rest, leave, a memorial and kept promises help.
-- **An enemy who is left alone.** Where we could strike and have not for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
+- **An enemy who is left alone.** Where we could strike and have not for four days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
 - **What a raid is worth.** It takes his guns, his drones or his vehicles there, puts off an attack from there, and makes him wary: for five days half of his soldiers there stay at home, and are missing in his attacks, the last one too. A snatch and the hunt for an important man make him wary as well. Without that man his people there and next to it fight less well.
 - **Digging.** Scrapes, a trench, then dugouts grow with days and people, on both sides, and are the starting positions in battle.
 - **Headquarters** lies in one of the places. If it is lost or cut off, headquarters moves and stores stay behind. Moving in time costs less.
@@ -54,24 +54,87 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 
 Armour in 2022, drones over everything in 2023, small groups in the war as it is now. A few fights for ground end a phase, whoever wins them, or else time does. Months pass in between.
 
-The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 4 fights for ground, or at the latest after 4, 3 and 5 days, and the last operation waits one to three days more. Each phase begins with an attack of his being prepared.
+The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 5 fights for ground, or at the latest after 4, 3 and 6 days, and the last operation waits one to three days more. Each phase begins with an attack of his being prepared.
 
 Then comes one last big operation: an assault on the best place he has left if we hold much, a stand at the best place we have left if we do not. If it goes well, this part of the front holds. If not, it is a fighting retreat. The war goes on either way. The **epilogue** is facts for others to put into words: the front, the places, brigade's opinion, what the team is known for, friends, mementoes, the first people, and the dead in the order they fell. Nothing else ends a campaign.
 
 ## Where it meets the battle
 
-`BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it.
+`BattleContract.h` is the only place: a `BattleOrder` goes in, a `BattleResult` comes out. `CommanderPlan` and the result of the first morning start a campaign, `Save.h` keeps it, and also writes an order or a result as text for another program.
+
+`Battles.h` makes a battle from an order (`battleFor`) and a result from its end (`resultOf`). `BattlePlan.cpp` says who is there and what he does, `Battlefield.cpp` where, `BattleReport.cpp` what came of it.
+
+| Operation | The battle | Won when |
+| --- | --- | --- |
+| Assault | Five are at their posts, the others rest behind them and come from round 5 on. Four to six soldiers of brigade come along, from the place where we set out if there are that many | We stand in the middle alone for three rounds, or enough of them are down. Conscripts give a place up after half, veterans after four fifths |
+| Hold | Waves, the worst first: a column in 2022, a probe and an assault behind it in 2023, small groups that slip past now | Enough of them are down. If brigade wants the place held for a time, we may go after eight rounds |
+| Raid | Two or three guards who expect nobody, round his guns, or else his pilots, or a carrier. The others come from round 13 on | It is destroyed. Then everybody has to get out |
+| A look | The same guards | Somebody has had the middle in sight for two rounds, and they are out |
+| Kill or capture | The same, round the bed of the important man, or an empty one if the tip was wrong | He is dead, and they are out |
+| Rescue | Everybody of ours who is missing there, or a pilot of brigade's, lies halfway between us and them | At least one has been carried out, or nobody is left to keep us from them. Whoever stays there can be fetched the next time |
+| Snatch, break out | No battle yet, on paper only | |
+
+- **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
+- **A fair start.** We start in a place that nobody of theirs can see. The first wave comes at the far edge, his drones not before the second round. Tests make sure for every place and kind that nobody is seen before his first turn and that a round of waiting costs nobody.
+- **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom and who does not get on, who has learned to drive, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, night, and whether he is ready for us (guards awake, help sooner). Weather and mud go in as they are, and `Weather.h` says what they do.
+- **A vehicle to take.** Where only a few of his guards are awake, the first of his vehicles stands empty behind them (`Plan::parked`). It is ours if somebody drives it off the map.
+- **Back to the campaign:** besides people and losses, the prisoners that ours have for certain, the vehicles that they have taken, and who covered whom or nearly hit him.
+- **When it is over.** A task that is done counts, also when time runs out before everybody is home. Whoever was treated comes home if anybody of ours gets away.
+- **In the middle of it.** A battle that has begun has to be fought to its end. The campaign page keeps every line that changed it and plays them again when the player comes back.
+- **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a sixth of what is beyond that. For the last operation brigade sends seven soldiers more than there are.
+
+What the battle cannot do yet, so that nothing is made up:
+
+- Nobody gives up by himself yet, so battles bring no prisoners, and the important man is killed or gets away. As soon as somebody does, he can be taken and brought home.
+- The page has no buttons yet for prisoners and for getting into a vehicle.
+- His guns do not fire. Neighbours with a task of their own are not there, and nobody calls for help, so the page does not speak of them.
+- The vehicle has a crew of brigade's, led by the computer. Ours do not sit in it.
+- Leadership counts through rank and traits only.
+- There is no Javelin: one from the store is an NLAW. Home-made drones fly like the others with a radio.
+- Traits that are shown, earned or lost: the battle does not tell.
+- The dead cannot be carried. They are brought home if the field is ours in the end.
 
 ## Last simulation
 
-`kombat-district 400`, 27 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
+27 December 2026, on paper with `kombat-district 400` and with every battle fought by the computer with `kombat-district 100 real`. The computer leads our people less well than a careful person would.
 
-| Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
+| Player | Front holds, on paper | Front holds, fought | Days | Battles | Won, fought | Places held of 16 | Dead |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Careful | 49% | 13 | 13 | 10.7 | 1.4 | 251 | 2% |
-| Greedy | 46% | 12 | 12 | 12.6 | 2.3 | 175 | 8% |
-| Raider | 37% | 15 | 15 | 7.3 | 1.5 | 150 | 10% |
-| Passive | 22% | 15 | 2 | 7.9 | 0.7 | 37 | 17% |
-| Random | 0% | 15 | 4 | 7.2 | 0.4 | 112 | 9% |
+| Careful | 36% | 52% | 15 | 12 | 78% | 9.8 | 11 |
+| Greedy | 45% | 55% | 13 | 13 | 56% | 12.4 | 21 |
+| Raider | 30% | 26% | 16 | 13 | 75% | 7.2 | 12 |
+| Passive | 24% | 19% | 16 | 2 | 39% | 7.5 | 6 |
+| Random | 1% | 1% | 16 | 4 | 55% | 7.1 | 2 |
 
-Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face. A young soldier with five to seven battles behind him is elite in 24% (Greedy) to 46% (Raider) of all cases. Before the rules on raids and on young soldiers, Raider held the front in 19% and Passive in 24%, and with Careful 85% of the young ones became elite.
+Nobody got stuck, and no morning had fewer than three operations. No ending was commoner than 5% with Careful and 13% with Greedy, of 400 each. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face.
+
+### Where the losses come from
+
+28 December 2026, 60 campaigns each, all battles fought by the computer. "Ours" are the named people of the company, and nobody else.
+
+| Player | Ours dead at the end | Missing or prisoners | Crippled | Brigade's soldiers lost, of those who came along |
+| --- | --- | --- | --- | --- |
+| Careful | 10.7 | 2.4 | 0.8 | 9 of 25 |
+| Greedy | 20.2 | 7.7 | 1.2 | 25 of 44 |
+
+- **A few battles do it.** In more than half of the careful player's battles nobody is lost for good. Two of his twelve cost three people or more, and seven tenths of all losses.
+- **Half of the dead die at once**, the other half bleed to death. A computer player who runs to everybody who is down saves nobody on balance: more helpers fall, and more are left behind.
+- **Fewer enemies hardly help.** With a quarter fewer the careful player still loses 10.1.
+- **How the battle is led matters most.** If our people stop 100 m away, lie down and fire while brigade's soldiers go in, the careful player loses 7.5 and the greedy one 8.7. Brigade then loses 15 and 34.
+- **Milder wounds.** Half as many deadly hits on ours, and two rounds more until somebody bleeds to death, bring the careful player to 7.9 and the greedy one to 16.5.
+
+So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones. None of this has been changed yet.
+
+### The battles
+
+`kombat-battles 200`: the share that the computer wins, fought and on paper, with orders from simulated campaigns. None was stuck. A place is weak, usual or strong as a report would call it.
+
+| Operation | Weak | Usual | Strong | Rounds |
+| --- | --- | --- | --- | --- |
+| Assault | 82%, paper 88% | 79%, paper 61% | 52%, paper 47% | 7 to 9 |
+| Hold | only 3 of them | 79%, paper 73% (66 battles) | 44%, paper 36% | 9 to 14 |
+| Raid | 74%, paper 76% | 84%, paper 77% | 69%, paper 82% | 12 to 13 |
+| A look | 68%, paper 93% (28 battles) | 95%, paper 86% | 96%, paper 86% | 10 to 14 |
+| Rescue | 78%, paper 86% | 90%, paper 84% | 91%, paper 89% | 12 to 13 |
+
+Kill or capture is won in about one of ten, fought and on paper, because the man is seldom there. When he is, the computer gets him in six of ten.

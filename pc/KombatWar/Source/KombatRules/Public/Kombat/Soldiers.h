@@ -38,6 +38,7 @@ KOMBATRULES_API Refusal whyNoLift(const Battle& battle, const Unit& unit, const 
 KOMBATRULES_API const Unit* findPerson(const Battle& battle, int uid);
 /** How it went for somebody of the player's group. */
 enum class Fate : std::uint8_t { Unhurt, LightWound, SeriousWound, Crippled, Dead, Missing };
+template <> inline constexpr std::array<std::string_view, 6> KEYS<Fate> = {"unhurt", "lightWound", "seriousWound", "crippled", "dead", "missing"};
 KOMBATRULES_API Fate fateOf(const Battle& battle, int uid);
 
 } // namespace kombat

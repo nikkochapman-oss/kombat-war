@@ -10,6 +10,7 @@ constexpr int COMPETES = 12;                       // percent less for every oth
 constexpr int GETS_ARTILLERY = 50;                 // standing needed for it
 constexpr int SOLID_UNIT = 12, FEW_RIFLES = 5;     // soldiers sent to hold a place
 constexpr int MOST_ALLIES = 14;                    // that a place has room for
+constexpr int A_DRAFT = 3;                         // people sent at once, if there is room for them
 constexpr int VOLUNTEERS_COME = 15;                // percent a night
 constexpr int ONE_FLIGHT = 2;                      // crates that drones carry to a team in one night
 constexpr int GETS_THROUGH = 65, GETS_THROUGH_BAD_WEATHER = 25; // percent
@@ -93,7 +94,7 @@ void deliver(Campaign& campaign, const Request& request) {
             picture.news.push_back({.kind = NewsKind::GunsPromised, .count = picture.fireSupport->calls});
             break;
         case Capability::People:
-            sendReplacement(campaign);
+            for (int i = 0; i < A_DRAFT && headcountOf(picture) < ROSTER; i++) sendReplacement(campaign);
             break;
         case Capability::HoldGround: {
             const int soldiers = happens(rng, 20 + picture.standing / 2) ? SOLID_UNIT : FEW_RIFLES;

@@ -19,11 +19,6 @@ struct Voice {
 };
 constexpr Voice LOCALS{Source::Locals, 30, 60}, BRIGADE{Source::Brigade, 25, 70}, DRONES{Source::Drones, 60, 85}, HIGH_GROUND{Source::HighGround, 70, 85}, SCOUTS{Source::Scouts, 90, 90}, GHOSTS{Source::Scouts, 100, 100};
 
-Strength strengthOf(const Force& force) {
-    const int might = mightOf(force);
-    return might <= WEAK ? Strength::Weak : might <= HELD ? Strength::Held : might <= STRONG ? Strength::Strong : Strength::Massed;
-}
-
 /** One step more or less than it is. */
 template <class Scale> Scale misjudged(std::uint32_t& rng, Scale real) {
     const int off = happens(rng, 50) ? 1 : -1, level = static_cast<int>(real), top = static_cast<int>(COUNT_OF<Scale>) - 1;
@@ -96,7 +91,7 @@ void watchForAttack(Campaign& campaign) {
 
 void forgetOldNews(Picture& picture) {
     std::erase_if(picture.reports, [&](const Report& report) { return picture.day - report.day > REPORT_LASTS || picture.holders[report.place] == Holder::Us; });
-    std::erase_if(picture.warnings, [&](const Warning& warning) { return picture.day - warning.day > WARNING_LASTS; });
+    std::erase_if(picture.warnings, [&](const Warning& warning) { return picture.day - warning.day > WARNING_LASTS || (warning.target && picture.holders[*warning.target] == Holder::Them); });
     if (picture.tip && (picture.day - picture.tip->day > TIP_LASTS || picture.holders[picture.tip->place] == Holder::Us)) picture.tip.reset();
 }
 
@@ -109,6 +104,11 @@ void tipOff(Campaign& campaign, Source source, int right) {
 }
 
 } // namespace
+
+Strength strengthOf(const Force& force) {
+    const int might = mightOf(force);
+    return might <= WEAK ? Strength::Weak : might <= HELD ? Strength::Held : might <= STRONG ? Strength::Strong : Strength::Massed;
+}
 
 const Report* newestReport(const Picture& picture, PlaceId place) {
     const Report* newest = nullptr;

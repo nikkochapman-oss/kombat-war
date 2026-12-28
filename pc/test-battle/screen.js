@@ -1,6 +1,6 @@
 // Everything that is text: the six people, the dock with their orders, the cards, the briefing and the end.
 /* global Client */
-Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
+Client.createScreen = ({ book, ask, onSelect, onEnd, onStart, operation = null, onBreakOff, onLeave }) => {
     const { byId, element } = Client;
     const POSTURE_NAMES = { stand: 'Standing', crouch: 'Crouching', prone: 'Lying down' };
     const ALERT_WORDS = {
@@ -78,7 +78,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
             reasons: { goal: 'You stood on the square, and they could not get you off it.', broken: 'They have no attack drones left, and the rest have gone.', time: 'It took too long. More drones are on their way to them.' },
         },
     ];
-    const missionOf = state => MISSIONS.find(({ id }) => id === state.mission);
+    const missionOf = state => operation?.mission || MISSIONS.find(({ id }) => id === state.mission);
 
     // ── Top ──
 
@@ -87,7 +87,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
         byId('round').textContent = goal.limit < NO_LIMIT ? `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}` : `Round ${state.turn}`;
         const square = byId('square');
         square.classList.toggle('bad', !state.canHold || (goal.hold > 0 && !state.mayLeave && state.held > 0));
-        square.classList.toggle('news', Boolean(state.beaten || (goal.take && state.holding)) || state.mayLeave);
+        square.classList.toggle('news', Boolean(state.beaten || (goal.take && state.holding)) || state.mayLeave || state.brokenOff);
         square.textContent = missionOf(state).news(state);
     }
 
@@ -152,8 +152,8 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
 
     // ── Allies ──
 
-    /** Where the player attacks beside a tank and a squad, not much comes of it without them. */
-    const isWaitingForCall = state => Boolean(missionOf(state).needsAllies) && !state.call && state.units.some(unit => unit.allied);
+    /** Where the player attacks beside others, not much comes of it without them. */
+    const isWaitingForCall = state => Boolean(missionOf(state).needsAllies) && state.units.some(unit => unit.waiting);
 
     // ── Cards ──
 
@@ -201,17 +201,32 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
             element('li', {}, 'A snap shot is cheap. A burst is best against somebody in the open. An aimed shot costs most, and is best far away or against somebody behind cover.'),
             element('li', {}, 'A loaded gun fires at whoever moves in front of it, on both sides. Tags say who is reloading or has fired: that is the moment to cross.'),
             element('li', {}, 'Fire that passes close puts pressure on people. Under pressure they aim and move worse, and in the end they are pinned.'),
-            element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you: Bohdan carries a second NLAW for Taras.'),
-            element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
+            element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you.'),
+            element('li', {}, 'If a good leader goes down, the others may run at the enemy without listening to anybody. A red line shows where each of them will go. Another leader can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
-            element('li', {}, 'Where a tank and a squad are next to you, they stay where they are until you call them. Then they think for themselves.'),
+            element('li', {}, 'Where others fight beside you, they stay where they are until you call them. Then they think for themselves.'),
             element('li', {}, 'Drones: a camera finds whoever walks in the open from far away, and whoever lies still in a trench or beside a house only from close by. A coloured wedge shows where somebody heard one take off. The pilot sits in there, and where two wedges cross you have him. A drone on a fibre leaves a thread on the ground that leads to him.'),
             element('li', {}, 'Fire from above needs somebody who sees the place: with his own eyes, or on the screen of a drone when he is beside the pilot. The first rounds fall wide, and every correction helps. Call again for the same place to correct a mortar.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];
 
+    /** What the campaign has told us about this battle, and the ways out of it. */
+    function showOrders(isRunning) {
+        const { mission, words } = operation;
+        sheet(
+            element('h1', {}, mission.name),
+            element('p', {}, mission.text),
+            element('div', { class: 'go' }, isRunning ? goButton('Back to the battle', closeSheet) : goButton(operation.played.length ? 'Back to the battle' : 'Begin', () => onStart(mission.id)), goButton(words.later, onLeave)),
+            ...(isRunning ? [element('p', {}, words.breakOffMeans), element('div', { class: 'go' }, goButton(words.breakOff, () => (closeSheet(), onBreakOff())))] : []),
+            element('h2', {}, 'Your people'),
+            element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${book.nameOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),
+            ...howTo()
+        );
+    }
+
     function showBriefing(isRunning = false) {
+        if (operation) return void showOrders(isRunning);
         sheet(
             element('h1', {}, 'Fight for the village'),
             element(
@@ -240,7 +255,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
         const mission = missionOf(state);
         const reasons = {
             broken: 'He has lost too many, and the rest of them are falling back.',
-            wiped: won ? 'None of them is left in the village.' : 'None of your people is left standing.',
+            wiped: won ? 'None of them is left here.' : 'None of your people is left standing.',
             ...mission.reasons,
         };
         const survivors = [...state.units, ...state.away];
@@ -267,9 +282,10 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
                     return element('div', { class: ['unhurt', 'light'].includes(fates[i]) ? '' : 'lost' }, element('dt', {}, person.name), element('dd', {}, `${FATES[fates[i]]}${count ? `, ${count} put out of action` : ''}`));
                 })
             ),
+            ...(operation ? [element('div', { class: 'go' }, goButton(operation.words.back, onLeave), goButton('Look at the field', closeSheet))] : [
             element('h2', {}, 'What I would like to know'),
             element('ul', {}, element('li', {}, 'Did you care who got hit?'), element('li', {}, 'Was there a moment when you had to think about what to do next?'), element('li', {}, 'What felt slow, unfair or confusing?')),
-            element('div', { class: 'go' }, goButton('Play again', () => onStart(mission.id)), goButton('Another battle', () => showBriefing()), copy, goButton('Look at the field', closeSheet))
+            element('div', { class: 'go' }, goButton('Play again', () => onStart(mission.id)), goButton('Another battle', () => showBriefing()), copy, goButton('Look at the field', closeSheet))])
         );
     }
 

@@ -138,21 +138,36 @@ window.createSheets = ({ teller, faultOf }) => {
         return `${about(words.fate[fate], person)}${saved}`;
     }
 
-    function showOutcome({ operation, isWon, isWithdrawn, people, prisoners, taken, target }, news, onClose) {
+    /** The team is there. Whoever comes back to the page finds this again. */
+    function askHow({ operation }, { isRefused, hasBegun }, { onFight, onPaper }) {
+        const { name, does } = words.operation[operation.kind];
+        open(
+            element('h1', {}, teller.fill(name, { place: placeName(operation.target) })),
+            paragraph(does),
+            paragraph(say(isRefused ? 'cannotFight' : hasBegun ? 'hasBegun' : 'howToGoOn')),
+            element('div', { class: 'go' }, button(say(hasBegun ? 'backToBattle' : 'fightIt'), onFight, 'main'), (isRefused || !hasBegun) && button(say('settleOnPaper'), onPaper))
+        );
+    }
+
+    function showOutcome({ operation, sent, isWon, isWithdrawn, people, alliesLost, prisoners, taken, target }, how, news, onClose) {
         const hurt = people.filter(({ fate }) => fate !== 'unhurt');
+        const areOthersUnhurt = hurt.filter(({ id }) => !operation.sought.includes(id)).length < sent;
         const place = placeName(operation.target);
         const { name, changes } = words.operation[operation.kind];
         const found = [];
-        if (isWon) found.push(operation.kind === 'killOrCapture' ? words.targetFate[target] : teller.fill(changes, { place }));
+        const isHunt = operation.kind === 'killOrCapture';
+        if (isHunt && !isWithdrawn) found.push(words.targetFate[target]);
+        if (isWon && !isHunt) found.push(teller.fill(changes, { place }));
+        if (alliesLost) found.push(say(alliesLost > 1 ? 'alliesLost' : 'allyLost', { count: number(alliesLost) }));
         if (prisoners) found.push(say(prisoners > 1 ? 'prisonersTaken' : 'prisonerTaken', { count: number(prisoners) }));
         for (const what of taken) found.push(say('vehicleTaken', { what }));
         open(
             element('h1', {}, say(isWon ? 'won' : isWithdrawn ? 'withdrew' : 'lost')),
             paragraph(teller.fill(name, { place }), 'soft'),
             element('ul', { class: 'fates' }, hurt.map(fared => element('li', { class: fared.fate }, faredText(fared)))),
-            paragraph(say(hurt.length ? 'allBack' : 'everybodyBack')),
+            areOthersUnhurt && paragraph(say(hurt.length ? 'allBack' : 'everybodyBack')),
             (found.length || news.length) && [heading(say('whatCame')), element('ul', {}, [...found, ...news].map(text => element('li', {}, text)))],
-            paragraph(say('onPaper'), 'known'),
+            how && paragraph(say(how), 'known'),
             element('div', { class: 'go' }, button(say('back'), onClose, 'main'))
         );
     }
@@ -215,5 +230,5 @@ window.createSheets = ({ teller, faultOf }) => {
     }
     const placeOfDeath = person => (person.lastSeen ? placeName(person.lastSeen) : told.firstMorningTown);
 
-    return { close, showStart, showArrival, showPhase, showRival, showAppointment, showOutcome, showTold, askBeforeNight, showEnd };
+    return { close, showStart, showArrival, showPhase, showRival, showAppointment, askHow, showOutcome, showTold, askBeforeNight, showEnd };
 };

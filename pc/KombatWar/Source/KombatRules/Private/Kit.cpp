@@ -48,7 +48,10 @@ const Weapon* weaponOf(const Unit& unit, WeaponId id) {
     return own || std::ranges::find(unit.extras, id) == unit.extras.end() ? own : anyWeapon(id);
 }
 
-bool isTrainedOn(const Unit& unit, const Weapon& weapon) { return armForAnybody(weapon.id) || weaponOf(kindOf(unit), weapon.id); }
+bool isTrainedOn(const Unit& unit, const Weapon& weapon) {
+    const bool isRocketMans = unit.kind == KindId::UaRocket && weapon.id == WeaponId::Rpg; // he learned on it
+    return isRocketMans || armForAnybody(weapon.id) || weaponOf(kindOf(unit), weapon.id);
+}
 
 Kit kitOf(KindId id) {
     const UnitKind& kind = kindOf(id);

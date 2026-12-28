@@ -13,12 +13,12 @@ struct Chapter {
 constexpr EnumArray<Phase, Chapter> CHAPTERS = {{{
     {{2022, 4, 10}, {2022, 7, 1}, 3, 4},
     {{2023, 6, 1}, {2024, 1, 15}, 2, 3},
-    {{2025, 10, 1}, {2026, 8, 1}, 4, 5},
+    {{2025, 10, 1}, {2026, 8, 1}, 5, 6},
 }}};
 
 constexpr std::size_t AT_FIRST = 12;               // people the campaign begins with
-constexpr std::size_t FEWEST_READY = 4;            // brigade always finds people when fewer than that can fight
-constexpr int IS_REPLACED = 35;                    // percent a night, while there are fewer than at first
+constexpr std::size_t FEWEST_READY = 6;            // brigade always finds people when fewer than that can fight
+constexpr int IS_REPLACED = 60;                    // percent a night, while there are fewer than at first
 constexpr int MEETS_SOMEBODY = 6, WAITS_FOR_ANSWER = 3; // percent a night, and days
 constexpr int FOUGHT_TOGETHER = 20, SAVED_HIM = 40; // trust from the first morning
 constexpr int VETERAN_OF_KYIV = 7, NEWCOMER_KNOWS = 2; // experience at the start, at most for the newcomers

@@ -32,6 +32,21 @@ Person& anyone(Campaign& campaign, std::size_t team) {
 
 bool isInNews(const Campaign& campaign, NewsKind kind) { return std::ranges::find(campaign.picture.news, kind, &News::kind) != campaign.picture.news.end(); }
 
+BattleOrder orderFor(OperationKind kind, PlaceId place, const Force& enemy) {
+    static const Campaign campaign = quietCampaign();
+    BattleOrder order;
+    order.kind = kind;
+    order.place = place;
+    order.phase = Phase::Drones;
+    order.seed = 5;
+    for (const int id : membersOf(campaign.picture, 0)) order.people.push_back(personOf(campaign.picture, id));
+    order.stores = campaign.picture.stores;
+    order.enemy = enemy;
+    order.enemyWorks = worksOf(enemy.dug);
+    order.isTargetThere = kind == OperationKind::KillOrCapture;
+    return order;
+}
+
 std::string pictureOf(const Campaign& campaign) {
     Campaign seen;
     seen.picture = campaign.picture;

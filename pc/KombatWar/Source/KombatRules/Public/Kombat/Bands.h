@@ -16,6 +16,7 @@ enum class Way : std::uint8_t {
     Infiltrate, // unseen past the enemy, and together from behind
     Fly,        // drone pilots: one looks from above, and the others launch when somebody has been found
     Withdraw,   // out, behind smoke, with the machine guns firing before they go too
+    Follow,     // stay behind the player's people, as a civilian does
 };
 
 /** Units with one task. The first of them leads. */
@@ -23,6 +24,7 @@ struct Band {
     Way way{};
     std::vector<Point> places; // as they lie on the map. Defend: where to fall back to, one after the other. Assault and column: what to take instead of the goal. Infiltrate: where to gather. Withdraw: the way out
     int behind = 0;            // Assault: number of the band that goes first and draws the fire
+    double apart = 0;          // Follow: metres that are kept
 };
 
 } // namespace kombat

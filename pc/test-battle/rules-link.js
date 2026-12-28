@@ -3,7 +3,7 @@
 window.createRules = async () => {
     const { exports, bytesOf, send, ask } = await window.openRules(window.RULES_WASM);
     const { memory, load_map, reach_grid, light_grid } = exports;
-    if (!load_map(send(bytesOf(window.VILLAGE_KMAP)))) throw new Error('The map does not fit these rules');
+    for (const map of window.KMAPS) if (!load_map(send(bytesOf(map)))) throw new Error('The map does not fit these rules');
 
     return {
         ask,

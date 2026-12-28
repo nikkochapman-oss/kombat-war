@@ -174,7 +174,7 @@ TEST("where he is left alone his guns wear down whoever stands opposite, until w
         campaign.truth.forces[HirkaKrynytsia].hasGuns = true;
         campaign.truth.forces[ChornyiTerykon].hasGuns = true;
         campaign.picture.garrisons[RachyiBrid] = {.allies = 10, .dug = 50};
-        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - 3;
+        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - 4;
         if (!isLeftAlone) CHECK(fight(campaign, {.kind = Reconnaissance, .target = HirkaKrynytsia}, WON));
         plotAtNight(campaign);
         const Garrison& garrison = campaign.picture.garrisons[RachyiBrid];
@@ -241,13 +241,34 @@ TEST("somebody left behind can be fetched while he is still there, dead or alive
         CHECK(personOf(campaign.picture, lost).whereabouts == Whereabouts::Missing);
         campaign.picture.hasFought = false;
         offerOperations(campaign);
-        const auto rescue = std::ranges::find(campaign.picture.operations, lost, &Operation::sought);
+        const auto rescue = std::ranges::find(campaign.picture.operations, std::vector{lost}, &Operation::sought);
         CHECK(rescue != campaign.picture.operations.end() && rescue->kind == Rescue && rescue->target == HirkaKrynytsia);
         const Operation operation = *rescue;
-        CHECK(begin(campaign, operation, 1) && battleOrderOf(campaign)->isSoughtAlive == isAlive);
+        CHECK(begin(campaign, operation, 1) && battleOrderOf(campaign)->sought.size() == 1 && battleOrderOf(campaign)->sought[0].isAlive == isAlive && battleOrderOf(campaign)->sought[0].name == personOf(campaign.picture, lost).name);
         CHECK(settle(campaign, {.isWon = true, .people = {{.id = lost, .fate = isAlive ? Fate::SeriousWound : Fate::Dead}}}));
         CHECK(personOf(campaign.picture, lost).whereabouts == (isAlive ? Whereabouts::InHospital : Whereabouts::Dead) && campaign.truth.leftBehind.empty());
     }
+}
+
+TEST("a whole team that was left behind is one rescue, and those who were not found can be fetched the next time") {
+    Campaign campaign = quietCampaign();
+    const std::vector<int> team = membersOf(campaign.picture, 0);
+    BattleResult result;
+    for (const int id : team) result.people.push_back({.id = id, .fate = Fate::Missing});
+    CHECK(team.size() == TEAM_SIZE && fight(campaign, TAKE_HIRKA, result));
+    CHECK(decide(campaign, decision::Appoint{membersOf(campaign.picture, 1).front(), School::Assault})); // the commander is among them
+    const auto rescues = [&] {
+        campaign.picture.hasFought = false;
+        offerOperations(campaign);
+        std::vector<Operation> found;
+        std::ranges::copy_if(campaign.picture.operations, std::back_inserter(found), [](const Operation& operation) { return operation.kind == Rescue && !operation.sought.empty(); });
+        return found;
+    };
+    CHECK(rescues().size() == 1 && rescues()[0].sought == team);
+    CHECK(fight(campaign, rescues()[0], {.isWon = true, .people = {{.id = team[2], .fate = Fate::SeriousWound}, {.id = team[4], .fate = Fate::Dead}}}, 1));
+    CHECK(personOf(campaign.picture, team[2]).whereabouts == Whereabouts::InHospital && personOf(campaign.picture, team[4]).whereabouts == Whereabouts::Dead && campaign.truth.leftBehind.size() == 4);
+    campaign.picture.teams[1].hasActed = false;
+    CHECK(rescues().size() == 1 && (rescues()[0].sought == std::vector{team[0], team[1], team[3], team[5]}));
 }
 
 TEST("a tip about an important man can be wrong, and without him there is nothing to win") {
@@ -375,6 +396,6 @@ TEST("whoever brings a dead man home is not blamed for his death, and he fell on
     const int lost = anyone(campaign).id, lostOn = campaign.picture.day;
     CHECK(fight(campaign, TAKE_HIRKA, {.people = {{.id = lost, .fate = Fate::Missing, .isAlive = false}}}) && endDay(campaign));
     const int standing = campaign.picture.standing;
-    CHECK(fight(campaign, {.kind = Rescue, .target = HirkaKrynytsia, .sought = lost}, {.isWon = true, .people = {{.id = lost, .fate = Fate::Dead}}}, 1));
+    CHECK(fight(campaign, {.kind = Rescue, .target = HirkaKrynytsia, .sought = {lost}}, {.isWon = true, .people = {{.id = lost, .fate = Fate::Dead}}}, 1));
     CHECK(campaign.picture.standing > standing && personOf(campaign.picture, lost).since == lostOn && campaign.picture.diary.back().dead == 0);
 }

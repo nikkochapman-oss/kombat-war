@@ -67,6 +67,9 @@ window.createTeller = ({ words, book }) => {
 
     // ── News ──
 
+    /** Who says that the important man is there, and since when. */
+    const tipText = () => say('tip', { source: campaign.source[picture.tipFrom], days: daysAgo(picture.tipDaysOld) });
+
     /** What a piece of news is about, apart from places and people. */
     function subjectOf({ kind, supply, trait, request, count, together }) {
         if (together) return campaign.teamTrait[together][kind === 'teamEarned' ? 'earned' : 'lost'];
@@ -97,6 +100,6 @@ window.createTeller = ({ words, book }) => {
         look(newPicture) {
             picture = newPicture;
         },
-        say, fill, about, capital, number, listed, dateText, supplyText, placeName, personOf, firstName, traitOf, reportText, newestReport, toldByPrisoners, warningText, newsText, lineOf,
+        say, fill, about, capital, number, listed, dateText, supplyText, placeName, personOf, firstName, traitOf, reportText, newestReport, toldByPrisoners, warningText, tipText, newsText, lineOf,
     };
 };

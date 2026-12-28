@@ -1,5 +1,7 @@
 #include "Kombat/District/People.h"
 
+#include <iterator>
+
 #include "Recruits.h"
 
 namespace kombat::district {
@@ -70,6 +72,15 @@ constexpr int FOLLOWER = 5, BORN_LEADER = 30;       // the leadership somebody a
 constexpr int OLD_ENOUGH = 18, OLDEST = 50;         // years
 constexpr std::size_t MOST_TRAITS = 3;
 
+/** People go by their first names here, so nobody new has that of somebody who is with us, as long as there are others. */
+std::vector<std::string_view> firstNamesLeft(std::span<const std::string_view> all, std::span<const Person> known) {
+    std::vector<std::string_view> left;
+    std::ranges::copy_if(all, std::back_inserter(left), [&](std::string_view name) {
+        return std::ranges::none_of(known, [&](const Person& other) { return isWithUs(other) && std::string_view(other.name).substr(0, other.name.find(' ')) == name; });
+    });
+    return left.empty() ? std::vector(all.begin(), all.end()) : left;
+}
+
 Person personFrom(const Written& written) {
     Person person;
     person.key = written.key;
@@ -91,8 +102,9 @@ Person stranger(std::uint32_t& rng, std::span<const Person> known) {
     };
     Person person;
     person.isWoman = happens(rng, IS_WOMAN);
+    const std::vector<std::string_view> firstNames = person.isWoman ? firstNamesLeft(WOMEN, known) : firstNamesLeft(MEN, known);
     do {
-        person.name = person.isWoman ? pick(rng, WOMEN) : pick(rng, MEN); // one after the other: in a single sum every compiler would throw the dice in its own order
+        person.name = pick(rng, firstNames); // one after the other: in a single sum every compiler would throw the dice in its own order
         (person.name += ' ') += pick(rng, SURNAMES);
     } while (isTaken(person.name));
     person.age = between(rng, OLD_ENOUGH, OLDEST);

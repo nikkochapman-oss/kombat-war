@@ -52,23 +52,25 @@
     // ── Loading ──
 
     let rules;
+    let operation; // of the campaign, if that has opened this page
     try {
         rules = await window.createRules();
-        useMap('village');
+        operation = await window.askForOperation();
+        useMap(operation ? rules.ask(operation.line) : 'village');
         terrain = Terrain.create(scene, { quality: Math.min(screen.width, screen.height) < 600 ? 0.6 : 1 });
         terrain.show();
-        stage.setMood({ sky: 0xb9c9c4 });
     } catch (error) {
         byId('loading').textContent = `This browser cannot show the battlefield. Try Chrome, Edge or Safari, up to date. (${error.message})`;
         Client.reportError(error);
         return;
     }
 
-    let state = rules.ask(`start assault ${newSeed()}`);
+    const startLine = mission => (operation ? 'begin' : `start ${mission} ${newSeed()}`);
+    let state = rules.ask(startLine('assault'));
     const book = rules.ask('book');
-    const DRONE_NAMES = { fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
+    const SHORT_NAMES = { uaRocket: 'Rocket gunner', fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
     /** Short enough for a button or a tag. */
-    book.nameOf = kind => DRONE_NAMES[kind] || book.kinds[kind].name;
+    book.nameOf = kind => SHORT_NAMES[kind] || book.kinds[kind].name;
     /** What they call each other. */
     book.firstName = name => name.split(' ')[0];
     /** What the fire that passes close does to somebody, in words. */
@@ -86,7 +88,7 @@
     const aiming = Client.createAiming({ rules, book, scene, marks: plans, standing, labels, figures, requestFrame });
     const playback = Client.createPlayback({ timeline, camera, effects, audio, labels, figures, terrain, book, requestFrame, pace: () => (isFast ? 0.45 : 1) });
     const radio = Client.createRadio({ layer: byId('radio') });
-    const ui = Client.createScreen({ book, ask: rules.ask, onSelect: choose, onEnd: endTurn, onStart: start });
+    const ui = Client.createScreen({ book, ask: rules.ask, onSelect: choose, onEnd: endTurn, onStart: start, operation, onBreakOff: () => give('retreat'), onLeave: () => operation.close(state.over && rules.ask('result')) });
     const panel = Client.createPanel({ book, onAction: act });
 
     function newSeed() {
@@ -114,7 +116,7 @@
         sector: 'Choose the direction to cover.',
         final: 'Choose where the line runs.',
         suppress: 'Choose the ground to keep under fire.',
-        call: 'Choose a place for the tank and the squad.',
+        call: 'Choose a place for your allies.',
         radio: 'Choose what to call for.',
     };
 
@@ -157,6 +159,13 @@
         panel.hint(canPlan ? hintFor() : '', mode.kind === 'confirm');
         fitDock();
         requestFrame();
+    }
+
+    /** The light of the hour and the weather. */
+    function light() {
+        const { ground, ...mood } = Client.lightFor(book.sky);
+        stage.setMood(mood);
+        scene.getObjectByName('ground').material.color.set(ground);
     }
 
     function updateLight() {
@@ -310,6 +319,12 @@
 
     // ── Orders ──
 
+    /** Every line that changes the battle goes through here, so that a battle of the campaign can go on where it was left. */
+    function play(line) {
+        operation?.keep(line);
+        return rules.ask(line);
+    }
+
     async function carryOut(outcome) {
         await playback.play(outcome.events, outcome.state);
         ({ state } = outcome);
@@ -330,7 +345,7 @@
     }
 
     async function give(order) {
-        const outcome = rules.ask(`order ${order}`);
+        const outcome = play(`order ${order}`);
         const danger = outcome.events.find(event => event.t === 'dangerclose');
         if (danger) return void askAgain(order, danger);
         if (!outcome.ok) {
@@ -364,7 +379,7 @@
     /** Lets the computer act until it has nothing more to do. */
     async function letAct(who) {
         for (;;) {
-            const outcome = rules.ask(who);
+            const outcome = play(who);
             if (!outcome.ok) return;
             await carryOut(outcome);
             ui.showRound(state);
@@ -378,7 +393,7 @@
         if (ui.isWaitingForCall(state) && !isReminded) {
             isReminded = true;
             audio.play('denied');
-            panel.hint('The tank and the squad still wait for your call. Send them with “Allies: push here”, or end the turn again to go on without them.', true);
+            panel.hint('Your allies still wait for your call. Send them with “Allies: push here”, or end the turn again to go on without them.', true);
             return;
         }
         isBusy = true;
@@ -389,13 +404,22 @@
         ui.banner('Your allies');
         await letAct('allies');
         if (!state.over) {
-            await carryOut(rules.ask('order end'));
+            await carryOut(play('order end'));
             audio.play('turn');
-            ui.banner('The enemy', true);
-            await timeline.wait(500);
-            await letAct('enemy');
-            if (!state.over) await carryOut(rules.ask('order end'));
+            await letEnemyAct();
         }
+        beginTurn(distance);
+    }
+
+    async function letEnemyAct() {
+        ui.banner('The enemy', true);
+        await timeline.wait(500);
+        await letAct('enemy');
+        // The rules pass over the enemy while he has nobody on the field, and then it is the player's turn already.
+        if (!state.over && state.side === 1) await carryOut(play('order end'));
+    }
+
+    function beginTurn(distance) {
         ui.banner('');
         isBusy = false;
         if (state.over) {
@@ -413,6 +437,16 @@
         callOutDrones();
     }
 
+    /** The player left in the middle of it. If that was while the enemy moved, he goes on first. */
+    async function goOn() {
+        if (state.over) return void finish();
+        if (state.side === 0) return;
+        isBusy = true;
+        refresh();
+        await letEnemyAct();
+        beginTurn(camera.pose.distance);
+    }
+
     async function finish() {
         terrain.setReach(null);
         await timeline.wait(900);
@@ -424,8 +458,14 @@
         timeline.reset();
         audio.unlock();
         audio.startAmbience();
-        state = rules.ask(`start ${mission} ${newSeed()}`);
+        state = rules.ask(startLine(mission));
         Object.assign(book, rules.ask('book')); // the goal and the people are others
+        const isGoingOn = Boolean(operation?.played.length);
+        if (isGoingOn) {
+            for (const line of operation.played) rules.ask(line);
+            state = rules.ask('state');
+        }
+        light();
         terrain.setGoal(book.goal);
         effects.clearAll();
         terrain.clearScars();
@@ -439,13 +479,14 @@
         isRunning = true;
         isBusy = false;
         mode = { kind: 'move' };
-        selected = state.units.find(unit => unit.uid === 1).id;
+        selected = state.units.find(isMine)?.id || 0;
         refresh();
         // Look towards the enemy: north in the defence, east in the assault.
-        camera.pose.yaw = state.mission === 'assault' ? 1.2 : 0;
-        showGroup();
+        camera.pose.yaw = state.mission === 'assault' && !operation ? 1.2 : 0;
+        if (selected) showGroup();
         isReminded = false;
         known.clear();
+        if (isGoingOn) return void goOn();
         if (ui.isWaitingForCall(state)) radio.say('net', 'alliesWaiting');
     }
 
@@ -550,12 +591,13 @@
     new ResizeObserver(resize).observe(byId('view'));
     resize();
 
+    light();
     figures.sync(state);
     updateLight();
-    Object.assign(camera.pose, { x: 480, z: 760, distance: 190 });
+    Object.assign(camera.pose, { x: book.goal.x, z: book.goal.z + 60, distance: 190 });
     camera.apply();
     ui.showBriefing();
 
     // For the test in smoke.py.
-    window.TestBattle = { rules, camera, figures, get state() { return state; }, get isBusy() { return isBusy; }, endTurn, choose, give, unitOf };
+    window.TestBattle = { rules, camera, figures, area: book.area, get state() { return state; }, get isBusy() { return isBusy; }, endTurn, choose, give, unitOf };
 })();

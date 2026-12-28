@@ -1,9 +1,9 @@
 // Plays whole campaigns on the district map with several simple kinds of player, and shows whether they can be won, whether
 // they differ, and whether anybody ever gets stuck.
-//   kombat-district [campaigns for each kind of player = 400]
+//   kombat-district [campaigns for each kind of player = 400] [real]
 //
-// The battles are fought on paper (PaperBattle.cpp), so the numbers compare players and campaigns with each other. They say
-// nothing about how hard the battles are.
+// The battles are fought on paper (PaperBattle.cpp), which takes a moment. With "real" the computer fights every one that has
+// rules already, as in kombat-battles, and a campaign takes seconds. The paper battle is made to come near to that.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +12,8 @@
 #include <string>
 
 #include "DistrictPlayers.h"
+#include "PaperBattle.h"
+#include "RealBattle.h"
 
 using namespace kombat;
 using namespace kombat::district;
@@ -59,7 +61,7 @@ int choicesIn(const Picture& picture) {
 }
 
 void addPeople(Tally& tally, const Picture& picture) {
-    for (const Person& person : picture.people) {
+    for (const district::Person& person : picture.people) {
         tally.home += person.whereabouts == Whereabouts::WentHome;
         tally.leftBehind += person.whereabouts == Whereabouts::Captured || person.whereabouts == Whereabouts::Missing;
         if (person.fights < A_HANDFUL || person.fights > A_HANDFUL + 2) continue;
@@ -100,14 +102,14 @@ void add(Tally& tally, const Campaign& campaign) {
     count(tally.endings, endingOf(epilogue));
 }
 
-void play(Player player, std::uint32_t seed, Tally& tally) {
+void play(Campaigner player, std::uint32_t seed, const Fight& fight, Tally& tally) {
     Campaign campaign = beginAs(player, seed);
     std::uint32_t rng = seed * 7919u;
     int days = 0;
     while (!campaign.epilogue && days < TOO_LONG) {
         tally.fewestOffers = std::min(tally.fewestOffers, static_cast<int>(campaign.picture.operations.size()));
         tally.choices += choicesIn(campaign.picture);
-        if (!playDay(campaign, player, rng)) break;
+        if (!playDay(campaign, player, rng, fight)) break;
         days++;
     }
     tally.campaigns++;
@@ -148,19 +150,22 @@ void print(std::string_view name, const Tally& tally) {
     print("share by last place", tally.lastPlaces, n);
 }
 
+BattleResult fightForReal(const BattleOrder& order) { return canBeFought(order.kind) ? resultOf(fightItOut(order), order) : fightOnPaper(order); }
+
 } // namespace
 
 int main(int number, char** arguments) {
     const int campaigns = number > 1 ? std::atoi(arguments[1]) : 400;
+    const bool isReal = number > 2 && std::string_view(arguments[2]) == "real";
     int stuck = 0;
     std::set<std::string> endings;
-    for (std::size_t i = 0; i < std::size(PLAYER_NAMES); i++) {
+    for (std::size_t i = 0; i < std::size(CAMPAIGNER_NAMES); i++) {
         Tally tally;
-        for (int seed = 1; seed <= campaigns; seed++) play(static_cast<Player>(i), static_cast<std::uint32_t>(seed), tally);
-        print(PLAYER_NAMES[i], tally);
+        for (int seed = 1; seed <= campaigns; seed++) play(static_cast<Campaigner>(i), static_cast<std::uint32_t>(seed), isReal ? Fight(fightForReal) : Fight(fightOnPaper), tally);
+        print(CAMPAIGNER_NAMES[i], tally);
         stuck += tally.stuck;
         for (const auto& [ending, times] : tally.endings) endings.insert(ending);
     }
-    std::printf("%zu different endings in %zu campaigns, %d stuck\n", endings.size(), static_cast<std::size_t>(campaigns) * std::size(PLAYER_NAMES), stuck);
+    std::printf("%zu different endings in %zu campaigns, %d stuck\n", endings.size(), static_cast<std::size_t>(campaigns) * std::size(CAMPAIGNER_NAMES), stuck);
     return stuck ? 1 : 0;
 }

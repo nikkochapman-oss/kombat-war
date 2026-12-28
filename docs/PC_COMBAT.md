@@ -233,7 +233,21 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 
 In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. In `Drones` the 82 mm mortars answer one.
 
-**Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
+**Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. A casualty who was neither carried out nor treated is missing. If anybody gets away, he brings those along whose bleeding was stopped. A raid whose target is gone, or an errand that is done, counts as won, even if time runs out before they are home.
+
+**Breaking off.** `order::Retreat` ends nothing either. From then on whoever gets to a way out is gone, and the battle is lost once nobody is left. While they walk, the enemy does not win by standing on the goal.
+
+**Errands** (`Plan::errand`, `Leaving.h`), for battles that are not about the ground:
+
+| Errand | Done |
+| --- | --- |
+| `Look` | when somebody has had the goal in sight for two rounds, from no more than 130 m. A drone with a good camera counts, the cheap one of an attack drone does not |
+| `Search` | when somebody gets to the goal, for a man who may not be there |
+| `Fetch` | when somebody gets to one of those in `Plan::sought`, who have been lying out there since before the battle. Each of them is home when he has been carried out |
+
+**Noticed.** `Battle::isNoticed` says whether the enemy has seen the player's people at the end of a turn before they struck.
+
+**A civilian** (`PlannedUnit::isUnarmed`), such as a war reporter, has no weapon. The computer moves him with the way `Follow`: he stays so many metres behind the player's people, and no call moves him.
 
 **Parked vehicles.** `ParkedVehicles.h`. `Plan::parked` puts vehicles on the map that belong to nobody. They see nothing, are no enemy, and count for nobody.
 
@@ -262,6 +276,7 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 | `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | Part 1 |
 | `Fly` | A drone team (`Flights.cpp`). One pilot looks from above and keeps 150 m from the people he watches. The others launch only when somebody has been seen in this round or the last, each after other people. | Part 3 |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
+| `Follow` | Stays behind the player's people. For civilians. | |
 
 - An attack by a drone of a team takes three rounds: up, to 100 m from the place, and then down on whoever can still be seen there. So the other side always has a turn in which it can hear the drone and do something. If nobody shows himself, it looks from nearer, and goes home after two more rounds. The pilot needs two rounds before the next launch.
 - A strike must promise to put down a fifth of a man on average, the last drone of a pilot two fifths. Somebody who lies in a trench is not worth one, somebody who walks in the open is.
