@@ -71,7 +71,7 @@ Then comes one last big operation: an assault on the best place he has left if w
 | Raid | Two or three guards who expect nobody, round his guns, or else his pilots, or a carrier. The others come from round 13 on | It is destroyed. Then everybody has to get out |
 | A look | The same guards | Somebody has had the middle in sight for two rounds, and they are out |
 | Kill or capture | The same, round the bed of the important man, or an empty one if the tip was wrong | He is dead, and they are out |
-| Rescue | One of ours, or a pilot of brigade's, lies halfway between us and them | He has been carried out, or nobody is left to keep us from him |
+| Rescue | Everybody of ours who is missing there, or a pilot of brigade's, lies halfway between us and them | At least one has been carried out, or nobody is left to keep us from them. Whoever stays there can be fetched the next time |
 | Snatch, break out | No battle yet, on paper only | |
 
 - **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
@@ -79,6 +79,8 @@ Then comes one last big operation: an assault on the best place he has left if w
 - **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom and who does not get on, who has learned to drive, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, night, and whether he is ready for us (guards awake, help sooner). Weather and mud go in as they are, and `Weather.h` says what they do.
 - **A vehicle to take.** Where only a few of his guards are awake, the first of his vehicles stands empty behind them (`Plan::parked`). It is ours if somebody drives it off the map.
 - **Back to the campaign:** besides people and losses, the prisoners that ours have for certain, the vehicles that they have taken, and who covered whom or nearly hit him.
+- **When it is over.** A task that is done counts, also when time runs out before everybody is home. Whoever was treated comes home if anybody of ours gets away.
+- **In the middle of it.** A battle that has begun has to be fought to its end. The campaign page keeps every line that changed it and plays them again when the player comes back.
 - **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a sixth of what is beyond that. For the last operation brigade sends seven soldiers more than there are.
 
 What the battle cannot do yet, so that nothing is made up:
