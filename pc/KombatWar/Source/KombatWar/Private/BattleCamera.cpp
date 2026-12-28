@@ -1,9 +1,9 @@
 #include "BattleCamera.h"
 
+#include "BattleGround.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
-#include "LandscapeProxy.h"
+#include "GameFramework/PlayerController.h"
 #include "LandscapeSubsystem.h"
 #include "TimerManager.h"
 
@@ -11,6 +11,8 @@ namespace
 {
 	constexpr float ZoomPerStep = 0.86f;
 	constexpr float SecondsOfPlanting = 12.f; // enough for the 1400 pieces of grass and crops within reach of the first view, even at 30 frames a second
+	constexpr double EdgeOfPicture = 0.2;     // share of the screen's width and height along each edge where a place is not well in view
+	constexpr float DistanceToFrame = 1.5f;   // times the way between two places: from there both are in the picture
 }
 
 ABattleCamera::ABattleCamera()
@@ -30,7 +32,7 @@ void ABattleCamera::BeginPlay()
 	Super::BeginPlay();
 	Wanted.Focus = GetActorLocation();
 	Wanted.Yaw = GetActorRotation().Yaw;
-	Wanted.Focus.Z = GroundHeight(Wanted.Focus);
+	Wanted.Focus.Z = BattleGround::HeightAt(GetWorld(), Wanted.Focus);
 	Shown = Wanted;
 	Apply(Shown);
 	// Unreal puts down grass and crops one piece per frame and in no order, which leaves the fields in view bare for twenty seconds and more.
@@ -46,7 +48,7 @@ void ABattleCamera::BeginPlay()
 void ABattleCamera::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	Wanted.Focus.Z = GroundHeight(Wanted.Focus);
+	Wanted.Focus.Z = BattleGround::HeightAt(GetWorld(), Wanted.Focus);
 	Shown.Focus = FMath::VInterpTo(Shown.Focus, Wanted.Focus, DeltaSeconds, Quickness);
 	Shown.Distance = FMath::FInterpTo(Shown.Distance, Wanted.Distance, DeltaSeconds, Quickness);
 	Shown.Yaw = FMath::FInterpTo(Shown.Yaw, Wanted.Yaw, DeltaSeconds, Quickness);
@@ -67,7 +69,7 @@ void ABattleCamera::Turn(float Degrees)
 
 void ABattleCamera::Zoom(float Steps)
 {
-	Wanted.Distance = FMath::Clamp(Wanted.Distance * FMath::Pow(ZoomPerStep, Steps), DistanceRange.X, DistanceRange.Y);
+	SetDistance(Wanted.Distance * FMath::Pow(ZoomPerStep, Steps));
 }
 
 void ABattleCamera::LookAt(FVector Place)
@@ -76,24 +78,63 @@ void ABattleCamera::LookAt(FVector Place)
 	Wanted.Focus.Y = FMath::Clamp(Place.Y, Bounds.Min.Y, Bounds.Max.Y);
 }
 
+void ABattleCamera::BringIntoView(FVector Place)
+{
+	if (!IsWellInView(Place)) LookAt(Place);
+}
+
+void ABattleCamera::Frame(FVector First, FVector Second)
+{
+	if (IsWellInView(First) && IsWellInView(Second)) return;
+	LookAt((First + Second) / 2);
+	Wanted.Distance = AllowedDistance(FMath::Max(Wanted.Distance, DistanceToFrame * static_cast<float>(FVector::Dist2D(First, Second))));
+}
+
+void ABattleCamera::ReturnToOwnDistance()
+{
+	Wanted.Distance = OwnDistance;
+}
+
+void ABattleCamera::Face(float Degrees)
+{
+	Wanted.Yaw = Shown.Yaw + FMath::FindDeltaAngleDegrees(Shown.Yaw, Degrees); // the same direction, counted so that the view turns the short way
+}
+
+void ABattleCamera::SetDistance(float Centimetres)
+{
+	OwnDistance = AllowedDistance(Centimetres);
+	Wanted.Distance = OwnDistance;
+}
+
+void ABattleCamera::SetBounds(const FBox2D& Area)
+{
+	Bounds = Area;
+}
+
 void ABattleCamera::Apply(const FView& View)
 {
 	const FRotator Direction(-PitchAt(View.Distance), View.Yaw, 0.0);
 	SetActorLocationAndRotation(View.Focus - Direction.Vector() * View.Distance, Direction);
 }
 
-double ABattleCamera::GroundHeight(const FVector& Place) const
+float ABattleCamera::AllowedDistance(float Centimetres) const
 {
-	// The land itself is asked, not whatever lies below: the view must not climb over roofs and trees.
-	for (const ALandscapeProxy* Land : TActorRange<ALandscapeProxy>(GetWorld()))
-	{
-		if (const TOptional<float> Height = Land->GetHeightAtLocation(Place)) return *Height;
-	}
-	return Place.Z;
+	return static_cast<float>(FMath::Clamp(Centimetres, DistanceRange.X, DistanceRange.Y));
 }
 
 float ABattleCamera::PitchAt(float Distance) const
 {
 	const double Share = FMath::Loge(Distance / DistanceRange.X) / FMath::Loge(DistanceRange.Y / DistanceRange.X);
 	return static_cast<float>(FMath::Lerp(PitchRange.X, PitchRange.Y, FMath::Clamp(Share, 0.0, 1.0)));
+}
+
+bool ABattleCamera::IsWellInView(const FVector& Place) const
+{
+	const APlayerController* Viewer = GetController<APlayerController>();
+	FVector2D OnScreen;
+	if (!Viewer || !Viewer->ProjectWorldLocationToScreen(Place, OnScreen)) return false;
+	int32 Width = 0, Height = 0;
+	Viewer->GetViewportSize(Width, Height);
+	const FVector2D Edge = FVector2D(Width, Height) * EdgeOfPicture;
+	return OnScreen.X > Edge.X && OnScreen.X < Width - Edge.X && OnScreen.Y > Edge.Y && OnScreen.Y < Height - Edge.Y;
 }

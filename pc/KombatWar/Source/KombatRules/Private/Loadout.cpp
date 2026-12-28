@@ -21,7 +21,7 @@ struct Row {
 };
 
 const Row& rowOf(Load load) {
-    static const EnumArray<Load, Row> ROWS = {{{
+    static const EnumArray<Load, Row> LOADS = {{{
         {Item::Plates, "armour plates", {}},
         {OwnMagazines{}, "magazine", "magazines", 10, "Spare ones, besides the one in his weapon."},
         {Rounds{WeaponId::Frag}, "hand grenade", "hand grenades", 6},
@@ -37,7 +37,7 @@ const Row& rowOf(Load load) {
         {Rounds{WeaponId::Mortar60}, "mortar bomb", "mortar bombs", 10, "For the 60 mm mortar. Whoever stands beside the gunner hands them to him."},
         {Rounds{WeaponId::Mortar60Smoke}, "smoke bomb", "smoke bombs", 10, "For the 60 mm mortar. A cloud where it falls."},
     }}};
-    return ROWS[load];
+    return LOADS[load];
 }
 
 WeaponId ownWeapon(KindId who) { return kindOf(who).weapons[0].id; }

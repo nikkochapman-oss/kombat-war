@@ -8,7 +8,11 @@ The Unreal Engine 5.9 version. It uses the maps and the battle rules of the phon
 2. Double-click `pc\Setup-PC.bat`. If Windows warns about an unknown file, choose **More info > Run anyway**. It installs Git, the Epic Games Launcher and Visual Studio 2022 with the parts Unreal needs. Windows asks for permission a few times.
 3. In the Epic Games Launcher: **Unreal Engine > Library > + > 5.9 > Install**. This is the long download.
 4. Double-click `pc\Build-Game.bat`. It compiles the game, builds the village and opens it.
-5. Press **Play** (Alt+P). WASD or the edge of the screen moves the view, Q and E or the middle mouse button turn it, the wheel zooms.
+5. Press **Play** (Alt+P). The test battle begins in the village.
+   - The view: WASD or the edge of the screen moves it, Q and E or the middle mouse button turn it, the wheel zooms.
+   - Click one of your people or his line in the list, or press Tab for the next one. The white outline is how far he gets in this turn. Point at the ground to see the way and what it costs, and click to send him.
+   - Click an enemy to take aim, read the chance, and click him again to fire. The buttons at the bottom are everything else he can do; the right mouse button gives up an aim.
+   - Enter ends the turn. Space plays everything fast, and **Skip** jumps over the rest. The four buttons at the top right begin another mission.
 
 To get the newest version later, close Unreal and double-click `pc\Update-Game.bat`. It fetches the changes, compiles and opens the game. If files in `pc\art` have changed, use `Update-Game.bat -Rebuild`, or **Tools > Kombat-War: build the village again** inside Unreal.
 

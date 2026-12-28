@@ -33,6 +33,19 @@ TEST("units do not stop on top of each other") {
     CHECK(gap(unit, other) >= kindOf(unit).size + kindOf(other).size);
 }
 
+TEST("a path does not turn aside for an enemy whom nobody sees") {
+    const Point at = openField(), behind = cellCentre(cellAt({at.x + 60, at.z}));
+    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z}, {1, KindId::RuRifle, behind.x, behind.z}});
+    const Unit &unit = unitAt(battle, 0), &enemy = unitAt(battle, 1);
+    const auto endsAtHim = [&] {
+        const std::optional<Route> path = route(battle, unit, flood(battle, unit, 100), enemy);
+        return path && gap(path->points.back(), enemy) == 0;
+    };
+    CHECK(seen(battle, 0, enemy) && !endsAtHim());
+    battle.smokes.push_back({{at.x + 30, at.z}, 16, SMOKE_ROUNDS});
+    CHECK(!seen(battle, 0, enemy) && endsAtHim());
+}
+
 TEST("an enemy tank holds a bridge") {
     const Point bridge = {190, 528.651}, farBank = {bridge.x, bridge.z - 45};
     Battle battle = scene({{0, KindId::T64, bridge.x, bridge.z + 45}, {1, KindId::T90, bridge.x, bridge.z}});
