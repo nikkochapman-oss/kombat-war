@@ -16,6 +16,9 @@ struct Action {
     std::list<Unit> gone;
 };
 
+/** Why a unit fires: it is its turn, it answers at once, or somebody moves in its sector of fire. */
+enum class Occasion : std::uint8_t { OwnTurn, AtOnce, Sector };
+
 /** The armour that a hit meets. */
 struct Impact {
     double armour = 0;
@@ -42,7 +45,7 @@ bool sees(const Battle& battle, int side, const Unit& target, const Known* known
 
 // ── Movement.cpp ──
 
-/** Cost of one metre in each cell for a kind of unit. */
+/** Cost of one metre in each cell for a kind of unit, on dry ground. */
 const Grid<float>& tollsFor(const Map& map, const UnitKind& kind);
 /** Works out the costs of a map that is being loaded. */
 void fillTolls(Map& map);
@@ -50,6 +53,8 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
 
 // ── Squads.cpp ──
 
+/** Can somebody on foot stand here? */
+bool canWalkOn(const Map& map, Point at);
 /** Lists the shelter on a map that is being loaded. */
 void findShelter(Map& map);
 /** The places a unit looks from: itself, or two men of a squad. */
@@ -100,7 +105,7 @@ void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& a
 /** Poor troops may run from their vehicle now. */
 void startPanic(Battle& battle, Unit& unit, Action& action);
 /** Kills about this share of everyone in a vehicle. */
-void killInside(Battle& battle, Unit& unit, double share);
+void killInside(Battle& battle, Unit& unit, double share, Action& action);
 std::optional<Outcome> doSwap(Battle& battle, Unit& unit, std::size_t from, std::size_t to);
 /** Factor on the chance to hit from whoever pulls the trigger. */
 double handsOf(const Unit& unit);
@@ -157,8 +162,12 @@ bool isFrozen(const Unit& unit);
 /** A bullet, or a blast that would do so much damage, has hit a soldier. */
 void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
-/** Puts down the casualty that a soldier carries, if there is one. */
+/** Somebody falls, wounded this badly. */
+void goDown(Battle& battle, Unit& unit, Severity severity, Action& action);
+/** Puts down the casualty that a soldier carries, or leaves his prisoners to themselves, at the place where he is. */
 void letGo(Battle& battle, Unit& unit);
+/** This casualty dies. */
+void die(Battle& battle, Casualty& casualty);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** A round has gone by for everybody who is bleeding. */
@@ -180,6 +189,48 @@ void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int b
 
 /** A soldier puts his hands up. */
 void giveUp(Battle& battle, Unit& unit, Action& action);
+std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner);
+std::optional<Outcome> doPassOn(Battle& battle, Unit& unit, Unit& prisoner, Unit& to);
+std::optional<Outcome> doLeaveBe(Battle& battle, Unit& unit);
+/** His prisoners come along when a guard has walked this path. */
+void leadAlong(Battle& battle, Unit& guard, const std::vector<Point>& path, Action& action);
+/** At the end of a round: prisoners whom nobody looks after go off with their own people, if those are nearest. */
+void fetchPrisoners(Battle& battle, Outcome& outcome);
+
+// ── ParkedVehicles.cpp ──
+
+std::optional<Outcome> doGetIn(Battle& battle, Unit& unit, Unit& vehicle, std::optional<std::size_t> job);
+std::optional<Outcome> doGetOut(Battle& battle, Unit& vehicle, int rider, Point at);
+std::optional<Outcome> doTell(Battle& battle, Unit& unit);
+/** Has whoever does this job in a vehicle that was taken learned it? */
+bool knowsJob(const Unit& vehicle, std::size_t job);
+/** Would this unit take a vehicle of its own side for one of the enemy's? */
+bool mistakes(const Unit& unit, const Unit& other);
+/** Whoever sits or lies inside goes where the vehicle goes. */
+void carryRiders(Battle& battle, Unit& vehicle, Action& action);
+/** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */
+void hurtAboard(Battle& battle, Unit& vehicle, Plate plate, Action& action);
+void tearAboard(Battle& battle, Unit& vehicle, double share, Action& action);
+/** The vehicle is destroyed, and everybody who can gets out. */
+void climbOut(Battle& battle, Unit& vehicle, Action& action);
+
+// ── ScriptedHit.cpp ──
+
+/** At the start of a round: the hit that the plan lays down, if this is the one. */
+void strikeAsWritten(Battle& battle, Outcome& outcome);
+
+// ── Pairs.cpp ──
+
+/** What the people beside somebody do for him, or to him. */
+Effects comfortFor(const Battle& battle, const Unit& unit);
+/** Factor on the metres that an enemy gets in front of him before he reacts. */
+double delayFor(const Battle& battle, const Unit& unit);
+/** `by`, `to`: uids. */
+void remember(Battle& battle, Shared::What what, int by, int to);
+/** This unit has put an enemy out of the fight. Whose life may that have saved? */
+void rememberCover(Battle& battle, const Unit& unit, const Unit& foe);
+/** Whom of ours have the blasts nearly hit that this unit has caused? They are the events from number `since` on. */
+void rememberScares(Battle& battle, const Unit& unit, const Action& action, std::size_t since);
 
 // ── Traits.cpp ──
 
@@ -248,6 +299,13 @@ std::optional<Outcome> doHandover(Battle& battle, Unit& unit, Unit& to, WeaponId
 /** Does a bullet that has hit him end in one of his plates? */
 bool plateStops(Battle& battle, Unit& unit, const Weapon& weapon);
 
+// ── Weather.cpp ──
+
+/** What each cell costs this kind of unit today, with the mud or the snow. */
+Grid<float> tollsIn(const Battle& battle, const UnitKind& kind);
+/** At the end of a round: bad weather brings down some of the drones in the air. */
+void loseDrones(Battle& battle, Outcome& outcome);
+
 // ── Works.cpp ──
 
 /** Does a roof keep these two places out of each other's sight? */
@@ -282,7 +340,7 @@ std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon
 /** The rifle or machine gun with which a soldier could fire at this enemy at once, or null. */
 const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target);
 /** Fires it, outside his own turn. */
-void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action);
+void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Occasion occasion, Action& action);
 std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Instincts.cpp ──
@@ -359,7 +417,7 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 /** Average hull damage of one hit. */
 double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact);
 /** Fires without asking whether it is allowed. `aim`: factor on the chance to hit. */
-void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action);
+void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, Occasion occasion, Action& action);
 /** What every round of a shot has in common, for the view. */
 event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */

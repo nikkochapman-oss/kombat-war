@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Kombat/Bands.h"
+#include "Kombat/District/Ids.h"
 #include "Kombat/Faults.h"
 #include "Kombat/Kinds.h"
 #include "Kombat/Map.h"
@@ -121,6 +122,7 @@ struct Unit : Point {
     double pressure = 0;               // from fire that passes close, 0 to 100
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
+    std::vector<int> prisoners;        // ids of those he looks after, see Prisoners.h
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
     std::vector<WeaponId> extras;      // weapons besides those of his kind
@@ -130,12 +132,21 @@ struct Unit : Point {
     EnumArray<WeaponId, int> loaded;   // rounds in a weapon that has a magazine
     bool leads = false;                // is a leader
     std::vector<int> friends;          // uids of the people who are closest to him
+    std::vector<int> grudges;          // and of those with whom he does not get on, see Pairs.h
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
     bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
+    bool hasLeftTracks = false;        // in the snow, see Weather.h
     bool isAllied = false;             // on the player's side, but the computer gives its orders
+    bool drives = false, guns = false; // has learned to drive a vehicle, and to fire its gun
+    std::optional<std::size_t> seat;   // of somebody who works in a vehicle that has been taken: a number in its `wounds`
+
+    // Of a vehicle that belongs to nobody, see ParkedVehicles.h.
+    bool isParked = false;             // nobody sits in it
+    bool isTaken = false;              // single soldiers do, and they are its riders
+    bool isIdentified = false;         // the allies have been told
 
     int drones = 0;                    // that a team has left
     std::optional<KindId> flies;       // of which kind
@@ -201,7 +212,15 @@ struct Casualty : Point {
     int rounds = 0;                    // until he bleeds to death
     bool isStable = false, isSafe = false; // the bleeding has stopped; he is at the point in the rear, and nothing can happen to him
     bool isCollected = false;          // lies at a forward collection point
-    int carrier = 0;                   // id of the unit that carries him
+    int carrier = 0;                   // id of the unit that carries him, or of the vehicle that he lies in
+};
+
+/** Something that one of the player's people has done for another, or to him. Each thing is noted once for each pair. See Pairs.h. */
+struct Shared {
+    enum What : std::uint8_t { Treated, BroughtIn, Covered, NearlyHit }; // Covered: put an enemy out of the fight who was close to him while he could not defend himself
+    What what{};
+    int by = 0, to = 0;                // uids
+    bool operator==(const Shared&) const = default;
 };
 
 /** Where casualties are brought. */
@@ -211,7 +230,7 @@ struct CollectionPoint : Point {
 
 /** One reason for a unit's place in the turn order. */
 struct Reason {
-    enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted };
+    enum Cause : std::uint8_t { Sensors, Experience, SharpEyes, Roll, EyesOn, SharedSpot, Surprised, InSmoke, HighGround, Launched, Dismounted, Manned };
     Cause cause{};
     int points = 0;                    // 0 for a unit that joined a group
 };
@@ -239,7 +258,8 @@ struct PlannedUnit : Point {
     bool isGuard = false;              // stays near the place where it starts
     Traits traits{};                   // of a single soldier
     bool leads = false;                // has been made a leader. A squad leader always is one
-    std::vector<int> friends{};
+    std::vector<int> friends{}, grudges{};
+    bool drives = false, guns = false; // see Unit
     std::optional<Kit> kit{};          // that somebody chose for him, instead of what his kind usually has
     bool holdsFire = false;            // expects nobody, and fires no snap shots until somebody is seen
     int band = 0;                      // number in Plan::bands, from 1
@@ -254,6 +274,17 @@ struct Wave {
 struct Area {
     double left = 0, top = 0, right = 0, bottom = 0;
 };
+/** The weather and the ground, which are the same for both sides. See Weather.h. */
+struct Conditions {
+    district::Weather weather{};
+    bool isMuddy = false;              // from the rain of the days before
+};
+/** The one hit of the game that is decided beforehand, in the first mission. Nobody else is ever doomed, and he is not either. */
+struct ScriptedHit {
+    int round = 0;                     // it comes when this one begins, from the second on
+    int uid = 0;                       // of somebody of the player's group
+    Point from;                        // the place of the shot, as it lies on the map
+};
 /** What a campaign lays down for a battle. */
 struct Plan {
     MapId map{};
@@ -261,6 +292,7 @@ struct Plan {
     std::vector<std::string> absent;   // names that must not turn up
     Goal goal;
     std::array<std::vector<PlannedUnit>, 2> forces;
+    std::vector<PlannedUnit> parked;   // vehicles that belong to nobody, as they lie on the map
     std::vector<Wave> waves;           // of side 1
     std::vector<Band> bands;           // units that the computer leads together
     std::optional<Area> area;          // the part of the map that is fought over
@@ -268,8 +300,10 @@ struct Plan {
     std::optional<Point> rearPoint;    // the commander's collection point
     std::vector<Work> works;           // trenches and dugouts besides those of the map
     std::vector<Support> support;
+    Conditions conditions;
     double satelliteTrust = 1;         // share of its aim that a shell steered by satellite keeps: about .06 from August 2023 on, when both sides jammed them
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
+    std::optional<ScriptedHit> scriptedHit;
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
 };
 
@@ -299,6 +333,7 @@ struct Battle {
     std::vector<Smoke> smokes;
     std::vector<Work> works;
     std::vector<Support> support;
+    Conditions conditions;
     std::vector<FireMission> missions; // that are on their way
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
@@ -308,6 +343,7 @@ struct Battle {
     std::list<Unit> away;              // the player's people who have left, see Leaving.h
     std::vector<CollectionPoint> collectionPoints;
     std::vector<ServiceRecord> service; // what each of the player's own soldiers has done
+    std::vector<Shared> shared;        // and what they have done for each other
     std::optional<Call> call;
     int nid = 1;                       // id of the next unit
 
@@ -317,13 +353,14 @@ struct Battle {
     std::optional<Verdict> over;
 };
 
-/** What a sight line passes: the land, the smoke on it and what people have dug. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
+/** What a sight line passes: the land, the smoke on it, what people have dug, and the air. A battle can be used wherever this is asked for, and then knows who helps whom to see. */
 struct Field {
     const Map& map;
     std::span<const Smoke> smokes;
     std::span<const Work> works{};
     const std::list<Unit>* units = nullptr;
-    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units) {}
+    Conditions conditions{};
+    Field(const Battle& battle) : map(*battle.map), smokes(battle.smokes), works(battle.works), units(&battle.units), conditions(battle.conditions) {}
     Field(const Map& onMap, std::span<const Smoke> withSmokes) : map(onMap), smokes(withSmokes) {}
 };
 

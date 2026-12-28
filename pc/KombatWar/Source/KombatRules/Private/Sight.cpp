@@ -1,6 +1,7 @@
 #include <limits>
 
 #include "Kombat/Drones.h"
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -21,9 +22,9 @@ double manHides(const Field& field, const Unit& unit, Point at, bool fromAir, do
     return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir) * keenness;
 }
 
-/** Factor on the distance at which somebody finds what is hidden. */
+/** Factor on the distance at which somebody finds what is hidden. People hear it as much as they see it. */
 double keennessOf(const Field& field, const Unit& observer) {
-    if (isSoldier(observer)) return traitFactor(observer, &Effects::nose);
+    if (isSoldier(observer)) return traitFactor(observer, &Effects::nose) * detailsOf(field.conditions.weather).hearing;
     return pictureKeenness(field, observer);
 }
 
@@ -65,7 +66,7 @@ double hides(const Map& map, const Unit& unit, bool fromAir) {
 
 bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit& target) {
     const UnitKind &kind = kindOf(observer), &targetKind = kindOf(target);
-    const double sight = sightOf(observer) * showsAt(target);
+    const double sight = viewOf(field, observer) * showsAt(target);
     const double range = !targetKind.air ? sight : kind.radar > 0 ? kind.radar : sight * SMALL_IN_SKY;
     if (gap(target, from) > range + (target.men.empty() ? 0 : SQUAD_REACH)) return false;
     const bool isThere = from.x == observer.x && from.z == observer.z;

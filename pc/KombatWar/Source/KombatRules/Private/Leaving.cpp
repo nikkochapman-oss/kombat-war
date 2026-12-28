@@ -10,7 +10,7 @@ namespace {
 constexpr double EDGE = 15;           // metres from the edge
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 
-bool isOwnPerson(const Unit& unit) { return unit.side == 0 && !unit.isAllied && !kindOf(unit).air; }
+bool isOwnPerson(const Unit& unit) { return unit.side == 0 && isFighting(unit) && !unit.isAllied && !kindOf(unit).air; }
 
 } // namespace
 
@@ -43,9 +43,19 @@ bool isWayOut(const Battle& battle, Point at) {
 void letOut(Battle& battle) {
     if (!mayLeave(battle)) return;
     for (Casualty& casualty : battle.casualties) casualty.isSafe |= casualty.severity != Severity::Deadly && isWayOut(battle, casualty);
-    for (auto unit = battle.units.begin(); unit != battle.units.end();) {
-        const Unit& leaving = *unit++;
-        if (isOwnPerson(leaving) && isWayOut(battle, leaving) && !isFlying(battle, leaving)) transfer(battle.units, leaving, battle.away);
+    const auto isLeaving = [&](const Unit& unit) { return isOwnPerson(unit) && isWayOut(battle, unit) && !isFlying(battle, unit) && (!unit.isTaken || whyNoDriving(unit) == Refusal::Allowed); };
+    const auto isLedOut = [&](const Unit& unit) {
+        const Unit* guard = unit.hasGivenUp ? guardOf(battle, unit) : nullptr;
+        return guard && isLeaving(*guard);
+    };
+    std::vector<const Unit*> leaving;
+    for (const Unit& unit : battle.units) {
+        if (isLeaving(unit) || isLedOut(unit)) leaving.push_back(&unit);
+    }
+    for (const Unit* unit : leaving) {
+        const Casualty* casualty = findCasualty(battle, unit->carrying);
+        if (casualty) remember(battle, Shared::BroughtIn, unit->uid.value_or(0), casualty->uid);
+        transfer(battle.units, *unit, battle.away);
     }
 }
 

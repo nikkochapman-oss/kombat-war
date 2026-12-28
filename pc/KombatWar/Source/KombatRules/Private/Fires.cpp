@@ -4,6 +4,7 @@
 
 #include "Kombat/Drones.h"
 #include "Kombat/Kit.h"
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -28,7 +29,7 @@ const Unit& voiceOf(const Battle& battle, const Unit& unit) {
     return pilot ? *pilot : unit;
 }
 
-bool hasView(const Battle& battle, const Unit& eyes, Point at) { return gap(eyes, at) <= sightOf(eyes) && clear(battle, eyes, eyeOf(eyes), at, 1); }
+bool hasView(const Battle& battle, const Unit& eyes, Point at) { return gap(eyes, at) <= viewOf(battle, eyes) && clear(battle, eyes, eyeOf(eyes), at, 1); }
 
 /** Factor on somebody's error from how well he sees a place: 1 with his own eyes. Nothing if he does not see it at all. */
 std::optional<double> pictureOf(const Battle& battle, const Unit& observer, Point at) {
@@ -135,6 +136,7 @@ void fall(Battle& battle, BatteryId id, bool isSmoke, const Laying& laying, int 
         duck(battle, 1 - side, at, DUCKING, action);
     }
     Unit* credited = findUnit(battle, by);
+    if (credited) rememberScares(battle, *credited, action, 0);
     for (const Unit& lost : action.gone) {
         if (credited && lost.side != side) noteKill(battle, *credited, lost);
     }

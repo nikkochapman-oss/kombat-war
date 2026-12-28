@@ -110,7 +110,7 @@ TEST("a tourniquet specialist works as fast as a medic, and drag him takes one p
         battle.casualties.push_back({duel.ours(), 99, 2, KindId::UaRifle, "", Severity::Serious, 4, false, false, false, 0});
         applyOrder(battle, order::Treat{duel.ours().id, 99});
         saved += battle.casualties[0].isStable;
-        CHECK(serviceOf(battle, 1)->treated == battle.casualties[0].isStable);
+        CHECK((serviceOf(battle, 1)->treated == 1) == battle.casualties[0].isStable);
     }
     CHECK(saved > 45);
 }

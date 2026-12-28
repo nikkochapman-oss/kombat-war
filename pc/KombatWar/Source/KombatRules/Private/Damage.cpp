@@ -80,7 +80,7 @@ void breakDown(Battle& battle, Unit& unit, Fault fault, Action& action) {
 /** The ammunition goes off. The turret flies, and hardly anybody gets out. */
 void blowUp(Battle& battle, Unit& unit, Action& action) {
     action.events.push_back(event::Exploded{unit.id, unit.kind, unit});
-    killInside(battle, unit, KILLED_BY_EXPLOSION);
+    killInside(battle, unit, KILLED_BY_EXPLOSION, action);
     unit.hp = 0;
     destroy(battle, unit, action);
 }

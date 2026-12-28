@@ -64,6 +64,10 @@ int costOf(const Unit& unit, Deed deed) {
         case Deed::Establish: return isMedic(unit) ? 6 : 8;
         case Deed::HandOver: return 2;
         case Deed::Jam: return 1;
+        case Deed::Capture: return 4; // he searches him first
+        case Deed::PassOn: return 1;
+        case Deed::GetIn: return 3;
+        case Deed::Tell: return 2;
     }
     return 0;
 }

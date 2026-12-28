@@ -1,4 +1,5 @@
 #include "Kombat/Drones.h"
+#include "Kombat/Weather.h"
 
 #include "Rules.h"
 
@@ -18,11 +19,12 @@ double pictureKeenness(const Field& field, const Unit& drone) { return field.uni
 double shownWithin(const Field& field, const Unit& drone, const Unit& soldier, Point at) {
     const std::optional<Work> work = workAt(field, at);
     const double keenness = pictureKeenness(field, drone);
-    const double open = std::lerp(WORST_PICTURE, BEST_PICTURE, kindOf(drone).camera) * keenness;
+    const WeatherKind& weather = detailsOf(field.conditions.weather);
+    const double open = std::lerp(WORST_PICTURE, BEST_PICTURE, kindOf(drone).camera) * keenness * weather.picture;
     if (soldier.loud) return open; // the flash and the dust
     if (work && work->kind == WorkKind::Dugout) return MAN_IN_DUGOUT.inAir * keenness;
-    const double place = field.map.kindAt(at) == Ground::Woods ? UNDER_TREES : work && work->kind == WorkKind::Trench ? IN_TRENCH : 1;
-    return open * place * LOW[soldier.posture] * (soldier.moved ? 1 : STILL);
+    const double place = field.map.kindAt(at) == Ground::Woods ? UNDER_TREES : work && work->kind == WorkKind::Trench && !soldier.hasLeftTracks ? IN_TRENCH : 1; // his tracks end there
+    return open * place * (weather.showsTracks ? 1 : LOW[soldier.posture]) * (soldier.moved || soldier.hasLeftTracks ? 1 : STILL);
 }
 
 } // namespace kombat

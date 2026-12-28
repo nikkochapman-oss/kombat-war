@@ -8,7 +8,7 @@ RULES=pc/KombatWar/Source/KombatRules
 mkdir -p "$OUT/client"
 python3 -m ziglang c++ -target wasm32-wasi -mexec-model=reactor -std=c++20 -O2 -s -fno-exceptions -Wall -Wextra \
     -DKOMBATRULES_API= -I$RULES/Public -I$RULES/Private \
-    pc/test-battle/bridge.cpp $(ls $RULES/Private/*.cpp $RULES/Private/Generated/*.cpp | grep -v KombatRulesModule) -o "$OUT/rules.wasm"
+    pc/test-battle/bridge.cpp $(find $RULES/Private -name "*.cpp" ! -name KombatRulesModule.cpp) -o "$OUT/rules.wasm"
 python3 - "$OUT" <<'PY'
 import base64, pathlib, shutil, sys
 out = pathlib.Path(sys.argv[1])

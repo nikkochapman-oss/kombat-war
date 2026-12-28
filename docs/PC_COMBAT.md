@@ -10,6 +10,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
 | What the computer does | `Tactics.cpp`, `Commanding.h` |
+| Weather, prisoners, parked vehicles, pairs | `Weather.h`, `Prisoners.h`, `ParkedVehicles.h`, `Pairs.h` |
 
 ## Fire in the enemy's turn
 
@@ -113,6 +114,28 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
 - **Smoke** comes from all of them. Illumination waits until there is night in the rules.
 
+## Weather
+
+`Weather.h`. `Plan::conditions` brings the weather of the campaign's calendar and its mud into a battle. It hits both sides alike. A drone may always fly, it only sees less and may not come back.
+
+| | Seen at most | A drone's camera shows | Attack drones that get through it | A drone in the air is lost in a round | Besides |
+| --- | --- | --- | --- | --- | --- |
+| Fog | 120 m | 25% | 50% | 8% | |
+| Rain and wind | 300 m | 60% | 55% | 15% | Voices and the noise of hidden people carry 60%. Shots lose their aim with the distance 40% faster. Mud |
+| Snow | 250 m | 80% | 80% | 8% | Voices carry 80%, shots lose 15% more aim. Whoever has walked leaves tracks: keeping still or a trench hides him no longer from a drone. A warm body stands out, however low it lies |
+| Summer heat | | 90% | | | Vehicles see 75% as far, shots lose 15% more aim over hot air |
+
+- In the rain vehicles see 15% less, since everything has the same temperature.
+- A good pilot loses fewer drones. The big ones with wings are lost less than a third as often.
+- **Mud** comes with rain and stays under fog. Away from the road a metre costs people 25% more, tracks 80% more and wheels four times as much. Snow lies on frozen ground: 25% more for people, 20% for tracks, 80% for wheels.
+- The rules know no time of day yet, so the whole of a hot day counts as its afternoon.
+
+Read on 27 December 2026. The numbers are ours, set to fit these:
+
+- Fog, rain and strong wind take away most of what reconnaissance and attack drones can do, and columns used that. On foot, mud matters little ([Conflict Intelligence Team](https://notes.citeam.org/fog_of_war-en)).
+- Tracks in the snow are easy to see from above, cold makes thermal cameras better, and falling snow grounds some drones. More infiltrators get through in bad weather ([The Star](https://www.thestar.com.my/news/focus/2026/01/29/no-winter-lull-in-the-age-of-drone-warfare)).
+- Rain and snow bring target and ground to the same temperature. Over hot ground the air shimmers and moves the picture ([FM 34-81-1, appendix F](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appf.htm)). Strong crosswind spoils the first shot, deep snow slows tracks, and frozen ground helps ([appendix J](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appj.htm)).
+
 ## People inside
 
 - A hit that comes through may strike one of the crew, if the vehicle has not blown up: 25 to 30% for bullets, bursts and darts through thin armour, 60% for shells and missiles. From the side, rear or top it may be somebody of the squad riding inside instead.
@@ -132,6 +155,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Splinters.** Crouching keeps off 15% of them and lying down 30%. A 30 mm high-explosive shell of the BTR-82A covers about 110 square metres of standing people, and 70 to 80 of people who lie down ([data collected here](https://thesovietarmourblog.blogspot.com/p/30x165mm-cartridges.html)). Ours come to about 90 and 73.
 - **Casualties.** Whoever is down bleeds for three or four rounds. A medic stops that at once, anybody else in half of all tries. He can also be carried off: 30 m from the edge of the battlefield he is safe.
 - **Action points.** Everything a soldier does is paid from one pool (`ActionPoints.cpp`), full again at the start of his turn. Rank sets its size: 8 for a conscript, 14 for the best. A whole walk costs 8 points, so the ground covered by one point depends on his pace.
+- **Short steps.** There is no grid: he can move by a metre and a half or more to any free place, also right beside where he stands (`shortStep()`, `Movement.cpp`).
 - **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way, and so has the shotgun, which is as quick as a snap shot anyway.
 - **Sector of fire.** Watching a sector takes all the points that are left. The more there were, the more often he fires.
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
@@ -148,7 +172,9 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Off the leash.** Losing somebody can make one of the player's people run wild. A close friend (`Unit::friends`) runs for two turns, as long as he sees it or hears it on the radio. A true leader, with an authority of .8 or more, makes those run who were within 30 m of him: three turns, or four from .9. No more than two people run at once, friends first and then the nearest. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, whoever carries a casualty and a pilot with a drone in the air stay sensible. A lone wolf runs only for a friend.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
+- **Prisoners.** `order::Capture` takes somebody who has given up from right beside him, for 4 points. From then on he walks where his guard walks, and the guard goes at 70% of his pace. The guard has his eyes on him: no snap shots, no sector, no drone and no casualty, but he can still fire in his own turn. One man watches two at most. `order::PassOn` hands a prisoner to somebody beside him, `order::LeaveBe` lets him stand where he is. At a collection point somebody else looks after him and the guard is free. Whoever leaves the map takes his prisoners along, and whoever falls leaves them where he falls. A forward point is lost with the field, and the prisoners there with it. Nobody holds back a grenade or a shell for the sake of a prisoner beside the target, since it does him no harm. If nobody looks after one and the nearest armed man within 30 m is one of his own, he is gone at the end of the round. `prisonersOf()` lists whom the player has for certain.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
+- **Pairs.** `Pairs.h`. The campaign says who trusts whom and who does not get on (`PlannedUnit::friends`, `grudges`). It counts only within 15 m. Beside a friend somebody reacts after half the usual distance to an enemy who crosses his front, and forgets 30% more pressure before his turn. Beside the other one it is half as far again, and 20% less. With both beside him nothing changes. `Battle::shared` notes for the campaign what they did for each other: treated him, brought him in, covered him (put an enemy out of the fight who was within 60 m of somebody pinned or with his hands full), or nearly hit him with a blast.
 
 | Trait | Gives | Costs |
 | --- | --- | --- |
@@ -204,6 +230,18 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. No enemy flies a drone in these missions: two of them in `Hold` bring the able player from 94% down to 80%.
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
+
+**Parked vehicles.** `ParkedVehicles.h`. `Plan::parked` puts vehicles on the map that belong to nobody. They see nothing, are no enemy, and count for nobody.
+
+- `order::GetIn` puts one soldier into it for 3 points: at the wheel, at the gun, in another seat of the crew, or along for the ride. It drives in the same turn, half as far, and fires from the next one on.
+- Anybody can take the wheel or the gun. Whoever has not learned it (`PlannedUnit::drives`, `guns`) does it almost as badly as somebody with a serious wound: a regular ends up as much as a quarter of the way off, 31 m at most, and aims 40% worse.
+- Somebody with a casualty or a prisoner can only ride along, and they come with him. At a collection point the casualty is safe, and `order::Lift` takes him out from beside the vehicle.
+- The people inside stay who they are. What comes through the armour wounds one of them by the usual hidden roll, and whoever goes down lies in there. If the vehicle is destroyed they climb out, half of them hit. If it blows up, hardly anybody does.
+- The player's allies fire at it when it moves in front of them, until `order::TellAllies`: 2 points and a radio that no jammer drowns.
+- Whoever has driven or fired in his seat has no time left when he climbs out, so nobody does two jobs in one turn.
+- When the last one gets out it belongs to nobody again. Driven to a way out it is gone with everybody in it, and the campaign finds it in `takenVehicles()`. If it cannot drive, or nobody sits at the wheel, it stays, and they have to get out and walk.
+
+**The scripted hit.** `Plan::scriptedHit` names the round, the person and the place of the shot. When that round begins he goes down with a serious wound that nobody rolls for, and `event::HitAsWritten` comes first so that the camera can stay on him. He bleeds for four rounds and can be saved like anybody else. If he is down already, has left or sits in a vehicle, nothing happens. It is the only one in the game, for the first mission.
 
 ## The enemy
 
