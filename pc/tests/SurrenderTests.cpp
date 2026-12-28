@@ -91,6 +91,26 @@ TEST("he needs somebody in front of him to give up to: not far away and not pinn
     CHECK(corner.givesUp() == 0);
 }
 
+TEST("nor does he do it for somebody who does not see him, such as behind a house") {
+    Corner corner;
+    corner.breakIt();
+    corner.man.isHurt = true;
+    const Box& house = corner.battle.map->houses[0];
+    static_cast<Point&>(corner.ours) = {house.x - house.halfWidth - 5, house.z};
+    static_cast<Point&>(corner.man) = {house.x + house.halfWidth + 5, house.z};
+    CHECK(gap(corner.ours, corner.man) < 80 && corner.givesUp() == 0);
+}
+
+TEST("those of his group who are still on their way are no loss, but those who should have come are") {
+    Corner corner;
+    corner.man.isHurt = true;
+    corner.battle.turn = 2;
+    corner.battle.plan->waves = {{3, {4, corner.battle.plan->forces[1].front()}}};
+    CHECK(corner.givesUp() == 0);
+    corner.battle.turn = 3;
+    CHECK(corner.givesUp() > 0);
+}
+
 TEST("the player's own people never give up, whatever happens to them") {
     Corner corner;
     corner.breakIt();
