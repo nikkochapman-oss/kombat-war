@@ -30,6 +30,8 @@ struct Person {
  */
 enum class TestMission : std::uint8_t { Hold, Assault, Raid, FirstContact, Drones };
 template <> inline constexpr std::array<std::string_view, 5> KEYS<TestMission> = {"hold", "assault", "raid", "contact", "drones"};
+/** Goal::limit of a mission that has no last round. */
+inline constexpr int NO_LIMIT = 1000;
 
 KOMBATRULES_API std::span<const Person> testGroup(TestMission mission);
 

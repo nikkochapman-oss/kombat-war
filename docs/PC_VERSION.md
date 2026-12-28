@@ -86,10 +86,10 @@ Each building is several files in `pc/art/models/finished`, listed in `index.jso
 
 ### Placing one in Unreal
 
-None of this is in `Content/Python` or the game yet. It has been checked against those scripts and the headers of 5.9, and never been seen running. Do 1 to 4 for place 0 first, look at it, then take all.
+Since 27 December 2026 all of this is in `Content/Python` and in `ABuilding`, and has been seen running in the village. Nothing calls `LookInto` yet, because the rules let nobody into a house.
 
 1. **Import** (`models.py`, `import_all`). From every entry of `index['finished']` that has a `mapIndex`, take the files of `layers`. That takes two calls of `import_files`, because one call has one set of options: the files ending in `_marks` with `build_nanite` off, since they are see-through, the others with it on. In both, `pipeline.common_meshes_properties` needs `recompute_normals = False`, or vines and weeds are lit like walls. Then `finish` as for every model.
-2. **Light.** A storey is one mesh with all its rooms, and Lumen covers a mesh with 12 cards unless told otherwise, too few for the inside. Set `max_lumen_mesh_cards` to 64 on every `storeyN`, the way `keep_own_normals` sets its value. If rooms stay black or blotchy, this is the first place to look.
+2. **Light.** A storey is one mesh with all its rooms, and Lumen covers a mesh with 12 cards unless told otherwise, too few for the inside. Set `max_lumen_mesh_cards` to 64 on every `storeyN`, with `models.build_with`. If rooms stay black or blotchy, this is the first place to look.
 3. **Materials** (`materials.py`). Two things:
    - Slots with `"blend": true` (`Stains`, `Pane`) get a third parent, `M_Film`. It is `M_Surface`, two-sided, with `blend_mode` `BLEND_TRANSLUCENT`, `translucency_lighting_mode` `TLM_SURFACE`, no Nanite usage, and the red channel of `opacity` into `MP_OPACITY`. `build_instance` skips the opacity picture of everything that is not `cutOut`: let `blend` through as well. Until then the slots become `M_Surface` and the walls look boarded up with brown sheets.
    - `LeavesVine`, `LeavesDull`, `Weeds` and `GrassesDull` need the switch `SameNormalOnBothSides`, without the other numbers of `GRASS`. Otherwise every second leaf is dark.

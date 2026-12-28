@@ -113,17 +113,26 @@ void drivingReach(int start, Reach& reach) {
 
 // ── The path there ──
 
+/** Is a place too close to another unit for this one to stop there? Drones only crowd drones. Enemies that its side does not see count only `withHidden`. */
+bool crowdedBy(const Battle& battle, const Unit& unit, Point at, bool withHidden) {
+    const UnitKind& kind = kindOf(unit);
+    return std::ranges::any_of(battle.units, [&](const Unit& other) {
+        return &other != &unit && kindOf(other).air == kind.air && gap(other, at) < kindOf(other).size + kind.size && (withHidden || seen(battle, unit.side, other));
+    });
+}
+
 /** The cell to head for: the one asked for, or else the nearest one the unit can reach and stop in. */
 std::optional<int> nearestStop(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
     const int wanted = cellAt(to);
-    if (reach.cost[wanted] <= reach.limit && !crowded(battle, unit, to)) return wanted;
+    const bool withHidden = battle.rules != RuleSet::Pc; // on the PC a path does not turn aside for an enemy whom nobody sees: that would tell where he is
+    if (reach.cost[wanted] <= reach.limit && !crowdedBy(battle, unit, to, withHidden)) return wanted;
     std::optional<int> best;
     double bestDistance = NO_WAY;
     for (int cell = 0; cell < reach.cost.CELLS; cell++) {
         if (reach.cost[cell] > reach.limit) continue;
         const Point centre = cellCentre(cell);
         const double dx = centre.x - to.x, dz = centre.z - to.z, distance = dx * dx + dz * dz;
-        if (distance < bestDistance && !crowded(battle, unit, centre)) {
+        if (distance < bestDistance && !crowdedBy(battle, unit, centre, withHidden)) {
             bestDistance = distance;
             best = cell;
         }
@@ -230,10 +239,7 @@ Refusal whyNoDriving(const Unit& unit) {
 
 double strayOf(const Unit& unit, Point to) { return troubleAt(unit, Station::Drive) * std::min(STRAY_LIMIT, gap(unit, to) * STRAY_SHARE); }
 
-bool crowded(const Battle& battle, const Unit& unit, Point at) {
-    const UnitKind& kind = kindOf(unit);
-    return std::ranges::any_of(battle.units, [&](const Unit& other) { return &other != &unit && kindOf(other).air == kind.air && gap(other, at) < kindOf(other).size + kind.size; });
-}
+bool crowded(const Battle& battle, const Unit& unit, Point at) { return crowdedBy(battle, unit, at, true); }
 
 Reach flood(const Battle& battle, const Unit& unit, double limit) {
     const UnitKind& kind = kindOf(unit);

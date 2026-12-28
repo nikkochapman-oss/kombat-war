@@ -18,7 +18,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
         dead: 'killed',
         missing: 'left behind on the field',
     };
-    const NO_LIMIT = 1000; // rounds, as in TestBattle.cpp
+    const NO_LIMIT = 1000; // rounds, as in Kombat/TestBattle.h
     const { firstName } = book;
 
     // ── The missions ──

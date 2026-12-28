@@ -28,6 +28,9 @@ KOMBATRULES_API Reach flood(const Battle& battle, const Unit& unit, double limit
 /** Path to a point, or as near as the unit can get. Nothing if it would not move. */
 KOMBATRULES_API std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& reach, Point to);
 
+/** Is a place on the part of the map that is fought over? Nobody can be sent anywhere else. */
+KOMBATRULES_API bool isInArea(const Battle& battle, Point at);
+
 /** Why a vehicle cannot drive at all, whatever movement it has left. */
 KOMBATRULES_API Refusal whyNoDriving(const Unit& unit);
 

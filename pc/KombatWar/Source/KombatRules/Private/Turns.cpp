@@ -103,14 +103,6 @@ bool hasArrived(const Battle& battle, const Wave& wave) {
     return wave.round < battle.turn || (wave.round == battle.turn && !isStillToCome);
 }
 
-/** How many units of side 1 are on their way. Those who only come if it stays quiet are not. */
-std::size_t stillToCome(const Battle& battle) {
-    std::size_t count = 0;
-    if (!battle.plan) return count;
-    for (const Wave& wave : battle.plan->waves) count += hasArrived(battle, wave) || wave.isAnswerToQuiet ? 0 : wave.units.size();
-    return count;
-}
-
 /** Is nobody of side 0 much nearer to the goal than at the start? Shots from there are no attack. */
 bool isLeftAlone(const Battle& battle) {
     constexpr double GAINED = 30; // metres
@@ -389,6 +381,22 @@ void transfer(std::list<Unit>& from, const Unit& unit, std::list<Unit>& to) {
     to.splice(to.end(), from, std::ranges::find_if(from, [&](const Unit& other) { return &other == &unit; }));
 }
 
+std::size_t stillToCome(const Battle& battle) {
+    if (!battle.plan) return 0;
+    std::size_t count = 0;
+    for (const Wave& wave : battle.plan->waves) count += hasArrived(battle, wave) || wave.isAnswerToQuiet ? 0 : wave.units.size();
+    return count;
+}
+
+Side1Tally tallyOfSide1(const Battle& battle) {
+    Side1Tally tally;
+    if (!battle.plan) return tally;
+    tally.sent = battle.plan->forces[1].size();
+    for (const Wave& wave : battle.plan->waves) tally.sent += hasArrived(battle, wave) || !wave.isAnswerToQuiet ? wave.units.size() : 0;
+    tally.left = stillToCome(battle) + static_cast<std::size_t>(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; }));
+    return tally;
+}
+
 // ── Turn order: whoever sees first acts first ──
 
 Entry readiness(Battle& battle, const Unit& unit) {
@@ -522,10 +530,8 @@ bool hasBroken(const Battle& battle) {
     if (!battle.plan) return false;
     if (battle.plan->restsOnDrones && stillToCome(battle) == 0 && std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.side == 1 && canStrikeFromAbove(battle, unit); })) return true;
     if (battle.plan->breaksAt == 0) return false;
-    std::size_t sent = battle.plan->forces[1].size();
-    for (const Wave& wave : battle.plan->waves) sent += hasArrived(battle, wave) || !wave.isAnswerToQuiet ? wave.units.size() : 0;
-    const auto left = stillToCome(battle) + static_cast<std::size_t>(std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; }));
-    return static_cast<double>(left) <= static_cast<double>(sent) * (1 - battle.plan->breaksAt);
+    const Side1Tally tally = tallyOfSide1(battle);
+    return static_cast<double>(tally.left) <= static_cast<double>(tally.sent) * (1 - battle.plan->breaksAt);
 }
 
 } // namespace
