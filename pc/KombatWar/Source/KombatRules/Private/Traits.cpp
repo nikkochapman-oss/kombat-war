@@ -17,7 +17,8 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Runner", .tip = "Light and quick. Not made for carrying.", .gift = {.pace = 1.18}, .cost = {.laden = .7, .carries = .85}},
     {.name = "Eagle eyes", .tip = "Picks people and vehicles out of a grainy drone picture. Always looks into the distance."},
     {.name = "Legend on the sticks", .tip = "Flies as if the drone were part of him. Everything else is far away.", .cost = {.view = .7}},
-    {.name = "Old hand", .tip = "Here since 2022, when it was guns that you listened for, and the sky was still empty.", .gift = {.shock = .65}, .cost = {.fromAbove = 1.15}},
+    {.name = "Ear for drones", .tip = "Hears an attack drone before anybody else does, and hears one in every motorcycle too.", .gift = {.hears = 2}, .cost = {.shock = 1.15}},
+    {.name = "Old hand", .tip = "Here since 2022, when it was guns that you listened for, and the sky was still empty.", .gift = {.shock = .65}, .cost = {.fromAbove = 1.15, .hears = .8}},
     {.name = "Tourniquet", .tip = "Has stopped more bleeding than some medics. Looks to his friends first and to the enemy second.", .cost = {.watching = .8}},
     {.name = "Drag him", .tip = "Has never left anybody lying, and cannot bear to see it.", .gift = {.laden = 1.4}, .cost = {.grief = 1.5}},
     {.name = "Hunter", .tip = "Waits, and waits, and then fires once.", .cost = {.moving = .9}},
@@ -26,8 +27,8 @@ const EnumArray<SoldierTrait, TraitKind> DETAILS{{{
     {.name = "Quick hands", .tip = "Can change a magazine in the dark, asleep. Pulls the trigger just as quickly.", .gift = {.fumbles = .5}, .cost = {.far = .85}},
     {.name = "Forward observer", .tip = "Thinks in grid squares. Whoever stands right in front of him has to wait.", .gift = {.observes = 1.8}, .cost = {.near = .85}},
     {.name = "Clear voice", .tip = "Three words on the radio, and everybody knows. Has one ear on the handset even in his sleep.", .gift = {.observes = 1.15}, .cost = {.view = .8}},
-    {.name = "Mortar man", .tip = "Feels the range in his arms. The tube has taken some of his hearing.", .cost = {.nose = .75}},
-    {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4}, .instinct = Instinct::FireWildly},
+    {.name = "Mortar man", .tip = "Feels the range in his arms. The tube has taken some of his hearing.", .cost = {.nose = .75, .hears = .75}},
+    {.name = "Jumpy", .tip = "Fires at shadows. Sleeps badly, hears everything.", .gift = {.nose = 1.4, .hears = 1.3}, .instinct = Instinct::FireWildly},
     {.name = "Hothead", .tip = "Quick to anger, and bad at waiting.", .gift = {.near = 1.1}, .cost = {.watching = .7}, .instinct = Instinct::StayUp},
     {.name = "Reckless", .tip = "Thinks about danger afterwards.", .gift = {.grief = -2, .rushed = .4}, .cost = {.exposed = 1.2}, .instinct = Instinct::StayUp},
     {.name = "Freezes", .tip = "When it gets loud, he goes quiet and does not move. When it is quiet, nobody keeps a better watch.", .gift = {.watching = 1.2}, .instinct = Instinct::Freeze},
@@ -50,9 +51,9 @@ ServiceRecord* recordOf(Battle& battle, const Unit& unit) { return isOurs(unit) 
 const TraitKind& detailsOf(SoldierTrait trait) { return DETAILS[trait]; }
 
 Effects Effects::operator*(const Effects& other) const {
-    static_assert(sizeof(Effects) == 21 * sizeof(double), "a new effect has to be multiplied here as well");
+    static_assert(sizeof(Effects) == 22 * sizeof(double), "a new effect has to be multiplied here as well");
     return {pace * other.pace, laden * other.laden, near * other.near, far * other.far, moving * other.moving, watching * other.watching, exposed * other.exposed, fromAbove * other.fromAbove,
-        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, light * other.light, deadly * other.deadly, digs * other.digs, observes * other.observes, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
+        shock * other.shock, grief * other.grief, recovery * other.recovery, rushed * other.rushed, view * other.view, nose * other.nose, hears * other.hears, light * other.light, deadly * other.deadly, digs * other.digs, observes * other.observes, carries * other.carries, fumbles * other.fumbles, listens * other.listens};
 }
 
 std::vector<SoldierTrait> traitsIn(const Traits& traits) {
@@ -126,6 +127,8 @@ void noteWalk(Battle& battle, const Unit& unit, double metres) {
 }
 
 void noteKill(Battle& battle, Unit& unit, const Unit& foe) {
+    if (foe.isParked) return; // nobody was in it
+    rememberCover(battle, unit, foe);
     Unit* pilot = findUnit(battle, unit.pilot); // a drone's success is its pilot's
     (pilot ? *pilot : unit).kills++;
     if (kindOf(foe).air) return note(battle, unit, &ServiceRecord::dronesDowned);

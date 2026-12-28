@@ -1,8 +1,9 @@
 // The test battle in a browser: a quick view on the PC rules, to find out whether they are fun. The real game is made in
 // Unreal and shares nothing with this page but the rules.
-/* global Client, Effects, Terrain, useMap, GX, GZ */
+/* global Client, Effects, Terrain, useMap, surface, GX, GZ */
 (async () => {
     const { byId } = Client;
+    const FARTHEST_VIEW = 330; // metres from the camera to the ground
     const SAME_SPOT = 5; // metres within which a second tap means yes
     const settings = { mute: false };
     let isFast = false;
@@ -28,7 +29,7 @@
         viewport,
         timeline,
         nearest: 32,
-        farthest: 330,
+        farthest: FARTHEST_VIEW,
         onMove(x, y, z, distance) {
             stage.lightAround(x, y, z, distance);
             requestFrame();
@@ -68,6 +69,15 @@
     const startLine = mission => (operation ? 'begin' : `start ${mission} ${newSeed()}`);
     let state = rules.ask(startLine('assault'));
     const book = rules.ask('book');
+    const DRONE_NAMES = { fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
+    /** Short enough for a button or a tag. */
+    book.nameOf = kind => DRONE_NAMES[kind] || book.kinds[kind].name;
+    /** What they call each other. */
+    book.firstName = name => name.split(' ')[0];
+    /** What the fire that passes close does to somebody, in words. */
+    book.moodOf = ({ pressure, pinned }) => (pinned ? 'pinned down' : pressure >= 35 ? 'under pressure' : pressure >= 10 ? 'uneasy' : 'steady');
+    /** A weapon by its id, as it is in the hands of this kind of unit: his own, or one that he has taken along. */
+    book.weapon = (kind, id) => book.kinds[kind].weapons.find(weapon => weapon.id === id) || book.extras[id];
     terrain.setGoal(book.goal);
     effects = Effects.create(scene);
     const audio = Client.createAudio({ camera, settings });
@@ -76,9 +86,11 @@
     const standing = Client.createGroundMarks({ scene, requestFrame });
     labels = Client.createLabels({ layer: byId('tags'), camera, requestFrame });
     figures = Client.createFigures({ scene, camera, labels, marks, effects, book, requestFrame });
-    const aiming = Client.createAiming({ rules, scene, marks: plans, standing, labels, figures, requestFrame });
+    const aiming = Client.createAiming({ rules, book, scene, marks: plans, standing, labels, figures, requestFrame });
     const playback = Client.createPlayback({ timeline, camera, effects, audio, labels, figures, terrain, book, requestFrame, pace: () => (isFast ? 0.45 : 1) });
-    const ui = Client.createScreen({ book, onSelect: choose, onAction: act, onCall: call, onEnd: endTurn, onStart: start, operation, onBreakOff: () => give('retreat'), onLeave: () => operation.close(state.over && rules.ask('result')) });
+    const radio = Client.createRadio({ layer: byId('radio') });
+    const ui = Client.createScreen({ book, ask: rules.ask, onSelect: choose, onEnd: endTurn, onStart: start, operation, onBreakOff: () => give('retreat'), onLeave: () => operation.close(state.over && rules.ask('result')) });
+    const panel = Client.createPanel({ book, onAction: act });
 
     function newSeed() {
         return Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
@@ -88,6 +100,7 @@
 
     let isRunning = false;
     let isBusy = false;
+    let isReminded = false; // that the allies wait for a call
     let selected = 0; // id of a unit
     let mode = { kind: 'move' }; // what the next tap on the field means
     let plan = null; // { order, why, at } of the preview on the ground
@@ -96,7 +109,8 @@
     const unitOf = id => state.units.find(unit => unit.id === id);
     const isMine = unit => unit.side === 0 && !unit.allied;
     const current = () => unitOf(selected);
-    const weaponOf = (unit, id) => book.kinds[unit.kind].weapons.find(weapon => weapon.id === id);
+    const weaponOf = (unit, id) => book.weapon(unit.kind, id);
+    const { firstName } = book;
 
     const HINTS = {
         move: 'Choose a spot to go to, or an enemy to fire at.',
@@ -104,18 +118,22 @@
         final: 'Choose where the line runs.',
         suppress: 'Choose the ground to keep under fire.',
         call: 'Choose a place for your allies.',
+        radio: 'Choose what to call for.',
     };
 
     function hintFor() {
         const unit = current();
         if (mode.kind === 'call') return HINTS.call;
+        if (mode.kind === 'confirm') return `${mode.names} could be hit. They will get down first.`;
         if (!unit) return 'Choose one of your people.';
-        if (unit.wild) return `${unit.name.split(' ')[0]} is off the leash and listens to nobody. The red line shows the way he will run.`;
+        if (unit.wild) return `${firstName(unit.name)} is off the leash and listens to nobody. The red line shows the way he will run.`;
+        if (mode.kind === 'callfire') return `Choose where it should fall. ${mode.carried ? 'Somebody' : unit.name ? firstName(unit.name) : 'The drone'} has to see the place.`;
         if (mode.kind === 'fire') {
             const weapon = weaponOf(unit, mode.weapon);
             return weapon.arc ? 'Choose where it should land.' : 'Choose a target. The numbers are your chances to hit.';
         }
-        if (mode.kind === 'move' && unit.uid && unit.points < 1) return `${unit.name.split(' ')[0]} is done for this turn.`;
+        if (mode.kind === 'move' && unit.uid && unit.points < 1) return `${firstName(unit.name)} is done for this turn.`;
+        if (mode.kind === 'move' && !book.kinds[unit.kind].weapons.length) return 'Choose a spot to fly to.';
         return HINTS[mode.kind];
     }
 
@@ -127,11 +145,11 @@
         const unit = current();
         document.body.classList.toggle('busy', isBusy);
         ui.showRound(state);
+        ui.showSky(state);
         ui.showGroup(state, selected);
-        ui.showWho(unit);
         // While an order is played out, the rules are already ahead of the picture: ask them nothing.
-        if (!isBusy) ui.showActions(unit?.wild ? null : unit, unit ? rules.ask(`options ${unit.id}`) : null, mode);
-        ui.showCalls(mode, state);
+        if (isBusy) panel.showWho(unit);
+        else panel.show(unit, unit && !unit.wild ? rules.ask(`options ${unit.id}`) : null, mode, state, ui.isWaitingForCall(state));
         figures.highlight(selected);
         const canPlan = isRunning && !isBusy && !state.over;
         terrain.setReach(canPlan && unit && !unit.wild && mode.kind === 'move' && unit.left >= 1 ? rules.reachOf(unit.id) : null);
@@ -139,7 +157,7 @@
         figures.showOdds(weapon ? aiming.oddsFor(unit, weapon, mode.way, state) : undefined);
         aiming.showSectors(state);
         aiming.showStanding(state);
-        ui.hint(canPlan ? hintFor() : '');
+        panel.hint(canPlan ? hintFor() : '', mode.kind === 'confirm');
         fitDock();
         requestFrame();
     }
@@ -149,8 +167,9 @@
     }
 
     function fitDock() {
-        const height = window.innerHeight - byId('dock').getBoundingClientRect().top;
-        if (height === viewport.dock) return;
+        const dock = byId('dock');
+        const height = window.innerHeight - dock.getBoundingClientRect().top;
+        if (height === viewport.dock || dock.classList.contains('folded')) return; // the map must not slip away under a finger
         viewport.dock = height;
         camera.apply();
     }
@@ -181,14 +200,8 @@
             give(action.order);
             return;
         }
-        const isSame = mode.kind === action.kind && mode.weapon === action.weapon && mode.way === action.way;
+        const isSame = ['kind', 'weapon', 'way', 'battery', 'isSmoke', 'call'].every(part => mode[part] === action[part]);
         mode = isSame ? { kind: 'move' } : action;
-        refresh();
-    }
-
-    function call(kind) {
-        if (isBusy || state.over) return;
-        mode = mode.kind === 'call' && mode.call === kind ? { kind: 'move' } : { kind: 'call', call: kind };
         refresh();
     }
 
@@ -196,7 +209,9 @@
 
     /** How to fire the main weapon if the player has not said: a burst if there is time for it, else a snap shot. */
     function firstWay(unit, weapon) {
-        const [{ why, modes }] = rules.ask(`options ${unit.id}`).weapons;
+        const [first] = rules.ask(`options ${unit.id}`).weapons;
+        if (!first) return null;
+        const { why, modes } = first;
         if (!why) return 'burst';
         const snap = weapon.modes.findIndex(({ id }) => id === 'snap');
         return snap >= 0 && !modes[snap] ? 'snap' : null;
@@ -207,11 +222,12 @@
         const at = camera.groundAt(screenX, screenY);
         const foe = figures.pick(screenX, screenY, figure => figure.unit.side === 1)?.unit;
         if (mode.kind === 'call') return at && { ...aiming.call(mode.call, at), at };
-        if (!unit || unit.wild) return null;
+        if (!unit || unit.wild || mode.kind === 'radio' || mode.kind === 'confirm') return null;
         const weapon = mode.weapon && weaponOf(unit, mode.weapon);
         const spot = foe || at;
         if (!spot) return null;
         const place = { x: spot.x, z: spot.z };
+        if (mode.kind === 'callfire') return { ...aiming.callFire(unit, mode, place), at: place };
         if (mode.kind === 'sector' || mode.kind === 'final') return { ...aiming.sector(unit, weapon, place, mode.kind === 'final'), at: place };
         if (mode.kind === 'suppress') return { ...aiming.suppress(unit, weapon, place), at: place };
         if (mode.kind === 'fire') {
@@ -222,13 +238,29 @@
             return null;
         }
         if (foe) return null;
-        return { ...aiming.move(unit, place), at: place };
+        return { ...aiming.move(unit, place, isWatchedFromAbove()), at: place };
+    }
+
+    const isWatchedFromAbove = () => state.bearings.length > 0 || state.heard.length > 0;
+
+    const known = new Set(); // ids of the drones that somebody has called out
+
+    /** Somebody calls out a drone that he has not heard before: first one that attacks. */
+    function callOutDrones() {
+        const fresh = state.heard.filter(({ id }) => !known.has(id));
+        const [first] = fresh.sort((a, b) => Number(b.attack) - Number(a.attack));
+        for (const { id } of fresh) known.add(id);
+        if (!first) return;
+        radio.say('battle', first.attack ? 'fpvClose' : 'droneWatching', firstName(first.name), { direction: ui.directionOf(first.face) });
+        audio.loop('drone', true);
+        setTimeout(() => audio.loop('drone', false), 1500);
     }
 
     function showPlan(next) {
         plan = next;
-        if (!next) ui.hint(hintFor());
-        else ui.hint(next.why || next.words || hintFor(), Boolean(next.why || next.isRisky));
+        if (next?.order && !isMouse) panel.fold(true); // a finger has to say yes, and should see where
+        if (!next) panel.hint(hintFor());
+        else panel.hint(next.why || next.words || hintFor(), Boolean(next.why || next.isRisky));
     }
 
     const isSamePlan = (a, b) => a && b && a.order && b.order && (a.target ? a.target === b.target : !b.target && Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) < SAME_SPOT);
@@ -256,7 +288,7 @@
         const order = isMouse ? next?.order : plan?.order;
         if (isAgreed) return void give(order);
         showPlan(next);
-        if (next?.order) ui.hint(`${next.words || ''} Tap there again to do it.`.trim(), next.isRisky);
+        if (next?.order) panel.hint(`${next.words || ''} Tap there again to do it.`.trim(), next.isRisky);
         if (next?.why) audio.play('denied');
     }
 
@@ -288,11 +320,25 @@
         updateLight();
     }
 
+    /** Own people are close to the place, so the first answer is a question. Nothing has happened yet, and the plan stays on the ground. */
+    function askAgain(order, { id, names, allies, carried, battery, x, z }) {
+        const inside = [...names.map(firstName), ...(allies ? ['your allies'] : [])];
+        const last = inside.pop();
+        const call = { kind: 'callfire', battery, carried, isSmoke: false };
+        mode = { kind: 'confirm', order: `${order} 1`, names: inside.length ? `${inside.join(', ')} and ${last}` : last, call };
+        refresh();
+        aiming.callFire(unitOf(id), call, { x, z });
+        if (carried) radio.say('battle', 'mortarClose', firstName(unitOf(id).name));
+        else radio.say('net', 'dangerClose');
+    }
+
     async function give(order) {
         const outcome = rules.ask(`order ${order}`);
+        const danger = outcome.events.find(event => event.t === 'dangerclose');
+        if (danger) return void askAgain(order, danger);
         if (!outcome.ok) {
             audio.play('denied');
-            ui.hint('That is not possible now.', true);
+            panel.hint('That is not possible now.', true);
             return;
         }
         audio.play('confirm');
@@ -301,12 +347,13 @@
         const { distance } = camera.pose;
         const pilot = current()?.pilot;
         refresh();
+        if (outcome.events.some(event => event.t === 'firecalled' && !event.carried)) radio.say('net', 'fireComing');
         await carryOut(outcome);
         isBusy = false;
         const drone = order.startsWith('launch') && state.units.find(unit => unit.side === 0 && !before.has(unit.id));
         if (drone) selected = drone.id;
         mode = { kind: 'move' };
-        if (pilot && !unitOf(selected)) selected = pilot;
+        if (pilot && !unitOf(selected)) selected = pilot; // his drone is gone
         refresh();
         if (state.over) return void finish();
         // A long shot has zoomed out to show both ends of it. Come back once the player has seen what it did.
@@ -331,7 +378,14 @@
 
     async function endTurn() {
         if (!isRunning || isBusy || state.over) return;
+        if (ui.isWaitingForCall(state) && !isReminded) {
+            isReminded = true;
+            audio.play('denied');
+            panel.hint('Your allies still wait for your call. Send them with “Allies: push here”, or end the turn again to go on without them.', true);
+            return;
+        }
         isBusy = true;
+        radio.hush();
         const { distance } = camera.pose; // long shots zoom out, so come back to this afterwards
         mode = { kind: 'move' };
         refresh();
@@ -360,6 +414,7 @@
         const unit = current();
         if (unit) camera.lookAt(unit.x, unit.z, { distance });
         refresh();
+        callOutDrones();
     }
 
     async function finish() {
@@ -383,6 +438,7 @@
         updateLight();
         ui.closeSheet();
         ui.banner('');
+        radio.hush();
         byId('hud').hidden = false;
         isRunning = true;
         isBusy = false;
@@ -391,8 +447,39 @@
         refresh();
         // Look towards the enemy: north in the defence, east in the assault.
         camera.pose.yaw = state.mission === 'assault' && !operation ? 1.2 : 0;
-        const { x, z } = current();
-        camera.lookAt(x + 15 * Math.sin(camera.pose.yaw), z - 15 * Math.cos(camera.pose.yaw), { distance: viewport.width < 600 ? 130 : 105, ms: 900 });
+        showGroup();
+        isReminded = false;
+        known.clear();
+        if (ui.isWaitingForCall(state)) radio.say('net', 'alliesWaiting');
+    }
+
+    /** Looks at the whole group, from as near as it fits between the panels. */
+    function showGroup() {
+        const people = state.units.filter(isMine);
+        const list = byId('group').getBoundingClientRect();
+        const isPhone = viewport.width <= 760; // as in style.css
+        const margin = { left: isPhone ? 30 : list.right + 45, right: 45, top: isPhone ? list.bottom + 50 : 110, bottom: 30 };
+        const middle = part => people.reduce((sum, unit) => sum + unit[part], 0) / people.length;
+        const isSeen = ({ x, z }) => camera.isInView(x, surface(x, z), z, margin);
+        Object.assign(camera.pose, { x: middle('x'), z: middle('z'), distance: viewport.width < 600 ? 110 : 85 });
+        for (; camera.pose.distance < FARTHEST_VIEW; camera.pose.distance += 8) {
+            camera.apply();
+            centre(people, margin);
+            if (people.every(isSeen)) break;
+        }
+        requestFrame();
+    }
+
+    /** Slides the view until the people stand in the middle of what the panels leave free. */
+    function centre(people, { left, right, top, bottom }) {
+        const places = people.map(({ x, z }) => ({ ...camera.project(x, surface(x, z), z) }));
+        const middle = part => (Math.min(...places.map(at => at[part])) + Math.max(...places.map(at => at[part]))) / 2;
+        const from = camera.groundAt(middle('x'), middle('y'));
+        const to = camera.groundAt((left + viewport.width - right) / 2, (top + viewport.height - viewport.dock - bottom) / 2);
+        if (!from || !to) return;
+        camera.pose.x += from.x - to.x;
+        camera.pose.z += from.z - to.z;
+        camera.apply();
     }
 
     // ── Input ──

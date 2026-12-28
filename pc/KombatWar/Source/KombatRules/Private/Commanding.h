@@ -1,6 +1,7 @@
 // What the files of the computer commander use of each other. It weighs everything in one currency: how much of whose worth is won or lost.
 //
 //   Tactics.cpp      how a band fights together: what each of its people is to do in this round
+//   Flights.cpp      how drone pilots work together
 //   Intents.cpp      what a unit is after that fights for itself: where it wants to be, and what danger it accepts for that
 //   Appraisal.cpp    what a shot is worth, and how dangerous a place is
 //   Spots.cpp        the best place within reach
@@ -40,6 +41,20 @@ struct Shot {
 
 /** Tells everybody of `side` who fights in a band what to do in this round. */
 void planBands(const Situation& now, int side, std::map<int, BandLog>& logs, std::map<int, Wish>& wishes);
+
+/** Places all over the battlefield, for whoever has to search it. */
+std::vector<Point> allPlaces(const Battle& battle);
+/** Does he have to defend himself, because he is under fire or somebody stands in front of him? */
+bool isFound(const Situation& now, const Unit& unit);
+
+// ── Flights.cpp ──
+
+/** Does a drone belong to a band of pilots who work together? */
+bool isOfDroneTeam(const Battle& battle, const Unit& drone);
+/** Tells the pilots of a band and their drones in the air what to do in this round. */
+void planFlights(const Situation& now, const std::vector<const Unit*>& people, BandLog& log, std::map<int, Wish>& wishes);
+/** The next thing that such a drone does. */
+std::optional<Outcome> flyAsTold(const Situation& now, Unit& drone);
 
 // ── Intents.cpp ──
 

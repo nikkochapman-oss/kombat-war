@@ -33,7 +33,7 @@ int survivorsOf(const std::vector<Work>& works, std::uint32_t seed) {
         Unit& diver = addUnit(battle, 1, KindId::Ghoul, {hunted.x + math::sin(angle) * 40, hunted.z + math::cos(angle) * 40});
         const Weapon& dive = kindOf(diver).weapons[0];
         Action action;
-        shoot(battle, diver, dive, seen(battle, 1, hunted) ? Target(hunted) : Target(Point(hunted)), 1, false, action);
+        shoot(battle, diver, dive, seen(battle, 1, hunted) ? Target(hunted) : Target(Point(hunted)), 1, Occasion::OwnTurn, action);
     }
     return static_cast<int>(std::ranges::count(battle.units, 0, &Unit::side));
 }

@@ -91,13 +91,23 @@ private:
         Fared fared{.id = id, .fate = fateOf(battle, uid)};
         const ServiceRecord* record = serviceOf(battle, uid);
         fared.wasOverwhelmed = record && record->roundsPinned >= PINNED_FOR_LONG;
-        const auto casualty = std::ranges::find(battle.casualties, uid, &Casualty::uid);
-        const bool isHome = fared.fate != Fate::Dead && fared.fate != Fate::Missing;
-        if (isHome && casualty != battle.casualties.end() && casualty->savedBy && casualty->savedBy <= static_cast<int>(order.people.size())) fared.savedBy = order.people[static_cast<std::size_t>(casualty->savedBy - 1)].id;
-        if (fared.fate == Fate::Missing) fared.isAlive = casualty->isStable || happens(rng, LIVES_ON);
+        if (fared.fate != Fate::Dead && fared.fate != Fate::Missing) fared.savedBy = saviourOf(uid);
+        if (fared.fate == Fate::Missing) fared.isAlive = std::ranges::find(battle.casualties, uid, &Casualty::uid)->isStable || happens(rng, LIVES_ON);
         if (fared.fate == Fate::Dead) fared.isBroughtOut = holdsField(battle) || uid > static_cast<int>(order.people.size()); // whoever went to look for him brings him
         if (fared.fate != Fate::Unhurt || fared.wasOverwhelmed) result.people.push_back(fared);
     }
+
+    /** Whoever brought him in, or else whoever stopped the bleeding. */
+    std::optional<int> saviourOf(int uid) const {
+        for (const Shared::What deed : {Shared::BroughtIn, Shared::Treated}) {
+            const auto shared = std::ranges::find_if(battle.shared, [&](const Shared& other) { return other.what == deed && other.to == uid; });
+            if (shared != battle.shared.end()) return idOf(shared->by);
+        }
+        return std::nullopt;
+    }
+
+    /** Somebody of the group by his number in the battle. */
+    int idOf(int uid) const { return order.people[static_cast<std::size_t>(uid - 1)].id; }
 
     void countLosses() {
         const auto isMan = [](const auto& unit) { return kindOf(unit.kind).men == 1; };

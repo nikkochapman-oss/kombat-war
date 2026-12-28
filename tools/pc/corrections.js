@@ -29,8 +29,11 @@ const CORRECTIONS = {
     bradley: { move: 360, weapons: { ap: { n: '25 mm M791 armour-piercing' } } },
     mtlb: { move: 330 },
 
-    // Eight smoke tubes instead of six (ODIN, Army Recognition). Each cloud stands for two.
-    t64: { weapons: { smoke: { clouds: 4 } } },
+    // Eight smoke tubes instead of six (ODIN, Army Recognition). Each cloud stands for two. The phone game's card names the bureau that designed the tank: no makers' names here.
+    t64: {
+        description: "Ukraine's most numerous main battle tank — a 1970s Soviet-designed machine continuously upgraded with explosive reactive armor, still fighting on the front lines against Russia's more modern T-72 and T-80 variants. Main battle tank of the Ukrainian Ground Forces fitted with Kontakt-1 ERA and a 125mm smoothbore gun.",
+        weapons: { smoke: { clouds: 4 } },
+    },
 
     gepard: { weapons: { flak: { n: 'Twin 35 mm KDA, high-explosive' } } },
 

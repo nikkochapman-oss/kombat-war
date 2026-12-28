@@ -5,8 +5,6 @@ namespace {
 
 // ── Shelter on the map, listed once ──
 
-bool canStand(const Map& map, Point at) { return at.x > 1 && at.z > 1 && at.x < MW - 1 && at.z < MH - 1 && TOLL[Drive::Foot][map.kindAt(at)] > 0; }
-
 /** Points every `step` metres along a line. */
 std::vector<Point> pointsAlong(const std::vector<Point>& line, double step) {
     std::vector<Point> points;
@@ -30,7 +28,7 @@ std::vector<WallPost> wallPostsOf(const Map& map, const Box& box) {
         // The lookup table is coarser than the wall, so step out until the ground counts as free.
         for (double off = 1.2; off < 6; off += .4) {
             const Point at = {box.x + (u + outU * off) * cosine - (v + outV * off) * sine, box.z + (u + outU * off) * sine + (v + outV * off) * cosine};
-            if (!canStand(map, at)) continue;
+            if (!canWalkOn(map, at)) continue;
             posts.push_back({at, outX, outZ});
             return;
         }
@@ -153,6 +151,8 @@ double heightOf(const Target& target) { return !target.unit ? 1 : isSoldier(*tar
 
 } // namespace
 
+bool canWalkOn(const Map& map, Point at) { return at.x > 1 && at.z > 1 && at.x < MW - 1 && at.z < MH - 1 && TOLL[Drive::Foot][map.kindAt(at)] > 0; }
+
 void findShelter(Map& map) {
     Shelter& shelter = map.shelter;
     for (const std::vector<Point>& line : map.trenches) {
@@ -199,7 +199,7 @@ std::vector<Point> formation(const Map& map, Shape shape, Point at, double face,
         const Point offset = facing(right, forward, face);
         double pull = 1;
         const auto spot = [&] { return Point{at.x + offset.x * pull, at.z + offset.z * pull}; };
-        while (pull > .05 && !canStand(map, spot())) pull -= .1; // come in from water or a wall
+        while (pull > .05 && !canWalkOn(map, spot())) pull -= .1; // come in from water or a wall
         spots.push_back(spot());
     }
     return spots;
@@ -307,7 +307,7 @@ bool hasLine(const Field& field, const Unit& unit, const Target& target) {
 // ── Riding ── a squad inside a vehicle is in Unit::riders and not in Battle::units, so nothing can see or hit it
 
 Refusal whyNoBoarding(const Battle& battle, const Unit& unit, const Unit& carrier) {
-    if (unit.men.empty() || carrier.side != unit.side || kindOf(carrier).seats == 0) return Refusal::CannotCarrySoldiers;
+    if (unit.men.empty() || carrier.side != unit.side || kindOf(carrier).seats == 0 || carrier.isParked || carrier.isTaken) return Refusal::CannotCarrySoldiers; // see ParkedVehicles.h
     if (!carrier.riders.empty()) return Refusal::AlreadyFull;
     if (alive(unit) > kindOf(carrier).seats) return Refusal::NotEnoughSeats;
     if (battle.map->kindAt(carrier) == Ground::Water) return Refusal::CarrierInWater;
@@ -332,10 +332,10 @@ std::optional<Outcome> doBoard(Battle& battle, Unit& unit, Unit& carrier) {
 }
 
 Refusal whyNoUnloading(const Battle& battle, const Unit& carrier, Point at) {
-    if (carrier.riders.empty()) return Refusal::NobodyAboard;
+    if (carrier.riders.empty() || carrier.isTaken) return Refusal::NobodyAboard;
     if (!isPoint(at)) return Refusal::OffTheMap;
     if (gap(carrier, at) > UNLOAD_RANGE) return Refusal::TooFarFromVehicle;
-    return canStand(*battle.map, at) ? Refusal::Allowed : Refusal::NoRoom;
+    return canWalkOn(*battle.map, at) ? Refusal::Allowed : Refusal::NoRoom;
 }
 
 /**

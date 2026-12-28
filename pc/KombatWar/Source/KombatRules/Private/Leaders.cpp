@@ -2,6 +2,7 @@
 
 #include <ranges>
 
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -15,17 +16,19 @@ constexpr std::ptrdiff_t MOST_RUN = 2;                        // people off the 
 constexpr double OBEYED = .5;                                 // authority that is enough to call somebody back for good
 constexpr double IN_HAND = .5;                                // grip under which people behave
 
+double earshotIn(const Battle& battle) { return NEAR_LEADER * detailsOf(battle.conditions.weather).hearing; }
+
 /** Beside each other, or both with a radio that no jammer drowns. */
 bool canHear(const Battle& battle, const Unit& leader, const Unit& unit) {
-    return gap(leader, unit) <= NEAR_LEADER || (isOnRadio(battle, leader) && isOnRadio(battle, unit));
+    return gap(leader, unit) <= earshotIn(battle) || (isOnRadio(battle, leader) && isOnRadio(battle, unit));
 }
 
 bool isUnder(const Unit& leader, const Unit& unit) {
     return leader.leads && isFighting(leader) && isSoldier(unit) && leader.id != unit.id && leader.side == unit.side && leader.isAllied == unit.isAllied;
 }
 
-Guidance guidanceFrom(const Unit& leader, const Unit& unit) {
-    const bool isNear = gap(leader, unit) <= NEAR_LEADER;
+Guidance guidanceFrom(const Battle& battle, const Unit& leader, const Unit& unit) {
+    const bool isNear = gap(leader, unit) <= earshotIn(battle);
     Guidance guidance{leader.id, isNear, authorityOf(leader), {}};
     for (const SoldierTrait trait : traitsIn(leader.traits)) {
         const Leading& leading = detailsOf(trait).leading;
@@ -56,10 +59,11 @@ void guide(Battle& battle) {
         Guidance best;
         for (const Unit& leader : battle.units) {
             if (!isUnder(leader, unit) || !canHear(battle, leader, unit)) continue;
-            const Guidance guidance = guidanceFrom(leader, unit);
+            const Guidance guidance = guidanceFrom(battle, leader, unit);
             if (!best.leader || guidance.grip > best.grip) best = guidance;
         }
         unit.guidance = best;
+        unit.guidance.help = best.help * comfortFor(battle, unit);
         settle(unit); // some walk faster with him beside them
     }
 }
@@ -78,9 +82,9 @@ int turnsWithout(const Battle& battle, const Unit& fallen, const Unit& unit) {
     return isCloseTo(unit, fallen) && canHear(battle, fallen, unit) ? 2 : 0;
 }
 
-/** Other leaders keep their heads, and whoever has a friend on his shoulders or a drone in the air stays with that. */
+/** Other leaders keep their heads, and whoever has a friend on his shoulders, a prisoner or a drone in the air stays with that. */
 bool couldRun(const Battle& battle, const Unit& fallen, const Unit& unit) {
-    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && !isOffTheLeash(unit) && !isFlying(battle, unit);
+    return unit.id != fallen.id && isOurs(unit) && isSoldier(unit) && isFighting(unit) && !unit.leads && !unit.carrying && unit.prisoners.empty() && !isOffTheLeash(unit) && !isFlying(battle, unit);
 }
 
 } // namespace

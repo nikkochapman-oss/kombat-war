@@ -31,7 +31,8 @@ const FireModeText& detailsOf(FireMode mode) {
 
 bool hasMode(const Weapon& weapon, FireMode mode) {
     const std::optional<SmallArm> bullet = smallArmOf(weapon);
-    return mode == FireMode::Burst || (weapon.points && bullet && (mode == FireMode::Snap || bullet == SmallArm::Rifle));
+    if (weapon.points <= SNAP_POINTS) return mode == FireMode::Burst; // nothing is quicker than that, so nobody would choose it
+    return mode == FireMode::Burst || (bullet && (mode == FireMode::Snap || bullet == SmallArm::Rifle));
 }
 
 Weapon inMode(const Weapon& weapon, FireMode mode) {
@@ -63,6 +64,10 @@ int costOf(const Unit& unit, Deed deed) {
         case Deed::Establish: return isMedic(unit) ? 6 : 8;
         case Deed::HandOver: return 2;
         case Deed::Jam: return 1;
+        case Deed::Capture: return 4; // he searches him first
+        case Deed::PassOn: return 1;
+        case Deed::GetIn: return 3;
+        case Deed::Tell: return 2;
     }
     return 0;
 }
@@ -78,8 +83,10 @@ void pay(Unit& unit, double points) {
     settle(unit);
 }
 
+double pointsFor(const Unit& unit, double metres) { return usesPoints(unit) && unit.left > 0 ? unit.points * std::min(1.0, metres / unit.left) : 0; }
+
 void spendMetres(Unit& unit, double metres) {
-    if (usesPoints(unit) && unit.left > 0) return pay(unit, unit.points * std::min(1.0, metres / unit.left));
+    if (usesPoints(unit) && unit.left > 0) return pay(unit, pointsFor(unit, metres));
     unit.left = std::max(0.0, unit.left - metres);
 }
 

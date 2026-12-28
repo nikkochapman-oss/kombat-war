@@ -1,3 +1,4 @@
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -44,7 +45,7 @@ void closeCellsOfEnemies(const Battle& battle, const Unit& unit, double limit, G
     const int start = cellAt(unit);
     for (const Unit& enemy : battle.units) {
         const double radius = (kindOf(enemy).size + kindOf(unit).size) * .9;
-        if (enemy.side == unit.side || kindOf(enemy).air || gap(enemy, unit) > limit * 2 + radius || !seen(battle, unit.side, enemy)) continue;
+        if (enemy.side == unit.side || enemy.hasGivenUp || kindOf(enemy).air || gap(enemy, unit) > limit * 2 + radius || !seen(battle, unit.side, enemy)) continue;
         for (double z = enemy.z - radius; z <= enemy.z + radius; z += 2) {
             for (double x = enemy.x - radius; x <= enemy.x + radius; x += 2) {
                 const int cell = cellAt({x, z});
@@ -113,22 +114,41 @@ void drivingReach(int start, Reach& reach) {
 
 // ── The path there ──
 
+/** Is a place too close to another unit for this one to stop there? Drones only crowd drones. Enemies that its side does not see count only `withHidden`. */
+bool crowdedBy(const Battle& battle, const Unit& unit, Point at, bool withHidden) {
+    const UnitKind& kind = kindOf(unit);
+    return std::ranges::any_of(battle.units, [&](const Unit& other) {
+        return &other != &unit && kindOf(other).air == kind.air && gap(other, at) < kindOf(other).size + kind.size && (withHidden || seen(battle, unit.side, other));
+    });
+}
+
+constexpr double SHORTEST = 1.5; // metres that are worth a move
+
 /** The cell to head for: the one asked for, or else the nearest one the unit can reach and stop in. */
 std::optional<int> nearestStop(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
     const int wanted = cellAt(to);
-    if (reach.cost[wanted] <= reach.limit && !crowded(battle, unit, to)) return wanted;
+    const bool withHidden = battle.rules != RuleSet::Pc; // on the PC a path does not turn aside for an enemy whom nobody sees: that would tell where he is
+    if (reach.cost[wanted] <= reach.limit && !crowdedBy(battle, unit, to, withHidden)) return wanted;
     std::optional<int> best;
     double bestDistance = NO_WAY;
     for (int cell = 0; cell < reach.cost.CELLS; cell++) {
         if (reach.cost[cell] > reach.limit) continue;
         const Point centre = cellCentre(cell);
         const double dx = centre.x - to.x, dz = centre.z - to.z, distance = dx * dx + dz * dz;
-        if (distance < bestDistance && !crowded(battle, unit, centre)) {
+        if (distance < bestDistance && !crowdedBy(battle, unit, centre, withHidden)) {
             bestDistance = distance;
             best = cell;
         }
     }
     return best;
+}
+
+/** A few metres straight ahead, for which the cells are too coarse. The phone game has no such steps. */
+std::optional<Route> shortStep(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
+    constexpr double SHORT = 1.5 * CELL; // the furthest that two places in one cell can be apart
+    if (battle.rules != RuleSet::Pc || gap(unit, to) < SHORTEST || gap(unit, to) > SHORT || crowdedBy(battle, unit, to, false)) return std::nullopt;
+    const double cost = legCost(reach.toll, unit, to);
+    return cost > reach.limit ? std::nullopt : std::optional(Route{{unit, to}, cost});
 }
 
 /** Replace a winding path over cell centres by the longest straight legs that cost no more. */
@@ -170,7 +190,7 @@ std::optional<Walked> walk(const Battle& battle, const Unit& unit, const std::ve
     const auto isBlockedAt = [&](Point at) {
         return std::ranges::any_of(battle.units, [&](const Unit& enemy) {
             const double distance = gap(enemy, at);
-            return enemy.side != unit.side && !kindOf(enemy).air && distance < (kindOf(enemy).size + kindOf(unit).size) * .85 && distance < gap(enemy, unit);
+            return enemy.side != unit.side && !enemy.hasGivenUp && !kindOf(enemy).air && distance < (kindOf(enemy).size + kindOf(unit).size) * .85 && distance < gap(enemy, unit);
         });
     };
     const auto findsHiddenFrom = [&](Point at) {
@@ -230,14 +250,11 @@ Refusal whyNoDriving(const Unit& unit) {
 
 double strayOf(const Unit& unit, Point to) { return troubleAt(unit, Station::Drive) * std::min(STRAY_LIMIT, gap(unit, to) * STRAY_SHARE); }
 
-bool crowded(const Battle& battle, const Unit& unit, Point at) {
-    const UnitKind& kind = kindOf(unit);
-    return std::ranges::any_of(battle.units, [&](const Unit& other) { return &other != &unit && kindOf(other).air == kind.air && gap(other, at) < kindOf(other).size + kind.size; });
-}
+bool crowded(const Battle& battle, const Unit& unit, Point at) { return crowdedBy(battle, unit, at, true); }
 
 Reach flood(const Battle& battle, const Unit& unit, double limit) {
     const UnitKind& kind = kindOf(unit);
-    Reach reach{Grid<float>(static_cast<float>(NO_WAY)), Grid<int>(-1), tollsFor(*battle.map, kind), limit};
+    Reach reach{Grid<float>(static_cast<float>(NO_WAY)), Grid<int>(-1), tollsIn(battle, kind), limit};
     if (kind.air) {
         flyingReach(cellAt(unit), reach);
     } else {
@@ -249,6 +266,7 @@ Reach flood(const Battle& battle, const Unit& unit, double limit) {
 }
 
 std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
+    if (std::optional<Route> step = shortStep(battle, unit, reach, to)) return step;
     const std::optional<int> goal = nearestStop(battle, unit, reach, to);
     if (!goal) return std::nullopt;
     std::vector<int> cells;
@@ -259,7 +277,7 @@ std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& 
     points.front() = unit;
     if (*goal == cellAt(to) && points.size() > 1) points.back() = to;
     Route path = straighten(points, cells, reach);
-    if (path.points.size() < 2 || gap(path.points.back(), unit) < 1.5) return std::nullopt;
+    if (path.points.size() < 2 || gap(path.points.back(), unit) < SHORTEST) return std::nullopt;
     path.cost = std::min(path.cost, reach.limit);
     return path;
 }
@@ -294,7 +312,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
 
     const Point end = points.back(), before = points[points.size() - 2];
     const bool isHalted = points.back().x != planned.back().x || points.back().z != planned.back().z;
-    const double spent = stopped || isHalted ? std::min(pathCost(tollsFor(*battle.map, kindOf(unit)), points), path->cost) : path->cost;
+    const double spent = stopped || isHalted ? std::min(pathCost(tollsIn(battle, kindOf(unit)), points), path->cost) : path->cost;
     unit.x = end.x;
     unit.z = end.z;
     unit.face = math::atan2(end.x - before.x, before.z - end.z);
@@ -303,9 +321,13 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     spendMetres(unit, spent);
     noteWalk(battle, unit, spent);
     unit.moved = true;
+    unit.hasLeftTracks |= detailsOf(battle.conditions.weather).showsTracks && isSoldier(unit);
     if (kindOf(unit).air && losesControl(battle, unit, action)) return Outcome{std::move(action.events), true};
     bringAlong(battle, unit, action);
+    leadAlong(battle, unit, points, action);
+    carryRiders(battle, unit, action);
     guide(battle);
+    findThreads(battle);
 
     const bool wasShotAt = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
     Outcome outcome{std::move(action.events)};

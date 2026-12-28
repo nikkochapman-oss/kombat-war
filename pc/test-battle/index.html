@@ -19,12 +19,14 @@
     </header>
     <nav id="group" aria-label="Your people"></nav>
     <aside id="card" hidden></aside>
+    <p id="sky" role="status"></p>
     <p id="banner" role="status" hidden></p>
     <footer id="dock">
+        <p id="radio" role="status" hidden></p>
         <div id="who"></div>
-        <div id="actions"></div>
-        <p id="hint" role="status"></p>
-        <div id="orders"><div id="calls"></div><button id="end" type="button">End turn</button></div>
+        <div id="tools"></div>
+        <div id="line"><p id="hint" role="status"></p><p id="about" hidden></p></div>
+        <div id="orders"><div id="radio-set" role="group" aria-label="Radio" hidden></div><button id="end" type="button">End turn</button></div>
     </footer>
 </div>
 <section id="sheet"><div id="paper"><h1>Fight for the village</h1><p id="loading">Loading the battlefield…</p></div></section>
@@ -46,12 +48,17 @@
 <script src="client/audio.js"></script>
 <script src="client/input.js"></script>
 <script src="rules.js"></script>
+<script src="words.js"></script>
 <script src="wasm-link.js"></script>
 <script src="rules-link.js"></script>
 <script src="operation.js"></script>
 <script src="figures.js"></script>
 <script src="playback.js"></script>
 <script src="aiming.js"></script>
+<script src="radio.js"></script>
+<script src="loadout.js"></script>
+<script src="pictures.js"></script>
+<script src="panel.js"></script>
 <script src="screen.js"></script>
 <script src="main.js"></script>
 </body>

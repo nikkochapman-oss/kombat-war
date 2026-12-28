@@ -32,10 +32,10 @@ const Fared* find(const BattleResult& result, int id) {
     return fared == result.people.end() ? nullptr : &*fared;
 }
 
-void goDown(Battle& battle, int uid, Severity severity, int savedBy = 0) {
+void goDown(Battle& battle, int uid, Severity severity) {
     const Unit unit = unitOf(battle, uid);
     battle.units.remove_if([&](const Unit& other) { return other.uid == uid; });
-    battle.casualties.push_back({unit, unit.id, uid, unit.kind, "", severity, 3, severity != Severity::Deadly, false, false, 0, savedBy});
+    battle.casualties.push_back({unit, unit.id, uid, unit.kind, "", severity, 3, severity != Severity::Deadly});
 }
 
 } // namespace
@@ -313,7 +313,8 @@ TEST("the dead, the wounded, those left behind and whoever saved them come back 
     const auto idOf = [&](int uid) { return order.people[static_cast<std::size_t>(uid - 1)].id; };
     for (const bool isWon : {true, false}) {
         Battle battle = battleOf(order);
-        goDown(battle, 2, Severity::Serious, 3);
+        goDown(battle, 2, Severity::Serious);
+        battle.shared = {{Shared::Treated, 6, 2}, {Shared::BroughtIn, 3, 2}};
         goDown(battle, 4, Severity::Deadly);
         unitOf(battle, 5).isHurt = true;
         finish(battle, isWon ? 0 : 1, isWon ? Ending::Broken : Ending::Retreat);

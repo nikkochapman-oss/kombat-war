@@ -25,6 +25,7 @@ Refusal whyNoLaunch(const Battle& battle, const Unit& team) {
     if (battle.setup) return Refusal::BattleNotBegun;
     if (isFlying(battle, team)) return Refusal::AlreadyFlying;
     if (team.drones == 0) return Refusal::NoneLeft;
+    if (!team.prisoners.empty()) return Refusal::HandsFull;
     if (usesPoints(team)) return canPay(team, costOf(team, Deed::Launch)) ? Refusal::Allowed : Refusal::NotEnoughTime;
     return team.main ? Refusal::Allowed : Refusal::ActionUsed;
 }
@@ -46,6 +47,7 @@ std::optional<Outcome> doLaunch(Battle& battle, Unit& team) {
     drone.boost = team.boost;
     drone.relief = team.relief;
     joinGroup(battle, drone, team, Reason::Launched);
+    hearLaunch(battle, team, drone);
     battle.orders.push_back(order::Launch{team.id});
     return Outcome{{event::Launched{drone.id, team.id}}, findsNewEnemy(battle, team.side, known)};
 }

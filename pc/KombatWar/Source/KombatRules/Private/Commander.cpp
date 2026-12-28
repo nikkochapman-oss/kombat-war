@@ -166,6 +166,7 @@ void remember(const Battle& battle, const std::vector<const Unit*>& foes, const 
 
 /** First pass: launch a drone, or move, then main weapon, then bonus weapon. */
 std::optional<Outcome> act(const Situation& now, Unit& unit) {
+    if (isOfDroneTeam(now.battle, unit)) return flyAsTold(now, unit);
     const Wish wish = wishFor(now, unit);
     if (auto outcome = changeSeats(now.battle, unit)) return outcome;
     if (auto outcome = keepQuiet(now, unit, wish)) return outcome;
@@ -175,7 +176,9 @@ std::optional<Outcome> act(const Situation& now, Unit& unit) {
     if (auto outcome = throwGrenade(now, unit, wish)) return outcome;
     if (auto outcome = screenTheRush(now, unit, wish)) return outcome;
     if (auto outcome = getUp(now, unit, wish)) return outcome;
-    if (auto outcome = doLaunch(now.battle, unit)) return outcome;
+    if (wish.launches) {
+        if (auto outcome = doLaunch(now.battle, unit)) return outcome;
+    }
     if (auto outcome = catchLift(now.battle, unit)) return outcome;
     if (auto outcome = dropOff(now, unit)) return outcome;
     const UnitKind& kind = kindOf(unit);
@@ -196,6 +199,7 @@ std::optional<Outcome> act(const Situation& now, Unit& unit) {
 
 /** Second pass, once everyone has moved and seen what there is to see: late shots and smoke. */
 std::optional<Outcome> finish(const Situation& now, Unit& unit) {
+    if (isOfDroneTeam(now.battle, unit)) return flyAsTold(now, unit);
     const Wish wish = wishFor(now, unit);
     if (wish.isQuiet) return getLow(now, unit, wish);
     if (auto outcome = dropOff(now, unit)) return outcome;

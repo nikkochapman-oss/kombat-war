@@ -34,22 +34,93 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 .press i { display: block; height: 100%; background: var(--red); }
 
 /* bottom */
-#dock { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1060px, calc(100% - 20px)); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) auto; gap: 4px 14px; pointer-events: auto; }
+#dock { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1060px, calc(100% - 20px)); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; display: grid; grid-template-columns: 286px minmax(0, 1fr) auto; gap: 4px 14px; pointer-events: auto; }
+#who { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-content: start; }
 #who b { font-size: 18px; line-height: 1.15; display: block; }
 #who span { display: block; font-size: 14px; color: var(--soft); }
+#who .shape { grid-column: 1 / 3; }
 #who .warn { color: var(--red); font-weight: 700; }
-#actions { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
-#actions button { font-size: 14.5px; line-height: 1.15; }
-#actions button small { display: block; font-size: 13px; opacity: .8; }
-#actions .gap { flex: 0 0 6px; }
-#hint { grid-column: 1 / 3; margin: 0; min-height: 21px; font-size: 14.5px; }
-#hint.bad { color: var(--red); font-weight: 600; }
-#orders { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 5px; width: 158px; }
-#calls { display: grid; gap: 4px; }
-#calls button { font-size: 14px; min-height: 34px; padding: 2px 8px; }
+#line { position: relative; grid-column: 1 / 3; font-size: 14.5px; }
+#line p { margin: 0; min-height: 21px; }
+#line .bad { color: var(--red); font-weight: 600; }
+#line #about { position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; background: var(--paper); pointer-events: none; }
+/* its height does not count: with more keys the radio grows over the map, and nothing else moves */
+#orders { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; width: 168px; height: 0; min-height: 100%; }
 #end { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; font-size: 16px; flex: 1; min-height: 44px; }
 #end:hover { background: #17467b; }
 .busy #dock button, .busy #group button { opacity: .55; }
+
+/* The kinds of choices, see docs/PC_PANEL.md. Each has a shape of its own, so that none is known by its colour alone. */
+#dock svg { display: block; margin: 0 auto; width: 26px; height: 26px; }
+#dock svg .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#dock svg .ground { fill: currentColor; opacity: .22; }
+#tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-content: flex-start; align-items: stretch; }
+#tools button, .stance button, #radio-set button { position: relative; min-height: 0; padding: 4px 5px 9px; border-radius: 3px; -webkit-touch-callout: none; }
+#dock [aria-disabled=true] { background: none; color: #a19d86; border-color: #cfc8b1; }
+#dock [aria-disabled=true] .cost i { background: #c3bda6; }
+.word { display: block; font-size: 13px; line-height: 1.15; text-align: center; white-space: nowrap; }
+/* the price: a small mark for each action point, always along the lower edge */
+.cost { position: absolute; left: 0; right: 0; bottom: 3px; height: 4px; display: flex; justify-content: center; align-items: center; gap: 1px; font-size: 11px; line-height: 0; }
+.cost i { width: 3.5px; height: 4px; background: var(--blue); }
+.on > .cost i { background: #9dc1ea; }
+
+.unfold { display: none; }
+
+/* how he is: three figures in one frame, the present one filled */
+.stance { display: flex; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; align-self: start; }
+.stance button { border: 0; border-radius: 0; padding: 4px 6px; width: 38px; height: 36px; }
+.stance button + button { border-left: 1px solid var(--line); }
+.stance .cost { display: none; }
+
+/* the weapon in his hands: one wide tile, the ways to fire as a strip */
+.gun { display: grid; grid-template-columns: 108px auto auto; border: 1.5px solid var(--ink); border-radius: 3px; background: #f5f1e4; overflow: hidden; height: 58px; }
+.gun .outline { padding: 5px 7px 0; }
+#dock .gun .outline svg { width: 94px; height: 31px; }
+.gun small { display: block; font-size: 12.5px; line-height: 1; white-space: nowrap; }
+.gun .loaded { display: block; height: 3px; margin-top: 3px; background: var(--paper-2); }
+.gun .loaded i { display: block; height: 100%; background: var(--ink); }
+.gun .ways { display: flex; border-left: 1.5px solid var(--ink); }
+.gun .ways button { border: 0; border-radius: 0; border-right: 1px solid var(--line); min-width: 54px; }
+.gun .ways .word { font-size: 14.5px; font-weight: 600; }
+.gun .refill { border: 0; border-radius: 0; border-left: 1.5px dashed var(--ink); min-width: 44px; }
+
+/* fire on an area: cut out of the map, with a dashed edge */
+.area { display: flex; gap: 5px; }
+.patch { width: 74px; height: 62px; border: 1.5px dashed var(--ink); background: repeating-linear-gradient(0deg, transparent 0 9px, rgba(120, 115, 90, .16) 9px 10px), repeating-linear-gradient(90deg, transparent 0 9px, rgba(120, 115, 90, .16) 9px 10px), #dfe3cd; }
+#dock .patch svg { width: 38px; height: 27px; }
+#dock .patch .word { line-height: 1; margin-bottom: 4px; }
+#dock .patch.on { background: var(--ink); }
+
+/* the pouch: sunken squares with the number left in the corner */
+.pouch { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 6px; background: #b9b196; }
+.pouch .slot { width: 50px; height: 52px; border: 0; border-radius: 4px; background: #efe9d8; box-shadow: inset 0 2px 3px rgba(35, 37, 29, .28); }
+#dock .slot svg { margin: 3px 0 0; } /* clear of the number */
+.pouch .slot.on { background: var(--ink); }
+#dock .pouch .slot[aria-disabled=true] { background: #d5cdb5; }
+.count { position: absolute; top: 1px; right: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+
+/* what only sometimes applies: round labels with a picture and a word */
+.deeds { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
+#tools .deed { display: flex; align-items: center; gap: 5px; height: 38px; border-radius: 19px; padding: 0 13px 5px 9px; background: none; border-color: var(--soft); }
+#dock .deed svg { width: 21px; height: 21px; }
+#tools .switch { display: flex; flex-direction: row-reverse; align-items: center; gap: 7px; height: 38px; padding: 0 2px; border: 0; background: none; color: var(--ink); }
+.knob { width: 36px; height: 20px; border: 1.5px solid var(--ink); border-radius: 10px; }
+.knob::after { content: ''; display: block; width: 13px; height: 13px; margin: 2px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.switch.on .knob { background: var(--ink); }
+.switch.on .knob::after { margin-left: 18px; background: var(--paper); border-color: var(--paper); }
+
+/* the radio: a dark set with an aerial and a loudspeaker, for the guns and the allies alike */
+#radio-set { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 13px 6px 6px; border-radius: 5px; background: #2f3a2c; color: #e4ead2; box-shadow: inset 0 0 0 2px #1c241a; }
+#radio-set::before { content: ''; position: absolute; left: 9px; right: 34px; top: 5px; height: 5px; background: repeating-linear-gradient(90deg, #0f140e 0 3px, transparent 3px 6px); }
+#radio-set::after { content: ''; position: absolute; right: 12px; bottom: 100%; width: 4px; height: 17px; border-radius: 2px 2px 0 0; background: #1c241a; }
+#radio-set .key { flex: 1 1 44px; min-height: 48px; background: #465440; color: inherit; border: 1px solid #1c241a; border-bottom-width: 3px; }
+#radio-set .key:hover { background: #55654d; }
+#radio-set .key.on { background: #e4ead2; color: #1c241a; }
+#dock #radio-set .key[aria-disabled=true] { background: none; color: #8d997f; border-color: #1c241a; }
+#radio-set .cost i { background: #f2c14e; }
+#radio-set .count { top: 0; }
+#radio-set .wanted { background: #f2c14e; color: #1c241a; animation: calling 1.6s ease-in-out infinite; }
+@keyframes calling { 50% { box-shadow: 0 0 0 4px rgba(242, 193, 78, .45); } }
 
 #card { position: absolute; right: 8px; top: calc(max(6px, env(safe-area-inset-top)) + 50px); width: min(330px, calc(100% - 16px)); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 10px 13px 12px; font-size: 14.5px; }
 #card h2 { margin: 0; font-size: 18px; line-height: 1.2; }
@@ -61,6 +132,10 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 #card li span { display: block; color: var(--soft); font-size: 13.5px; }
 #banner { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); margin: 0; background: var(--ink); color: var(--paper); padding: 7px 18px; border-radius: 4px; font-weight: 700; font-size: 17px; white-space: nowrap; }
 #banner.enemy { background: var(--red); }
+
+#sky { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 50px); left: 194px; margin: 0; display: grid; gap: 3px; justify-items: start; }
+#sky span { padding: 3px 9px; border-radius: 3px; background: rgba(35, 37, 29, .85); color: #fff; font-size: 14px; }
+#sky .attack { background: var(--red); font-weight: 700; }
 
 /* over the field */
 #tags > * { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
@@ -80,6 +155,12 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 .spot { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 2px 8px; font-size: 14px; font-weight: 600; text-align: center; }
 .spot.bad { color: var(--red); }
 
+.tag.fire { background: rgba(35, 37, 29, .88); }
+.tag.clue { background: rgba(96, 66, 160, .9); }
+.tag.sound { background: rgba(35, 37, 29, .8); }
+.tag.sound.attack { background: rgba(169, 50, 38, .92); }
+#radio { position: absolute; left: 0; bottom: calc(100% + 6px); max-width: 100%; margin: 0; padding: 6px 12px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 14.5px; }
+#radio b { color: #ffd98a; font-weight: 600; }
 /* sheets */
 #sheet { position: fixed; inset: 0; overflow-y: auto; background: rgba(35, 37, 29, .55); padding: 16px; display: grid; place-items: center; -webkit-user-select: text; user-select: text; }
 #paper { background: var(--paper); width: min(880px, 100%); border-radius: 6px; padding: 22px clamp(16px, 4vw, 34px) 24px; font-size: 16px; }
@@ -105,23 +186,40 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     #group button { flex: 0 0 88px; border-left-width: 4px; padding: 4px 6px; min-height: 44px; }
     #card { top: auto; bottom: 0; right: 0; width: 100%; z-index: 3; max-height: 55%; overflow-y: auto; pointer-events: auto; }
     #dock { grid-template-columns: minmax(0, 1fr); padding: 7px 9px; gap: 5px; }
-    #who { display: flex; gap: 2px 9px; align-items: baseline; flex-wrap: wrap; }
-    #actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -9px; padding: 0 9px; }
-    #actions button { flex: none; }
-    #hint { grid-column: 1; font-size: 14px; }
-    #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; }
-    #calls { display: flex; flex: 2; }
-    #calls:empty { display: none; }
-    #calls button { flex: 1; min-height: 44px; font-size: 13px; line-height: 1.1; padding: 2px 4px; }
-    #end { flex: 1; }
+    #who { gap: 0 8px; }
+    #who .shape { display: flex; gap: 0 10px; align-items: baseline; flex-wrap: wrap; }
+    #tools { gap: 6px 7px; }
+    .gun { grid-template-columns: 96px minmax(0, 1fr) 46px; width: 100%; height: 54px; }
+    #dock .gun .outline svg { width: 82px; height: 27px; }
+    .gun .ways button { flex: 1; min-width: 0; }
+    .patch { width: 66px; height: 56px; }
+    #dock .patch .word { font-size: 11.5px; margin-left: -4px; margin-right: -4px; }
+    #dock .patch svg { width: 32px; height: 24px; }
+    .area { gap: 3px; }
+    .pouch { gap: 2px; }
+    .pouch .slot { width: 42px; height: 46px; }
+    #dock .slot svg { width: 22px; height: 22px; margin-top: 7px; }
+    #tools .switch { gap: 5px; }
+    #tools .switch .word { font-size: 12.5px; }
+    .knob { width: 30px; }
+    .switch.on .knob::after { margin-left: 12px; }
+    #line { grid-column: 1; font-size: 14px; }
+    #line p { min-height: 39px; } /* two lines, so that nothing moves under the finger when the words change */
+    #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; height: auto; }
+    #radio-set { flex: 3; flex-wrap: nowrap; }
+    #radio-set::after { height: 7px; }
+    #radio-set .key { flex-basis: 0; padding-left: 2px; padding-right: 2px; }
+    #dock #radio-set svg { width: 20px; height: 20px; margin-top: 9px; }
+    #end { flex: 2; }
+    .folded .stance, .folded #tools > :not(:has(.aimed)) { display: none; }
+    .folded #who .unfold { display: block; width: 52px; height: 36px; min-height: 0; padding: 4px; }
     #banner { top: 118px; }
+    #sky { top: 128px; left: 8px; }
 }
 @media (max-height: 480px) and (min-width: 600px) {
     #group { width: 128px; gap: 2px; }
     #group button { min-height: 36px; padding: 2px 6px; font-size: 13px; }
     #dock { left: 140px; right: 6px; width: auto; transform: none; padding: 5px 8px; }
-    #actions { flex-wrap: nowrap; overflow-x: auto; }
-    #actions button { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* A low window: the dock stands beside the list of people instead of over it. */
@@ -136,4 +234,25 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 #paper .missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 26px; }
 #paper .missions h2 { margin-top: 6px; }
 #paper .missions button { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; min-height: 46px; padding: 6px 22px; }
+#paper .missions .second { background: none; color: var(--blue); margin-left: 8px; }
+
+/* Who carries what. The mark in the bar is what somebody carries without feeling it. */
+.kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px 26px; align-items: start; }
+.kits section { border-top: 2px solid var(--blue); padding-top: 6px; }
+.kits header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#paper .kits h2 { margin: 0; font-size: 18px; line-height: 1.2; }
+.kits h2 small { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
+.kits p { font-size: 15px; }
+#paper .kits .weight-words { margin: 2px 0 5px; font-size: 14px; color: var(--soft); }
+.weight { display: block; height: 9px; margin-top: 5px; background: linear-gradient(90deg, transparent calc(60% - 1px), var(--ink) calc(60% - 1px) calc(60% + 1px), transparent calc(60% + 1px)), var(--paper-2); }
+.weight i { display: block; height: 100%; background: var(--blue); opacity: .8; }
+.weight.heavy i { background: var(--red); }
+#paper .kits ul { list-style: none; padding: 0; }
+#paper .kits li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 26px 44px; gap: 4px; align-items: center; margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+.kits li b { font-weight: 500; }
+.kits li.has b { font-weight: 700; }
+.kits li small { display: block; font-size: 13px; line-height: 1.3; color: var(--soft); }
+.kits output { text-align: center; font-weight: 700; }
+.kits button:disabled { opacity: .35; cursor: default; }
+#paper .go.sticky { position: sticky; bottom: -16px; margin: 14px 0 -24px; padding: 10px 0 16px; background: var(--paper); border-top: 1px solid var(--line); }
 @media (max-width: 760px) { .pips i { width: 6px; } }

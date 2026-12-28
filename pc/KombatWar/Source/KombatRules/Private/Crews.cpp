@@ -6,7 +6,7 @@ namespace kombat {
 namespace {
 
 // How far a wound, or somebody else's job, takes a regular from doing it properly.
-constexpr double LIGHTLY_HURT = .35, SERIOUSLY_HURT = .8, WRONG_SEAT = .35;
+constexpr double LIGHTLY_HURT = .35, SERIOUSLY_HURT = .8, WRONG_SEAT = .35, UNTRAINED = .7;
 constexpr double WORST_ON_DUTY = .9;
 constexpr double WITHOUT_SIGHTS = .45; // share of its aim that a vehicle keeps when they are smashed
 constexpr double SHAKY_AIM = .55; // share of its aim that a weapon loses at worst
@@ -52,7 +52,8 @@ double troubleIn(const Unit& unit, std::size_t job) {
     const std::size_t man = unit.seats[job];
     const double hurt = unit.wounds[man] == Wound::Serious ? SERIOUSLY_HURT : unit.wounds[man] == Wound::Light ? LIGHTLY_HURT : 0;
     const bool isOwnJob = stationNamed(kindOf(unit).jobs[man]) == stationNamed(kindOf(unit).jobs[job]);
-    return std::min(WORST_ON_DUTY, (hurt + (isOwnJob ? 0 : WRONG_SEAT)) * rankAt(unit.skill).shock);
+    const double strange = unit.isTaken ? (knowsJob(unit, job) ? 0 : UNTRAINED) : isOwnJob ? 0 : WRONG_SEAT;
+    return std::min(WORST_ON_DUTY, (hurt + strange) * rankAt(unit.skill).shock);
 }
 
 void remember(Battle& battle, const Unit& unit, std::size_t man) {
@@ -93,7 +94,7 @@ void nameCrews(Battle& battle) {
     for (const Fallen& dead : battle.fallen) taken.insert(dead.name);
     for (const Escaped& crew : battle.escaped) taken.insert(crew.crew.begin(), crew.crew.end());
     for (Unit& unit : battle.units) {
-        if (!unit.crew.empty() || kindOf(unit).jobs.empty()) continue;
+        if (!unit.crew.empty() || kindOf(unit).jobs.empty() || unit.isParked || unit.isTaken) continue;
         auto [crew, trait] = fillCrew(dice, battle.sides[static_cast<std::size_t>(unit.side)], kindOf(unit), taken);
         unit.crew = std::move(crew);
         if (!isSoldier(unit)) unit.trait = trait; // a soldier has traits of his own
@@ -198,6 +199,7 @@ void flee(Battle& battle, Unit& unit, Action& action) {
 } // namespace
 
 void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& action) {
+    if (unit.isTaken) return hurtAboard(battle, unit, plate, action);
     std::vector<std::size_t> crew, squad;
     for (std::size_t man = 0; man < unit.wounds.size(); man++) {
         if (unit.wounds[man] != Wound::Dead) crew.push_back(man);
@@ -223,10 +225,11 @@ void hurtInside(Battle& battle, Unit& unit, Plate plate, bool isHeavy, Action& a
 }
 
 void startPanic(Battle& battle, Unit& unit, Action& action) {
-    if (panics(battle, unit)) flee(battle, unit, action);
+    if (!unit.isParked && !unit.isTaken && panics(battle, unit)) flee(battle, unit, action);
 }
 
-void killInside(Battle& battle, Unit& unit, double share) {
+void killInside(Battle& battle, Unit& unit, double share, Action& action) {
+    if (unit.isTaken) return tearAboard(battle, unit, share, action);
     for (std::size_t man = 0; man < unit.wounds.size(); man++) {
         if (unit.wounds[man] == Wound::Dead || random(battle.rng) >= share) continue;
         unit.wounds[man] = Wound::Dead;

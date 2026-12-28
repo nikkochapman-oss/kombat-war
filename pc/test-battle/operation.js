@@ -15,7 +15,7 @@ window.askForOperation = () => {
             };
             resolve({
                 line: `operation ${order}`,
-                mission: { ...mission, news, reasons: words.reasons },
+                mission: { ...mission, news, reasons: words.reasons, needsAllies: mission.id === 'assault' },
                 words,
                 /** Back to the campaign. Without a result the battle has not been decided, and can be fought again. */
                 close: result => tell({ result: result || null }),

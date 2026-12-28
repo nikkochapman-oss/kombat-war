@@ -42,6 +42,14 @@ Battle scene(std::initializer_list<Placed> list) {
 
 Unit& unitAt(Battle& battle, std::size_t number) { return *std::next(battle.units.begin(), static_cast<std::ptrdiff_t>(number)); }
 
+PlannedUnit planned(Point at, KindId kind) {
+    PlannedUnit unit;
+    unit.x = at.x;
+    unit.z = at.z;
+    unit.kind = kind;
+    return unit;
+}
+
 Point openField() {
     static const Point found = [] {
         const Map& map = *mapOf(MapId::River);

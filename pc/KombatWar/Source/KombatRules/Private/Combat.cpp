@@ -1,4 +1,5 @@
 #include "Kombat/Kit.h"
+#include "Kombat/Weather.h"
 #include "Rules.h"
 
 namespace kombat {
@@ -19,7 +20,7 @@ bool canHitDrones(const Weapon& weapon) { return weapon.antiAir || (!weapon.suic
 /** What only matters for a shot at a unit. */
 Refusal whyNotAtUnit(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target, const Known* known) {
     if (target.side == unit.side && !weapon.clouds) return Refusal::OwnUnit;
-    if (!isFighting(target)) return Refusal::HasGivenUp;
+    if (target.hasGivenUp) return Refusal::HasGivenUp;
     if (!sees(battle, unit.side, target, known)) return Refusal::NotInSight;
     if (weapon.clouds) return Refusal::Allowed;
     if (const Refusal mismatch = whyNoMatch(weapon, kindOf(target)); mismatch != Refusal::Allowed) return mismatch;
@@ -47,7 +48,7 @@ double bite(double pen, double armour) { return pen <= armour * .7 ? .04 : std::
 const Unit* correctorOf(const Battle& battle, int side, const Target& target) {
     const auto drone = std::ranges::find_if(battle.units, [&](const Unit& unit) {
         const UnitKind& kind = kindOf(unit);
-        return unit.side == side && kind.high && gap(unit, target) <= sightOf(unit) && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
+        return unit.side == side && kind.high && gap(unit, target) <= viewOf(battle, unit) && clear(battle, unit, kind.eye, target, target.unit ? bodyHeight(kindOf(*target.unit)) : 1);
     });
     return drone == battle.units.end() ? nullptr : &*drone;
 }
@@ -115,7 +116,7 @@ double expectedFallen(const Field& field, const Weapon& weapon, Point at, bool c
 void expectBlast(const Battle& battle, const Unit& unit, const Weapon& weapon, const Target& at, const Known* known, Expected& expected) {
     const bool isComingIn = comesIn(weapon, at.unit != nullptr);
     for (const Unit& other : battle.units) {
-        if (!sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
+        if (other.hasGivenUp || !sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
         const double amount = other.men.empty() ? blastOnHull(*battle.map, battle.rules, weapon, at, other) : expectedFallen(battle, weapon, at, isComingIn, other);
         if (amount > .15) (other.side == unit.side ? expected.own : expected.foes).push_back({&other, other.men.empty() ? math::round(amount) : amount});
     }
@@ -330,7 +331,7 @@ double arrivalFor(const Battle& battle, const Unit& unit, const Weapon& weapon, 
 
 double hitChance(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
     const UnitKind& kind = kindOf(target);
-    const double falloff = weapon.flat ? 0 : weapon.falloff * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
+    const double falloff = weapon.flat ? 0 : weapon.falloff * detailsOf(battle.conditions.weather).drift * math::pow(gap(unit, target) / weapon.range, 1.6); // guided weapons keep their aim
     std::vector<std::size_t> inView;
     const bool isDirect = !target.men.empty() && weapon.need == Need::Los; // only those in view are shot at
     if (isDirect) inView = exposedMen(battle, unit, target);
@@ -428,14 +429,23 @@ void wound(Battle& battle, Unit& target, double amount, Action& action, std::siz
     if (!alive(target) && isOnField(battle, target)) destroy(battle, target, action);
 }
 
+/** Does the other side see the place of somebody who has just fallen? */
+bool isInEnemySight(const Battle& battle, const Unit& fallen) {
+    Unit standing = fallen;
+    for (Soldier& man : standing.men) man.hp = std::max(man.hp, 1.0); // the dead are not looked for
+    return seen(battle, 1 - fallen.side, standing);
+}
+
 /** `adrift`: a drone that falls because nobody flies it any more. */
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
+    if (kindOf(unit).air) leaveThread(battle, unit, unit);
     transfer(battle.units, unit, action.gone);
     const bool isVehicle = unit.men.empty();
+    if (isVehicle) climbOut(battle, unit, action);
     if (!unit.riders.empty()) bailOut(battle, unit, action);
     if (isVehicle) abandon(battle, unit, action);
     if (isVehicle && !kindOf(unit).air) battle.wrecks.push_back({unit, unit.kind, unit.face});
-    action.events.push_back(event::Dead{unit.id, unit.kind, unit.side, unit, adrift});
+    action.events.push_back(event::Dead{unit.id, unit.kind, unit.side, unit, adrift, isInEnemySight(battle, unit)});
     if (Unit* drone = droneOf(battle, unit)) destroy(battle, *drone, action, true);
 }
 
@@ -484,15 +494,16 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);
     Action action;
     const Point at = target, from = unit;
-    shoot(battle, unit, weapon, target, 1, false, action);
+    shoot(battle, unit, weapon, target, 1, Occasion::OwnTurn, action);
     burnInside(battle, weapon, from, action);
     startle(battle, given.unit, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }
 
-void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action) {
+void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, Occasion occasion, Action& action) {
     note(battle, unit, &ServiceRecord::shots);
+    const std::size_t before = action.events.size();
     std::vector<const Unit*> foes;
     for (const Unit& other : battle.units) {
         if (other.side != unit.side) foes.push_back(&other);
@@ -502,10 +513,13 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     const double chance = isFendedOff ? 0 : target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : arrival * trust;
     const double lost = battle.rules == RuleSet::Phone ? DOWNED : isFendedOff ? 1 : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
     Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
-    attack.shot.reaction = isReaction;
+    attack.shot.reaction = occasion != Occasion::OwnTurn;
+    attack.shot.fromSector = occasion == Occasion::Sector;
+    if (weapon.suicide) leaveThread(battle, unit, target);
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
     surrender(battle, action);
+    rememberScares(battle, unit, action, before);
 
     for (const Unit* foe : foes) {
         if (!isOnField(battle, *foe)) noteKill(battle, unit, *foe);

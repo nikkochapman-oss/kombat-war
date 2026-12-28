@@ -18,6 +18,8 @@ KOMBATRULES_API const ItemKind& detailsOf(Item item);
 
 /** Everything that he can fire: the weapons of his kind and whatever else he has taken along. */
 KOMBATRULES_API std::vector<const Weapon*> weaponsOf(const Unit& unit);
+/** What it is in the hands of somebody who does not have it by trade: one for anybody, or that of the first soldier who has. Null for weapons that nobody can carry. */
+KOMBATRULES_API const Weapon* anyWeapon(WeaponId id);
 /** One of them, or null. */
 KOMBATRULES_API const Weapon* weaponOf(const Unit& unit, WeaponId id);
 /** Is it a weapon of his trade, or one that takes no training? With any other he aims worse. */

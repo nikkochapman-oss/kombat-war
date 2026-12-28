@@ -79,7 +79,7 @@ TEST("whoever is sought lies there from the start, and is home once he has been 
     static_cast<Point&>(carrier) = static_cast<Point&>(battle.casualties[0]) = {510, 895};
     letOut(battle);
     checkVictory(battle);
-    CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 9) == Fate::SeriousWound && battle.casualties[0].savedBy == 1);
+    CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 9) == Fate::SeriousWound && (battle.shared.front() == Shared{Shared::BroughtIn, 1, 9}));
 }
 
 TEST("breaking off ends nothing by itself: it is over when everybody has walked out, and it is lost") {
@@ -145,24 +145,4 @@ TEST("a civilian has no weapon to fire, not even when he is told to, and stays b
         passRound(battle);
     }
     CHECK(distance() < 80);
-}
-
-TEST("whoever stops the bleeding has saved him") {
-    Battle battle = errandOf(Errand::Fetch, {{510, 803}});
-    battle.casualties[0].isStable = false;
-    battle.units.front().traits = traitsOf({SoldierTrait::Tourniquet});
-    for (int tries = 0; tries < 5 && !battle.casualties[0].isStable; tries++) {
-        applyOrder(battle, order::Treat{battle.units.front().id, battle.casualties[0].id});
-        refresh(battle.units.front());
-    }
-    CHECK(battle.casualties[0].isStable && battle.casualties[0].savedBy == 1);
-}
-
-TEST("whoever carries somebody to the collection point has saved him, even if another one stopped the bleeding") {
-    Battle battle = errandOf(Errand::Fetch, {{510, 803}});
-    battle.collectionPoints = {{{510, 815}, true}};
-    battle.casualties[0].savedBy = 5;
-    const int id = battle.units.front().id;
-    CHECK(applyOrder(battle, order::Lift{id, battle.casualties[0].id}) && applyOrder(battle, order::Move{id, {510, 815}}));
-    CHECK(battle.casualties[0].isSafe && battle.casualties[0].savedBy == 1);
 }

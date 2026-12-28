@@ -24,7 +24,7 @@ enum class Refusal : std::uint8_t {
     // crews
     NobodyDrives, NoSuchSeat, Immobilised, GunBroken,
     // riding
-    CannotCarrySoldiers, AlreadyFull, NotEnoughSeats, CarrierInWater, NotEnoughMovement, NobodyAboard, TooFarFromVehicle, NoRoom,
+    CannotCarrySoldiers, AlreadyFull, NotEnoughSeats, SeatTaken, CarrierInWater, NotEnoughMovement, NobodyAboard, TooFarFromVehicle, NoRoom,
     // drones
     HasNoDrones, BattleNotBegun, AlreadyFlying, HasNoPilot, TooFarFromPilot,
     // starting places

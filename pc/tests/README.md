@@ -3,7 +3,7 @@
 They compile the rules of the PC version (`pc/KombatWar/Source/KombatRules`) without Unreal and check them against the JavaScript in `bf/`.
 
 - **Unit tests**, taken from `tests/core`.
-- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). The new one on the district map has `PlacesTests.cpp`, `ClimateTests.cpp`, `PeopleTests.cpp`, `CompanyTests.cpp`, `OperationTests.cpp`, `IntelligenceTests.cpp`, `BrigadeTests.cpp`, `RivalTests.cpp`, `ReporterTests.cpp`, `TeamTraitTests.cpp`, `TellingTests.cpp` and `CourseTests.cpp`, with battles fought on paper (`PaperBattle.cpp`), and `BattlefieldTests.cpp`, `RealBattleTests.cpp` and `ErrandTests.cpp` for real ones. So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`, `DamageTests.cpp`).
+- **The campaign** exists only in C++ and has unit tests of its own (`CampaignTests.cpp`, `UpgradeTests.cpp`). The new one on the district map has `PlacesTests.cpp`, `ClimateTests.cpp`, `PeopleTests.cpp`, `CompanyTests.cpp`, `OperationTests.cpp`, `IntelligenceTests.cpp`, `BrigadeTests.cpp`, `RivalTests.cpp`, `ReporterTests.cpp`, `TeamTraitTests.cpp`, `TellingTests.cpp` and `CourseTests.cpp`, with battles fought on paper (`PaperBattle.cpp`), and `BattlefieldTests.cpp`, `RealBattleTests.cpp` and `ErrandTests.cpp` for real ones. So do reaction fire, armour and wounds (`ReactionTests.cpp`, `ProtectionTests.cpp`, `DamageTests.cpp`), the weather, prisoners, parked vehicles, the scripted hit and pairs (`WeatherTests.cpp`, `PrisonerTests.cpp`, `ParkedVehicleTests.cpp`, `ScriptedHitTests.cpp`, `PairTests.cpp`).
 - **Recorded battles.** JavaScript plays battles and writes down the whole state after every order. C++ plays each of them twice: once order by order, and once with its own computer player, which must choose the same orders. Whole numbers and the dice must be equal, distances and the like within a millionth. The last line of the output counts numbers that differ at all. It should say 0.
 
 ## After a change in `bf/`
@@ -41,10 +41,10 @@ The computer plays both sides. It prints how often each commander wins, and how 
 
 ```
 build/pc-tests/kombat-missions 200              200 battles of each mission, a few seconds
-build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid or contact
+build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid, contact or drones
 ```
 
-The player's side is led by different people (`Players.h`): an able one, whose share of victories is a lower bound for a careful person, a passive one who only ends his turns, and a clumsy one who walks everybody towards the goal together. The last numbers in a line are how many of the group have fallen by the end of each of the first six rounds. In the first round it should be nobody for the passive player and less than one for the clumsy one, or the mission starts unfairly.
+The player's side is led by different people (`Players.h`): an able one, whose share of victories is a lower bound for a careful person, a passive one who only ends his turns, one who listens for drones and hides from them (only in `drones`), one who waits nine rounds before he attacks (only in `assault`), and a clumsy one who walks everybody towards the goal together. The last numbers in a line are how many of the group have fallen by the end of each of the first six rounds. In the first round it should be nobody for the passive player and less than one for the clumsy one, or the mission starts unfairly.
 
 ## Does the district campaign work?
 

@@ -10,9 +10,9 @@ using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
     {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true, {}, 3},
-    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, WeaponId::Nlaw},
+    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, Load::Nlaw},
     {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision}), false, {}, 1},
-    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner}), false, {}, 6},
+    {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner, EarForDrones}), false, {}, 6},
     {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
     {UaRifle, "Petro Hnatiuk", RESERVIST, "Nineteen days at the front. Writes to his sister every evening.", traitsOf({EagleEyes, Freezes}), false, {}, 4},
 };
@@ -21,12 +21,12 @@ constexpr Person GROUP[] = {
 constexpr Person FIRST_MORNING[] = {
     {UaLeader, "Andrii Stetsenko", REGULAR, "A crane driver, and a sergeant on paper. The officer cannot be reached, so since this morning everybody looks at him.", {}, true},
     {UaGunner, "Bohdan Kravchuk", REGULAR, "Laid bricks until yesterday. Knocks on a wall before he trusts it."},
-    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher.", {}, false, WeaponId::Nlaw},
+    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher.", {}, false, Load::Nlaw},
     {UaMedic, "Iryna Sydorenko", REGULAR, "Eleven years on an ambulance. Has checked where everybody keeps the tourniquet."},
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
-constexpr int NO_LIMIT = 1000;      // rounds
+constexpr int ATTACK_CALLED_OFF = 30; // round after which brigade gives up on an attack
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
 
 struct Spot {
@@ -52,6 +52,13 @@ void addEnemies(std::vector<PlannedUnit>& units, int skill, int band, std::initi
     }
 }
 
+/** One of the enemy's people who flies drones of this kind. */
+void addPilot(std::vector<PlannedUnit>& units, Point at, int band, KindId drone, int count) {
+    addEnemies(units, SEASONED, band, {{at, RuRifle}});
+    units.back().kit = kitOf(RuRifle);
+    units.back().kit->drones = DroneLoad{drone, count};
+}
+
 void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, std::initializer_list<Point> places) {
     const Point* place = places.begin();
     for (const Person& person : group) {
@@ -61,8 +68,6 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
         unit.traits = person.traits;
         unit.leads = person.leads;
         if (person.closeTo) unit.friends = {person.closeTo};
-        unit.kit = kitOf(person.kind);
-        if (person.bringsOne) unit.kit->ammo[*person.bringsOne]++;
         units.push_back(std::move(unit));
     }
 }
@@ -104,6 +109,7 @@ Plan holdTheSquare() {
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 0;
     plan.leaveFrom = 9;
+    plan.support = {{BatteryId::Mortars82, 0, REGULAR, 2}};
     plan.breaksAt = .76;
     addGroup(plan.forces[0], GROUP, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
     addTrenches(plan, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
@@ -129,12 +135,13 @@ Plan holdTheSquare() {
  */
 Plan takeTheSquare() {
     Plan plan = planFor({352, 736});
-    plan.goal.limit = NO_LIMIT;
+    plan.goal.limit = ATTACK_CALLED_OFF;
     plan.goal.holder = 1;
     plan.breaksAt = .7;
+    plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}, {BatteryId::Howitzers155, 0, REGULAR, 1}};
     addGroup(plan.forces[0], GROUP, {{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}});
 
-    plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}}; // back to the east, away from the attack
+    plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}, {Way::Infiltrate, {{385, 668}}}, {Way::Fly, {}}}; // those who defend go back to the east, away from the attack
     addAllies(plan, {{{352, 693}, T64}, {{347, 700}, UaLeader}, {{347, 707}, UaRifle}, {{347, 714}, UaGunner}, {{348, 721}, UaRifle}, {{353, 724}, UaRifle}});
     std::vector<PlannedUnit>& enemies = plan.forces[1];
     addEnemies(enemies, CONSCRIPT, 1, {{{446, 712}, RuRifle}, {{470, 748}, RuRifle}, {{504, 742}, RuRifle}, {{526, 746}, RuRifle}, {{560, 740}, RuRifle}});
@@ -144,10 +151,15 @@ Plan takeTheSquare() {
         enemy.isGuard = true;
         addTrenches(plan, {flip(enemy)});
     }
-    addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {452, 736}}); // for those who fall back, and two that stand empty
+    addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {438, 738}}); // for those who fall back, and two that stand empty
     Wave help{4, {}};
     addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
-    plan.waves = {help};
+    Wave round{4, {}, true}, more{6, {}, true}, eyes{7, {}, true}; // left alone, he sends somebody round the north, brings up people for the square, and looks from above
+    addEnemies(round.units, SEASONED, 4, {{{452, 522}, RuRifle}, {{460, 520}, RuGunner}, {{444, 520}, RuRifle}});
+    addEnemies(more.units, REGULAR, 3, {{{640, 700}, RuGunner}, {{644, 708}, RuRifle}, {{640, 716}, RuRifle}});
+    addPilot(eyes.units, {620, 640}, 5, Quad, 2);
+    addPilot(eyes.units, {628, 636}, 5, Ghoul, 3);
+    plan.waves = {help, round, more, eyes};
     return plan;
 }
 
@@ -190,14 +202,39 @@ Plan meetTheScouts() {
     plan.goal.holder = 0;
     plan.breaksAt = .6;
     addGroup(plan.forces[0], FIRST_MORNING, {{487, 746}, {465, 710}, {535, 696}, {461, 750}});
-    for (PlannedUnit& person : plan.forces[0]) {
-        person.isGuard = true;                     // lying in wait
-        person.kit->gear[Item::Plates] = false;    // nobody had given them any. With plates and two missiles the rocket man could not fire
-    }
+    for (PlannedUnit& person : plan.forces[0]) person.isGuard = true; // lying in wait
     plan.bands = {{Way::Column, {}}};
     Wave scouts{1, {}};
     addEnemies(scouts.units, REGULAR, 1, {{{496, 530}, RuRifle}, {{505, 526}, Btr}, {{512, 534}, RuGunner}, {{500, 540}, RuRifle}});
     plan.waves = {scouts};
+    return plan;
+}
+
+/**
+ * Three pilots sit behind two houses at the far end: one looks from above, one flies attack drones over the radio and one on a
+ * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it, but two people cannot hold it.
+ * Without attack drones, or somebody to fly them, the rest go.
+ */
+Plan crossUnderDrones() {
+    Plan plan = planFor({440, 880});
+    plan.goal.win = {4, 0};
+    plan.goal.limit = 30;
+    plan.goal.holder = 1;
+    plan.fewestToHold = 3;
+    plan.restsOnDrones = true;
+    plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}};
+    addGroup(plan.forces[0], GROUP, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {440, 853}, {421, 846}});
+    addTrenches(plan, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {421, 846}, {456, 806}, {478, 786}, {452, 768}, {478, 744}, {505, 751}, {490, 728}, {514, 726}, {478, 706}});
+    plan.works.push_back({{440, 853}, WorkKind::Dugout, 0, 0});
+
+    plan.bands = {{Way::Fly, {}}, {Way::Defend, {}}};
+    std::vector<PlannedUnit>& enemies = plan.forces[1];
+    addPilot(enemies, {430, 537}, 1, Quad, 2);
+    addPilot(enemies, {420, 537}, 1, Fpv, 3);
+    addPilot(enemies, {362, 532}, 1, Ghoul, 3);
+    addEnemies(enemies, CONSCRIPT, 2, {{{512, 684}, RuRifle}});
+    addEnemies(enemies, RESERVIST, 2, {{{396, 556}, RuRifle}, {{440, 552}, RuRifle}});
+    for (PlannedUnit& enemy : enemies) enemy.isGuard = enemy.holdsFire = true;
     return plan;
 }
 
@@ -207,6 +244,7 @@ Plan planOf(TestMission mission) {
         case TestMission::Assault: return takeTheSquare();
         case TestMission::Raid: return raidTheGun();
         case TestMission::FirstContact: return meetTheScouts();
+        case TestMission::Drones: return crossUnderDrones();
     }
     return {};
 }
@@ -215,6 +253,50 @@ Plan planOf(TestMission mission) {
 
 std::span<const Person> testGroup(TestMission mission) { return mission == TestMission::FirstContact ? std::span<const Person>(FIRST_MORNING) : GROUP; }
 
-Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed) { return newBattle(std::move(village), Faction::UA, seed, planOf(mission)); }
+std::span<const Load> storeFor(TestMission mission) {
+    static constexpr auto EVERYTHING = [] {
+        std::array<Load, COUNT_OF<Load>> all{};
+        for (std::size_t i = 0; i < all.size(); i++) all[i] = static_cast<Load>(i);
+        return all;
+    }();
+    static constexpr Load ON_THE_FIRST_MORNING[] = {Load::Magazines, Load::Grenades, Load::SmokeGrenades, Load::M72, Load::Nlaw}; // nobody had given them plates or drones
+    return mission == TestMission::FirstContact ? std::span<const Load>(ON_THE_FIRST_MORNING) : EVERYTHING;
+}
+
+namespace {
+
+/** What somebody of the group takes along that is not usual for him. `person`: a number in the list, from 1. */
+struct Change {
+    int person = 0;
+    Load load{};
+    int count = 0;
+};
+/** No vehicle has been seen there, but plenty of drones. */
+constexpr Change AGAINST_DRONES[] = {{2, Load::Nlaw, 0}, {2, Load::Jammer, 1}, {3, Load::Nlaw, 0}, {3, Load::Shotgun, 1}, {6, Load::M72, 0}, {6, Load::Quadcopter, 2}};
+
+} // namespace
+
+std::vector<Kit> suggestedKits(TestMission mission) {
+    const std::span<const Load> store = storeFor(mission);
+    const bool hasPlates = std::ranges::find(store, Load::Plates) != store.end();
+    std::vector<Kit> kits;
+    for (const Person& person : testGroup(mission)) {
+        Kit& kit = kits.emplace_back(kitOf(person.kind));
+        if (person.bringsOne) pack(kit, person.kind, *person.bringsOne, countOf(kit, person.kind, *person.bringsOne) + 1);
+        if (!hasPlates) pack(kit, person.kind, Load::Plates, 0);
+    }
+    if (mission == TestMission::Drones) {
+        for (const auto& [person, load, count] : AGAINST_DRONES) pack(kits[static_cast<std::size_t>(person - 1)], GROUP[person - 1].kind, load, count);
+    }
+    return kits;
+}
+
+Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed, std::span<const Kit> chosen) {
+    const std::vector<Kit> suggested = suggestedKits(mission);
+    const std::span<const Kit> kits = chosen.empty() ? suggested : chosen;
+    Plan plan = planOf(mission);
+    for (std::size_t i = 0; i < kits.size(); i++) plan.forces[0][i].kit = kits[i]; // the group comes before its allies
+    return newBattle(std::move(village), Faction::UA, seed, std::move(plan));
+}
 
 } // namespace kombat

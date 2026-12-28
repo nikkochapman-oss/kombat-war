@@ -10,6 +10,7 @@ What the PC version adds to the phone game's rules. Agreed with Nicholas on 26 D
 | Wounds, seats, panic | `Crews.h`, `Crews.cpp` |
 | How rank changes all of it | `Ranks.cpp` |
 | What the computer does | `Tactics.cpp`, `Commanding.h` |
+| Weather, prisoners, parked vehicles, pairs | `Weather.h`, `Prisoners.h`, `ParkedVehicles.h`, `Pairs.h` |
 
 ## Fire in the enemy's turn
 
@@ -88,9 +89,11 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Numbers of our own.** Where the phone game is wrong about a weapon, the PC version has its own number in `tools/pc/corrections.js`. `kindOf(kind, rules)` returns the one or the other.
 - **Two steps.** A diving drone first has to arrive (`arrivalOf()`, `Steering.cpp`) and then to hit. RUSI counts 60 to 80 of 100 that never reach their target. Ours: with nothing in the way 70% of radio drones arrive and 80% of those on a fibre, more with a good pilot. Each machine gun and each anti-air gun near the target takes some of that away. A jammer leaves radio drones 35%. Trees tear a fibre: up to 60% are lost in deep wood.
 - **Fibre or radio.** A drone on a fibre flies two thirds as far as one with a radio in a turn, and no jammer stops it.
-- **Cameras.** Each drone has a value for its picture: .2 for the cheap camera of an attack drone, .7 for a small quadcopter with zoom, 1 for a fixed wing. It decides from how far off the drone finds a soldier (`shownWithin()`, `Cameras.cpp`): 190, 370 or 480 m for somebody who walks in the open. Keeping still leaves 55% of that, lying down 75%, a trench 60%, trees 30%, and into a dugout nothing sees further than 25 m. Whoever has fired is seen as if he stood in the open.
+- **Cameras.** Each drone has a value for its picture: .2 for the cheap camera of an attack drone, .7 for a small quadcopter with zoom, 1 for a fixed wing. It decides from how far off the drone finds a soldier (`shownWithin()`, `Cameras.cpp`): 190, 370 or 480 m for somebody who walks in the open. Keeping still leaves 55% of that, lying down 75%, a trench or the wall of a house 60%, trees 30%, and into a dugout nothing sees further than 25 m. Whoever has fired is seen as if he stood in the open.
 - **Shotgun.** Anybody can take one along. In his own turn he can fire at a drone up to 50 m away. In the enemy's turn he fires at one that dives on somebody within 25 m of him, for two shells, and a regular brings down three of ten (`AntiDrone.cpp`). Against people it is of use only up close.
 - **Portable jammer.** `order::Jam` switches it for a point. For 70 m round it only 35% of the radio drones still arrive, and one that hovers there falls in half of all cases. It does the same to the own ones, and nobody in there hears his leader over the radio. It weighs 15 kg.
+- **Hearing them.** `Listening.h`, the distances are ours. An ordinary soldier hears an attack drone within 200 m and a quiet one within 90, unless he is pinned. `heardBy()` gives the direction to an eighth of a turn, and whether it is close.
+- **Finding the pilot.** Whoever hears a drone take off knows the direction to within 15 degrees to either side (`Battle::bearings`). Two such wedges from different places cross where he sits. A drone on a fibre leaves its thread on the ground (`Battle::threads`): soldiers find it within 20 m, a good camera within 60, and it leads to him.
 - **Whose drones.** `Kit::drones` gives somebody other drones than his kind usually has, or some to a man who is no pilot. He flies two ranks below his own. `quad` finds people and carries nothing. `uaRadioFpv` is faster than a drone on a fibre and can be jammed.
 - **Guided shells.** Excalibur needs satellites. `Plan::satelliteTrust` says how far they can be trusted: about .06 from August 2023 on (Carnegie). Krasnopol needs somebody who holds a laser on the target: eyes on the ground or a drone with a good camera. Without its guide such a shell lands up to 28 m off.
 - **Backblast.** An M72 or an RPG-7 fired out of a dugout burns everybody in it. The NLAW is made for closed places.
@@ -109,9 +112,31 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 | 155 mm howitzers, by radio | twice three | after two rounds, or one with a clear voice | 18 m |
 
 - **The 60 mm mortar** is for two: the gunner carries the tube, somebody beside him the rounds. Then a round costs 4 points, alone 8. Both keep their rifles. The tube weighs 6.6 kg, a high-explosive bomb 2 kg. 45 to 600 m, over cover, not out of a dugout. Anybody can fire it, one rank below his own unless he is a mortar man. There is no limit to how many the group brings.
-- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. From the call until two rounds after the last salvo they are busy for everybody else. Nobody gets through where a jammer runs.
+- **By radio.** `Plan::support` says which guns a side has, how good their crews are and how often they have time. A call costs the observer 4 points, shifting the fire 2, `order::CeaseFire` ends it. From the call until two rounds after the last salvo they are busy for everybody else. Nobody gets through where a jammer runs. A computer player who calls them as soon as he sees a target wins the test mission `Hold` in 96 instead of 94 of 100 battles and `Assault` in 97 instead of 92, and 1.7 instead of 2.6 of his people are dead or missing after `Assault`.
 - **Danger close.** If people of the caller's own side are too near, the first answer is `event::DangerClose` with their ids, and nothing happens. The same order with `isConfirmed` is carried out. Before the rounds fall, own people near them get down, each by his first reaction.
 - **Smoke** comes from all of them. Illumination waits until there is night in the rules.
+
+## Weather
+
+`Weather.h`. `Plan::conditions` brings the weather of the campaign's calendar and its mud into a battle. It hits both sides alike. A drone may always fly, it only sees less and may not come back.
+
+| | Seen at most | A drone's camera shows | Attack drones that get through it | A drone in the air is lost in a round | Besides |
+| --- | --- | --- | --- | --- | --- |
+| Fog | 120 m | 25% | 50% | 8% | |
+| Rain and wind | 300 m | 60% | 55% | 15% | Voices and the noise of hidden people carry 60%. Shots lose their aim with the distance 40% faster. Mud |
+| Snow | 250 m | 80% | 80% | 8% | Voices carry 80%, shots lose 15% more aim. Whoever has walked leaves tracks: keeping still or a trench hides him no longer from a drone. A warm body stands out, however low it lies |
+| Summer heat | | 90% | | | Vehicles see 75% as far, shots lose 15% more aim over hot air |
+
+- In the rain vehicles see 15% less, since everything has the same temperature.
+- A good pilot loses fewer drones. The big ones with wings are lost less than a third as often.
+- **Mud** comes with rain and stays under fog. Away from the road a metre costs people 25% more, tracks 80% more and wheels four times as much. Snow lies on frozen ground: 25% more for people, 20% for tracks, 80% for wheels.
+- The rules know no time of day yet, so the whole of a hot day counts as its afternoon.
+
+Read on 27 December 2026. The numbers are ours, set to fit these:
+
+- Fog, rain and strong wind take away most of what reconnaissance and attack drones can do, and columns used that. On foot, mud matters little ([Conflict Intelligence Team](https://notes.citeam.org/fog_of_war-en)).
+- Tracks in the snow are easy to see from above, cold makes thermal cameras better, and falling snow grounds some drones. More infiltrators get through in bad weather ([The Star](https://www.thestar.com.my/news/focus/2026/01/29/no-winter-lull-in-the-age-of-drone-warfare)).
+- Rain and snow bring target and ground to the same temperature. Over hot ground the air shimmers and moves the picture ([FM 34-81-1, appendix F](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appf.htm)). Strong crosswind spoils the first shot, deep snow slows tracks, and frozen ground helps ([appendix J](https://www.globalsecurity.org/intell/library/policy/army/fm/34-81-1/appj.htm)).
 
 ## People inside
 
@@ -132,7 +157,8 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Splinters.** Crouching keeps off 15% of them and lying down 30%. A 30 mm high-explosive shell of the BTR-82A covers about 110 square metres of standing people, and 70 to 80 of people who lie down ([data collected here](https://thesovietarmourblog.blogspot.com/p/30x165mm-cartridges.html)). Ours come to about 90 and 73.
 - **Casualties.** Whoever is down bleeds for three or four rounds. A medic stops that at once, anybody else in half of all tries. He can also be carried off: 30 m from the edge of the battlefield he is safe.
 - **Action points.** Everything a soldier does is paid from one pool (`ActionPoints.cpp`), full again at the start of his turn. Rank sets its size: 8 for a conscript, 14 for the best. A whole walk costs 8 points, so the ground covered by one point depends on his pace.
-- **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way.
+- **Short steps.** There is no grid: he can move by a metre and a half or more to any free place, also right beside where he stands (`shortStep()`, `Movement.cpp`).
+- **Ways to fire.** A burst costs what the weapon says. A snap shot costs 3: half the rounds, three quarters of the aim. An aimed shot costs 7: one round, twice the aim, and cover counts half. Weapons that fire one large round have only one way, and so has the shotgun, which is as quick as a snap shot anyway.
 - **Sector of fire.** Watching a sector takes all the points that are left. The more there were, the more often he fires.
 - **Collection points.** The leader's point lies in the rear from the start and cannot be lost. A medic can set up another one anywhere, a leader too if no medic is left (`CollectionPoints.cpp`). A casualty who is brought within 8 m of a point leaves the battle alive. A forward point is lost when an enemy comes within 15 m and none of its own side stands there.
 - **Traits.** What only this person does (`Traits.h`, `Traits.cpp`). A trait is a row with what it gives and what it costs, in factors, for instance on his pace or his aim far away. A few are asked for by name in the rules. Every trait has two sides. A soldier has any number of them, and the factors multiply. No trait takes an order away from the player. `PlannedUnit::traits` brings them into a battle.
@@ -140,7 +166,7 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Weight.** Weapons, magazines, grenades and gear weigh what they really weigh (`tools/pc/soldiers.js`, with the sources beside the numbers). Up to 24.5 kg a soldier feels nothing. Every 4.5 kg more cost him an action point each turn, down to five. That is a fighting load of 30% of the body weight and the ten pounds that cost a seventh of the march in ATP 3-21.18, chapter 3. A rifleman with an M72 is just under it. An NLAW weighs 12.5 kg. With one missile the gunner carries 31 kg and loses one point until he has fired. With two it would be 44 kg, by the same manual a load for a march, and four points. So he brings one, and somebody strong brings the second: in the test battle the machine gunner, who is an ox and loses one point by it.
 - **Magazines.** A rifle fires three bursts from one magazine, a machine gun four from a belt of 100. Snap shots take half, an aimed shot one round, suppression two bursts, so it needs that many in the gun. `order::Reload` costs 2 points, a belt 4. At the start of his turn it happens by itself if there is too little left for a burst. A rifleman has seven magazines, a machine gunner three belts. Then he needs somebody who brings him more: `order::HandOver` gives a magazine, a belt, a grenade or a launcher to anybody beside him.
 - **Body armour.** Two class 4 plates stop a quarter of all rifle and machine gun hits: two from a rifle or one from a machine gun, then they are broken. A 12.7 mm bullet goes through. The vest halves the deadly wounds from splinters, but not in the lethal ring. Plates weigh 7 kg.
-- **Choosing the kit.** `PlannedUnit::kit` replaces what somebody of his kind usually has, `kitOf()`. He can carry ammunition for the weapon of somebody else, or that weapon itself (`Kit::extras`, `weaponsOf()`). With the weapon of another trade his aim is 30% worse.
+- **Choosing the kit.** `PlannedUnit::kit` replaces what somebody of his kind usually has, `kitOf()`. He can carry ammunition for the weapon of somebody else, or that weapon itself (`Kit::extras`, `weaponsOf()`). With the weapon of another trade his aim is 30% worse. `Loadout.h` is for a screen on which somebody chooses: `pack()` gives a person any number of anything, any mix is allowed, and `suggestedKits()` is what a test mission begins with if nobody chooses.
 - **Radio.** Without one a soldier hears his leader only within 30 m.
 - **Digging in.** `Works.cpp`. `order::Dig` spends all the points somebody has left on a shallow scrape: 16 points, so two turns for a regular. It stays on the map. Half finished it helps half as much, and only somebody who lies in it.
 - **Trenches and dugouts** take days, so nobody digs them in a fight. The trenches of a map count, and `Plan::works` brings more of both. A dugout can be seen into, fired into and seen out of only through its entrance, 100 degrees wide. What strikes the roof does 5% of its harm, what bursts in front of the entrance about half, and what comes in through it all of it. A shell with a lethal ring of more than 9 m brings the roof down. A pilot inside sends his drones out through the entrance.
@@ -148,7 +174,9 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Off the leash.** Losing somebody can make one of the player's people run wild. A close friend (`Unit::friends`) runs for two turns, as long as he sees it or hears it on the radio. A true leader, with an authority of .8 or more, makes those run who were within 30 m of him: three turns, or four from .9. No more than two people run at once, friends first and then the nearest. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, whoever carries a casualty and a pilot with a drone in the air stay sensible. A lone wolf runs only for a friend.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
 - **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
+- **Prisoners.** `order::Capture` takes somebody who has given up from right beside him, for 4 points. From then on he walks where his guard walks, and the guard goes at 70% of his pace. The guard has his eyes on him: no snap shots, no sector, no drone and no casualty, but he can still fire in his own turn. One man watches two at most. `order::PassOn` hands a prisoner to somebody beside him, `order::LeaveBe` lets him stand where he is. At a collection point somebody else looks after him and the guard is free. Whoever leaves the map takes his prisoners along, and whoever falls leaves them where he falls. A forward point is lost with the field, and the prisoners there with it. Nobody holds back a grenade or a shell for the sake of a prisoner beside the target, since it does him no harm. If nobody looks after one and the nearest armed man within 30 m is one of his own, he is gone at the end of the round. `prisonersOf()` lists whom the player has for certain.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
+- **Pairs.** `Pairs.h`. The campaign says who trusts whom and who does not get on (`PlannedUnit::friends`, `grudges`). It counts only within 15 m. Beside a friend somebody reacts after half the usual distance to an enemy who crosses his front, and forgets 30% more pressure before his turn. Beside the other one it is half as far again, and 20% less. With both beside him nothing changes. `Battle::shared` notes for the campaign what they did for each other: treated him, brought him in, covered him (put an enemy out of the fight who was within 60 m of somebody pinned or with his hands full), or nearly hit him with a blast.
 
 | Trait | Gives | Costs |
 | --- | --- | --- |
@@ -160,8 +188,9 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 | Mule | Carries 25% more | A tenth easier to hit |
 | Quick hands | Reloads in half the time | 15% less aim from 100 m |
 | Eagle eyes | Beside a pilot: the drone finds hidden people half as far again and hits a tenth more often | Does not notice an enemy who moves within 15 m |
+| Ear for drones | Hears drones twice as far away | A bit more pressure from every round |
 | Legend on the sticks | His drones hit 15% more often, and are hit 40% less | Notices 70% of the usual arc |
-| Old hand | A third less pressure | Drones hit him 15% more often |
+| Old hand | A third less pressure | Drones hit him 15% more often, and he hears them later |
 | Tourniquet | Treats as fast as a medic, 90% sure | A fifth less aim when he covers a sector |
 | Drag him | Lifts a casualty for one point and carries him 40% faster | Half as much pressure again when a friend goes down |
 | Field engineer | Digs 60% faster | Carries 10% less |
@@ -192,14 +221,17 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 
 A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
-`TestBattle.cpp` puts all of this into four small missions, and `pc/test-battle` makes them playable in a browser.
+`TestBattle.cpp` puts all of this into five small missions, and `pc/test-battle` makes them playable in a browser.
 
 | Mission | What happens |
 | --- | --- |
 | `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last quarter gives up. The group starts in short trenches. |
-| `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. |
+| `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. If nobody of the player's has come 30 m nearer to the square by then, he uses the time (`Wave::isAnswerToQuiet`): three good soldiers go round the north in round 4, three more take the square in round 6, and a pilot looks for the group while another flies attack drones from round 7. Whoever waits nine rounds behind the houses before he attacks wins 62 of 100 battles and not 92. With a quadcopter up all that time it is 86, and 1.4 of his people are dead or missing instead of 2.6: patience with eyes in the air saves people and costs battles. After round 30 brigade calls the attack off. |
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
+| `Drones` | The group crosses 130 m of open ground to the square and stands there for four rounds, or finds the pilots. A round on the square counts only while three of the six can still fight (`Plan::fewestToHold`), so whoever walks everybody straight there and loses four has not won. The enemy has three pilots, one who looks and two who attack, two men who guard them and one at the square. When he has no attack drone left, or nobody to fly it, the rest go (`Plan::restsOnDrones`). |
+
+In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. In `Drones` the 82 mm mortars answer one.
 
 **Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
 
@@ -217,6 +249,18 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 
 **A civilian** (`PlannedUnit::isUnarmed`), such as a war reporter, has no weapon. The computer moves him with the way `Follow`: he stays so many metres behind the player's people, and no call moves him.
 
+**Parked vehicles.** `ParkedVehicles.h`. `Plan::parked` puts vehicles on the map that belong to nobody. They see nothing, are no enemy, and count for nobody.
+
+- `order::GetIn` puts one soldier into it for 3 points: at the wheel, at the gun, in another seat of the crew, or along for the ride. It drives in the same turn, half as far, and fires from the next one on.
+- Anybody can take the wheel or the gun. Whoever has not learned it (`PlannedUnit::drives`, `guns`) does it almost as badly as somebody with a serious wound: a regular ends up as much as a quarter of the way off, 31 m at most, and aims 40% worse.
+- Somebody with a casualty or a prisoner can only ride along, and they come with him. At a collection point the casualty is safe, and `order::Lift` takes him out from beside the vehicle.
+- The people inside stay who they are. What comes through the armour wounds one of them by the usual hidden roll, and whoever goes down lies in there. If the vehicle is destroyed they climb out, half of them hit. If it blows up, hardly anybody does.
+- The player's allies fire at it when it moves in front of them, until `order::TellAllies`: 2 points and a radio that no jammer drowns.
+- Whoever has driven or fired in his seat has no time left when he climbs out, so nobody does two jobs in one turn.
+- When the last one gets out it belongs to nobody again. Driven to a way out it is gone with everybody in it, and the campaign finds it in `takenVehicles()`. If it cannot drive, or nobody sits at the wheel, it stays, and they have to get out and walk.
+
+**The scripted hit.** `Plan::scriptedHit` names the round, the person and the place of the shot. When that round begins he goes down with a serious wound that nobody rolls for, and `event::HitAsWritten` comes first so that the camera can stay on him. He bleeds for four rounds and can be saved like anybody else. If he is down already, has left or sits in a vehicle, nothing happens. It is the only one in the game, for the first mission.
+
 ## The enemy
 
 The computer runs the enemy and the player's allies by the same code (`Commander.h`). It gives the same orders as a player, sees only what its side sees, and remembers for three rounds where somebody was and whether he fired. It never rolls the dice in advance. One thing is left from the phone game: a howitzer's shot is heard, so a drone that hunts them knows where one has fired this round. A gun that moves after its shot is safe from that.
@@ -230,15 +274,19 @@ A plan sorts units into bands (`Bands.h`), and each band has a way to fight. Onc
 | `Assault` | Can wait behind a probe until two of the player's people have fired, or for four rounds. Then the machine guns hold heads down while the others move behind smoke and throw grenades. When one half is 50 m ahead, they change over. Without their leader they fight one by one. | Part 2, order of an attack |
 | `Infiltrate` | Slowly, bent low, from cover to cover and out of sight. They do not fire. When most of them have gathered at their meeting place, they attack from there. | Part 3, one attack step by step |
 | `Column` | Down the road at walking pace, vehicle first, as if nobody were there. An ambush costs them a round before they fire back over any distance, and then they attack. | Part 1 |
+| `Fly` | A drone team (`Flights.cpp`). One pilot looks from above and keeps 150 m from the people he watches. The others launch only when somebody has been seen in this round or the last, each after other people. | Part 3 |
 | `Withdraw` | Machine guns fire, others throw smoke, and all of them go. | |
 | `Follow` | Stays behind the player's people. For civilians. | |
 
+- An attack by a drone of a team takes three rounds: up, to 100 m from the place, and then down on whoever can still be seen there. So the other side always has a turn in which it can hear the drone and do something. If nobody shows himself, it looks from nearer, and goes home after two more rounds. The pilot needs two rounds before the next launch.
+- A strike must promise to put down a fifth of a man on average, the last drone of a pilot two fifths. Somebody who lies in a trench is not worth one, somebody who walks in the open is.
 - Nobody is ready for his first enemy. In the round in which guards first see somebody they fire only within 60 m, and so does a vehicle in the round in which it arrives.
 - A vehicle that has moved in this round does not fire its big gun at people. Whoever sees it drive up has a turn to do something about it.
 - Guards who expect nobody (`PlannedUnit::holdsFire`) cover no sector and fire no snap shots until somebody is seen. After that everybody knows.
 - Whoever defends and still holds his fire throws no smoke either.
-- Allies stay where they are until the player calls them, and let the enemy come within 150 m. If he never does anything, they still win `Hold` for him in about one battle of five.
+- Allies stay where they are until the player calls them, and let the enemy come within 150 m. A tank that is called drives or fires in the same round, even if nobody has found the enemy yet. If he never does anything, they still win `Hold` for him in about one battle of five.
 - Rank changes behaviour, not only aim. Conscripts and reservists never take aimed shots. Seasoned soldiers first hit whoever they have seen firing, the more often the sooner.
+- Whoever has taken the ground, held it for longer than would win the battle and sees nobody looks for the rest, place by place, the nearest first. Good soldiers go by halves, and one half always covers the other. The others are sent three at a time, straight on, while machine guns and vehicles watch from where they are. Nobody knows where the hidden ones lie.
 - If the player's people draw back, seasoned soldiers go after them. The others take the ground and stay there.
 - Riflemen carry a smoke grenade, the RDG-2. It smokes for 60 to 90 seconds and lays a screen up to 30 m long ([RDG-2](https://en.wikipedia.org/wiki/RDG-2)).
 

@@ -116,6 +116,65 @@ TEST("only machine guns lay a final protective line, a narrow lane that fires ag
     CHECK(carrier.sector->shots > 2 && covers(carrier, {x + 150, z + 5}) && !covers(carrier, {x + 150, z + 30}));
 }
 
+TEST("a rifle lays no final protective line, but covers a sector") {
+    const auto [x, z] = openField();
+    Battle battle = scene({{0, KindId::UaRifle, x, z, EAST}, {0, KindId::UaGunner, x, z + 10, EAST}, {0, KindId::UaSquad, x, z - 20, EAST}, {1, KindId::RuRifle, 900, 60}});
+    const Unit &rifleman = unitAt(battle, 0), &gunner = unitAt(battle, 1), &squad = unitAt(battle, 2);
+    const Weapon &rifle = weapon(KindId::UaRifle, WeaponId::Ak), &rifles = kindOf(squad).weapons[0];
+    CHECK(whyNoSector(rifleman, rifle, true) == Refusal::NoMachineGun && whyNoSector(rifleman, rifle, false) == Refusal::Allowed);
+    CHECK(whyNoSector(gunner, weapon(KindId::UaGunner, WeaponId::Pk), true) == Refusal::Allowed);
+    CHECK(rifles.perMan > 0 && whyNoSector(squad, rifles, true) == Refusal::NoMachineGun);
+}
+
+TEST("a shot says whether it came from the sector, and not every shot of somebody who covers one does") {
+    for (const double aside : {0.0, .8}) { // the runner is outside the wedge in the second case, but still in front of the tank
+        Crossing crossing(KindId::Btr, KindId::T64);
+        crossing.guard().sector = Sector{WeaponId::Ap, crossing.guard().face + aside, .4, 700, 1, false};
+        CHECK(alertOf(crossing.battle, crossing.guard()) == Alert::Covering);
+        const std::optional<Outcome> outcome = crossing.run(60);
+        const auto shot = std::ranges::find_if(outcome->events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); });
+        CHECK(shot != outcome->events.end() && std::get<event::Shot>(*shot).reaction && std::get<event::Shot>(*shot).fromSector == (aside == 0));
+    }
+}
+
+TEST("somebody hidden who gives himself away and falls to the answer is seen where he falls, and somebody hidden who only falls is not") {
+    const auto [x, z] = openField();
+    const auto fallen = [](const Outcome& outcome, int id) -> const event::Dead* {
+        for (const Event& event : outcome.events) {
+            if (const event::Dead* dead = std::get_if<event::Dead>(&event); dead && dead->unit == id) return dead;
+        }
+        return nullptr;
+    };
+    int answered = 0;
+    for (std::uint32_t seed = 0; seed < 200; seed++) {
+        Battle battle = scene({{0, KindId::UaGunner, x, z, EAST}, {1, KindId::RuRifle, x + 120, z, -EAST}, {1, KindId::RuRifle, 900, 60}});
+        Unit &gunner = unitAt(battle, 0), &hidden = unitAt(battle, 1);
+        gunner.skill = ELITE;
+        gunner.traits[SoldierTrait::CalmUnderFire] = true;
+        hidden.posture = Posture::Prone;
+        battle.side = 1;
+        battle.at = 1;
+        battle.rng = seed;
+        const int id = hidden.id;
+        const Point at = hidden;
+        CHECK(!seen(battle, 0, hidden));
+        const std::optional<Outcome> outcome = applyOrder(battle, order::Fire{id, WeaponId::Ak, gunner.id, FireMode::Burst});
+        const event::Dead* dead = outcome ? fallen(*outcome, id) : nullptr;
+        if (!dead) continue;
+        answered++;
+        CHECK(dead->wasSeen && gap(dead->at, at) == 0);
+    }
+    CHECK(answered > 0);
+    Battle battle = scene({{0, KindId::UaGunner, x, z, EAST}, {1, KindId::RuRifle, x + 120, z, -EAST}, {1, KindId::RuRifle, 900, 60}});
+    unitAt(battle, 1).posture = Posture::Prone;
+    Outcome outcome;
+    Action action;
+    const int id = unitAt(battle, 1).id;
+    goDown(battle, unitAt(battle, 1), Severity::Deadly, action);
+    outcome.events = action.events;
+    CHECK(fallen(outcome, id) && !fallen(outcome, id)->wasSeen);
+}
+
 TEST("nobody fires a big gun when a friend stands beside the target") {
     for (const bool hasFriend : {true, false}) {
         Crossing crossing(KindId::Btr, KindId::T90, REGULAR);
