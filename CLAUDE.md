@@ -51,10 +51,8 @@ Known and left open:
 - `pc/tests/check_python.py` fails in its stand-in for Unreal, which lacks `MaterialUsage.MATUSAGE_NANITE` and `log_error`; it failed the same way before the buildings and vehicles were added.
 - The test battle does not yet have what the rules gained on 27 December 2026: the panel is one row of plain buttons and not built after `docs/PC_PANEL.md`, and there is no call for fire, no jammer, no choice of the loadout, and no reminder that the allies wait for a call.
 - In the test battle the T-64BV, the BTR-82A, the T-90M and the howitzer are plain boxes, since none of them is a vehicle of `docs/PC_VEHICLES.md`. Nobody goes into a house, so `LookInto` is still not used.
-- "Final line" is offered for every rifle, because `isMachineGun` in `Reactions.cpp` is true for every small arm.
-- A hidden enemy who fires for the first time in his own turn and is killed by the answer in the same outcome is never shown: `event::Dead` would have to say where he was. "Sector of fire!" over a figure is told from his alert and can be wrong outside the wedge: `event::Shot` would have to say it.
-- The rules give no way to a place inside the 5 m cell in which somebody stands, so such a move is refused with "No way there this turn". On the PC a path no longer turns aside for an enemy whom nobody sees, so a move can end 2.5 to 3 m from one.
-- `pc/tests/TraitTests.cpp` line 113 does not compile with Visual Studio under `/W4 /WX` (C4805). The tests were built here with that one warning switched off.
+- The rules now say what two pictures lacked, and neither the test battle in Unreal (`Playback.cpp`) nor the one in the browser (`playback.js`) uses it yet: `event::Dead::wasSeen` for an enemy who was hidden, fires and falls to the answer in the same outcome, so that he can be shown at `at`; and `event::Shot::fromSector` for the words "Sector of fire!".
+- On the PC a path does not turn aside for an enemy whom nobody sees, so a move can end 2.5 to 3 m from one.
 
 **Next for the PC:** the list in `docs/PC_NEXT.md`, in its order.
 

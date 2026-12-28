@@ -115,7 +115,7 @@ TEST("a grenade that comes down beside a friend is remembered, and one that does
         Pair pair;
         pair.one.x -= 20;
         Action action;
-        shoot(pair.battle, pair.one, grenade, Point{pair.two.x, pair.two.z + beside}, 1, false, action);
+        shoot(pair.battle, pair.one, grenade, Point{pair.two.x, pair.two.z + beside}, 1, Occasion::OwnTurn, action);
         CHECK(pair.has(Shared::NearlyHit, 1, 2) == (beside < 10));
         CHECK(!pair.has(Shared::NearlyHit, 1, 1));
     }

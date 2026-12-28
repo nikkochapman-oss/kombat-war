@@ -28,7 +28,7 @@ void fireBack(Battle& battle, Unit& unit, int shooter, bool isWild, Action& acti
     note(battle, unit, &ServiceRecord::answers);
     unit.snap = false;
     if (!isWild) press(*target, ROUND_PRESSURE * weapon->shots);
-    fireAtOnce(battle, unit, *weapon, *target, isWild ? WILD_AIM : 1, action);
+    fireAtOnce(battle, unit, *weapon, *target, isWild ? WILD_AIM : 1, Occasion::AtOnce, action);
 }
 
 /** `shooter`: 0 for shells, which nobody can answer. */

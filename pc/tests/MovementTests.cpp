@@ -46,6 +46,35 @@ TEST("a path does not turn aside for an enemy whom nobody sees") {
     CHECK(!seen(battle, 0, enemy) && endsAtHim());
 }
 
+TEST("a step of two or three metres is possible, wherever in its cell somebody stands, and costs what it is long") {
+    const Point centre = cellCentre(cellAt({openField().x + 40, openField().z}));
+    for (const double start : {-1.5, 0.0, 2.0}) {
+        for (const double metres : {-3.0, -2.0, 2.0, 3.0}) {
+            Battle battle = scene({{0, KindId::UaRifle, centre.x + start, centre.z}, {1, KindId::RuRifle, 900, 60}});
+            Unit& unit = unitAt(battle, 0);
+            const double left = unit.left;
+            const Point to = {centre.x + start + metres, centre.z};
+            CHECK(applyOrder(battle, order::Move{unit.id, to, {}}) && gap(unit, to) == 0);
+            CHECK(isNear(left - unit.left, 2.6, 1.4));
+        }
+    }
+}
+
+TEST("nobody steps onto somebody else, further than he has time for, or in the phone game within a cell") {
+    const Point at = cellCentre(cellAt(openField())), to = {at.x + 2, at.z};
+    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z}, {0, KindId::UaRifle, at.x + 3, at.z}, {1, KindId::RuRifle, 900, 60}});
+    const Unit& unit = unitAt(battle, 0);
+    const auto stepsThere = [&](double limit) {
+        const std::optional<Route> path = route(battle, unit, flood(battle, unit, limit), to);
+        return path && gap(path->points.back(), to) == 0;
+    };
+    CHECK(!stepsThere(50));
+    unitAt(battle, 1).x += 40;
+    CHECK(stepsThere(50) && !stepsThere(1));
+    battle.rules = RuleSet::Phone;
+    CHECK(!stepsThere(50));
+}
+
 TEST("an enemy tank holds a bridge") {
     const Point bridge = {190, 528.651}, farBank = {bridge.x, bridge.z - 45};
     Battle battle = scene({{0, KindId::T64, bridge.x, bridge.z + 45}, {1, KindId::T90, bridge.x, bridge.z}});

@@ -124,7 +124,7 @@ TEST("whoever has a shotgun fires at a drone that dives on somebody beside him, 
             post.battle.rng = seed * 7919;
             if (!isLoaded) post.guard().loaded[WeaponId::Shotgun] = 0;
             Action action;
-            shoot(post.battle, post.drone(), kindOf(post.drone()).weapons[0], post.target(), 1, false, action);
+            shoot(post.battle, post.drone(), kindOf(post.drone()).weapons[0], post.target(), 1, Occasion::OwnTurn, action);
             const bool isBlast = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Blast>(event); });
             (isLoaded ? hitWith : hitWithout) += isBlast;
             if (!isLoaded) CHECK(shotgunShots(action) == 0);
