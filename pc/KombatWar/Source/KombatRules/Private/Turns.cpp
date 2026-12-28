@@ -148,7 +148,8 @@ void endRound(Battle& battle, Outcome& outcome) {
         return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !kindOf(unit).air && gap(unit, battle.goal) < battle.goal.r; });
     };
     const bool ours = isHolding(0), theirs = isHolding(1);
-    if (ours != theirs) battle.hold[ours ? 0 : 1]++;
+    if (ours && !theirs && canHoldGoal(battle)) battle.hold[0]++;
+    if (theirs && !ours) battle.hold[1]++;
     checkVictory(battle);
 }
 
@@ -386,6 +387,11 @@ std::size_t stillToCome(const Battle& battle) {
     std::size_t count = 0;
     for (const Wave& wave : battle.plan->waves) count += hasArrived(battle, wave) || wave.isAnswerToQuiet ? 0 : wave.units.size();
     return count;
+}
+
+bool canHoldGoal(const Battle& battle) {
+    const auto fighting = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 0 && isFighting(unit) && !kindOf(unit).air; });
+    return !battle.plan || fighting >= battle.plan->fewestToHold;
 }
 
 Side1Tally tallyOfSide1(const Battle& battle) {

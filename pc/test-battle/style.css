@@ -44,7 +44,8 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 #line p { margin: 0; min-height: 21px; }
 #line .bad { color: var(--red); font-weight: 600; }
 #line #about { position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; background: var(--paper); pointer-events: none; }
-#orders { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 6px; width: 168px; }
+/* its height does not count: with more keys the radio grows over the map, and nothing else moves */
+#orders { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; width: 168px; height: 0; min-height: 100%; }
 #end { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; font-size: 16px; flex: 1; min-height: 44px; }
 #end:hover { background: #17467b; }
 .busy #dock button, .busy #group button { opacity: .55; }
@@ -93,6 +94,7 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 /* the pouch: sunken squares with the number left in the corner */
 .pouch { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 6px; background: #b9b196; }
 .pouch .slot { width: 50px; height: 52px; border: 0; border-radius: 4px; background: #efe9d8; box-shadow: inset 0 2px 3px rgba(35, 37, 29, .28); }
+#dock .slot svg { margin: 3px 0 0; } /* clear of the number */
 .pouch .slot.on { background: var(--ink); }
 #dock .pouch .slot[aria-disabled=true] { background: #d5cdb5; }
 .count { position: absolute; top: 1px; right: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
@@ -196,16 +198,18 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     .area { gap: 3px; }
     .pouch { gap: 2px; }
     .pouch .slot { width: 42px; height: 46px; }
+    #dock .slot svg { width: 22px; height: 22px; margin-top: 7px; }
     #tools .switch { gap: 5px; }
     #tools .switch .word { font-size: 12.5px; }
     .knob { width: 30px; }
     .switch.on .knob::after { margin-left: 12px; }
     #line { grid-column: 1; font-size: 14px; }
     #line p { min-height: 39px; } /* two lines, so that nothing moves under the finger when the words change */
-    #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; }
+    #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; height: auto; }
     #radio-set { flex: 3; flex-wrap: nowrap; }
     #radio-set::after { height: 7px; }
     #radio-set .key { flex-basis: 0; padding-left: 2px; padding-right: 2px; }
+    #dock #radio-set svg { width: 20px; height: 20px; margin-top: 9px; }
     #end { flex: 2; }
     .folded .stance, .folded #tools > :not(:has(.aimed)) { display: none; }
     .folded #who .unfold { display: block; width: 52px; height: 36px; min-height: 0; padding: 4px; }

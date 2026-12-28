@@ -72,7 +72,7 @@ void writePath(Json& json, const std::vector<Point>& path) {
 void write(Json& json, const Unit& unit) {
     json.open('{').pair("id", unit.id).pair("side", unit.side).pair("kind", keyOf(unit.kind)).at(unit).pair("face", unit.face).pair("aim", unit.aim);
     json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied).pair("waiting", unit.isAllied && !battle.call);
-    json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud);
+    json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud).pair("flying", isFlying(battle, unit));
     if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp).pair("wild", unit.wild);
     if (unit.men.empty()) {
         json.pair("hp", unit.hp / kindOf(unit).hp).key("faults").open('[');
@@ -86,7 +86,7 @@ void write(Json& json, const Unit& unit) {
         if (usesPoints(unit)) json.pair("points", unit.points).pair("pool", poolOf(unit)).pair("load", loadOf(unit)).pair("plates", unit.plates);
         json.pair("left", unit.left).pair("main", unit.main).pair("bonus", unit.bonus).pair("carrying", unit.carrying).pair("drones", unit.drones).pair("pilot", unit.pilot);
         json.pair("holdsFire", unit.holdsFire).pair("kills", unit.kills);
-        json.pair("flying", isFlying(battle, unit)).pair("jamming", unit.isJamming).pair("flies", unit.flies ? keyOf(*unit.flies) : "");
+        json.pair("jamming", unit.isJamming).pair("flies", unit.flies ? keyOf(*unit.flies) : "");
         json.key("extras").open('[');
         for (const WeaponId id : unit.extras) json.value(keyOf(id));
         json.close(']');
@@ -140,12 +140,10 @@ void writeClues(Json& json) {
 }
 
 void writeState(Json& json) {
-    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("holding", battle.hold[0]).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
+    json.open('{').pair("turn", battle.turn).pair("side", battle.side).pair("held", battle.hold[1]).pair("holding", battle.hold[0]).pair("canHold", canHoldGoal(battle)).pair("mission", keyOf(mission)).pair("mayLeave", mayLeave(battle));
     if (mission == TestMission::Assault) {
-        const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
-        std::size_t sent = battle.plan->forces[1].size();
-        for (const Wave& wave : battle.plan->waves) sent += wave.round < battle.turn || (wave.round == battle.turn && battle.side == 1) ? wave.units.size() : 0; // this round's comes after the player's turn
-        json.pair("beaten", std::max(0, static_cast<int>(sent) - static_cast<int>(left)));
+        const Side1Tally enemies = tallyOfSide1(battle);
+        json.pair("beaten", enemies.sent - enemies.left);
     }
     json.key("away").open('[');
     for (const Unit& unit : battle.away) json.open('{').pair("uid", unit.uid.value_or(0)).pair("kills", unit.kills).close('}');

@@ -28,6 +28,8 @@ KOMBATRULES_API std::vector<const Unit*> active(const Battle& battle);
 KOMBATRULES_API bool isActive(const Battle& battle, const Unit& unit);
 /** May the player give this unit orders now? In the set-up phase that goes for all of his units. */
 KOMBATRULES_API bool canOrder(const Battle& battle, const Unit& unit);
+/** Can enough of the player's people still fight to hold the goal? See Plan::fewestToHold. */
+KOMBATRULES_API bool canHoldGoal(const Battle& battle);
 /** The units that side 1 sends into a battle, all its waves included, and how many of them still fight or are still on their way. Drones do not count among those, and whoever only comes if he is left alone counts once he is there. */
 struct Side1Tally {
     std::size_t sent = 0, left = 0;

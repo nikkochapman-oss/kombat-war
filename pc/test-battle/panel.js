@@ -218,7 +218,7 @@ Client.createPanel = ({ book, onAction }) => {
         const cease = options?.cease;
         if (mode.kind === 'radio' || calls.some(call => mode.battery === call.battery)) {
             return [
-                ...calls.map(call => key(call.smoke ? 'smokeGuns' : 'guns', { ...callChoice(call, mode), word: call.short.replace(' smoke', '') })),
+                ...calls.map(call => key(call.smoke ? 'smokeGuns' : 'guns', { ...callChoice(call, mode), word: call.short.replace(/ mm.*/, '') })),
                 ...(cease === undefined ? [] : [key('cease', { name: 'Cease fire', word: 'Cease', tip: 'Ends what he has called.', why: cease, action: { order: `cease ${unit.id}` } })]),
                 key('back', { name: 'Back', word: 'Back', action: BACK }),
             ];

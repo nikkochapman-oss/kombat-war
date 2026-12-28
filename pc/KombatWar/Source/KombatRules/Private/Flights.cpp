@@ -13,8 +13,8 @@ constexpr double SEARCHES_AT = 60;      // and from where it looks for somebody 
 constexpr double GROUP = 15;            // metres within which people make one target
 constexpr int FRESH = 1;                // rounds after which nobody launches at an old sighting any more
 constexpr int LURKS = 3;                // rounds that it stays over a place where nobody shows himself
-constexpr int PAUSE = 3;                 // rounds between the end of one attack and the next launch: a drone has to be made ready, and a warhead fitted
-constexpr double HARDLY_ANY = 5;         // metres that are not worth a move
+constexpr int PAUSE = 3;                // rounds between the end of one attack and the next launch: a drone has to be made ready, and a warhead fitted
+constexpr double HARDLY_ANY = 5;        // metres that are not worth a move
 constexpr double WORTH_A_DRONE = .2, WORTH_THE_LAST = .4; // people whom a strike has to put down on average, and for the last one of a pilot
 
 /** A place this many metres from another one, on the side of `towards`. */

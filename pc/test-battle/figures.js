@@ -146,6 +146,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         const { short, soldier } = { short: book.nameOf(unit.kind), soldier: isSoldier(unit.kind) };
         const words = [];
         if (soldier && unit.pinned) words.push('Pinned');
+        else if (unit.side && unit.flying) words.push('Flies a drone'); // whoever sees him sees that
         else if (ALERTS[unit.alert] && !unit.allied && !book.kinds[unit.kind].air && (unit.side || unit.alert === 'covering' || unit.alert === 'holding')) words.push(ALERTS[unit.alert]);
         if (unit.hurt) words.push('wounded');
         if (unit.jamming) words.push('Jammer on');

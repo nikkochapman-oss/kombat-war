@@ -109,6 +109,16 @@ TEST("beside a house a camera finds somebody from less far away") {
     CHECK(beside > 5);
 }
 
+TEST("under the drones, three people can hold the square and two cannot") {
+    for (const int left : {3, 2}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Drones, 1);
+        std::erase_if(battle.units, [&](const Unit& unit) { return unit.side == 0 ? unit.uid > left : !unit.flies; });
+        static_cast<Point&>(battle.units.front()) = battle.goal; // one of them is enough on the square itself
+        while (battle.turn == 1) applyOrder(battle, order::End{});
+        CHECK(canHoldGoal(battle) == (left == 3) && battle.hold[0] == (left == 3 ? 1 : 0));
+    }
+}
+
 TEST("a side that rests on its drones falls back when it has no attack drone left, or nobody to fly it") {
     const auto isAttacker = [](const Unit& unit) { return unit.side == 1 && unit.flies && unit.flies != KindId::Quad; };
     const Battle begun = newTestBattle(mapOf(MapId::Village), TestMission::Drones, 1);

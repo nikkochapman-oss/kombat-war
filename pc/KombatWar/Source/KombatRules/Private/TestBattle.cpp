@@ -212,13 +212,15 @@ Plan meetTheScouts() {
 
 /**
  * Three pilots sit behind two houses at the far end: one looks from above, one flies attack drones over the radio and one on a
- * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it. Without attack drones, or somebody to fly them, the rest go.
+ * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it, but two people cannot hold it.
+ * Without attack drones, or somebody to fly them, the rest go.
  */
 Plan crossUnderDrones() {
     Plan plan = planFor({440, 880});
     plan.goal.win = {4, 0};
     plan.goal.limit = 30;
     plan.goal.holder = 1;
+    plan.fewestToHold = 3;
     plan.restsOnDrones = true;
     plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}};
     addGroup(plan.forces[0], GROUP, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {440, 853}, {421, 846}});
@@ -231,7 +233,7 @@ Plan crossUnderDrones() {
     addPilot(enemies, {420, 537}, 1, Fpv, 3);
     addPilot(enemies, {362, 532}, 1, Ghoul, 3);
     addEnemies(enemies, CONSCRIPT, 2, {{{512, 684}, RuRifle}});
-    addEnemies(enemies, RESERVIST, 2, {{{402, 584}, RuRifle}, {{446, 572}, RuRifle}});
+    addEnemies(enemies, RESERVIST, 2, {{{396, 556}, RuRifle}, {{440, 552}, RuRifle}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = enemy.holdsFire = true;
     return plan;
 }

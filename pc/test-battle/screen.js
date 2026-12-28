@@ -70,9 +70,9 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
         {
             id: 'drones',
             name: 'Under their drones',
-            text: 'There are only a few of them, but they have a drone team. One pilot looks from above, and two others send attack drones to whatever he finds. Stand on the square for four rounds with no enemy on it, or take his attack drones away: find the pilots behind the northern houses, or bring the drones down until he has none left. You will hear an attack drone before it strikes. Then get into a trench or beside a wall, lie flat and keep still, shoot at it, or switch the jammer on. When one is gone, the next one takes them a few rounds, so that is when to move.',
+            text: 'There are only a few of them, but they have a drone team. One pilot looks from above, and two others send attack drones to whatever he finds. Stand on the square for four rounds with no enemy on it, while at least three of you can still fight, or take his attack drones away: find the pilots behind the northern houses, or bring the drones down until he has none left. You will hear an attack drone before it strikes. Then get into a trench or beside a wall, lie flat and keep still, shoot at it, or switch the jammer on. When one is gone, the next one takes them a few rounds, so that is when to move.',
             gear: 'The jammer stops drones on radio, not those on a fibre. The shotgun is the last chance, close by. The 82 mm mortars have time for one call.',
-            news: state => (state.holding ? `On the square for ${state.holding} of ${book.goal.take} rounds` : 'Get to the square, or stop their drones'),
+            news: state => (!state.canHold ? 'Too few of you to hold the square. Stop their drones' : state.holding ? `On the square for ${state.holding} of ${book.goal.take} rounds` : 'Get to the square, or stop their drones'),
             won: 'The sky is quiet',
             lost: 'They still own the sky',
             reasons: { goal: 'You stood on the square, and they could not get you off it.', broken: 'They have no attack drones left, and the rest have gone.', time: 'It took too long. More drones are on their way to them.' },
