@@ -149,19 +149,23 @@ window.createSheets = ({ teller, faultOf }) => {
         );
     }
 
-    function showOutcome({ operation, isWon, isWithdrawn, people, prisoners, taken, target }, how, news, onClose) {
+    function showOutcome({ operation, sent, isWon, isWithdrawn, people, alliesLost, prisoners, taken, target }, how, news, onClose) {
         const hurt = people.filter(({ fate }) => fate !== 'unhurt');
+        const areOthersUnhurt = hurt.filter(({ id }) => id !== operation.sought).length < sent;
         const place = placeName(operation.target);
         const { name, changes } = words.operation[operation.kind];
         const found = [];
-        if (isWon) found.push(operation.kind === 'killOrCapture' ? words.targetFate[target] : teller.fill(changes, { place }));
+        const isHunt = operation.kind === 'killOrCapture';
+        if (isHunt && !isWithdrawn) found.push(words.targetFate[target]);
+        if (isWon && !isHunt) found.push(teller.fill(changes, { place }));
+        if (alliesLost) found.push(say(alliesLost > 1 ? 'alliesLost' : 'allyLost', { count: number(alliesLost) }));
         if (prisoners) found.push(say(prisoners > 1 ? 'prisonersTaken' : 'prisonerTaken', { count: number(prisoners) }));
         for (const what of taken) found.push(say('vehicleTaken', { what }));
         open(
             element('h1', {}, say(isWon ? 'won' : isWithdrawn ? 'withdrew' : 'lost')),
             paragraph(teller.fill(name, { place }), 'soft'),
             element('ul', { class: 'fates' }, hurt.map(fared => element('li', { class: fared.fate }, faredText(fared)))),
-            paragraph(say(hurt.length ? 'allBack' : 'everybodyBack')),
+            areOthersUnhurt && paragraph(say(hurt.length ? 'allBack' : 'everybodyBack')),
             (found.length || news.length) && [heading(say('whatCame')), element('ul', {}, [...found, ...news].map(text => element('li', {}, text)))],
             how && paragraph(say(how), 'known'),
             element('div', { class: 'go' }, button(say('back'), onClose, 'main'))

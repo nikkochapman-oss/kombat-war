@@ -199,7 +199,7 @@ void write(Json& json, const Campaign& now) {
         pairIf(json, "seems", captive.seems);
         json.close('}');
     });
-    if (picture.tip) json.pair("tip", keyOf(picture.tip->place)).pair("tipFrom", keyOf(picture.tip->source));
+    if (picture.tip) json.pair("tip", keyOf(picture.tip->place)).pair("tipFrom", keyOf(picture.tip->source)).pair("tipDaysOld", picture.day - picture.tip->day);
     json.key("rival").open('{').pair("meetings", picture.rival.meetings).pair("expects", keyOf(picture.rival.expects)).close('}');
     writeList(json, "news", picture.news, [&](const News& news) { write(json, news); });
     if (now.epilogue) write(json.key("epilogue"), *now.epilogue);
@@ -207,9 +207,10 @@ void write(Json& json, const Campaign& now) {
 }
 
 /** What the player learns when a battle is over. Whether somebody left behind is alive is not among it. */
-void writeOutcome(Json& json, const Operation& operation, const BattleResult& result) {
+void writeOutcome(Json& json, const Sortie& sortie, const BattleResult& result) {
     json.open('{').key("operation");
-    write(json, operation);
+    write(json, sortie.operation);
+    json.pair("sent", sortie.people.size()).pair("alliesLost", result.alliesLost);
     json.pair("isWon", result.isWon).pair("isWithdrawn", result.isWithdrawn).pair("target", keyOf(result.target)).pair("prisoners", result.prisoners.size());
     writeList(json, "people", result.people, [&](const Fared& fared) {
         json.open('{').pair("id", fared.id).pair("fate", keyOf(fared.fate));
@@ -301,7 +302,7 @@ std::optional<CommanderPlan> planFrom(Words& words) {
 /** False if there is no battle to which this result could belong. */
 void settleWith(Json& json, const BattleResult& result) {
     const std::optional<Sortie> sortie = campaign->picture.sortie;
-    if (settle(*campaign, result)) writeOutcome(json, sortie->operation, result);
+    if (settle(*campaign, result)) writeOutcome(json, *sortie, result);
     else json.value(false);
 }
 
