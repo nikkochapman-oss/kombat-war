@@ -177,7 +177,7 @@ Client.createAiming = ({ rules, scene, marks, standing, labels, figures, request
         clear();
         marks.ring(at.x, at.z, 0, 12, PAINT.area);
         marks.ring(at.x, at.z, 11.5, 12, PAINT.areaEdge);
-        return { order: `call ${kind} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: 'The tank and the squad set off when you end your turn.' };
+        return { order: `call ${kind} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: 'Your allies set off when you end your turn.' };
     }
 
     /** The chance to hit every enemy in sight with this weapon, by unit id. */

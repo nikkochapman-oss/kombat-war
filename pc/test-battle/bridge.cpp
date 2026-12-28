@@ -68,7 +68,7 @@ void writePath(Json& json, const std::vector<Point>& path) {
 
 void write(Json& json, const Unit& unit) {
     json.open('{').pair("id", unit.id).pair("side", unit.side).pair("kind", keyOf(unit.kind)).at(unit).pair("face", unit.face).pair("aim", unit.aim);
-    json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied);
+    json.pair("name", unit.crew.empty() ? "" : std::string_view(unit.crew[0])).pair("rank", rankNameOf(unit.skill)).pair("allied", unit.isAllied).pair("unarmed", unit.isUnarmed);
     json.pair("uid", unit.uid.value_or(0)).pair("alert", keyOfAlert(alertOf(battle, unit))).pair("loud", unit.loud);
     if (isSoldier(unit)) json.pair("posture", keyOf(unit.posture)).pair("pressure", unit.pressure).pair("pinned", isPinned(unit)).pair("hurt", unit.isHurt).pair("givenUp", unit.hasGivenUp).pair("wild", unit.wild);
     if (unit.men.empty()) {
@@ -130,7 +130,9 @@ void writeState(Json& json) {
     json.close(']').key("casualties").open('[');
     for (const Casualty& casualty : battle.casualties) {
         json.open('{').pair("id", casualty.id).pair("uid", casualty.uid).pair("name", casualty.name).pair("kind", keyOf(casualty.kind)).at(casualty);
-        json.pair("dead", casualty.severity == Severity::Deadly).pair("stable", casualty.isStable).pair("safe", casualty.isSafe).pair("collected", casualty.isCollected).pair("carrier", casualty.carrier).close('}');
+        const bool isStillSought = battle.plan->sought && battle.plan->sought->id == casualty.id && !isErrandDone(battle); // nobody knows yet how he is
+        if (isStillSought) json.pair("sought", true);
+        json.pair("dead", casualty.severity == Severity::Deadly && !isStillSought).pair("stable", casualty.isStable).pair("safe", casualty.isSafe).pair("collected", casualty.isCollected).pair("carrier", casualty.carrier).close('}');
     }
     json.close(']').key("smokes").open('[');
     for (const Smoke& smoke : battle.smokes) json.open('{').at(smoke).pair("r", smoke.r).pair("ttl", smoke.rounds).close('}');

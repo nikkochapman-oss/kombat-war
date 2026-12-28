@@ -111,6 +111,7 @@ def main():
                 frame.wait_for_function(ready, timeout=180_000)
                 if frame.evaluate('Boolean(TestBattle.state.over)'):
                     break
+                assert frame.evaluate('TestBattle.state.side') == 0, 'the player has no turn'
                 frame.evaluate(WALK_OUT)
                 if not frame.evaluate('Boolean(TestBattle.state.over)'):
                     frame.evaluate('TestBattle.endTurn()')

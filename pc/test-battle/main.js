@@ -3,7 +3,6 @@
 /* global Client, Effects, Terrain, useMap, GX, GZ */
 (async () => {
     const { byId } = Client;
-    const PILOT = 5; // uid
     const SAME_SPOT = 5; // metres within which a second tap means yes
     const settings = { mute: false };
     let isFast = false;
@@ -104,7 +103,7 @@
         sector: 'Choose the direction to cover.',
         final: 'Choose where the line runs.',
         suppress: 'Choose the ground to keep under fire.',
-        call: 'Choose a place for the tank and the squad.',
+        call: 'Choose a place for your allies.',
     };
 
     function hintFor() {
@@ -300,14 +299,14 @@
         isBusy = true;
         const before = new Set(state.units.map(unit => unit.id));
         const { distance } = camera.pose;
+        const pilot = current()?.pilot;
         refresh();
         await carryOut(outcome);
         isBusy = false;
         const drone = order.startsWith('launch') && state.units.find(unit => unit.side === 0 && !before.has(unit.id));
         if (drone) selected = drone.id;
         mode = { kind: 'move' };
-        const flyer = order.startsWith('fire') && !unitOf(selected) && state.units.find(unit => unit.uid === PILOT);
-        if (flyer) selected = flyer.id;
+        if (pilot && !unitOf(selected)) selected = pilot;
         refresh();
         if (state.over) return void finish();
         // A long shot has zoomed out to show both ends of it. Come back once the player has seen what it did.
@@ -344,7 +343,8 @@
             ui.banner('The enemy', true);
             await timeline.wait(500);
             await letAct('enemy');
-            if (!state.over) await carryOut(rules.ask('order end'));
+            // The rules pass over the enemy while he has nobody on the field, and then it is the player's turn already.
+            if (!state.over && state.side === 1) await carryOut(rules.ask('order end'));
         }
         ui.banner('');
         isBusy = false;

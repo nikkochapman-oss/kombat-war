@@ -206,7 +206,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
             if (body.tag) labels.remove(body.tag);
             body.tag = null;
             if (!isLyingThere || (!casualty.uid && casualty.dead)) continue;
-            const state = casualty.dead ? 'Dead' : casualty.collected ? 'At the collection point' : casualty.stable ? 'Bleeding stopped' : 'Down, bleeding';
+            const state = casualty.sought ? 'Last seen here' : casualty.dead ? 'Dead' : casualty.collected ? 'At the collection point' : casualty.stable ? 'Bleeding stopped' : 'Down, bleeding';
             const name = casualty.uid ? firstName(casualty.name) : book.kinds[casualty.kind].name;
             const element = Client.element('div', { class: `tag body ${casualty.dead ? 'dead' : ''}` }, name, Client.element('small', {}, state));
             body.tag = labels.add(element, { x: casualty.x, y: surface(casualty.x, casualty.z) + 3, z: casualty.z, anchor: 'translate(-50%, -100%)' });

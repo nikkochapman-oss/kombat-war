@@ -19,8 +19,6 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, opera
         missing: 'left behind on the field',
     };
     const NO_LIMIT = 1000; // rounds, as in TestBattle.cpp
-    const LEADER = 1; // uid
-    const MEDIC = 4;
     const firstName = name => name.split(' ')[0];
     const jobOf = kind => book.kinds[kind].name;
 
@@ -75,7 +73,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, opera
         byId('round').textContent = goal.limit < NO_LIMIT ? `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}` : `Round ${state.turn}`;
         const square = byId('square');
         square.classList.toggle('bad', goal.hold > 0 && !state.mayLeave && state.held > 0);
-        square.classList.toggle('news', Boolean(state.beaten) || state.mayLeave);
+        square.classList.toggle('news', Boolean(state.beaten) || state.mayLeave || state.brokenOff);
         square.textContent = missionOf(state).news(state);
     }
 
@@ -208,7 +206,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, opera
                     }
                 }
                 if (unit.carrying) add({ text: 'Put down', action: { order: `setdown ${unit.id}` } });
-                if (unit.uid === MEDIC || (unit.uid === LEADER && !options.establish.startsWith('Takes'))) add({ text: 'Collection point', note: price(costs.establish), why: options.establish, action: { order: `establish ${unit.id}` } });
+                if (!options.establish.startsWith('Takes')) add({ text: 'Collection point', note: price(costs.establish), why: options.establish, action: { order: `establish ${unit.id}` } });
                 if (unit.drones > 0) add({ text: 'Launch FPV', note: `${price(costs.launch)}, ${unit.drones} left`, why: options.launch, action: { order: `launch ${unit.id}` } });
                 book.postures.forEach(({ id, name, tip }, i) => {
                     const isNow = unit.posture === id;
@@ -233,7 +231,7 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, opera
     }
 
     function showCalls(mode, state) {
-        const CALLS = state.units.some(unit => unit.allied) ? ['Allies: hold here', 'Allies: push here'] : [];
+        const CALLS = state.units.some(unit => unit.allied && !unit.unarmed) ? ['Allies: hold here', 'Allies: push here'] : [];
         byId('calls').replaceChildren(
             ...CALLS.map((text, kind) => {
                 const isOn = mode.kind === 'call' && mode.call === kind;
@@ -287,10 +285,10 @@ Client.createScreen = ({ book, onSelect, onAction, onCall, onEnd, onStart, opera
             element('li', {}, 'A snap shot is cheap. A burst is best against somebody in the open. An aimed shot costs most, and is best far away or against somebody behind cover.'),
             element('li', {}, 'A loaded gun fires at whoever moves in front of it, on both sides. Tags say who is reloading or has fired: that is the moment to cross.'),
             element('li', {}, 'Fire that passes close puts pressure on people. Under pressure they aim and move worse, and in the end they are pinned.'),
-            element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you: Bohdan carries a second NLAW for Taras.'),
-            element('li', {}, 'If Olena goes down, her people may run at the enemy without listening to anybody. A red line shows where each of them will go. Bohdan can call one back if he comes before him in the order, and it takes his whole turn.'),
+            element('li', {}, 'Magazines run out. Everybody changes an empty one at the start of his turn, which costs points. Spare rounds can be handed to somebody right beside you.'),
+            element('li', {}, 'If a good leader goes down, the others may run at the enemy without listening to anybody. A red line shows where each of them will go. Another leader can call one back if he comes before him in the order, and it takes his whole turn.'),
             element('li', {}, 'Somebody who is down bleeds. The rear collection point is far back, and whoever gets there is safe for good. The medic can set up others further forward, where the bleeding stops, but the enemy takes such a point if he gets to it and nobody defends it. If the medic is down, the leader can do it.'),
-            element('li', {}, 'Where a tank and a squad are next to you, they think for themselves. You can only call to them.')
+            element('li', {}, 'Allies beside you think for themselves. You can only call to them.')
         ),
         element('p', {}, 'Mouse: left button to choose and act, drag to move the map, wheel to zoom, right button to turn. Keys: W A S D, Q and E to turn, Tab for the next person, Enter to end the turn, Esc to cancel. Phone: drag, pinch, twist; hold a finger on somebody to read about him.'),
     ];

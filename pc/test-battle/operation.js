@@ -7,13 +7,15 @@ window.askForOperation = () => {
         window.addEventListener('message', ({ source, data }) => {
             if (source !== window.parent || !data?.order) return;
             const { order, mission, words } = data;
+            const isHold = mission.id === 'hold';
+            const news = ({ brokenOff, mayLeave, held }) => {
+                if (brokenOff) return words.leaving;
+                if (mayLeave) return isHold ? words.mayGo : words.getOut;
+                return isHold && held ? words.theyAreOnIt.replace('{count}', held) : mission.task;
+            };
             resolve({
                 line: `operation ${order}`,
-                mission: {
-                    ...mission,
-                    news: ({ brokenOff, mayLeave }) => (brokenOff ? words.leaving : mayLeave ? words.getOut : mission.task),
-                    reasons: words.reasons,
-                },
+                mission: { ...mission, news, reasons: words.reasons },
                 words,
                 /** Back to the campaign. Without a result the battle has not been decided, and can be fought again. */
                 close: result => tell({ result: result || null }),
