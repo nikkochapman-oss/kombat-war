@@ -164,8 +164,9 @@
     }
 
     function fitDock() {
-        const height = window.innerHeight - byId('dock').getBoundingClientRect().top;
-        if (height === viewport.dock) return;
+        const dock = byId('dock');
+        const height = window.innerHeight - dock.getBoundingClientRect().top;
+        if (height === viewport.dock || dock.classList.contains('folded')) return; // the map must not slip away under a finger
         viewport.dock = height;
         camera.apply();
     }
@@ -254,6 +255,7 @@
 
     function showPlan(next) {
         plan = next;
+        if (next?.order && !isMouse) panel.fold(true); // a finger has to say yes, and should see where
         if (!next) panel.hint(hintFor());
         else panel.hint(next.why || next.words || hintFor(), Boolean(next.why || next.isRisky));
     }

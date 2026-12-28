@@ -46,6 +46,7 @@
         yes: { lines: ['M4 13l5.5 5.5 11-13'] },
         no: { lines: ['M5 5l14 14M19 5l-14 14'] },
         back: { lines: ['M20 12h-15M10.5 6l-6 6 6 6'] },
+        unfold: { lines: ['M4 15.5l8-8 8 8'] },
         // only when it applies
         reload: { lines: ['M8 3h7c0 7 1 12 3 17l-6 2c-3-6-4-12-4-19z', 'M8.5 7h6.5M9 11h6.5'] },
         dig: { lines: ['M12 2.5v10M8.5 2.5h7M7.5 12.5h9v3c0 3-2 5-4.5 6.5c-2.5-1.5-4.5-3.5-4.5-6.5z'] },

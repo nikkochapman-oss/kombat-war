@@ -82,6 +82,7 @@ def begin(page, picture, tap, options):
     page.wait_for_timeout(700)
     if options.phone:
         picture('preview')
+        assert page.evaluate("document.getElementById('dock').classList.contains('folded')"), 'the panel is in the way of the map'
         tap(spot['x'], spot['y'])
     page.wait_for_function(IDLE)
     assert page.evaluate('!(TestBattle.state.units.find(unit => unit.uid === 1)?.points >= 12)'), 'the leader has not moved'

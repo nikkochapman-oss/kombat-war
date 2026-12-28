@@ -10,38 +10,48 @@ Client.createPanel = ({ book, onAction }) => {
     const { firstName } = book;
     const left = unit => Math.floor(unit.points + 0.05);
 
+    /** Is something chosen that needs a place on the map next? */
+    const isPlacing = ({ kind }) => ['fire', 'sector', 'final', 'suppress', 'call', 'callfire'].includes(kind);
+
+    /** On a phone the map needs the room while a place is chosen: only what has been chosen stays, and a way back to the rest. See style.css. */
+    const fold = isFolded => byId('dock').classList.toggle('folded', isFolded);
+
     // ── The line that explains ──
 
-    let standing = { text: '', isBad: false }; // what it says while nothing is pointed at
-
-    function write({ text, isBad }) {
-        const node = byId('hint');
-        node.textContent = text || '';
+    function write(node, text, isBad) {
+        node.textContent = text;
         node.classList.toggle('bad', isBad);
     }
 
     function hint(text, isBad = false) {
-        standing = { text, isBad };
-        write(standing);
+        write(byId('hint'), text || '', isBad);
+        hush();
     }
+
+    /** Lies over the line, so that no button moves away while somebody points at it. */
+    function tell(text, isBad) {
+        write(byId('about'), text, isBad);
+        byId('about').hidden = false;
+    }
+    const hush = () => (byId('about').hidden = true);
 
     /** Pointing at something, or holding a finger on it, tells its name, what it costs and why it is not possible now. */
     function explain(node, { name, cost, orMore, tip, why }) {
         const price = cost ? `, ${cost} AP${orMore ? ' or more' : ''}` : '';
-        const words = { text: `${name}${price}. ${why || tip || ''}`.trim(), isBad: Boolean(why) };
+        const say = () => tell(`${name}${price}. ${why || tip || ''}`.trim(), Boolean(why));
         let timer = 0;
         let isHeld = false;
-        node.addEventListener('pointerenter', ({ pointerType }) => pointerType === 'mouse' && write(words));
+        node.addEventListener('pointerenter', ({ pointerType }) => pointerType === 'mouse' && say());
         node.addEventListener('pointerleave', ({ pointerType }) => {
             clearTimeout(timer);
-            if (pointerType === 'mouse') write(standing);
+            if (pointerType === 'mouse') hush();
         });
         node.addEventListener('pointerdown', ({ pointerType }) => {
             isHeld = false;
             if (pointerType === 'mouse') return;
             timer = setTimeout(() => {
                 isHeld = true;
-                write(words);
+                say();
             }, HELD_AFTER);
         });
         node.addEventListener('pointerup', () => clearTimeout(timer));
@@ -57,9 +67,10 @@ Client.createPanel = ({ book, onAction }) => {
     /** `name` is said and read out, and `word` written on it, if anything. */
     function control(look, choice, ...content) {
         const { name, word, count, why, isOn, action, role } = choice;
+        const isAimed = isOn && isPlacing(action); // it waits for a place on the map
         const node = element(
             'button',
-            { type: 'button', class: `${look} ${isOn ? 'on' : ''}`, 'aria-label': name, 'aria-disabled': why ? 'true' : null, role, 'aria-checked': role && String(Boolean(isOn)) },
+            { type: 'button', class: [look, isOn && 'on', isAimed && 'aimed'].filter(Boolean).join(' '), 'aria-label': name, 'aria-disabled': why ? 'true' : null, role, 'aria-checked': role && String(Boolean(isOn)) },
             ...content,
             word ? element('span', { class: 'word' }, word) : null,
             count === undefined ? null : element('span', { class: 'count' }, count),
@@ -103,7 +114,8 @@ Client.createPanel = ({ book, onAction }) => {
         const metres = Math.floor(unit.left);
         const lines = isPerson ? [pips(unit), element('span', {}, `walks ${metres} m, ${book.moodOf(unit)}`)] : [element('span', {}, `${metres} m left`)];
         if (trouble.length) lines.push(element('span', { class: 'warn' }, trouble.join(', ')));
-        return who.replaceChildren(title, ...(isPerson && options ? [stance(unit, options)] : []), element('div', { class: 'shape' }, ...lines));
+        const unfold = control('unfold', { name: 'Show the rest', tip: 'Nothing has been ordered yet.', action: BACK }, picture('unfold'));
+        return who.replaceChildren(title, ...(isPerson && options ? [stance(unit, options)] : []), unfold, element('div', { class: 'shape' }, ...lines));
     }
 
     // ── The weapon in his hands ──
@@ -226,6 +238,7 @@ Client.createPanel = ({ book, onAction }) => {
     /** `mode` is what the next tap on the field will mean, `options` what the chosen unit can do, or nothing. */
     function show(unit, options, mode, state, isWaiting) {
         known = { unit: unit?.id, options };
+        fold(isPlacing(mode));
         showWho(unit);
         const blocks = [];
         if (options) {
@@ -242,5 +255,5 @@ Client.createPanel = ({ book, onAction }) => {
         byId('radio-set').hidden = !keys.length;
     }
 
-    return { show, showWho, hint };
+    return { show, showWho, hint, fold };
 };

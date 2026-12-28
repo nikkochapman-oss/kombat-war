@@ -19,6 +19,6 @@ Every kind has a place, a shape and a picture of its own. Colour helps, but no k
 - What he cannot do now is pale, and says why when it is touched. What does not apply is missing.
 - One line under the panel tells the name, the price in words and what it is for: when the mouse points at something, or when a finger stays on it for half a second. Holding does not give the order.
 - What is chosen is filled dark. An ally who waits for a call makes the key for "push" pulse.
-- On a phone everything breaks into rows. Nothing in the panel is to be found only by sliding it sideways.
+- On a phone everything breaks into rows. Nothing in the panel is to be found only by sliding it sideways. While he chooses a place on the map, everything folds away except what he has chosen, the line that explains, the radio and "End turn". An arrow beside the name brings the rest back, and nothing is ordered by it.
 
 **The pictures** are outlines in one weight of line (1.7 on a square of 24), round ends, no shading, no faces. The ground that something covers is a pale area in the colour of the line. They are our own, as paths in `pictures.js`, which can be used in Unreal as SVG files.
