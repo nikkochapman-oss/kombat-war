@@ -224,7 +224,7 @@ Plan crossUnderDrones() {
     plan.restsOnDrones = true;
     plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}};
     addGroup(plan.forces[0], GROUP, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {440, 853}, {421, 846}});
-    addTrenches(plan, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {421, 846}, {456, 806}, {478, 786}, {452, 768}, {474, 752}, {505, 757}, {490, 728}, {514, 726}, {478, 706}});
+    addTrenches(plan, {{436, 847}, {428, 848}, {445, 848}, {452, 846}, {421, 846}, {456, 806}, {478, 786}, {452, 768}, {478, 744}, {505, 751}, {490, 728}, {514, 726}, {478, 706}});
     plan.works.push_back({{440, 853}, WorkKind::Dugout, 0, 0});
 
     plan.bands = {{Way::Fly, {}}, {Way::Defend, {}}};

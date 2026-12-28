@@ -86,7 +86,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
         const { goal } = book;
         byId('round').textContent = goal.limit < NO_LIMIT ? `Round ${Math.min(state.turn, goal.limit)} of ${goal.limit}` : `Round ${state.turn}`;
         const square = byId('square');
-        square.classList.toggle('bad', goal.hold > 0 && !state.mayLeave && state.held > 0);
+        square.classList.toggle('bad', !state.canHold || (goal.hold > 0 && !state.mayLeave && state.held > 0));
         square.classList.toggle('news', Boolean(state.beaten || (goal.take && state.holding)) || state.mayLeave);
         square.textContent = missionOf(state).news(state);
     }
