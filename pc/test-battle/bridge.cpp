@@ -144,7 +144,7 @@ void writeState(Json& json) {
     if (mission == TestMission::Assault) {
         const auto left = std::ranges::count_if(battle.units, [](const Unit& unit) { return unit.side == 1 && isFighting(unit) && !kindOf(unit).air; });
         std::size_t sent = battle.plan->forces[1].size();
-        for (const Wave& wave : battle.plan->waves) sent += wave.round <= battle.turn ? wave.units.size() : 0;
+        for (const Wave& wave : battle.plan->waves) sent += wave.round < battle.turn || (wave.round == battle.turn && battle.side == 1) ? wave.units.size() : 0; // this round's comes after the player's turn
         json.pair("beaten", std::max(0, static_cast<int>(sent) - static_cast<int>(left)));
     }
     json.key("away").open('[');

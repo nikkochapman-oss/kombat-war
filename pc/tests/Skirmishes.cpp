@@ -93,6 +93,7 @@ int main(int count, char** arguments) {
         add("able", Player::Able);
         if (mission == TestMission::Hold) add("leaving", Player::Leaving);
         if (mission == TestMission::Drones) add("wary", Player::Wary);
+        if (mission == TestMission::Assault) add("late", Player::Late);
         add("passive", Player::Passive);
         add("clumsy", Player::Clumsy);
     }

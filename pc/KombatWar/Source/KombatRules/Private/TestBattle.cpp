@@ -54,8 +54,8 @@ void addEnemies(std::vector<PlannedUnit>& units, int skill, int band, std::initi
 }
 
 /** One of the enemy's people who flies drones of this kind. */
-void addPilot(std::vector<PlannedUnit>& units, Point at, KindId drone, int count) {
-    addEnemies(units, SEASONED, 1, {{at, RuRifle}});
+void addPilot(std::vector<PlannedUnit>& units, Point at, int band, KindId drone, int count) {
+    addEnemies(units, SEASONED, band, {{at, RuRifle}});
     units.back().kit = kitOf(RuRifle);
     units.back().kit->drones = DroneLoad{drone, count};
 }
@@ -142,7 +142,7 @@ Plan takeTheSquare() {
     plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}, {BatteryId::Howitzers155, 0, REGULAR, 1}};
     addGroup(plan.forces[0], GROUP, {{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}});
 
-    plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}}; // back to the east, away from the attack
+    plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}, {Way::Infiltrate, {{385, 668}}}, {Way::Fly, {}}}; // those who defend go back to the east, away from the attack
     addAllies(plan, {{{352, 693}, T64}, {{347, 700}, UaLeader}, {{347, 707}, UaRifle}, {{347, 714}, UaGunner}, {{348, 721}, UaRifle}, {{353, 724}, UaRifle}});
     std::vector<PlannedUnit>& enemies = plan.forces[1];
     addEnemies(enemies, CONSCRIPT, 1, {{{446, 712}, RuRifle}, {{470, 748}, RuRifle}, {{504, 742}, RuRifle}, {{526, 746}, RuRifle}, {{560, 740}, RuRifle}});
@@ -155,7 +155,11 @@ Plan takeTheSquare() {
     addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {438, 738}}); // for those who fall back, and two that stand empty
     Wave help{4, {}};
     addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
-    plan.waves = {help};
+    Wave round{4, {}, true}, eyes{7, {}, true}; // whoever leaves him alone is looked for: first on foot round the north, then from above
+    addEnemies(round.units, SEASONED, 4, {{{452, 522}, RuRifle}, {{460, 520}, RuGunner}, {{444, 520}, RuRifle}});
+    addPilot(eyes.units, {620, 640}, 5, Quad, 2);
+    addPilot(eyes.units, {628, 636}, 5, Ghoul, 3);
+    plan.waves = {help, round, eyes};
     return plan;
 }
 
@@ -223,9 +227,9 @@ Plan crossUnderDrones() {
 
     plan.bands = {{Way::Fly, {}}, {Way::Defend, {}}};
     std::vector<PlannedUnit>& enemies = plan.forces[1];
-    addPilot(enemies, {430, 537}, Quad, 2);
-    addPilot(enemies, {420, 537}, Fpv, 3);
-    addPilot(enemies, {362, 532}, Ghoul, 3);
+    addPilot(enemies, {430, 537}, 1, Quad, 2);
+    addPilot(enemies, {420, 537}, 1, Fpv, 3);
+    addPilot(enemies, {362, 532}, 1, Ghoul, 3);
     addEnemies(enemies, CONSCRIPT, 2, {{{512, 684}, RuRifle}});
     addEnemies(enemies, RESERVIST, 2, {{{402, 584}, RuRifle}, {{446, 572}, RuRifle}});
     for (PlannedUnit& enemy : enemies) enemy.isGuard = enemy.holdsFire = true;

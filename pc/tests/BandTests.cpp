@@ -129,6 +129,30 @@ TEST("allies who are called somewhere all go at once, machine gun and tank too")
     }
 }
 
+TEST("a tank that is called sets off in the same round, though nobody has found the enemy yet") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Assault, 1);
+    const Unit& tank = *std::ranges::find(battle.units, KindId::T64, &Unit::kind);
+    const Point start = tank;
+    applyOrder(battle, order::Call{{Call::Push, {440, 740}}}); // out of sight from where it stands, so that it has to drive
+    for (Commander allies(Commander::Whose::Allies); allies.step(battle);) {}
+    CHECK(gap(tank, start) > 20);
+}
+
+TEST("whoever is left alone uses the time, and whoever is attacked needs his people elsewhere") {
+    for (const bool isAttacked : {false, true}) {
+        Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Assault, 1);
+        const auto enemies = [&] { return std::ranges::count(battle.units, 1, &Unit::side); };
+        const auto begun = enemies();
+        const Wave& last = battle.plan->waves.back();
+        const int end = last.round;
+        CHECK(last.isAnswerToQuiet);
+        if (isAttacked) std::ranges::find(battle.units, true, &Unit::isAllied)->x += 60;
+        while (battle.turn <= end) applyOrder(battle, order::End{});
+        CHECK(enemies() == begun + (isAttacked ? 1 : 6)); // his carrier comes either way
+        CHECK((battle.plan->waves.size() == 1) == isAttacked);
+    }
+}
+
 TEST("allies whom nobody has called let the enemy come close, and their tank does not win the battle alone") {
     const auto [x, z] = openField();
     for (const bool isCalled : {false, true}) {

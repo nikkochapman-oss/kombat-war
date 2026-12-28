@@ -261,6 +261,7 @@ struct PlannedUnit : Point {
 struct Wave {
     int round = 0;
     std::vector<PlannedUnit> units;
+    bool isAnswerToQuiet = false;      // stays away if the player has attacked by then: he who is left alone uses the time
 };
 /** A part of a map, in metres. */
 struct Area {

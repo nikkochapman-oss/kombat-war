@@ -13,6 +13,7 @@ using namespace kombat;
 namespace {
 
 constexpr Point LEFT_OF_THE_SQUARE = {460, 750};
+constexpr Point BEHIND_THE_HOUSES = {355, 708}; // where the group of Assault begins
 
 Point ahead(Point from, double face, double metres) { return {from.x + std::sin(face) * metres, from.z - std::cos(face) * metres}; }
 
@@ -21,19 +22,25 @@ bool isOwn(const Unit& unit) { return unit.uid && unit.side == 0 && !unit.isAlli
 /** Leads the group as a careful person might, within the limits of a computer. */
 class Leader {
 public:
-    Leader(Battle& played, TestMission mission, Player player) : battle(played), leavesAtOnce(player == Player::Leaving), isWary(player == Player::Wary) {
+    Leader(Battle& played, TestMission mission, Player player) : battle(played), leavesAtOnce(player == Player::Leaving), isWary(player == Player::Wary), isWaiting(player == Player::Late) {
         std::vector<Band>& bands = battle.plan->bands;
         const bool usesDrones = mission == TestMission::Drones; // his pilots work together as the enemy's do
         if (usesDrones) bands.push_back({Way::Fly, {}});
-        bands.push_back(bandFor(mission));
+        bands.push_back(isWaiting ? Band{Way::Defend, {BEHIND_THE_HOUSES}} : bandFor(mission));
         for (Unit& unit : battle.units) {
             if (isOwn(unit)) unit.band = static_cast<int>(bands.size()) - (usesDrones && unit.flies);
         }
-        if (mission == TestMission::Assault) applyOrder(battle, order::Call{{Call::Push, battle.goal}});
+        if (mission == TestMission::Assault) applyOrder(battle, order::Call{isWaiting ? Call{Call::Hold, BEHIND_THE_HOUSES} : Call{Call::Push, battle.goal}});
         if (mission == TestMission::Hold) applyOrder(battle, order::Call{{Call::Hold, LEFT_OF_THE_SQUARE}});
     }
 
     void beginTurn() {
+        constexpr int LATE = 9; // rounds
+        if (isWaiting && battle.turn > LATE) {
+            isWaiting = false;
+            battle.plan->bands.back() = bandFor(TestMission::Assault);
+            applyOrder(battle, order::Call{{Call::Push, battle.goal}});
+        }
         if (isGoing()) {
             battle.plan->bands.back() = {Way::Withdraw, {isRaid(battle) ? Point{650, 800} : Point{500, 882}}};
             recallDrones();
@@ -131,7 +138,7 @@ private:
     }
 
     Battle& battle;
-    bool leavesAtOnce, isWary;
+    bool leavesAtOnce, isWary, isWaiting;
 };
 
 /** Everybody goes the same way at once, wherever it leads. */
@@ -163,9 +170,9 @@ int struckByDrones(const std::vector<Event>& events) {
 } // namespace
 
 std::vector<int> play(Battle& battle, TestMission mission, Player player, int lastRound, int* hitByDrones) {
-    const bool isAble = player == Player::Able || player == Player::Leaving || player == Player::Wary;
+    const bool isLeading = player != Player::Passive && player != Player::Clumsy;
     std::optional<Leader> leader;
-    if (isAble) leader.emplace(battle, mission, player);
+    if (isLeading) leader.emplace(battle, mission, player);
     Commander everybody, allies(Commander::Whose::Allies);
     const auto size = std::ranges::count_if(battle.units, isOwn);
     std::vector<int> fallen;
@@ -175,7 +182,7 @@ std::vector<int> play(Battle& battle, TestMission mission, Player player, int la
     };
     beginTurn();
     while (!battle.over && battle.turn <= lastRound) {
-        Commander& commander = isAble || battle.side == 1 ? everybody : allies;
+        Commander& commander = isLeading || battle.side == 1 ? everybody : allies;
         if (const std::optional<Outcome> outcome = commander.step(battle)) {
             if (hitByDrones && battle.side == 1) *hitByDrones += struckByDrones(outcome->events);
             continue;
