@@ -71,7 +71,7 @@ Then comes one last big operation: an assault on the best place he has left if w
 | Raid | Two or three guards who expect nobody, round his guns, or else his pilots, or a carrier. The others come from round 13 on | It is destroyed. Then everybody has to get out |
 | A look | The same guards | Somebody has had the middle in sight for two rounds, and they are out |
 | Kill or capture | The same, round the bed of the important man, or an empty one if the tip was wrong | He is dead, and they are out |
-| Rescue | One of ours, or a pilot of brigade's, lies halfway between us and them | He has been carried out |
+| Rescue | One of ours, or a pilot of brigade's, lies halfway between us and them | He has been carried out, or nobody is left to keep us from him |
 | Snatch, break out | No battle yet, on paper only | |
 
 - **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
@@ -82,7 +82,7 @@ Then comes one last big operation: an assault on the best place he has left if w
 What the battle cannot do yet, so that nothing is made up:
 
 - Nobody gives up by himself and nobody can be taken alive, so battles bring no prisoners, and the important man is killed or gets away. No vehicle can be taken.
-- His guns do not fire. Neighbours with a task of their own are not there, and nobody calls for help.
+- His guns do not fire. Neighbours with a task of their own are not there, and nobody calls for help, so the page does not speak of them.
 - The vehicle has a crew of brigade's, led by the computer. Ours do not sit in it.
 - Two people who do not get on fight as if they were strangers. Leadership counts through rank and traits only.
 - There is no Javelin: one from the store is an NLAW. Home-made drones fly like the others with a radio.
@@ -103,7 +103,22 @@ What the battle cannot do yet, so that nothing is made up:
 
 Nobody got stuck, and no morning had fewer than three operations. No ending was commoner than 5% with Careful and 13% with Greedy, of 400 each. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face.
 
-Real battles cost far more than the guesses on paper before them, which said one or two dead in a campaign. Most of them fall in battles that are lost: whoever goes down there seldom gets home. Breaking off once a third of the team is down, and not half, hardly saves anybody. So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones.
+### Where the losses come from
+
+28 December 2026, 60 campaigns each, all battles fought by the computer. "Ours" are the named people of the company, and nobody else.
+
+| Player | Ours dead at the end | Missing or prisoners | Crippled | Brigade's soldiers lost, of those who came along |
+| --- | --- | --- | --- | --- |
+| Careful | 10.7 | 2.4 | 0.8 | 9 of 25 |
+| Greedy | 20.2 | 7.7 | 1.2 | 25 of 44 |
+
+- **A few battles do it.** In more than half of the careful player's battles nobody is lost for good. Two of his twelve cost three people or more, and seven tenths of all losses.
+- **Half of the dead die at once**, the other half bleed to death. A computer player who runs to everybody who is down saves nobody on balance: more helpers fall, and more are left behind.
+- **Fewer enemies hardly help.** With a quarter fewer the careful player still loses 10.1.
+- **How the battle is led matters most.** If our people stop 100 m away, lie down and fire while brigade's soldiers go in, the careful player loses 7.5 and the greedy one 8.7. Brigade then loses 15 and 34.
+- **Milder wounds.** Half as many deadly hits on ours, and two rounds more until somebody bleeds to death, bring the careful player to 7.9 and the greedy one to 16.5.
+
+So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones. None of this has been changed yet.
 
 ### The battles
 
