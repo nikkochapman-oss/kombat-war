@@ -8,6 +8,7 @@
 #include "Testing.h"
 
 using namespace kombat;
+using district::Weather;
 using enum SoldierTrait;
 
 namespace {
