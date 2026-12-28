@@ -91,14 +91,30 @@ What the battle cannot do yet, so that nothing is made up:
 
 ## Last simulation
 
-`kombat-district 400`, 27 December 2026. The battles are fought on paper, so this compares players and says nothing about how hard the real ones are.
+27 December 2026, on paper with `kombat-district 400` and with every battle fought by the computer with `kombat-district 100 real`. The computer leads our people less well than a careful person would.
 
-| Player | Front holds | Days | Battles | Places held of 16 | Dead | Different endings in 400 | Commonest ending |
+| Player | Front holds, on paper | Front holds, fought | Days | Battles | Won, fought | Places held of 16 | Dead |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Careful | 49% | 13 | 13 | 10.7 | 1.4 | 251 | 2% |
-| Greedy | 46% | 12 | 12 | 12.6 | 2.3 | 175 | 8% |
-| Raider | 37% | 15 | 15 | 7.3 | 1.5 | 150 | 10% |
-| Passive | 22% | 15 | 2 | 7.9 | 0.7 | 37 | 17% |
-| Random | 0% | 15 | 4 | 7.2 | 0.4 | 112 | 9% |
+| Careful | 36% | 52% | 15 | 12 | 78% | 9.8 | 11 |
+| Greedy | 45% | 55% | 13 | 13 | 56% | 12.4 | 21 |
+| Raider | 30% | 26% | 16 | 13 | 75% | 7.2 | 12 |
+| Passive | 24% | 19% | 16 | 2 | 39% | 7.5 | 6 |
+| Random | 1% | 1% | 16 | 4 | 55% | 7.1 | 2 |
 
-Nobody got stuck, and no morning had fewer than three operations. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face. A young soldier with five to seven battles behind him is elite in 24% (Greedy) to 46% (Raider) of all cases. Before the rules on raids and on young soldiers, Raider held the front in 19% and Passive in 24%, and with Careful 85% of the young ones became elite.
+Nobody got stuck, and no morning had fewer than three operations. No ending was commoner than 5% with Careful and 13% with Greedy, of 400 each. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face.
+
+Real battles cost far more than the guesses on paper before them, which said one or two dead in a campaign. Most of them fall in battles that are lost: whoever goes down there seldom gets home. Breaking off once a third of the team is down, and not half, saves nobody in these figures. So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones.
+
+### The battles
+
+`kombat-battles 200`: the share that the computer wins, fought and on paper, with orders from simulated campaigns. None was stuck. A place is weak, usual or strong as a report would call it.
+
+| Operation | Weak | Usual | Strong | Rounds |
+| --- | --- | --- | --- | --- |
+| Assault | 82%, paper 88% | 79%, paper 61% | 52%, paper 47% | 7 to 9 |
+| Hold | only 3 of them | 79%, paper 73% (66 battles) | 44%, paper 36% | 9 to 14 |
+| Raid | 74%, paper 76% | 84%, paper 77% | 69%, paper 82% | 12 to 13 |
+| A look | 68%, paper 93% (28 battles) | 95%, paper 86% | 96%, paper 86% | 10 to 14 |
+| Rescue | 78%, paper 86% | 90%, paper 84% | 91%, paper 89% | 12 to 13 |
+
+Kill or capture is won in about one of ten, fought and on paper, because the man is seldom there. When he is, the computer gets him in six of ten.

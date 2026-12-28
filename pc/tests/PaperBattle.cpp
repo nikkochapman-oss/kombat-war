@@ -12,11 +12,11 @@ namespace {
 using enum OperationKind;
 
 constexpr int A_SOLDIER = 24;                      // what one of our regulars is worth, against 10 for one of the enemy's
-constexpr int ALLY_STORMS = 15, ALLY_HOLDS = 5;    // a soldier of brigade beside us
+constexpr int ALLY_STORMS = 25, ALLY_HOLDS = 5;    // a soldier of brigade beside us
 constexpr int VEHICLE = 140;                       // that came along
-constexpr int VEHICLE_COMES = 80;                  // what each of his counts more when we hold a place
+constexpr int VEHICLE_COMES = 40;                  // what each of his counts more when we hold a place
 constexpr int IS_READY_FOR_US = 120;               // percent of the enemy's strength when he has learned what we like to do
-constexpr int STORMING = 190, HOLDING = 135;       // percent: so much stronger he has to be, or we, for an even fight
+constexpr int STORMING = 215, HOLDING = 170;       // percent: so much stronger he has to be, or we, for an even fight
 constexpr int MOST_ROCKETS = 2, MOST_DRONES = 4;   // used in one battle
 constexpr std::size_t FULL_TEAM = 6;
 
@@ -32,7 +32,7 @@ struct Course {
     int unseen = 0, brokenOff = 0;                 // when we do not win
 };
 constexpr EnumArray<OperationKind, Course> COURSES = {{{
-    {0, 32, 86, 39, 21, 0, 44}, {0, 23, 90, 64, 35, 0, 32}, {85, 17, 63, 9, 12, 82, 51}, {80, 17, 63, 9, 12, 82, 51}, {98, 3, 21, 2, 14, 94, 14}, {70, 32, 87, 5, 5, 60, 55}, {65, 30, 70, 10, 12, 30, 45}, {94, 6, 19, 5, 9, 80, 7}}}};
+    {0, 33, 83, 41, 23, 0, 54}, {0, 26, 92, 65, 37, 0, 30}, {85, 17, 63, 9, 12, 82, 51}, {80, 17, 63, 9, 12, 82, 51}, {98, 3, 21, 2, 14, 94, 14}, {70, 32, 87, 5, 5, 60, 55}, {65, 30, 70, 10, 12, 30, 45}, {94, 6, 19, 5, 9, 80, 7}}}};
 
 int rocketsIn(const Stores& stores) { return stores[Supply::Rpg7] + stores[Supply::M72] + stores[Supply::Javelin]; }
 int dronesIn(const Stores& stores) { return stores[Supply::HomeMadeFpv] + stores[Supply::RadioFpv] + stores[Supply::FibreFpv]; }
@@ -81,7 +81,7 @@ int chanceOf(const BattleOrder& order) {
 
 /** Whoever goes down in a battle that is lost seldom gets home. After a small operation, which leaves nobody of ours on the field, some stay behind even if it went well. */
 Fate rollFate(std::uint32_t& rng, OperationKind kind, bool isWon) {
-    constexpr std::array<int, 5> WON_THE_GROUND = {21, 39, 7, 33, 0}, DONE_AND_GONE = {16, 17, 3, 44, 20}, LOST = {2, 5, 1, 54, 38};
+    constexpr std::array<int, 5> WON_THE_GROUND = {20, 41, 8, 31, 0}, DONE_AND_GONE = {16, 17, 3, 44, 20}, LOST = {2, 5, 1, 54, 38};
     return static_cast<Fate>(pickByWeight(rng, !isWon ? LOST : isBig(kind) ? WON_THE_GROUND : DONE_AND_GONE) + 1);
 }
 
@@ -134,7 +134,7 @@ BattleResult fightOnPaper(const BattleOrder& order) {
     for (int i = 0; i < whoComes(order).soldiers; i++) result.soldiersLost += happens(rng, beaten);
     result.vehiclesLost = isBeaten && isBig(order.kind) ? order.enemy.vehicles : 0;
     result.dronesLost = isBeaten && isBig(order.kind) ? order.enemy.drones : 0;
-    result.alliesLost = percentOf(order.kind == Hold ? 12 : isBeaten ? 29 : 79, order.allies);
+    result.alliesLost = percentOf(order.kind == Hold ? 15 : isBeaten ? 30 : 87, order.allies);
     use(result.used, order.stores, {Supply::Ammunition}, isBig(order.kind) || !isBeaten ? between(rng, 1, 2) : between(rng, 0, 1));
     use(result.used, order.stores, {Supply::M72, Supply::Rpg7, Supply::Javelin}, between(rng, 0, isBig(order.kind) ? MOST_ROCKETS : 1));
     use(result.used, order.stores, {Supply::HomeMadeFpv, Supply::RadioFpv, Supply::FibreFpv}, between(rng, 0, MOST_DRONES));
