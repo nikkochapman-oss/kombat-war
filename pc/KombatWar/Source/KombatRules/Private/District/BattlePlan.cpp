@@ -465,7 +465,7 @@ private:
         guard(field.middle, 95);
     }
 
-    /** Somebody lies between the lines. The enemy is close to him, and does not know it yet. */
+    /** Somebody lies between the lines, or several of them close together. The enemy is near, and does not know it yet. */
     void rescue() {
         plan.goal.limit = SHORT_VISIT;
         const Point from = sneakIn();
@@ -475,15 +475,17 @@ private:
         plan.goal.r = 10;
         plan.goal.name = "where he was last seen";
         plan.errand = Errand::Fetch;
-        Casualty sought{at, 0, static_cast<int>(order.people.size()) + 1, KindId::UaPilot, soughtName(), order.sought && !order.isSoughtAlive ? Severity::Deadly : Severity::Serious};
-        sought.isStable = true; // whoever has lasted until now will last for another hour
-        plan.sought = std::move(sought);
+        for (const Sought& sought : order.sought) leaveThere(field.nearest(at), KindId::UaRifle, sought.name, sought.isAlive ? Severity::Serious : Severity::Deadly);
+        if (!order.sought.empty()) return;
+        const NameLists& names = namesOf(Faction::UA);
+        leaveThere(at, KindId::UaPilot, std::string(pick(rng, names.first)) + ' ' + std::string(pick(rng, names.last)), Severity::Serious);
     }
 
-    std::string soughtName() {
-        if (order.sought) return order.soughtName;
-        const NameLists& names = namesOf(Faction::UA);
-        return std::string(pick(rng, names.first)) + ' ' + std::string(pick(rng, names.last));
+    /** Whoever has lasted until now will last for another hour. */
+    void leaveThere(Point at, KindId kind, const std::string& name, Severity severity) {
+        Casualty sought{at, 0, static_cast<int>(order.people.size() + plan.sought.size()) + 1, kind, name, severity};
+        sought.isStable = true;
+        plan.sought.push_back(std::move(sought));
     }
 
     const BattleOrder& order;

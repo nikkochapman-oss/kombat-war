@@ -22,6 +22,8 @@ bool isRaid(const Battle& battle) { return battle.plan && std::ranges::any_of(ba
 
 bool isErrandDone(const Battle& battle) { return battle.plan && battle.plan->errand && battle.errandRounds >= (battle.plan->errand == Errand::Look ? LONG_LOOK : 1); }
 
+bool isSought(const Battle& battle, const Casualty& casualty) { return battle.plan && std::ranges::find(battle.plan->sought, casualty.uid, &Casualty::uid) != battle.plan->sought.end(); }
+
 void runErrand(Battle& battle) {
     if (!battle.plan || !battle.plan->errand) return;
     const Errand errand = *battle.plan->errand;
@@ -30,8 +32,8 @@ void runErrand(Battle& battle) {
             const bool canTell = unit.pilot ? kindOf(unit).camera >= GOOD_CAMERA : isOwnPerson(unit) && !isFlying(battle, unit);
             return canTell && unit.side == 0 && gap(unit, battle.goal) < LOOKS_FROM && clear(battle, unit, eyeOf(unit), battle.goal, 1);
         }
-        const Casualty* sought = battle.plan->sought ? findCasualty(battle, battle.plan->sought->id) : nullptr;
-        return isOwnPerson(unit) && (errand == Errand::Search ? gap(unit, battle.goal) < battle.goal.r : sought && gap(unit, *sought) < AT_HIS_SIDE);
+        const auto isWithHim = [&](const Casualty& casualty) { return isSought(battle, casualty) && gap(unit, casualty) < AT_HIS_SIDE; };
+        return isOwnPerson(unit) && (errand == Errand::Search ? gap(unit, battle.goal) < battle.goal.r : std::ranges::any_of(battle.casualties, isWithHim));
     };
     if (std::ranges::any_of(battle.units, isThere)) battle.errandRounds++;
 }
@@ -60,7 +62,11 @@ void destroyByHand(Battle& battle, Outcome& outcome) {
     std::ranges::move(action.events, std::back_inserter(outcome.events));
 }
 
-bool mayLeave(const Battle& battle) { return isTargetHit(battle) || isErrandDone(battle) || (battle.plan && battle.plan->leaveFrom > 0 && battle.turn >= battle.plan->leaveFrom); }
+bool hasTask(const Battle& battle) { return isRaid(battle) || (battle.plan && battle.plan->errand); }
+
+bool isTaskDone(const Battle& battle) { return isTargetHit(battle) || isErrandDone(battle); }
+
+bool mayLeave(const Battle& battle) { return isTaskDone(battle) || (battle.plan && battle.plan->leaveFrom > 0 && battle.turn >= battle.plan->leaveFrom); }
 
 bool canGetOut(const Battle& battle) { return mayLeave(battle) || battle.isBrokenOff; }
 

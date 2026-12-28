@@ -121,7 +121,7 @@ void write(Json& json, const Operation& operation) {
     json.open('{').pair("kind", keyOf(operation.kind)).pair("target", keyOf(operation.target)).pair("order", keyOf(operation.order)).pair("isLast", operation.isLast).pair("isRisky", isRisky(operation.kind));
     pairIf(json, "team", operation.team);
     pairIf(json, "neighbour", operation.neighbour);
-    pairIf(json, "sought", operation.sought);
+    writeList(json, "sought", operation.sought, [&](int id) { json.value(id); });
     json.close('}');
 }
 

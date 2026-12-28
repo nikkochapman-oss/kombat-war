@@ -160,7 +160,7 @@ window.createPanels = ({ teller, can, whoGoes, decide, launch, tell }) => {
         if (operation.isLast) extra.push(say('isLast'));
         if (isHold) extra.push(words.holdOrder[operation.order], say('ifNobodyGoes'));
         if (operation.team !== undefined) extra.push(say('ourTeamCutOff', { team: number(operation.team + 1) }));
-        if (operation.kind === 'rescue') extra.push(operation.sought ? say('lookingFor', { name: personOf(operation.sought).name }) : say('droneCrew'));
+        if (operation.kind === 'rescue') extra.push(operation.sought.length ? say('lookingFor', { names: listed(operation.sought.map(id => personOf(id).name)) }) : say('droneCrew'));
         if (operation.kind === 'killOrCapture') extra.push(teller.tipText());
         if (!isHold) extra.push(...knownAbout(operation.target));
         return card(

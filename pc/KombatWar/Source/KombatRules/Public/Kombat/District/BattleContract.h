@@ -41,6 +41,13 @@ struct Bond {
     Tie tie{};
 };
 
+/** One of our people who is missing out there. */
+struct Sought {
+    int id = 0;
+    std::string name;
+    bool isAlive = false;              // the player is not told
+};
+
 /** What a battle needs to know. */
 struct BattleOrder {
     OperationKind kind{};
@@ -64,9 +71,7 @@ struct BattleOrder {
     Works enemyWorks{};
     std::optional<NeighbourKind> neighbour;
     std::optional<Closeness> reporter; // a war reporter comes along. He is a civilian
-    std::optional<int> sought;         // Rescue: which of our people is missing here. Without one it is a drone crew of brigade
-    std::string soughtName;            // of one of ours
-    bool isSoughtAlive = false;
+    std::vector<Sought> sought;        // Rescue: who of ours is missing here. If it is nobody, it is a drone crew of brigade
     bool isTargetThere = false;        // KillOrCapture: the tip was right
     bool isExpected = false;           // the enemy has learned that we like to do just this, and is ready for it
 };

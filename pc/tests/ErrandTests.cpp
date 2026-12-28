@@ -31,7 +31,7 @@ Battle errandOf(std::optional<Errand> errand, std::initializer_list<Point> ours,
     plan.errand = errand;
     for (const Point at : ours) plan.forces[0].push_back(somebody(KindId::UaRifle, at, static_cast<int>(plan.forces[0].size()) + 1));
     plan.forces[1].push_back(somebody(KindId::RuRifle, flip(enemy)));
-    if (errand == Errand::Fetch) plan.sought = Casualty{{510, 800}, 0, 9, KindId::UaPilot, "The one we look for", Severity::Serious, 3, true};
+    if (errand == Errand::Fetch) plan.sought = {Casualty{{510, 800}, 0, 9, KindId::UaPilot, "The one we look for", Severity::Serious, 3, true}, Casualty{{540, 800}, 0, 10, KindId::UaRifle, "Somebody else", Severity::Serious, 3, true}};
     return newBattle(mapOf(MapId::Village), Faction::UA, 1, std::move(plan));
 }
 
@@ -71,7 +71,7 @@ TEST("a search is done as soon as somebody gets to the place") {
 
 TEST("whoever is sought lies there from the start, and is home once he has been carried out") {
     Battle battle = errandOf(Errand::Fetch, {{510, 803}});
-    CHECK(battle.casualties.size() == 1 && battle.casualties[0].isStable && !isErrandDone(battle));
+    CHECK(battle.casualties.size() == 2 && battle.casualties[0].isStable && !isErrandDone(battle));
     CHECK(applyOrder(battle, order::Lift{battle.units.front().id, battle.casualties[0].id}));
     runErrand(battle);
     CHECK(mayLeave(battle));
@@ -79,7 +79,36 @@ TEST("whoever is sought lies there from the start, and is home once he has been 
     static_cast<Point&>(carrier) = static_cast<Point&>(battle.casualties[0]) = {510, 895};
     letOut(battle);
     checkVictory(battle);
-    CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 9) == Fate::SeriousWound && (battle.shared.front() == Shared{Shared::BroughtIn, 1, 9}));
+    CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 9) == Fate::SeriousWound && fateOf(battle, 10) == Fate::Missing && (battle.shared.front() == Shared{Shared::BroughtIn, 1, 9}));
+}
+
+TEST("an errand that is done counts, also when time runs out before they are home, and one that is not does not") {
+    for (const bool isDone : {true, false}) {
+        Battle battle = errandOf(Errand::Search, {{500, 760}});
+        battle.goal.limit = 3;
+        battle.errandRounds = isDone;
+        battle.turn = 3;
+        checkVictory(battle);
+        CHECK(!battle.over);
+        battle.turn = 4;
+        checkVictory(battle);
+        CHECK(battle.over && (battle.over->winner == 0) == isDone && (battle.over->why == Ending::Away) == isDone);
+    }
+}
+
+TEST("whoever was treated comes home if anybody gets away, and whoever still bleeds does not") {
+    for (const bool isAnybodyLeft : {true, false}) {
+        Battle battle = errandOf(std::nullopt, {{500, 895}, {500, 800}, {500, 790}});
+        for (const bool isTreated : {true, false}) {
+            const Unit man = battle.units.front().uid == 1 ? *std::next(battle.units.begin()) : battle.units.front();
+            battle.casualties.push_back({man, man.id, *man.uid, man.kind, "", Severity::Serious, 3, isTreated});
+            battle.units.remove_if([&](const Unit& unit) { return unit.id == man.id; });
+        }
+        if (isAnybodyLeft) transfer(battle.units, battle.units.front(), battle.away);
+        else battle.units.pop_front();
+        battle.over = {1, Ending::Retreat};
+        CHECK(fateOf(battle, battle.casualties[0].uid) == (isAnybodyLeft ? Fate::SeriousWound : Fate::Missing) && fateOf(battle, battle.casualties[1].uid) == Fate::Missing);
+    }
 }
 
 TEST("breaking off ends nothing by itself: it is over when everybody has walked out, and it is lost") {

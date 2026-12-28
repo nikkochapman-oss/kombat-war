@@ -56,7 +56,9 @@ public:
         result.wasUnseen = !isBig(order.kind) && !battle.isNoticed;
         result.done = howMuch();
         for (std::size_t i = 0; i < order.people.size(); i++) tellOf(static_cast<int>(i) + 1, order.people[i].id);
-        if (order.sought && hasFound()) tellOf(static_cast<int>(order.people.size()) + 1, *order.sought);
+        for (std::size_t i = 0; i < order.sought.size(); i++) {
+            if (hasFound(battle.plan->sought[i])) tellOf(battle.plan->sought[i].uid, order.sought[i].id);
+        }
         countLosses();
         countStores();
         takePrisoners();
@@ -69,10 +71,10 @@ public:
 
 private:
     /** They have got to him and home again, or the field is theirs. */
-    bool hasFound() const { return (isErrandDone(battle) || holdsField(battle)) && fateOf(battle, static_cast<int>(order.people.size()) + 1) != Fate::Missing; }
+    bool hasFound(const Casualty& sought) const { return (isErrandDone(battle) || holdsField(battle)) && fateOf(battle, sought.uid) != Fate::Missing; }
 
     bool hasDoneIt() const {
-        if (order.kind == Rescue) return hasFound();
+        if (order.kind == Rescue) return std::ranges::any_of(battle.plan->sought, [&](const Casualty& sought) { return hasFound(sought); });
         return order.kind != KillOrCapture || isTargetHit(battle);
     }
 

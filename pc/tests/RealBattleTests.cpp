@@ -35,7 +35,7 @@ const Fared* find(const BattleResult& result, int id) {
 void goDown(Battle& battle, int uid, Severity severity) {
     const Unit unit = unitOf(battle, uid);
     battle.units.remove_if([&](const Unit& other) { return other.uid == uid; });
-    battle.casualties.push_back({unit, unit.id, uid, unit.kind, "", severity, 3, severity != Severity::Deadly});
+    battle.casualties.push_back({unit, unit.id, uid, unit.kind, "", severity});
 }
 
 } // namespace
@@ -305,17 +305,15 @@ TEST("our own trenches, brigade's soldiers, a vehicle and a reporter are there t
 
 TEST("the one we look for lies between us and the enemy, and nobody has to find a man who is not there") {
     BattleOrder order = orderFor(Rescue, HirkaKrynytsia);
-    order.sought = 40;
-    order.soughtName = "Somebody We Know";
-    order.isSoughtAlive = true;
-    const Battle alive = battleOf(order);
-    CHECK(alive.casualties.size() == 1 && alive.casualties[0].name == order.soughtName && alive.casualties[0].severity == Severity::Serious && alive.casualties[0].isStable);
-    order.isSoughtAlive = false;
-    CHECK(battleOf(order).casualties[0].severity == Severity::Deadly);
+    CHECK(battleOf(order).casualties.size() == 1 && battleOf(order).casualties[0].kind == KindId::UaPilot); // a drone crew of brigade
+    order.sought = {{40, "Somebody We Know", true}, {41, "Another One", false}};
+    const Battle battle = battleOf(order);
+    CHECK(battle.casualties.size() == 2 && battle.casualties[0].name == "Somebody We Know" && battle.casualties[0].severity == Severity::Serious && battle.casualties[0].isStable);
+    CHECK(battle.casualties[1].severity == Severity::Deadly && gap(battle.casualties[0], battle.casualties[1]) < 20 && gap(battle.casualties[0], battle.casualties[1]) > 2);
     BattleOrder hunt = orderFor(KillOrCapture, HirkaKrynytsia);
     const auto hasTarget = [&] {
-        const Battle battle = battleOf(hunt);
-        return std::ranges::any_of(battle.units, &Unit::isTarget);
+        const Battle night = battleOf(hunt);
+        return std::ranges::any_of(night.units, &Unit::isTarget);
     };
     CHECK(hasTarget());
     hunt.isTargetThere = false;
@@ -341,7 +339,7 @@ TEST("the dead, the wounded, those left behind and whoever saved them come back 
         finish(battle, isWon ? 0 : 1, isWon ? Ending::Broken : Ending::Retreat);
         const BattleResult result = resultOf(battle, order);
         CHECK(result.isWon == isWon && result.isWithdrawn != isWon && result.people.size() == 3);
-        CHECK(find(result, idOf(2))->fate == (isWon ? Fate::SeriousWound : Fate::Missing) && find(result, idOf(2))->isAlive);
+        CHECK(find(result, idOf(2))->fate == (isWon ? Fate::SeriousWound : Fate::Missing));
         CHECK(find(result, idOf(2))->savedBy == (isWon ? std::optional(idOf(3)) : std::nullopt)); // nobody has got him home
         CHECK(find(result, idOf(4))->fate == Fate::Dead && find(result, idOf(4))->isBroughtOut == isWon && find(result, idOf(5))->fate == Fate::LightWound);
     }
@@ -353,9 +351,10 @@ TEST("whoever was left behind bleeding may live or not, and whoever had been tre
         Battle battle = battleOf(order);
         goDown(battle, 2, Severity::Serious);
         battle.casualties[0].isStable = isTreated;
-        finish(battle, 1, Ending::Retreat);
+        battle.units.remove_if([](const Unit& unit) { return unit.side == 0; }); // nobody can bring him home
+        finish(battle, 1, Ending::Wiped);
         int alive = 0;
-        for (battle.rng = 1; battle.rng <= 100; battle.rng++) alive += resultOf(battle, order).people[0].isAlive;
+        for (battle.rng = 1; battle.rng <= 100; battle.rng++) alive += find(resultOf(battle, order), order.people[1].id)->isAlive;
         CHECK(isTreated ? alive == 100 : alive > 20 && alive < 80);
     }
 }
@@ -428,8 +427,7 @@ TEST("how much was done by the time they broke off: of the time if brigade had s
 
 TEST("a rescue is done when he is out, and the hunt for a man when he is dead") {
     BattleOrder order = orderFor(Rescue, HirkaKrynytsia);
-    order.sought = 40;
-    order.isSoughtAlive = true;
+    order.sought = {{40, "Somebody We Know", true}};
     Battle battle = battleOf(order);
     finish(battle, 0, Ending::Away);
     battle.errandRounds = 1;

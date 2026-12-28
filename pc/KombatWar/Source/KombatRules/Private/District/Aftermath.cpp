@@ -20,7 +20,7 @@ const Fared* findFared(const BattleResult& result, int id) {
 }
 
 bool isAboutThis(const Sortie& sortie, const BattleResult& result) {
-    const auto wasThere = [&](int id) { return id == sortie.operation.sought || std::ranges::find(sortie.people, id) != sortie.people.end(); };
+    const auto wasThere = [&](int id) { return std::ranges::find(sortie.operation.sought, id) != sortie.operation.sought.end() || std::ranges::find(sortie.people, id) != sortie.people.end(); };
     return std::ranges::all_of(result.people, [&](const Fared& fared) { return wasThere(fared.id) && (!fared.savedBy || wasThere(*fared.savedBy)); })
         && std::ranges::all_of(result.incidents, [&](const Incident& incident) { return wasThere(incident.by) && wasThere(incident.to); });
 }
@@ -227,7 +227,9 @@ bool settle(Campaign& campaign, const BattleResult& result) {
         entry.wounded += fared->fate == Fate::SeriousWound || fared->fate == Fate::Crippled;
         entry.leftBehind += fared->fate == Fate::Missing;
     }
-    if (const Fared* found = operation.sought ? findFared(result, *operation.sought) : nullptr) bringBack(campaign, *found, operation.target);
+    for (const int id : operation.sought) {
+        if (const Fared* found = findFared(result, id)) bringBack(campaign, *found, operation.target);
+    }
 
     impress(picture, -entry.dead * PRICE_OF_A_LIFE - entry.leftBehind);
     for (const CallForHelp& call : result.calls) {

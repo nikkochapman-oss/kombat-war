@@ -233,7 +233,7 @@ A foot and a half of earth stops shell fragments, and two feet over timber stop 
 
 In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzers one each. In `Drones` the 82 mm mortars answer one.
 
-**Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. Anybody who was not carried out is missing.
+**Leaving.** No order ends a battle at once. When a raid is done, or a plan allows it (`Plan::leaveFrom`), whoever ends a round at a way out is gone, with the casualty he carries. The battle is over when nobody is left on the field. A casualty who was neither carried out nor treated is missing. If anybody gets away, he brings those along whose bleeding was stopped. A raid whose target is gone, or an errand that is done, counts as won, even if time runs out before they are home.
 
 **Breaking off.** `order::Retreat` ends nothing either. From then on whoever gets to a way out is gone, and the battle is lost once nobody is left. While they walk, the enemy does not win by standing on the goal.
 
@@ -243,7 +243,7 @@ In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzer
 | --- | --- |
 | `Look` | when somebody has had the goal in sight for two rounds, from no more than 130 m. A drone with a good camera counts, the cheap one of an attack drone does not |
 | `Search` | when somebody gets to the goal, for a man who may not be there |
-| `Fetch` | when somebody gets to `Plan::sought`, who has been lying out there since before the battle. He is home when he has been carried out |
+| `Fetch` | when somebody gets to one of those in `Plan::sought`, who have been lying out there since before the battle. Each of them is home when he has been carried out |
 
 **Noticed.** `Battle::isNoticed` says whether the enemy has seen the player's people at the end of a turn before they struck.
 

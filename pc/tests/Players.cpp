@@ -91,10 +91,10 @@ private:
         }
     }
 
-    /** Whoever is nearest goes and stops the bleeding. On the way out, he carries him. */
+    /** Whoever is nearest goes and stops the bleeding. On the way out he carries whoever still bleeds, and those whom they have come for. */
     void help(int id) {
         const Casualty casualty = *findCasualty(battle, id); // a copy, because others may go down before he is there
-        const bool isCarriedHome = isGoing() && !casualty.carrier && !isWayOut(battle, casualty);
+        const bool isCarriedHome = isGoing() && !casualty.carrier && !isWayOut(battle, casualty) && (isSought(battle, casualty) || !casualty.isStable);
         if (casualty.severity == Severity::Deadly || casualty.isSafe || (casualty.isStable && !isCarriedHome)) return;
         const std::vector<int> watchers = whoCovers(battle, 0, casualty);
         const auto canGo = [&](const Unit& unit) { return watchers.empty() || unit.ammo[WeaponId::Smokeg] || gap(unit, casualty) < 4; }; // nobody runs into the same fire without smoke
@@ -112,7 +112,7 @@ private:
         }
         if (const Unit* going = findUnit(battle, who); going && gap(*going, casualty) > 4) give(order::Move{who, {casualty.x + 2, casualty.z}});
         if (!casualty.isStable) give(order::Treat{who, id});
-        if (isCarriedHome) give(order::Lift{who, id});
+        if (isCarriedHome && (isSought(battle, casualty) || !findCasualty(battle, id)->isStable)) give(order::Lift{who, id}); // whoever was treated comes along by himself
         const Unit* there = findUnit(battle, who);
         if (there && !there->carrying) give(order::Sector{who, kindOf(there->kind).weapons[0].id, {there->x, there->z - 50}}); // he stays with him
     }

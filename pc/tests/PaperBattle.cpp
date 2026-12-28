@@ -128,7 +128,9 @@ BattleResult fightOnPaper(const BattleOrder& order) {
     }
     result.wasUnseen = happens(rng, isBeaten ? course.unseen : course.unseen * 2 / 3);
     result.people = casualtiesOf(order, rng, danger, isBeaten);
-    if (order.sought && result.isWon) result.people.push_back({.id = *order.sought, .fate = order.isSoughtAlive ? Fate::SeriousWound : Fate::Dead});
+    for (const Sought& sought : order.sought) {
+        if (result.isWon) result.people.push_back({.id = sought.id, .fate = sought.isAlive ? Fate::SeriousWound : Fate::Dead});
+    }
 
     const int beaten = isBeaten ? course.beatenWon : course.beatenLost;
     for (int i = 0; i < whoComes(order).soldiers; i++) result.soldiersLost += happens(rng, beaten);

@@ -10,7 +10,7 @@
 namespace kombat::district {
 namespace {
 
-constexpr std::string_view VERSION = "kombat-district-3", ORDER_VERSION = "kombat-order-1", RESULT_VERSION = "kombat-result-1";
+constexpr std::string_view VERSION = "kombat-district-4", ORDER_VERSION = "kombat-order-2", RESULT_VERSION = "kombat-result-1";
 constexpr std::size_t MOST_ENTRIES = 100000;       // in one list. More than that is not a saved game
 
 class Writer {
@@ -157,9 +157,10 @@ template <class Archive> bool pass(Archive& archive, Epilogue& it) {
     return all(archive, it.day, it.front, it.last, it.wereThere, it.held, it.won, it.lost, it.heart, it.opinion, it.knownFor, it.commander, it.commanders, it.firstPeople, it.dead, it.friends, it.mementoes, it.isWrittenUp);
 }
 template <class Archive> bool pass(Archive& archive, Campaign& it) { return all(archive, it.picture, it.truth, it.epilogue); }
+template <class Archive> bool pass(Archive& archive, Sought& it) { return all(archive, it.id, it.name, it.isAlive); }
 template <class Archive> bool pass(Archive& archive, BattleOrder& it) {
     return all(archive, it.kind, it.place, it.phase, it.isLast, it.order, it.seed, it.weather, it.isMuddy, it.isNight, it.people, it.school, it.bonds, it.teamTraits, it.stores, it.fireSupport, it.vehicle, it.allies, it.works, it.enemy, it.enemyWorks,
-        it.neighbour, it.reporter, it.sought, it.soughtName, it.isSoughtAlive, it.isTargetThere, it.isExpected);
+        it.neighbour, it.reporter, it.sought, it.isTargetThere, it.isExpected);
 }
 template <class Archive> bool pass(Archive& archive, Fared& it) { return all(archive, it.id, it.fate, it.isAlive, it.savedBy, it.isBroughtOut, it.usedAs, it.wasOverwhelmed, it.shown, it.earned, it.lost); }
 template <class Archive> bool pass(Archive& archive, Prisoner& it) { return all(archive, it.rank, it.role, it.nature); }
@@ -188,7 +189,7 @@ bool isSound(const Campaign& campaign) {
     if ((picture.holders[sourceOf(Holder::Us)] != Holder::Us && !campaign.epilogue) || picture.holders[sourceOf(Holder::Them)] != Holder::Them) return false;
     if (!std::ranges::all_of(truth.leftBehind, isPerson, &LeftBehind::person) || !std::ranges::all_of(truth.secrets, isPerson, &Secret::person)) return false;
     if (!std::ranges::all_of(picture.trust, [&](const Trust& pair) { return isPerson(pair.a) && isPerson(pair.b); })) return false;
-    if (!std::ranges::all_of(picture.operations, [&](const Operation& operation) { return !operation.sought || isPerson(*operation.sought); })) return false;
+    if (!std::ranges::all_of(picture.operations, [&](const Operation& operation) { return std::ranges::all_of(operation.sought, isPerson); })) return false;
     for (const Request& request : picture.requests) {
         const bool isListed = std::ranges::find(truth.deliveries, request.id, &Delivery::request) != truth.deliveries.end();
         if (isListed != (request.state == RequestState::OnItsWay) || (request.what == Capability::HoldGround) != request.where.has_value()) return false;
@@ -198,7 +199,7 @@ bool isSound(const Campaign& campaign) {
     if (picture.sortie) {
         const Sortie& sortie = *picture.sortie;
         if (sortie.people.empty() || sortie.teams.empty() || !std::ranges::all_of(sortie.people, isPerson) || !std::ranges::all_of(sortie.teams, isTeam) || (sortie.vehicle && !isVehicle(*sortie.vehicle))) return false;
-        if ((sortie.operation.kind == OperationKind::Hold && !isUnderway) || (sortie.operation.isLast && !picture.last) || (sortie.operation.sought && !isPerson(*sortie.operation.sought))) return false;
+        if ((sortie.operation.kind == OperationKind::Hold && !isUnderway) || (sortie.operation.isLast && !picture.last) || !std::ranges::all_of(sortie.operation.sought, isPerson)) return false;
     }
     return !isHeld || isUnderway || picture.hasFought || campaign.epilogue;
 }

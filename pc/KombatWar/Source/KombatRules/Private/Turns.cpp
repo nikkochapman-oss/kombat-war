@@ -362,9 +362,9 @@ Battle newBattle(MapPtr map, Faction faction, std::uint32_t seed, Plan plan) {
     battle.works = plan.works;
     battle.support = plan.support;
     battle.conditions = plan.conditions;
-    if (plan.sought) {
-        plan.sought->id = battle.nid++;
-        battle.casualties.push_back(*plan.sought);
+    for (Casualty& sought : plan.sought) {
+        sought.id = battle.nid++;
+        battle.casualties.push_back(sought);
     }
     battle.plan = std::move(plan);
     startBattle(battle);
@@ -603,6 +603,10 @@ void checkVictory(Battle& battle) {
         else if (goal.win[indexOf(side)] && battle.hold[indexOf(side)] >= goal.win[indexOf(side)] && !canGetOut(battle)) battle.over = {side, Ending::Goal};
     }
     if (battle.over || battle.turn <= goal.limit) return;
+    if (hasTask(battle)) { // then the ground does not count
+        battle.over = isTaskDone(battle) ? Verdict{0, Ending::Away} : Verdict{1, Ending::Time};
+        return;
+    }
     const int better = standing(battle, 0) >= standing(battle, 1) ? 0 : 1;
     battle.over = {goal.holder.value_or(better), Ending::Time};
 }

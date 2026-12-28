@@ -85,10 +85,14 @@ void offerWaysOut(Picture& picture) {
     }
 }
 
+/** One for each place, whoever is missing there. */
 void offerRescues(Picture& picture, const std::vector<PlaceId>& places) {
-    for (const Person& person : picture.people) {
-        const bool canBeFound = person.whereabouts == Whereabouts::Missing && person.lastSeen && picture.day - person.since <= CAN_BE_FOUND;
-        if (canBeFound && std::ranges::find(places, *person.lastSeen) != places.end()) picture.operations.push_back({.kind = Rescue, .target = *person.lastSeen, .sought = person.id});
+    for (const PlaceId place : places) {
+        Operation rescue{.kind = Rescue, .target = place};
+        for (const Person& person : picture.people) {
+            if (person.whereabouts == Whereabouts::Missing && person.lastSeen == place && picture.day - person.since <= CAN_BE_FOUND) rescue.sought.push_back(person.id);
+        }
+        if (!rescue.sought.empty()) picture.operations.push_back(rescue);
     }
 }
 
@@ -154,7 +158,7 @@ void offerOperations(Campaign& campaign) {
     std::vector<Operation> chosen;
     const auto choose = [&] { chosen.push_back(picture.operations.back()); };
     for (const Operation& old : before) {
-        const bool isChoice = std::ranges::find(CHANCES, old.kind, &Chance::kind) != std::end(CHANCES) && !old.sought && !old.isLast;
+        const bool isChoice = std::ranges::find(CHANCES, old.kind, &Chance::kind) != std::end(CHANCES) && old.sought.empty() && !old.isLast;
         if (!isChoice || std::ranges::find(places, old.target) == places.end() || !canBe(picture, old.kind, old.target) || !happens(campaign.truth.rng, STAYS_OPEN)) continue;
         picture.operations.push_back(old);
         choose();
@@ -209,9 +213,10 @@ std::optional<BattleOrder> battleOrderOf(const Campaign& campaign) {
     order.enemyWorks = worksOf(order.enemy.dug);
     order.neighbour = operation.neighbour;
     order.reporter = sortie.reporter;
-    order.sought = operation.sought;
-    if (operation.sought) order.soughtName = personOf(picture, *operation.sought).name;
-    order.isSoughtAlive = operation.sought && std::ranges::any_of(campaign.truth.leftBehind, [&](const LeftBehind& lost) { return lost.person == *operation.sought && lost.isAlive; });
+    for (const int id : operation.sought) {
+        const bool isAlive = std::ranges::any_of(campaign.truth.leftBehind, [&](const LeftBehind& lost) { return lost.person == id && lost.isAlive; });
+        order.sought.push_back({id, personOf(picture, id).name, isAlive});
+    }
     order.isTargetThere = operation.kind == KillOrCapture && campaign.truth.officer == operation.target;
     order.isExpected = isExpected(picture, sortie);
     return order;

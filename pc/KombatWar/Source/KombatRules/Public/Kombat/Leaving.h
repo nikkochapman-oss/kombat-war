@@ -17,13 +17,19 @@ KOMBATRULES_API bool isRaid(const Battle& battle);
 KOMBATRULES_API bool isTargetHit(const Battle& battle);
 /** Has their errand been done? For a look somebody has to have the place before his eyes for two rounds, or in the picture of a good camera. The others are done as soon as somebody gets there. */
 KOMBATRULES_API bool isErrandDone(const Battle& battle);
-/** Have they done what they were sent for, so that it is no defeat to go? They may also stay and beat everybody. */
+/** Were they sent to hit a target or on an errand, and not for the ground? */
+KOMBATRULES_API bool hasTask(const Battle& battle);
+/** Have they hit their target or run their errand? Then the battle is won, even if time runs out before everybody has left. */
+KOMBATRULES_API bool isTaskDone(const Battle& battle);
+/** Is he one of those whom they have come to fetch? */
+KOMBATRULES_API bool isSought(const Battle& battle, const Casualty& casualty);
+/** Is it no defeat to go, because their task is done or they have held for long enough? They may also stay and beat everybody. */
 KOMBATRULES_API bool mayLeave(const Battle& battle);
 /** Is whoever gets to a way out gone at the end of the round? */
 KOMBATRULES_API bool canGetOut(const Battle& battle);
 /** Can somebody leave the battlefield here? Along the edge at the player's end, or the near part of either side. */
 KOMBATRULES_API bool isWayOut(const Battle& battle, Point at);
-/** Is nobody of them on the field any more, and has somebody got out? Casualties who were not carried out are left behind. */
+/** Is nobody of them on the field any more, and has somebody got out? A casualty is left behind if he was neither carried out nor treated, see fateOf(). */
 KOMBATRULES_API bool haveLeft(const Battle& battle);
 
 } // namespace kombat
