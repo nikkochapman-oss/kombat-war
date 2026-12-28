@@ -102,6 +102,41 @@ TEST("nobody gets in from far away, onto somebody's lap, or into a job with his 
     CHECK(whyNoGettingIn(yard.battle, yard.driver, yard.ally, {}) == Refusal::NotNow);
 }
 
+TEST("the enemy does not climb in with them, nor does a pilot whose drone is in the air, and a jammer stays outside") {
+    Yard yard;
+    yard.gunner.isJamming = true;
+    CHECK(yard.getIn(yard.gunner, GUNNER) && !findPerson(yard.battle, 2)->isJamming);
+    yard.enemy.x = yard.vehicle.x + 8;
+    yard.enemy.z = yard.vehicle.z;
+    CHECK(whyNoGettingIn(yard.battle, yard.enemy, yard.vehicle, {}) == Refusal::NotNow);
+    addUnit(yard.battle, 0, KindId::Quad, {500, 500}).pilot = yard.driver.id;
+    CHECK(whyNoGettingIn(yard.battle, yard.driver, yard.vehicle, {}) == Refusal::AlreadyFlying);
+}
+
+TEST("people get out one by one, close by, onto free ground, and a prisoner only with his guard") {
+    Yard yard;
+    const int driver = yard.driver.id;
+    CHECK(whyNoGettingOut(yard.battle, yard.vehicle, driver, yard.at) == Refusal::NobodyAboard);
+    CHECK(yard.getIn(yard.driver, DRIVER));
+    const Point beside = {yard.at.x, yard.at.z + 8};
+    CHECK(whyNoGettingOut(yard.battle, yard.vehicle, driver, beside) == Refusal::Allowed);
+    CHECK(whyNoGettingOut(yard.battle, yard.vehicle, driver, {yard.at.x, yard.at.z + 60}) == Refusal::TooFarFromVehicle);
+    CHECK(whyNoGettingOut(yard.battle, yard.vehicle, driver, yard.gunner) == Refusal::NoRoom);
+    Unit& prisoner = yard.enemy;
+    prisoner.hasGivenUp = true;
+    transfer(yard.battle.units, prisoner, yard.vehicle.riders);
+    CHECK(whyNoGettingOut(yard.battle, yard.vehicle, prisoner.id, beside) == Refusal::NobodyAboard);
+}
+
+TEST("whoever is the last to get out leaves no sector behind") {
+    Yard yard;
+    yard.ally.x = 100;
+    CHECK(yard.getIn(yard.gunner, GUNNER));
+    refresh(yard.vehicle);
+    CHECK(applyOrder(yard.battle, order::Sector{yard.vehicle.id, WeaponId::Ap, {yard.at.x + 200, yard.at.z}, false}) && yard.vehicle.sector);
+    CHECK(applyOrder(yard.battle, order::GetOut{yard.vehicle.id, findPerson(yard.battle, 2)->id, {yard.at.x, yard.at.z - 8}}) && !yard.vehicle.sector);
+}
+
 TEST("there is only so much room in it, and a casualty takes a place of his own") {
     const Point at = openField();
     Battle battle = scene({{0, KindId::UaRifle, at.x, at.z + 8}, {0, KindId::UaRifle, at.x, at.z - 8}, {1, KindId::T90, at.x, at.z}, {1, KindId::RuRifle, 900, 60}}); // three seats, and no room behind them
@@ -153,7 +188,7 @@ TEST("getting in and out again gives the vehicle no second turn") {
     Unit& driver = *findUnit(yard.battle, id);
     CHECK(yard.vehicle.isParked && driver.points == 0 && !driver.seat);
     driver.points = 8;
-    CHECK(yard.getIn(driver, DRIVER) && yard.vehicle.left <= left);
+    CHECK(left > 0 && yard.getIn(driver, DRIVER) && yard.vehicle.left == 0);
 }
 
 TEST("nobody drives and fires in the same turn by climbing out and in again") {

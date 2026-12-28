@@ -131,7 +131,16 @@ TEST("a prisoner can be handed to somebody else, who then leads him, or left whe
     Taking scene;
     CHECK(scene.take());
     CHECK(whyNoPassingOn(scene.battle, scene.friendly, scene.prisoner, scene.guard) == Refusal::NotNow);
+    const auto mayPassOn = [&] { return whyNoPassingOn(scene.battle, scene.guard, scene.prisoner, scene.friendly); };
+    scene.friendly.isAllied = true;
+    CHECK(mayPassOn() == Refusal::NotNow); // the computer has no orders for a guard
+    scene.friendly.isAllied = false;
+    scene.friendly.z += 10;
+    CHECK(mayPassOn() == Refusal::TooFarAway);
+    scene.friendly.z -= 10;
+    scene.friendly.sector = Sector{WeaponId::Ak, 0, .4, 300, 2, false};
     CHECK(applyOrder(scene.battle, order::PassOn{scene.guard.id, scene.prisoner.id, scene.friendly.id}));
+    CHECK(!scene.friendly.sector);
     CHECK(scene.guard.prisoners.empty() && guardOf(scene.battle, scene.prisoner) == &scene.friendly);
     CHECK(applyOrder(scene.battle, order::LeaveBe{scene.friendly.id}) && !guardOf(scene.battle, scene.prisoner) && !applyOrder(scene.battle, order::LeaveBe{scene.friendly.id}));
 }

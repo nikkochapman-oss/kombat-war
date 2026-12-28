@@ -54,6 +54,9 @@ TEST("what counts is who is beside him: a friend, somebody he does not get on wi
     trust.two.z += 20;
     CHECK(companyOf(trust.battle, trust.one) == Tie::None);
     trust.two.z -= 20;
+    trust.two.hasGivenUp = true;
+    CHECK(companyOf(trust.battle, trust.one) == Tie::None);
+    trust.two.hasGivenUp = false;
     trust.third.x = trust.one.x - 5;
     trust.third.z = trust.one.z;
     trust.one.grudges = {3};
