@@ -208,16 +208,22 @@ TEST("allies fire at it when it moves before their eyes, and no longer once they
 }
 
 TEST("allies do not fire at it when the fog hides it from them") {
-    for (std::uint32_t seed = 0; seed < 5; seed++) {
-        Yard yard;
-        yard.battle.rng = seed;
-        yard.battle.conditions.weather = district::Weather::Fog;
-        yard.ally.x = yard.at.x + 170;
-        yard.man();
-        const int ally = yard.ally.id;
-        const std::optional<Outcome> moved = yard.drive(10);
-        CHECK(moved && shotsBy(*moved, ally) == 0);
-    }
+    const auto shotsIn = [](district::Weather weather) {
+        int shots = 0;
+        for (std::uint32_t seed = 0; seed < 5; seed++) {
+            Yard yard;
+            yard.battle.rng = seed;
+            yard.battle.conditions.weather = weather;
+            yard.ally.x = yard.at.x + 170;
+            yard.man();
+            const int ally = yard.ally.id;
+            const std::optional<Outcome> moved = yard.drive(30); // and is still out of sight in fog
+            CHECK(moved);
+            if (moved) shots += shotsBy(*moved, ally);
+        }
+        return shots;
+    };
+    CHECK(shotsIn(district::Weather::Clear) >= 5 && shotsIn(district::Weather::Fog) == 0);
 }
 
 TEST("whoever tells them needs a radio that no jammer drowns") {
