@@ -122,7 +122,7 @@ TEST("they are noticed if the enemy sees them first, and not any more once they 
 
 TEST("a civilian has no weapon to fire, not even when he is told to, and stays behind the player's people") {
     Battle battle = errandOf(std::nullopt, {{500, 720}});
-    battle.plan->bands = {{Way::Follow, {}, 0, 40}};
+    battle.plan->bands = {{Way::Follow, {}, 0, 45}};
     Unit& reporter = addUnit(battle, 0, KindId::UaRifle, {500, 860});
     reporter.isAllied = reporter.isUnarmed = true;
     reporter.band = 1;
@@ -138,7 +138,7 @@ TEST("a civilian has no weapon to fire, not even when he is told to, and stays b
     for (int round = 0; round < 6; round++) {
         Commander allies(Commander::Whose::Allies);
         while (allies.step(battle)) {}
-        CHECK(distance() < 135 && distance() > 20);
+        CHECK(distance() < 135 && distance() > 40);
         passRound(battle);
     }
     CHECK(distance() < 80);
