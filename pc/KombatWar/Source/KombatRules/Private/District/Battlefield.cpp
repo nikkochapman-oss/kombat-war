@@ -1,5 +1,6 @@
 #include "Battlefield.h"
 
+#include <iterator>
 #include <limits>
 
 namespace kombat::district {

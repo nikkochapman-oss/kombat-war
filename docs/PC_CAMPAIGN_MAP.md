@@ -103,7 +103,7 @@ What the battle cannot do yet, so that nothing is made up:
 
 Nobody got stuck, and no morning had fewer than three operations. No ending was commoner than 5% with Careful and 13% with Greedy, of 400 each. Raider never takes ground, so his campaign always ends with a stand, but against a weaker attack than the one Passive has to face.
 
-Real battles cost far more than the guesses on paper before them, which said one or two dead in a campaign. Most of them fall in battles that are lost: whoever goes down there seldom gets home. Breaking off once a third of the team is down, and not half, saves nobody in these figures. So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones.
+Real battles cost far more than the guesses on paper before them, which said one or two dead in a campaign. Most of them fall in battles that are lost: whoever goes down there seldom gets home. Breaking off once a third of the team is down, and not half, hardly saves anybody. So nearly every team is known for what it has cost them, and brigade writes off a quarter of the careful ones.
 
 ### The battles
 
