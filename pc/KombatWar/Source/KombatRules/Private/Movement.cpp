@@ -122,6 +122,8 @@ bool crowdedBy(const Battle& battle, const Unit& unit, Point at, bool withHidden
     });
 }
 
+constexpr double SHORTEST = 1.5; // metres that are worth a move
+
 /** The cell to head for: the one asked for, or else the nearest one the unit can reach and stop in. */
 std::optional<int> nearestStop(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
     const int wanted = cellAt(to);
@@ -139,6 +141,14 @@ std::optional<int> nearestStop(const Battle& battle, const Unit& unit, const Rea
         }
     }
     return best;
+}
+
+/** A few metres straight ahead, for which the cells are too coarse. The phone game has no such steps. */
+std::optional<Route> shortStep(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
+    constexpr double SHORT = 1.5 * CELL; // the furthest that two places in one cell can be apart
+    if (battle.rules != RuleSet::Pc || gap(unit, to) < SHORTEST || gap(unit, to) > SHORT || crowdedBy(battle, unit, to, false)) return std::nullopt;
+    const double cost = legCost(reach.toll, unit, to);
+    return cost > reach.limit ? std::nullopt : std::optional(Route{{unit, to}, cost});
 }
 
 /** Replace a winding path over cell centres by the longest straight legs that cost no more. */
@@ -256,6 +266,7 @@ Reach flood(const Battle& battle, const Unit& unit, double limit) {
 }
 
 std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& reach, Point to) {
+    if (std::optional<Route> step = shortStep(battle, unit, reach, to)) return step;
     const std::optional<int> goal = nearestStop(battle, unit, reach, to);
     if (!goal) return std::nullopt;
     std::vector<int> cells;
@@ -266,7 +277,7 @@ std::optional<Route> route(const Battle& battle, const Unit& unit, const Reach& 
     points.front() = unit;
     if (*goal == cellAt(to) && points.size() > 1) points.back() = to;
     Route path = straighten(points, cells, reach);
-    if (path.points.size() < 2 || gap(path.points.back(), unit) < 1.5) return std::nullopt;
+    if (path.points.size() < 2 || gap(path.points.back(), unit) < SHORTEST) return std::nullopt;
     path.cost = std::min(path.cost, reach.limit);
     return path;
 }

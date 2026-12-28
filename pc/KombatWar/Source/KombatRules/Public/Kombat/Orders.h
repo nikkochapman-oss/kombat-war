@@ -78,6 +78,7 @@ struct Shot {
     bool hit = false;
     std::optional<std::size_t> by{};                                   // number of the soldier who fires
     bool reaction = false;                                             // fired in the enemy's turn
+    bool fromSector = false;                                           // and because somebody moved in the shooter's sector of fire
     bool atDrone = false, quick = false, arc = false, suicide = false, shotDown = false, astray = false; // quick: one of a burst; astray: a drone that lost its link or its way
 };
 struct Smoke { int unit = 0; Point from, at; double r = 0; bool arc = false; };
@@ -103,7 +104,7 @@ struct Aid {
 };
 struct Established { int unit = 0; Point at; };                        // a collection point
 struct Overrun { Point at; };                                          // and it is lost
-struct Dead { int unit = 0; KindId kind{}; int side = 0; Point at; bool adrift = false; }; // adrift: a drone whose pilots fell
+struct Dead { int unit = 0; KindId kind{}; int side = 0; Point at; bool adrift = false, wasSeen = false; }; // adrift: a drone whose pilots fell; wasSeen: the other side saw it fall at this place, even if it never saw it before
 struct Crew { Point at; int side = 0; std::vector<std::string> out, lost; }; // who got out of a destroyed vehicle
 struct Launched { int drone = 0, team = 0; };
 struct Recalled { int drone = 0, team = 0; };

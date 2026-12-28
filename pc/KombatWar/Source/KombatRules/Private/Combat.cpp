@@ -116,7 +116,7 @@ double expectedFallen(const Field& field, const Weapon& weapon, Point at, bool c
 void expectBlast(const Battle& battle, const Unit& unit, const Weapon& weapon, const Target& at, const Known* known, Expected& expected) {
     const bool isComingIn = comesIn(weapon, at.unit != nullptr);
     for (const Unit& other : battle.units) {
-        if (!sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
+        if (other.hasGivenUp || !sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
         const double amount = other.men.empty() ? blastOnHull(*battle.map, battle.rules, weapon, at, other) : expectedFallen(battle, weapon, at, isComingIn, other);
         if (amount > .15) (other.side == unit.side ? expected.own : expected.foes).push_back({&other, other.men.empty() ? math::round(amount) : amount});
     }
@@ -428,6 +428,13 @@ void wound(Battle& battle, Unit& target, double amount, Action& action, std::siz
     if (!alive(target) && isOnField(battle, target)) destroy(battle, target, action);
 }
 
+/** Does the other side see the place of somebody who has just fallen? */
+bool isInEnemySight(const Battle& battle, const Unit& fallen) {
+    Unit standing = fallen;
+    for (Soldier& man : standing.men) man.hp = std::max(man.hp, 1.0); // the dead are not looked for
+    return seen(battle, 1 - fallen.side, standing);
+}
+
 /** `adrift`: a drone that falls because nobody flies it any more. */
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
     transfer(battle.units, unit, action.gone);
@@ -436,7 +443,7 @@ void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
     if (!unit.riders.empty()) bailOut(battle, unit, action);
     if (isVehicle) abandon(battle, unit, action);
     if (isVehicle && !kindOf(unit).air) battle.wrecks.push_back({unit, unit.kind, unit.face});
-    action.events.push_back(event::Dead{unit.id, unit.kind, unit.side, unit, adrift});
+    action.events.push_back(event::Dead{unit.id, unit.kind, unit.side, unit, adrift, isInEnemySight(battle, unit)});
     if (Unit* drone = droneOf(battle, unit)) destroy(battle, *drone, action, true);
 }
 
@@ -485,14 +492,14 @@ std::optional<Outcome> doFire(Battle& battle, Unit& unit, const Weapon& weapon, 
     if (weapon.clouds) return laySmoke(battle, unit, weapon, target);
     Action action;
     const Point at = target, from = unit;
-    shoot(battle, unit, weapon, target, 1, false, action);
+    shoot(battle, unit, weapon, target, 1, Occasion::OwnTurn, action);
     burnInside(battle, weapon, from, action);
     startle(battle, given.unit, at, isAmbush, action);
     checkVictory(battle);
     return Outcome{std::move(action.events)};
 }
 
-void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action) {
+void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, Occasion occasion, Action& action) {
     note(battle, unit, &ServiceRecord::shots);
     const std::size_t before = action.events.size();
     std::vector<const Unit*> foes;
@@ -504,7 +511,8 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     const double chance = isFendedOff ? 0 : target.unit ? hitChance(battle, unit, weapon, *target.unit) * aim : arrival * trust;
     const double lost = battle.rules == RuleSet::Phone ? DOWNED : isFendedOff ? 1 : chance < 1 ? (1 - arrival) / (1 - chance) : 0;
     Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
-    attack.shot.reaction = isReaction;
+    attack.shot.reaction = occasion != Occasion::OwnTurn;
+    attack.shot.fromSector = occasion == Occasion::Sector;
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
     surrender(battle, action);

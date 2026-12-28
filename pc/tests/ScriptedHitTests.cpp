@@ -163,3 +163,15 @@ TEST("the four of the first morning are those of the words, with Zakhar as the o
     CHECK(testGroup(TestMission::FirstMorning).size() == 4 && findPerson(battle, battle.plan->scriptedHit->uid)->crew[0] == "Zakhar Perevoznyk");
     CHECK(findPerson(battle, 1)->ammo[WeaponId::Law] == 1 && findPerson(battle, 1)->holdsFire && findPerson(battle, 1)->plates == 0);
 }
+
+TEST("nor if he has left the field or sits in a vehicle") {
+    for (const bool isAway : {true, false}) {
+        Battle battle = firstMorning(1);
+        const Unit& victim = *findPerson(battle, 3);
+        transfer(battle.units, victim, isAway ? battle.away : battle.units.front().riders);
+        battle.turn = 2;
+        Outcome outcome;
+        strikeAsWritten(battle, outcome);
+        CHECK(outcome.events.empty() && battle.casualties.empty() && fateOf(battle, 3) == Fate::Unhurt);
+    }
+}

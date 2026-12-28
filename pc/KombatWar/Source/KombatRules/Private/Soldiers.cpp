@@ -331,8 +331,15 @@ std::optional<Outcome> doSetDown(Battle& battle, Unit& unit) {
 }
 
 void letGo(Battle& battle, Unit& unit) {
-    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) casualty->carrier = 0;
+    if (Casualty* casualty = casualtyOf(battle, unit.carrying)) {
+        casualty->carrier = 0;
+        static_cast<Point&>(*casualty) = unit;
+    }
     unit.carrying = 0;
+    for (const int id : unit.prisoners) {
+        if (Unit* prisoner = findUnit(battle, id)) static_cast<Point&>(*prisoner) = unit; // unless both sit in a vehicle
+    }
+    unit.prisoners.clear();
     settle(unit); // he walks at his own pace again
 }
 

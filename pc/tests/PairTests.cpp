@@ -54,6 +54,9 @@ TEST("what counts is who is beside him: a friend, somebody he does not get on wi
     trust.two.z += 20;
     CHECK(companyOf(trust.battle, trust.one) == Tie::None);
     trust.two.z -= 20;
+    trust.two.hasGivenUp = true;
+    CHECK(companyOf(trust.battle, trust.one) == Tie::None);
+    trust.two.hasGivenUp = false;
     trust.third.x = trust.one.x - 5;
     trust.third.z = trust.one.z;
     trust.one.grudges = {3};
@@ -115,7 +118,7 @@ TEST("a grenade that comes down beside a friend is remembered, and one that does
         Pair pair;
         pair.one.x -= 20;
         Action action;
-        shoot(pair.battle, pair.one, grenade, Point{pair.two.x, pair.two.z + beside}, 1, false, action);
+        shoot(pair.battle, pair.one, grenade, Point{pair.two.x, pair.two.z + beside}, 1, Occasion::OwnTurn, action);
         CHECK(pair.has(Shared::NearlyHit, 1, 2) == (beside < 10));
         CHECK(!pair.has(Shared::NearlyHit, 1, 1));
     }

@@ -16,6 +16,9 @@ struct Action {
     std::list<Unit> gone;
 };
 
+/** Why a unit fires: it is its turn, it answers at once, or somebody moves in its sector of fire. */
+enum class Occasion : std::uint8_t { OwnTurn, AtOnce, Sector };
+
 /** The armour that a hit meets. */
 struct Impact {
     double armour = 0;
@@ -161,7 +164,7 @@ void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
 /** Somebody falls, wounded this badly. */
 void goDown(Battle& battle, Unit& unit, Severity severity, Action& action);
-/** Puts down the casualty that a soldier carries, if there is one. */
+/** Puts down the casualty that a soldier carries, or leaves his prisoners to themselves, at the place where he is. */
 void letGo(Battle& battle, Unit& unit);
 /** This casualty dies. */
 void die(Battle& battle, Casualty& casualty);
@@ -205,7 +208,7 @@ std::optional<Outcome> doTell(Battle& battle, Unit& unit);
 bool knowsJob(const Unit& vehicle, std::size_t job);
 /** Would this unit take a vehicle of its own side for one of the enemy's? */
 bool mistakes(const Unit& unit, const Unit& other);
-/** Whoever is inside goes where the vehicle goes. */
+/** Whoever sits or lies inside goes where the vehicle goes. */
 void carryRiders(Battle& battle, Unit& vehicle, Action& action);
 /** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */
 void hurtAboard(Battle& battle, Unit& vehicle, Plate plate, Action& action);
@@ -343,7 +346,7 @@ std::optional<Outcome> doSector(Battle& battle, Unit& unit, const Weapon& weapon
 /** The rifle or machine gun with which a soldier could fire at this enemy at once, or null. */
 const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target);
 /** Fires it, outside his own turn. */
-void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Action& action);
+void fireAtOnce(Battle& battle, Unit& unit, const Weapon& weapon, const Unit& target, double aim, Occasion occasion, Action& action);
 std::optional<Outcome> doHoldFire(Battle& battle, Unit& unit, bool on);
 
 // ── Instincts.cpp ──
@@ -422,7 +425,7 @@ Impact plateOf(Point from, const Unit& target, const Weapon& weapon);
 /** Average hull damage of one hit. */
 double hullHit(const Battle& battle, Point from, const Weapon& weapon, const Unit& target, const Impact& impact);
 /** Fires without asking whether it is allowed. `aim`: factor on the chance to hit. */
-void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, bool isReaction, Action& action);
+void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& target, double aim, Occasion occasion, Action& action);
 /** What every round of a shot has in common, for the view. */
 event::Shot shotOf(const Unit& unit, const Weapon& weapon, const Target& target);
 /** Strength of a blast at a distance: 1 in the lethal ring, falling to .45 at the severe ring and .08 at the light ring. */

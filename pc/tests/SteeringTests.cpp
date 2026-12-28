@@ -30,7 +30,7 @@ Tally dives(Flight attack) {
         Flight played = attack;
         played.battle.rng = seed * 7919;
         Action action;
-        shoot(played.battle, played.flyer(), played.dive(), played.target(), 1, false, action);
+        shoot(played.battle, played.flyer(), played.dive(), played.target(), 1, Occasion::OwnTurn, action);
         const event::Shot& shot = std::get<event::Shot>(*std::ranges::find_if(action.events, [](const Event& event) { return std::holds_alternative<event::Shot>(event); }));
         const bool isBlast = std::ranges::any_of(action.events, [](const Event& event) { return std::holds_alternative<event::Blast>(event); });
         CHECK(isBlast == !(shot.shotDown || shot.astray));
@@ -130,7 +130,7 @@ TEST("a shell steered by satellite is of little use once they are jammed, and fa
             played.plan->satelliteTrust = trust;
             played.rng = seed;
             Action action;
-            shoot(played, unitAt(played, 0), shell, Point{500, 600}, 1, false, action);
+            shoot(played, unitAt(played, 0), shell, Point{500, 600}, 1, Occasion::OwnTurn, action);
             sum += gap(std::get<event::Shot>(action.events[0]).at, {500, 600});
         }
         return sum / 100;

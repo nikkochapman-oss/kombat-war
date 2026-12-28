@@ -13,7 +13,7 @@ constexpr double FETCHED_WITHIN = 30;       // metres from which his own people 
 
 /** Can he look after one more? */
 Refusal whyNoGuard(const Battle& battle, const Unit& unit) {
-    if (!isSoldier(unit) || !isFighting(unit)) return Refusal::NotNow;
+    if (!isSoldier(unit) || !isFighting(unit) || isOffTheLeash(unit)) return Refusal::NotNow;
     if (unit.carrying || unit.prisoners.size() >= MOST) return Refusal::HandsFull;
     return isFlying(battle, unit) ? Refusal::AlreadyFlying : Refusal::Allowed;
 }
@@ -53,7 +53,8 @@ const Unit* guardOf(const Battle& battle, const Unit& prisoner) {
 }
 
 bool isHeld(const Battle& battle, const Unit& prisoner) {
-    return prisoner.hasGivenUp && prisoner.side != 0 && std::ranges::any_of(battle.collectionPoints, [&](const CollectionPoint& point) { return gap(point, prisoner) < COLLECTED_WITHIN; });
+    const auto holds = [&](const CollectionPoint& point) { return (point.isRear || !battle.over) && gap(point, prisoner) < COLLECTED_WITHIN; }; // a forward point is lost with the field
+    return prisoner.hasGivenUp && prisoner.side != 0 && std::ranges::any_of(battle.collectionPoints, holds);
 }
 
 void giveUp(Battle& battle, Unit& unit, Action& action) {
@@ -65,7 +66,6 @@ void giveUp(Battle& battle, Unit& unit, Action& action) {
     unit.sector.reset();
     unit.points = 0;
     unit.isJamming = false;
-    unit.prisoners.clear();
     letGo(battle, unit);
     if (Unit* drone = droneOf(battle, unit)) destroy(battle, *drone, action, true);
     action.events.push_back(event::GaveUp{unit.id});
