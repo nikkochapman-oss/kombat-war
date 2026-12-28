@@ -51,7 +51,7 @@ TEST("everybody goes into battle as himself: his job, his rank, his traits, his 
     Battle battle = battleOf(order);
     const Unit& pilot = unitOf(battle, 2);
     CHECK(pilot.kind == KindId::UaPilot && pilot.skill == ELITE && pilot.crew[0] == order.people[1].name && traitsIn(pilot.traits) == std::vector{SoldierTrait::Ox});
-    CHECK(pilot.friends == std::vector{3} && unitOf(battle, 3).friends == std::vector{2});
+    CHECK(pilot.friends == std::vector{3} && unitOf(battle, 3).friends == std::vector{2} && pilot.grudges == std::vector{4} && unitOf(battle, 4).grudges == std::vector{2});
     for (int uid = 1; uid <= static_cast<int>(order.people.size()); uid++) CHECK(unitOf(battle, uid).leads == (uid == 1));
 }
 
@@ -81,9 +81,9 @@ TEST("they carry what is in the store, and no more than that") {
     CHECK(unitOf(battle, 2).ammo[WeaponId::Rpg] == 2 && weaponOf(unitOf(battle, 2), WeaponId::Rpg) && unitOf(battle, 2).ammo[WeaponId::Ak] > few);
     CHECK(unitOf(battle, 3).drones == 1 && unitOf(battle, 3).flies == KindId::Fpv); // the best first
     order.stores[Supply::FibreFpv] = 0;
-    order.weather = Weather::RainAndWind;
+    order.weather = Weather::RainAndWind; // the weather is the battle's business, and forbids nothing
     Battle wet = battleOf(order);
-    CHECK(unitOf(wet, 3).drones == 1 && unitOf(wet, 3).flies == KindId::UaRadioFpv);
+    CHECK(unitOf(wet, 3).drones == 3 && unitOf(wet, 3).flies == KindId::UaRadioFpv);
     order.stores[Supply::Javelin] = 1;
     Battle armed = battleOf(order);
     CHECK(unitOf(armed, 2).ammo[WeaponId::Nlaw] == 1 && !unitOf(armed, 2).ammo[WeaponId::Rpg]);
@@ -126,7 +126,7 @@ TEST("what the commander is best at shows in the battle") {
     CHECK(with(School::Fires).support[0].missions == 3 && with(School::Fires).support[0].skill > plain.support[0].skill);
 }
 
-TEST("in the dark and in fog everybody sees less far, and a team that owns the night more than others") {
+TEST("in the dark everybody sees less far, and a team that owns the night more than others") {
     BattleOrder order = orderFor(Assault, HirkaKrynytsia);
     const auto sightsOf = [&] {
         Battle battle = battleOf(order);
@@ -137,22 +137,43 @@ TEST("in the dark and in fog everybody sees less far, and a team that owns the n
     const auto [ourNight, theirNight] = sightsOf();
     order.teamTraits = {TeamTrait::OwnsTheNight};
     CHECK(theirNight < ourNight && ourNight < ourDay && theirNight < theirDay && sightsOf().first > ourNight);
-    order.isNight = false;
-    order.weather = Weather::Fog;
-    CHECK(sightsOf().first < ourDay && sightsOf().second < theirDay);
 }
 
-TEST("mud slows everybody down, and vehicles drive slowly on a field as small as this") {
+TEST("the day's weather and mud come into the battle once: by its own rules, and not in what people can do as well") {
+    BattleOrder order = orderFor(Assault, HirkaKrynytsia);
+    const Battle clear = battleOf(order);
+    order.weather = Weather::Fog;
+    order.isMuddy = true;
+    const Battle foggy = battleOf(order);
+    CHECK(foggy.conditions.weather == Weather::Fog && foggy.conditions.isMuddy && clear.conditions.weather == Weather::Clear && !clear.conditions.isMuddy);
+    CHECK(std::ranges::equal(clear.units, foggy.units, [](const Unit& a, const Unit& b) { return a.boost.sight == b.boost.sight && a.boost.move == b.boost.move; }));
+}
+
+TEST("vehicles drive slowly on a field as small as this") {
     BattleOrder order = orderFor(Assault, HirkaKrynytsia, {.soldiers = 9, .vehicles = 1});
     order.vehicle = Vehicle{3, KindId::T64, 100};
-    const auto paceOf = [](const Battle& battle, auto isMeant) { return std::ranges::find_if(battle.units, isMeant)->boost.move; };
-    const auto isTheirs = [](const Unit& unit) { return unit.side == 1; };
-    const Battle dry = battleOf(order);
-    order.isMuddy = true;
-    const Battle muddy = battleOf(order);
-    CHECK(paceOf(muddy, isOurs) < paceOf(dry, isOurs) && paceOf(muddy, isTheirs) < paceOf(dry, isTheirs));
-    CHECK(paceOf(dry, [](const Unit& unit) { return unit.kind == KindId::T64; }) < .5);
-    CHECK(std::ranges::any_of(dry.plan->waves, [](const Wave& wave) { return wave.units.front().kind == KindId::Btr && wave.units.front().boost.move < .5; }));
+    const Battle battle = battleOf(order);
+    CHECK(std::ranges::find(battle.units, KindId::T64, &Unit::kind)->boost.move < .5);
+    CHECK(std::ranges::any_of(battle.plan->waves, [](const Wave& wave) { return wave.units.front().kind == KindId::Btr && wave.units.front().boost.move < .5; }));
+}
+
+TEST("a driver has learned the wheel and the gun, and so has whoever has done his job before") {
+    BattleOrder order = orderFor(Assault, HirkaKrynytsia);
+    for (auto& person : order.people) person.speciality = Speciality::Rifle;
+    order.people[1].speciality = Speciality::Driver;
+    order.people[2].practice[Speciality::Driver] = 1;
+    Battle battle = battleOf(order);
+    for (int uid = 1; uid <= 4; uid++) CHECK(unitOf(battle, uid).drives == (uid == 2 || uid == 3) && unitOf(battle, uid).guns == unitOf(battle, uid).drives);
+}
+
+TEST("where his guards expect nobody the first of his vehicles stands empty, and the next one comes with the others") {
+    const auto battleWith = [](int vehicles, bool hasGuns) { return battleOf(orderFor(Raid, HirkaKrynytsia, {.soldiers = 9, .vehicles = vehicles, .hasGuns = hasGuns})); };
+    const auto comeIn = [](const Battle& battle) { return std::ranges::count_if(battle.plan->waves, [](const Wave& wave) { return kindOf(wave.units.front().kind).men != 1; }); };
+    const Battle one = battleWith(1, true), two = battleWith(2, true), target = battleWith(1, false);
+    CHECK(one.plan->parked.size() == 1 && comeIn(one) == 0 && two.plan->parked.size() == 1 && comeIn(two) == 1);
+    CHECK(target.plan->parked.empty()); // it is what they have come for
+    const auto parked = std::ranges::find_if(one.units, &Unit::isParked);
+    CHECK(parked->kind == KindId::Btr && gap(*parked, one.goal) < 80 && parked->z < one.goal.z); // behind them, as seen from us
 }
 
 TEST("a team brings what it has learned together") {
@@ -213,7 +234,7 @@ TEST("whoever attacks is driven on for longer than whoever is stormed, and his w
     CHECK(battleOf(order).plan->breaksAt < attack.plan->breaksAt);
 }
 
-TEST("his drones come with pilots who can be found, fewer in bad weather") {
+TEST("his drones come with pilots who can be found, whatever the weather") {
     const auto dronesIn = [](const Battle& battle) {
         int count = 0;
         for (const Wave& wave : battle.plan->waves) {
@@ -224,7 +245,7 @@ TEST("his drones come with pilots who can be found, fewer in bad weather") {
     BattleOrder order = orderFor(Hold, RachyiBrid, {.soldiers = 12, .drones = 2});
     CHECK(dronesIn(battleOf(order)) == 2);
     order.weather = Weather::Snow;
-    CHECK(dronesIn(battleOf(order)) == 1);
+    CHECK(dronesIn(battleOf(order)) == 2);
 }
 
 TEST("an enemy who has seen through us is awake, and his help is nearer") {
@@ -451,14 +472,65 @@ TEST("whether they were noticed, the reporter was hit, and what became of the ve
     CHECK(!result.wasUnseen && result.isReporterHurt && result.vehicleCondition == 0 && result.alliesLost == 0);
 }
 
-TEST("whoever has given up is a prisoner if the field is ours") {
+TEST("whoever has given up is a prisoner if the field is ours or one of ours has him, and otherwise he goes home") {
     const BattleOrder order = orderFor(Assault, HirkaKrynytsia);
     Battle battle = battleOf(order);
-    std::ranges::find(battle.units, 1, &Unit::side)->hasGivenUp = true;
+    Unit& man = *std::ranges::find(battle.units, 1, &Unit::side);
+    man.hasGivenUp = true;
     finish(battle, 0, Ending::Broken);
     CHECK(resultOf(battle, order).prisoners.size() == 1 && resultOf(battle, order).soldiersLost == 1);
     finish(battle, 1, Ending::Retreat);
-    CHECK(resultOf(battle, order).prisoners.empty());
+    CHECK(resultOf(battle, order).prisoners.empty() && resultOf(battle, order).soldiersLost == 0);
+    unitOf(battle, 2).prisoners = {man.id};
+    CHECK(resultOf(battle, order).prisoners.size() == 1 && resultOf(battle, order).soldiersLost == 1);
+}
+
+TEST("the important man can be brought back alive, and then he is an officer who knows a lot") {
+    const BattleOrder order = orderFor(KillOrCapture, HirkaKrynytsia);
+    Battle battle = battleOf(order);
+    Unit& man = *std::ranges::find_if(battle.units, &Unit::isTarget);
+    man.hasGivenUp = true;
+    CHECK(!mayLeave(battle)); // he has given up, but nobody has him
+    unitOf(battle, 2).prisoners = {man.id};
+    CHECK(mayLeave(battle));
+    finish(battle, 0, Ending::Away);
+    const BattleResult result = resultOf(battle, order);
+    CHECK(result.isWon && result.target == TargetFate::Captured && result.prisoners.size() == 1 && result.prisoners[0].rank == PrisonerRank::Officer && result.prisoners[0].role == PrisonerRole::Staff);
+}
+
+TEST("a vehicle of his is ours if it was driven off the map or the field is ours, and lost to him if it is gone in any other way") {
+    const BattleOrder order = orderFor(Raid, HirkaKrynytsia, {.soldiers = 9, .vehicles = 1, .hasGuns = true});
+    Battle battle = battleOf(order);
+    finish(battle, 0, Ending::Away);
+    CHECK(resultOf(battle, order).taken.empty() && resultOf(battle, order).vehiclesLost == 0);
+    Unit& carrier = *std::ranges::find_if(battle.units, &Unit::isParked);
+    Battle held = battle;
+    finish(held, 0, Ending::Wiped);
+    CHECK(resultOf(held, order).taken.size() == 1 && resultOf(held, order).vehiclesLost == 1);
+    Battle burnt = battle;
+    burnt.units.remove_if([](const Unit& unit) { return unit.isParked; });
+    CHECK(resultOf(burnt, order).taken.empty() && resultOf(burnt, order).vehiclesLost == 1);
+
+    static_cast<Point&>(unitOf(battle, 1)) = {carrier.x + kindOf(carrier).size + 2, carrier.z};
+    battle.over.reset();
+    CHECK(applyOrder(battle, order::GetIn{unitOf(battle, 1).id, carrier.id, 0}));
+    carrier.hp = kindOf(carrier).hp / 2;
+    finish(battle, 1, Ending::Wiped);
+    CHECK(resultOf(battle, order).taken.empty() && resultOf(battle, order).vehiclesLost == 0); // it stays where it was hit
+    battle.away.splice(battle.away.end(), battle.units, std::ranges::find_if(battle.units, &Unit::isTaken));
+    finish(battle, 0, Ending::Away);
+    const BattleResult result = resultOf(battle, order);
+    CHECK(result.taken.size() == 1 && result.taken[0].kind == KindId::Btr && result.taken[0].condition == 50 && result.vehiclesLost == 1);
+    CHECK(result.used[Supply::M72] == 0 && find(result, order.people[0].id) == nullptr); // whoever sits in it is not lost, nor is what he carries
+}
+
+TEST("what they did for each other, or nearly to each other, is told") {
+    const BattleOrder order = orderFor(Assault, HirkaKrynytsia);
+    Battle battle = battleOf(order);
+    battle.shared = {{Shared::Covered, 1, 2}, {Shared::NearlyHit, 3, 4}, {Shared::Treated, 5, 6}};
+    finish(battle, 0, Ending::Broken);
+    const std::vector<Incident> incidents = resultOf(battle, order).incidents;
+    CHECK(incidents.size() == 2 && incidents[0].by == order.people[0].id && incidents[0].to == order.people[1].id && incidents[0].isGood && incidents[1].by == order.people[2].id && !incidents[1].isGood);
 }
 
 // ── In the campaign ──

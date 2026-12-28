@@ -76,17 +76,20 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 - **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
 - **A fair start.** We start in a place that nobody of theirs can see. The first wave comes at the far edge, his drones not before the second round. Tests make sure for every place and kind that nobody is seen before his first turn and that a round of waiting costs nobody.
-- **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, mud, night and weather (how far people see, and whether drones fly), and whether he is ready for us (guards awake, help sooner).
+- **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom and who does not get on, who has learned to drive, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, night, and whether he is ready for us (guards awake, help sooner). Weather and mud go in as they are, and `Weather.h` says what they do.
+- **A vehicle to take.** Where only a few of his guards are awake, the first of his vehicles stands empty behind them (`Plan::parked`). It is ours if somebody drives it off the map.
+- **Back to the campaign:** besides people and losses, the prisoners that ours have for certain, the vehicles that they have taken, and who covered whom or nearly hit him.
 - **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a sixth of what is beyond that. For the last operation brigade sends seven soldiers more than there are.
 
 What the battle cannot do yet, so that nothing is made up:
 
-- Nobody gives up by himself and nobody can be taken alive, so battles bring no prisoners, and the important man is killed or gets away. No vehicle can be taken.
+- Nobody gives up by himself yet, so battles bring no prisoners, and the important man is killed or gets away. As soon as somebody does, he can be taken and brought home.
+- The page has no buttons yet for prisoners and for getting into a vehicle.
 - His guns do not fire. Neighbours with a task of their own are not there, and nobody calls for help, so the page does not speak of them.
 - The vehicle has a crew of brigade's, led by the computer. Ours do not sit in it.
-- Two people who do not get on fight as if they were strangers. Leadership counts through rank and traits only.
+- Leadership counts through rank and traits only.
 - There is no Javelin: one from the store is an NLAW. Home-made drones fly like the others with a radio.
-- Near misses, cover for a friend, traits that are shown, earned or lost: the battle does not tell.
+- Traits that are shown, earned or lost: the battle does not tell.
 - The dead cannot be carried. They are brought home if the field is ours in the end.
 
 ## Last simulation

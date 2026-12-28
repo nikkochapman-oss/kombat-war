@@ -3,6 +3,7 @@
 #include "Kombat/District/Battles.h"
 #include "Kombat/Kit.h"
 #include "Kombat/Leaving.h"
+#include "Kombat/Prisoners.h"
 
 namespace kombat::district {
 namespace {
@@ -28,25 +29,21 @@ bool isCounted(const Unit& unit) { return !unit.isTarget && !unit.flies; }
 
 template <class Which> Muster muster(const Battle& battle, int side, Which isMeant) {
     Muster count;
+    const std::vector<const Unit*> prisoners = prisonersOf(battle);
+    const auto isLeft = [&](const Unit& unit) { return unit.hasGivenUp ? std::ranges::find(prisoners, &unit) == prisoners.end() : isFighting(unit); }; // whoever has given up and was not taken goes home
     const auto enter = [&](const std::vector<PlannedUnit>& units) { count.came += static_cast<int>(std::ranges::count_if(units, isMeant)); };
     enter(battle.plan->forces[static_cast<std::size_t>(side)]);
     for (const Wave& wave : battle.plan->waves) {
         if (side == 1 && hasArrived(battle, wave)) enter(wave.units);
     }
-    count.left = static_cast<int>(std::ranges::count_if(battle.units, [&](const Unit& unit) { return unit.side == side && isFighting(unit) && !unit.pilot && isMeant(unit); }));
+    count.left = static_cast<int>(std::ranges::count_if(battle.units, [&](const Unit& unit) { return unit.side == side && isLeft(unit) && !unit.isParked && !unit.pilot && isMeant(unit); }));
     return count;
-}
-
-const Unit* findOurs(const Battle& battle, int uid) {
-    for (const std::list<Unit>* units : {&battle.units, &battle.away}) {
-        const auto unit = std::ranges::find_if(*units, [&](const Unit& other) { return other.uid == uid && isOurs(other); });
-        if (unit != units->end()) return &*unit;
-    }
-    return nullptr;
 }
 
 /** Ours hold the field in the end, so everybody who lies there is found. */
 bool holdsField(const Battle& battle) { return battle.over->winner == 0 && battle.over->why != Ending::Away; }
+
+int conditionOf(const Unit& vehicle) { return std::max(1, static_cast<int>(100 * vehicle.hp / kindOf(vehicle).hp)); }
 
 class Account {
 public:
@@ -63,8 +60,10 @@ public:
         countLosses();
         countStores();
         takePrisoners();
+        takeVehicles();
+        tellWhatTheyShared();
         if (order.reporter) result.isReporterHurt = std::ranges::none_of(battle.units, [](const Unit& unit) { return unit.isUnarmed && !unit.isHurt; });
-        if (order.kind == KillOrCapture && order.isTargetThere) result.target = isTargetHit(battle) ? TargetFate::Killed : TargetFate::GotAway;
+        if (order.kind == KillOrCapture && order.isTargetThere) result.target = fateOfTarget();
         return std::move(result);
     }
 
@@ -117,7 +116,7 @@ private:
         result.alliesLost = muster(battle, 0, [&](const auto& unit) { return unit.isAllied && !unit.isUnarmed && isMan(unit); }).lost();
         if (!order.vehicle) return;
         const auto vehicle = std::ranges::find_if(battle.units, [&](const Unit& unit) { return unit.isAllied && unit.men.empty(); });
-        result.vehicleCondition = vehicle == battle.units.end() ? 0 : std::max(1, static_cast<int>(100 * vehicle->hp / kindOf(*vehicle).hp));
+        result.vehicleCondition = vehicle == battle.units.end() ? 0 : conditionOf(*vehicle);
     }
 
     /** Those that have flown, and those whose pilot has fallen. */
@@ -138,7 +137,7 @@ private:
         const std::span<const PlannedUnit> packed = std::span(battle.plan->forces[0]).first(order.people.size());
         std::vector<const Unit*> back;
         for (std::size_t i = 0; i < packed.size(); i++) {
-            const Unit* unit = findOurs(battle, static_cast<int>(i) + 1);
+            const Unit* unit = findPerson(battle, static_cast<int>(i) + 1);
             if (unit) {
                 back.push_back(unit);
                 continue;
@@ -165,13 +164,41 @@ private:
         }
     }
 
-    /** Whoever has given up, if ours hold the field. */
+    bool isTheOfficer(const Unit& unit) const { return order.kind == KillOrCapture && unit.isTarget; }
+
+    TargetFate fateOfTarget() const {
+        if (std::ranges::any_of(prisonersOf(battle), [&](const Unit* prisoner) { return isTheOfficer(*prisoner); })) return TargetFate::Captured;
+        return isTargetHit(battle) ? TargetFate::Killed : TargetFate::GotAway;
+    }
+
     void takePrisoners() {
-        if (!holdsField(battle)) return;
+        for (const Unit* unit : prisonersOf(battle)) {
+            const PrisonerRank rank = isTheOfficer(*unit) ? PrisonerRank::Officer : unit->skill <= RESERVIST ? PrisonerRank::Conscript : unit->skill <= SEASONED ? PrisonerRank::Soldier : PrisonerRank::Sergeant;
+            const PrisonerRole role = isTheOfficer(*unit) ? PrisonerRole::Staff : unit->flies ? PrisonerRole::DronePilot : PrisonerRole::Rifle;
+            result.prisoners.push_back({rank, role, static_cast<PrisonerNature>(between(rng, 0, 3))});
+        }
+    }
+
+    /** Those that ours have driven off the map, and every one that stands there if the field is theirs. Whatever is destroyed is lost to him as well. */
+    void takeVehicles() {
+        std::vector<const Unit*> taken;
+        for (const Unit& unit : battle.away) {
+            if (unit.isTaken) taken.push_back(&unit);
+        }
+        int left = 0;
         for (const Unit& unit : battle.units) {
-            if (unit.side != 1 || !unit.hasGivenUp) continue;
-            const PrisonerRank rank = unit.skill <= RESERVIST ? PrisonerRank::Conscript : unit.skill <= SEASONED ? PrisonerRank::Soldier : PrisonerRank::Sergeant;
-            result.prisoners.push_back({rank, unit.drones ? PrisonerRole::DronePilot : PrisonerRole::Rifle, static_cast<PrisonerNature>(between(rng, 0, 3))});
+            if (!unit.isTaken && !unit.isParked) continue;
+            if (holdsField(battle)) taken.push_back(&unit);
+            else left++;
+        }
+        for (const Unit* vehicle : taken) result.taken.push_back({0, vehicle->kind, conditionOf(*vehicle)});
+        result.vehiclesLost = std::min(order.enemy.vehicles, result.vehiclesLost + static_cast<int>(battle.plan->parked.size()) - left);
+    }
+
+    void tellWhatTheyShared() {
+        for (const Shared& shared : battle.shared) {
+            const bool isGood = shared.what == Shared::Covered;
+            if (isGood || shared.what == Shared::NearlyHit) result.incidents.push_back({idOf(shared.by), idOf(shared.to), isGood}); // the others are in Fared::savedBy
         }
     }
 

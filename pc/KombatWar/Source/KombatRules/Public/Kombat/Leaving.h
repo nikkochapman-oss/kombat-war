@@ -13,6 +13,7 @@
 namespace kombat {
 
 KOMBATRULES_API bool isRaid(const Battle& battle);
+/** Is it gone, or in the hands of the player's people if it is somebody who has given up? */
 KOMBATRULES_API bool isTargetHit(const Battle& battle);
 /** Has their errand been done? For a look somebody has to have the place before his eyes for two rounds, or in the picture of a good camera. The others are done as soon as somebody gets there. */
 KOMBATRULES_API bool isErrandDone(const Battle& battle);

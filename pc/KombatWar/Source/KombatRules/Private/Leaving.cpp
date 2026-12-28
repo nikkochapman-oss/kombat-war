@@ -42,7 +42,9 @@ void noticeIntruders(Battle& battle) {
     battle.isNoticed = std::ranges::any_of(battle.units, [&](const Unit& unit) { return isOwnPerson(unit) && seen(battle, 1, unit); });
 }
 
-bool isTargetHit(const Battle& battle) { return isRaid(battle) && std::ranges::none_of(battle.units, &Unit::isTarget); }
+bool isTargetHit(const Battle& battle) {
+    return isRaid(battle) && std::ranges::none_of(battle.units, [&](const Unit& unit) { return unit.isTarget && !guardOf(battle, unit) && !isHeld(battle, unit); });
+}
 
 void destroyByHand(Battle& battle, Outcome& outcome) {
     const auto hasNear = [&](Point at, int side, double within) {

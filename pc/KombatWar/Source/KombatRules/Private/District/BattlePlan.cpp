@@ -14,13 +14,10 @@ using enum OperationKind;
 
 constexpr double VEHICLE_PACE = .3;               // the field is a third as wide as the maps that vehicles were made for
 constexpr double IN_THE_DARK = .5, WITH_NIGHT_SIGHTS = .7, AT_HOME_IN_IT = .85; // share of what people see by day: his, ours, and ours who own the night
-constexpr double IN_FOG = .5, IN_RAIN_OR_SNOW = .8;
-constexpr double IN_MUD = .9;                     // of their pace
 constexpr double WEARY_LEGS = .25, WEARY_HANDS = .2; // what the worst tiredness takes away
 constexpr double HEART = .2;                      // how much better somebody in the best of spirits aims than somebody in the worst
 constexpr int FEW_MAGAZINES = 2;                  // that everybody has when the store is empty
 constexpr int ROCKETS_CARRIED = 2, DRONES_CARRIED = 4, BOMBS_CARRIED = 3; // by one person
-constexpr int DRONES_IN_BAD_WEATHER = 1;          // that are worth a try
 
 constexpr int HOLDS_FOR = 8;                      // rounds that brigade wants when a place is to be left afterwards
 constexpr int ROUNDS_ON_IT = 3;                   // of standing on the middle alone that take a place
@@ -64,19 +61,16 @@ Traits traitsOf(const Person& person) {
 
 bool has(const BattleOrder& order, TeamTrait trait) { return std::ranges::find(order.teamTraits, trait) != order.teamTraits.end(); }
 
-/** How far people see today, compared with a clear day. */
-double viewOn(const BattleOrder& order, double inTheDark) {
-    const double air = order.weather == Weather::Fog ? IN_FOG : isFlyingWeather(order.weather) ? 1 : IN_RAIN_OR_SNOW;
-    return air * (order.isNight ? inTheDark : 1);
-}
+/** Has he been in the crew of a vehicle? There everybody learns the wheel and the gun. */
+bool isCrewman(const Person& person) { return person.speciality == Speciality::Driver || person.practice[Speciality::Driver] > 0; }
 
 /** How somebody of ours is today: tired or rested, in good heart or not, and what his team and his commander are good at. */
 Boost shapeOf(const Person& person, const BattleOrder& order) {
     const double tired = person.tiredness / 100.0;
     Boost shape;
-    shape.move = (1 - WEARY_LEGS * tired) * (order.isMuddy ? IN_MUD : 1) * (order.school == School::Manoeuvre ? 1.15 : 1);
+    shape.move = (1 - WEARY_LEGS * tired) * (order.school == School::Manoeuvre ? 1.15 : 1);
     shape.aim = (1 - WEARY_HANDS * tired) * (1 + HEART * (person.morale - 50) / 100) * (order.school == School::Assault ? 1.1 : 1);
-    shape.sight = viewOn(order, has(order, TeamTrait::OwnsTheNight) ? AT_HOME_IN_IT : WITH_NIGHT_SIGHTS);
+    if (order.isNight) shape.sight = has(order, TeamTrait::OwnsTheNight) ? AT_HOME_IN_IT : WITH_NIGHT_SIGHTS;
     const bool isAtHome = (has(order, TeamTrait::Ghosts) && !isBig(order.kind)) || (has(order, TeamTrait::BridgeHolders) && order.kind == Hold);
     shape.exposed = isAtHome ? .9 : 1;
     if (has(order, TeamTrait::WornThin)) shape = shape * Boost{.move = .9, .aim = .9};
@@ -124,7 +118,7 @@ private:
         if (const int rockets = take(Supply::Rpg7, ROCKETS_CARRIED)) add(kit, WeaponId::Rpg, rockets);
     }
     std::optional<DroneLoad> packDrones() {
-        const int most = isFlyingWeather(order.weather) ? DRONES_CARRIED + (order.school == School::Drones ? 1 : 0) : DRONES_IN_BAD_WEATHER;
+        const int most = DRONES_CARRIED + (order.school == School::Drones ? 1 : 0);
         for (const Supply item : {Supply::FibreFpv, Supply::RadioFpv, Supply::HomeMadeFpv}) {
             if (const int number = take(item, most)) return DroneLoad{item == Supply::FibreFpv ? KindId::Fpv : KindId::UaRadioFpv, number};
         }
@@ -152,6 +146,7 @@ public:
         plan.map = map.id;
         plan.area = field.area;
         plan.sideBySide = true;
+        plan.conditions = {order.weather, order.isMuddy};
         plan.goal.name = placeOf(order.place).goal;
         static_cast<Point&>(plan.goal) = field.middle;
         plan.goal.r = 45;
@@ -175,10 +170,10 @@ public:
     }
 
 private:
-    /** What the ground, the weather and the night do to somebody without a name, on either side. */
+    /** What the ground and the night do to somebody without a name, on either side. */
     Boost usualShape(KindId kind) const {
         if (!kindOf(kind).inf) return {.move = VEHICLE_PACE};
-        return {.move = order.isMuddy ? IN_MUD : 1, .sight = viewOn(order, IN_THE_DARK)};
+        return {.sight = order.isNight ? IN_THE_DARK : 1};
     }
 
     // ── Theirs ──
@@ -218,6 +213,12 @@ private:
     void sendVehicle(int number, int round) {
         const int band = addBand({Way::Assault, {}});
         plan.waves.push_back({round, {theirs(vehicleKind(number), field.nearest({field.middle.x + (number % 2 ? 90 : -20), field.area.top}, true), order.enemy.skill, band)}});
+    }
+
+    /** The first of his vehicles there. Its crew sleeps, so whoever gets that far can take it. */
+    void park(Point near) {
+        const Point at = field.nearest({near.x + between(rng, -30, 30), near.z - 30}, true);
+        plan.parked.push_back(theirs(vehicleKind(0), flip(at), order.enemy.skill, 0)); // it belongs to nobody, so it lies as the map does
     }
 
     /** His pilots stand far back, and come after the others, so that nobody is hit before he can do anything about it. */
@@ -261,7 +262,9 @@ private:
             plan.waves.push_back({round + static_cast<int>(sent), squad(field.arrive(random(rng), std::min<std::size_t>(3, others - sent)), order.enemy.skill, help)});
         }
         sendPilots(round);
-        if (order.enemy.vehicles > (order.kind == Raid && !order.enemy.hasGuns && !order.enemy.drones ? 1 : 0)) sendVehicle(0, round + BETWEEN_WAVES);
+        const int vehicles = enemy.vehicles - (order.kind == Raid && !order.enemy.hasGuns && !order.enemy.drones ? 1 : 0); // that one is the target
+        if (vehicles > 0) park(at);
+        if (vehicles > 1) sendVehicle(1, round + BETWEEN_WAVES);
     }
 
     // ── Ours ──
@@ -278,18 +281,22 @@ private:
             unit.boost = shapeOf(person, order);
             unit.leads = i == 0;
             unit.traits = traitsOf(person);
+            unit.drives = unit.guns = isCrewman(person);
             unit.kit = store.pack(person, unit.kind);
             unit.kit->gear[Item::Radio] = true;
             unit.veteran = PlannedUnit::Veteran{static_cast<int>(i) + 1, kindOf(unit.kind).hp, {person.name}, std::nullopt, 0};
             for (std::size_t other = 0; other < order.people.size(); other++) {
-                if (trusts(person.id, order.people[other].id)) unit.friends.push_back(static_cast<int>(other) + 1);
+                const Tie tie = tieBetween(person.id, order.people[other].id);
+                if (tie == Tie::Trusts) unit.friends.push_back(static_cast<int>(other) + 1);
+                if (tie == Tie::DoesNotGetOn) unit.grudges.push_back(static_cast<int>(other) + 1);
             }
             group.push_back(std::move(unit));
         }
     }
 
-    bool trusts(int a, int b) const {
-        return std::ranges::any_of(order.bonds, [&](const Bond& bond) { return bond.tie == Tie::Trusts && bond.a == std::min(a, b) && bond.b == std::max(a, b); });
+    Tie tieBetween(int a, int b) const {
+        const auto bond = std::ranges::find_if(order.bonds, [&](const Bond& other) { return other.a == std::min(a, b) && other.b == std::max(a, b); });
+        return bond == order.bonds.end() ? Tie::None : bond->tie;
     }
 
     PlannedUnit ally(KindId kind, Point at, int band) const {
@@ -494,7 +501,7 @@ Force whoComes(const BattleOrder& order) {
     Force enemy = order.enemy;
     if (order.kind == Hold) enemy.soldiers = std::min(enemy.soldiers, crowd.soldiers + std::max(0, enemy.soldiers - crowd.soldiers) / MORE_COMES);
     enemy.vehicles = std::min(enemy.vehicles, crowd.vehicles);
-    enemy.drones = std::min(enemy.drones, crowd.drones) / (isFlyingWeather(order.weather) ? 1 : 2);
+    enemy.drones = std::min(enemy.drones, crowd.drones);
     return enemy;
 }
 
