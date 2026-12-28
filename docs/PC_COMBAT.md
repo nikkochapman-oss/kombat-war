@@ -138,13 +138,18 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 - **Mud** comes with rain and stays under fog. Away from the road a metre costs people 5% more, tracks 20% more and wheels three times as much. Snow lies on frozen ground: 5% more for people, 10% for tracks, 60% for wheels. Even so little matters: slow attackers arrive all together instead of one wave after another.
 - The rules know no time of day yet, so the whole of a hot day counts as its afternoon.
 
-The able player of `kombat-missions`, who does not change his ways for the weather, wins of 150 battles each:
+The able player of `kombat-missions` wins of 200 battles each:
 
 | | Clear | Fog | Rain and wind | Snow | Heat |
 | --- | --- | --- | --- | --- | --- |
-| `Hold` | 95% | 87% | 83% | 88% | 89% |
-| `Assault` | 98% | 91% | 84% | 91% | 96% |
-| `Raid` | 94% | 95% | 92% | 93% | 91% |
+| `Hold` | 94% | 82% | 86% | 94% | 94% |
+| `Assault` | 95% | 98% | 84% | 90% | 96% |
+| `Raid` | 92% | 94% | 92% | 92% | 91% |
+| `Drones` | 93% | 100% | 95% | 90% | 94% |
+
+- In fog he creeps up to the square in `Assault`, gathers his people 60 m from it and strikes. Going straight at it as on a clear day he wins 89% of 100, and loses somebody in 90 of them instead of 28. It is the better plan in any weather, though: on a clear day he wins 96%, and loses somebody in 19 of 100 battles instead of 89. What only fog gives is the way across open ground under drones.
+- With 120 m for every eye, thermal sights too, he won 35% of `Hold` and 55% of `Raid` in fog. Creeping up did not mend the raid (at best 60%, with more losses).
+- `FirstMorning` is made for its own cold, dry day. In rain he wins 16% of it, so the campaign must not give it any.
 
 Read on 27 December 2026. The numbers are ours, set to fit these:
 
