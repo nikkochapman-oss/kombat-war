@@ -8,13 +8,15 @@ namespace {
 
 constexpr std::size_t COMMANDER = 0, GUNNER = 1, DRIVER = 2; // jobs in a BTR
 
-/** An empty carrier in the open, a driver and a gunner of ours beside it, an allied tank 60 m ahead of it, and an enemy far away. */
+/** An empty carrier in the open, a driver and a gunner of ours beside it, an ally 60 m ahead of it, usually with a tank, and an enemy far away. */
 struct Yard {
+    KindId carrier = KindId::Btr, friendly = KindId::T64;
     Point at = openField();
-    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z + 8}, {0, KindId::UaGunner, at.x, at.z - 8}, {1, KindId::Btr, at.x, at.z, 1.5708}, {0, KindId::T64, at.x + 60, at.z + 25, -1.5708}, {1, KindId::RuRifle, 900, 60}});
+    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z + 8}, {0, KindId::UaGunner, at.x, at.z - 8}, {1, carrier, at.x, at.z, 1.5708}, {0, friendly, at.x + 60, at.z + 25, -1.5708}, {1, KindId::RuRifle, 900, 60}});
     Unit &driver = unitAt(battle, 0), &gunner = unitAt(battle, 1), &vehicle = unitAt(battle, 2), &ally = unitAt(battle, 3), &enemy = unitAt(battle, 4);
 
-    Yard() {
+    Yard() : Yard(KindId::Btr, KindId::T64) {}
+    Yard(KindId vehicleKind, KindId allyKind) : carrier(vehicleKind), friendly(allyKind) {
         driver.uid = 1;
         gunner.uid = 2;
         driver.drives = gunner.guns = true;
@@ -211,13 +213,17 @@ TEST("allies do not fire at it when the fog hides it from them") {
     const auto shotsIn = [](district::Weather weather) {
         int shots = 0;
         for (std::uint32_t seed = 0; seed < 5; seed++) {
-            Yard yard;
+            Yard yard(KindId::Mtlb, KindId::UaGunner); // a machine gun gets into it, and a man has only his eyes
             yard.battle.rng = seed;
             yard.battle.conditions.weather = weather;
-            yard.ally.x = yard.at.x + 170;
-            yard.man();
+            yard.ally.x = yard.at.x; // behind it, where its armour is thin
+            yard.ally.z = yard.at.z;
+            yard.vehicle.x = yard.driver.x = yard.at.x + 180;
+            CHECK(applyOrder(yard.battle, order::Sector{yard.ally.id, WeaponId::Pk, yard.vehicle}));
+            CHECK(yard.getIn(yard.driver, 0));
+            refresh(yard.vehicle);
             const int ally = yard.ally.id;
-            const std::optional<Outcome> moved = yard.drive(30); // and is still out of sight in fog
+            const std::optional<Outcome> moved = yard.drive(200); // from 180 m on, out of sight in fog
             CHECK(moved);
             if (moved) shots += shotsBy(*moved, ally);
         }

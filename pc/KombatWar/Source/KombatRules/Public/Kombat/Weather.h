@@ -8,7 +8,8 @@ namespace kombat {
 
 /** Factors, so 1 changes nothing. */
 struct WeatherKind {
-    double view = 0;                   // metres beyond which nobody sees anything, or 0 if the air is clear
+    double view = 0;                   // metres beyond which the eye sees nothing, or 0 if the air is clear
+    double through = 1;                // how much further than that thermal sights look, which vehicles have
     double thermals = 1;               // how far the crew of a vehicle sees, who look for whatever is warmer than the ground
     double picture = 1;                // how far off a drone's camera shows something
     double hearing = 1;                // how far a voice carries, or the noise of somebody hidden

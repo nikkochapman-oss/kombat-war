@@ -12,13 +12,13 @@ using district::Weather;
 
 constexpr EnumArray<Weather, WeatherKind> DETAILS = {{{
     {},
-    {.view = 120, .picture = .25, .arrives = .5, .lost = .08},
-    {.view = 300, .thermals = .85, .picture = .6, .hearing = .6, .drift = 1.4, .arrives = .55, .lost = .15},
-    {.view = 250, .picture = .8, .hearing = .8, .drift = 1.15, .arrives = .8, .lost = .08, .showsTracks = true},
+    {.view = 170, .through = 1.6, .picture = .35, .arrives = .6, .lost = .08},
+    {.view = 320, .thermals = .85, .picture = .7, .hearing = .6, .drift = 1.1, .arrives = .65, .lost = .12},
+    {.view = 320, .picture = .8, .hearing = .8, .drift = 1.05, .arrives = .8, .lost = .08, .showsTracks = true},
     {.thermals = .75, .picture = .9, .drift = 1.15},
 }}};
 
-constexpr Going MUD = {.onFoot = 1.25, .wheels = 4, .tracks = 1.8}, SNOW = {.onFoot = 1.25, .wheels = 1.8, .tracks = 1.2};
+constexpr Going MUD = {.onFoot = 1.05, .wheels = 3, .tracks = 1.2}, SNOW = {.onFoot = 1.05, .wheels = 1.6, .tracks = 1.1};
 constexpr double STURDY = .3; // share of that risk for a big drone with wings
 
 double factorFor(const Going& going, Drive drive) {
@@ -45,8 +45,9 @@ Going goingIn(const Conditions& conditions) {
 double viewOf(const Field& field, const Unit& observer) {
     const WeatherKind& weather = detailsOf(field.conditions.weather);
     const UnitKind& kind = kindOf(observer);
-    const double sight = sightOf(observer) * (kind.air ? weather.picture : kind.inf ? 1 : weather.thermals);
-    return weather.view > 0 ? std::min(sight, weather.view) : sight;
+    const bool isVehicle = !kind.air && !kind.inf;
+    const double sight = sightOf(observer) * (kind.air ? weather.picture : isVehicle ? weather.thermals : 1);
+    return weather.view > 0 ? std::min(sight, weather.view * (isVehicle ? weather.through : 1)) : sight;
 }
 
 Grid<float> tollsIn(const Battle& battle, const UnitKind& kind) {
