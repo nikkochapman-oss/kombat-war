@@ -8,6 +8,7 @@ namespace kombat {
 namespace {
 
 constexpr double EDGE = 15;           // metres from the edge
+constexpr double HOME = 40;           // metres from his own end of the field at which a beaten enemy is out of it
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 constexpr double LOOKS_FROM = 130;    // metres from which somebody can tell what is there
 constexpr double GOOD_CAMERA = .5;    // see UnitKind::camera: a quadcopter with zoom, and not the cheap one of an attack drone
@@ -53,8 +54,7 @@ void destroyByHand(Battle& battle, Outcome& outcome) {
         return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isSoldier(unit) && isFighting(unit) && !isPinned(unit) && gap(unit, at) < within; });
     };
     const auto target = std::ranges::find_if(battle.units, [&](const Unit& unit) {
-        const bool isEmpty = unit.isTarget && !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun);
-        return isEmpty && hasNear(unit, 0, battle.goal.r) && !hasNear(unit, 1, OVERRUN_WITHIN);
+        return unit.isTarget && isUnmanned(unit) && hasNear(unit, 0, battle.goal.r) && !hasNear(unit, 1, OVERRUN_WITHIN);
     });
     if (target == battle.units.end()) return;
     Action action;
@@ -89,10 +89,21 @@ void letOut(Battle& battle) {
         if (isLeaving(unit) || isLedOut(unit)) leaving.push_back(&unit);
     }
     for (const Unit* unit : leaving) {
-        const Casualty* casualty = findCasualty(battle, unit->carrying);
-        if (casualty) remember(battle, Shared::BroughtIn, unit->uid.value_or(0), casualty->uid);
+        for (const Casualty& casualty : battle.casualties) {
+            if (casualty.carrier == unit->id) noteRescue(battle, *unit, casualty);
+        }
         transfer(battle.units, *unit, battle.away);
     }
+}
+
+void letBeatenGo(Battle& battle) {
+    if (!isHitOpen(battle) || !hasBroken(battle)) return;
+    std::vector<const Unit*> leaving;
+    for (const Unit& unit : battle.units) {
+        if (unit.side == 1 && unit.id != battle.shooter && isFighting(unit) && !kindOf(unit).air && unit.z - areaOf(battle).top < HOME) leaving.push_back(&unit);
+    }
+    std::list<Unit> gone;
+    for (const Unit* unit : leaving) transfer(battle.units, *unit, gone);
 }
 
 bool haveLeft(const Battle& battle) { return !battle.away.empty() && std::ranges::none_of(battle.units, isOwnPerson); }

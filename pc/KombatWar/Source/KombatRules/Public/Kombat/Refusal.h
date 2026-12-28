@@ -22,7 +22,7 @@ enum class Refusal : std::uint8_t {
     // collection points
     NeedsMedic, PointCloseBy, EnemyTooClose,
     // crews
-    NobodyDrives, NoSuchSeat, Immobilised, GunBroken,
+    NobodyDrives, HasToWait, NoSuchSeat, Immobilised, GunBroken,
     // riding
     CannotCarrySoldiers, AlreadyFull, NotEnoughSeats, SeatTaken, CarrierInWater, NotEnoughMovement, NobodyAboard, TooFarFromVehicle, NoRoom,
     // drones

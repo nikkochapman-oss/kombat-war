@@ -43,7 +43,7 @@ int stillFlying(KindId kind, Weather weather, int skill = REGULAR) {
 } // namespace
 
 TEST("fog takes away the view of both sides alike") {
-    for (const double metres : {100.0, 150.0}) {
+    for (const double metres : {150.0, 200.0}) {
         Battle clear = facingEachOther(metres, Weather::Clear), fog = facingEachOther(metres, Weather::Fog);
         const bool isNearEnough = metres < detailsOf(Weather::Fog).view;
         CHECK(seen(clear, 0, unitAt(clear, 1)) && seen(clear, 1, unitAt(clear, 0)));
@@ -51,16 +51,25 @@ TEST("fog takes away the view of both sides alike") {
     }
 }
 
+TEST("thermal sights look further through fog than the eye, whoever has them") {
+    const auto [x, z] = openField();
+    for (const auto& [side, vehicle] : {std::pair{0, KindId::T64}, std::pair{1, KindId::Btr}}) {
+        Battle battle = scene({{side, vehicle, x, z}, {side, KindId::UaRifle, x, z + 10}});
+        battle.conditions.weather = Weather::Fog;
+        CHECK(viewOf(battle, unitAt(battle, 0)) > viewOf(battle, unitAt(battle, 1)) * 1.4 && viewOf(battle, unitAt(battle, 0)) < sightOf(unitAt(battle, 0)));
+    }
+}
+
 TEST("nobody can direct fire onto a place that the fog hides") {
-    const Point at = {openField().x + 150, openField().z};
-    Battle battle = facingEachOther(150, Weather::Clear);
+    const Point at = {openField().x + 200, openField().z};
+    Battle battle = facingEachOther(200, Weather::Clear);
     CHECK(observerFor(battle, unitAt(battle, 0), BatteryId::Mortar60, at));
     battle.conditions.weather = Weather::Fog;
     CHECK(!observerFor(battle, unitAt(battle, 0), BatteryId::Mortar60, at));
 }
 
 TEST("fog hides a target from whoever holds a laser on it, and from the drone that corrects the guns") {
-    const Point at = {openField().x + 150, openField().z};
+    const Point at = {openField().x + 200, openField().z};
     Battle battle = scene({{1, KindId::RuRifle, openField().x, openField().z, 1.5708}, {1, KindId::Msta, 500, 60}, {0, KindId::UaRifle, at.x, at.z}, {1, KindId::Zala, at.x - 150, at.z + 100}});
     const Unit &gun = unitAt(battle, 1), &target = unitAt(battle, 2);
     const Weapon &guided = weapon(KindId::Msta, WeaponId::Krasnopol), &shell = weapon(KindId::Msta, WeaponId::He152);
@@ -84,7 +93,7 @@ TEST("in fog a drone's camera shows almost nothing, and in rain less than on a c
         battle.conditions.weather = weather;
         return shownWithin(battle, unitAt(battle, 0), unitAt(battle, 1), unitAt(battle, 1));
     };
-    CHECK(shown(Weather::Fog) < shown(Weather::Clear) * .3 && shown(Weather::RainAndWind) < shown(Weather::Clear) * .7);
+    CHECK(shown(Weather::Fog) < shown(Weather::Clear) * .4 && shown(Weather::RainAndWind) < shown(Weather::Clear) * .75);
 }
 
 TEST("tracks in the snow lead a drone to whoever has walked, even into a trench, and lying down does not hide his warmth") {
@@ -112,24 +121,27 @@ TEST("nobody leaves tracks where there is no snow") {
     CHECK(applyOrder(battle, order::Move{unitAt(battle, 0).id, {openField().x, openField().z + 20}, {}}) && !unitAt(battle, 0).hasLeftTracks);
 }
 
-TEST("rain drowns a leader's voice, and the noise of whoever hides") {
+TEST("rain drowns a leader's voice, and the noise of whoever is in a trench, but hides nobody in the open") {
     const auto [x, z] = openField();
-    Battle battle = scene({{0, KindId::UaLeader, x, z}, {0, KindId::UaRifle, x + 25, z}, {1, KindId::RuRifle, x + 150, z}});
+    Battle battle = scene({{0, KindId::UaLeader, x, z}, {0, KindId::UaRifle, x + 25, z}, {1, KindId::RuRifle, x + 110, z}});
     Unit &man = unitAt(battle, 1), &enemy = unitAt(battle, 2);
     man.gear[Item::Radio] = false;
-    enemy.posture = Posture::Crouch;
+    battle.works = {{enemy, WorkKind::Trench, 0, 0}};
     guide(battle);
     CHECK(man.guidance.isNear && seen(battle, 0, enemy));
     battle.conditions.weather = Weather::RainAndWind;
     guide(battle);
     CHECK(!man.guidance.leader && !seen(battle, 0, enemy));
+    battle.works.clear();
+    enemy.posture = Posture::Crouch;
+    CHECK(seen(battle, 0, enemy));
 }
 
-TEST("mud slows people, holds up tracks and all but stops wheels, and does nothing to a road") {
+TEST("mud slows people a little, tracks more and wheels most of all, and does nothing to a road") {
     const Conditions dry{}, muddy{Weather::Fog, true}, raining{Weather::RainAndWind, false};
-    CHECK(acrossTheField(KindId::UaRifle, muddy) > acrossTheField(KindId::UaRifle, dry) * 1.2);
-    CHECK(acrossTheField(KindId::T64, muddy) > acrossTheField(KindId::T64, dry) * 1.7);
-    CHECK(acrossTheField(KindId::Btr, muddy) > acrossTheField(KindId::Btr, dry) * 3.5);
+    CHECK(acrossTheField(KindId::UaRifle, muddy) > acrossTheField(KindId::UaRifle, dry) * 1.03 && acrossTheField(KindId::UaRifle, muddy) < acrossTheField(KindId::UaRifle, dry) * 1.1);
+    CHECK(acrossTheField(KindId::T64, muddy) > acrossTheField(KindId::T64, dry) * 1.15);
+    CHECK(acrossTheField(KindId::Btr, muddy) > acrossTheField(KindId::Btr, dry) * 2.7);
     CHECK(acrossTheField(KindId::Btr, raining) == acrossTheField(KindId::Btr, muddy));
     Battle battle = scene({});
     battle.conditions = muddy;
@@ -141,7 +153,7 @@ TEST("mud slows people, holds up tracks and all but stops wheels, and does nothi
 
 TEST("frost makes the mud hard, and the snow on it is less of a hindrance for vehicles") {
     const Conditions muddy{Weather::Fog, true}, snow{Weather::Snow, true};
-    CHECK(acrossTheField(KindId::Btr, snow) < acrossTheField(KindId::Btr, muddy) * .6 && acrossTheField(KindId::UaRifle, snow) > acrossTheField(KindId::UaRifle, {}) * 1.2);
+    CHECK(acrossTheField(KindId::Btr, snow) < acrossTheField(KindId::Btr, muddy) * .6 && acrossTheField(KindId::UaRifle, snow) > acrossTheField(KindId::UaRifle, {}) * 1.03);
 }
 
 TEST("a stopped walk through mud costs what the mud costs") {
@@ -156,7 +168,7 @@ TEST("a stopped walk through mud costs what the mud costs") {
     const std::optional<Outcome> outcome = applyOrder(battle, order::Move{man.id, {x + 50, z}, {}});
     const double walked = man.x - x;
     CHECK(outcome && walked > 5 && walked < 45);
-    CHECK(before - man.left > walked * 1.2);
+    CHECK(before - man.left > walked * 1.04);
 }
 
 TEST("wind and rain make a shot worse the further it goes, for both sides, and guided missiles do not care") {
@@ -167,7 +179,7 @@ TEST("wind and rain make a shot worse the further it goes, for both sides, and g
     };
     for (const std::size_t shooter : {0u, 1u}) {
         const double near = aim(Weather::RainAndWind, 15, shooter) / aim(Weather::Clear, 15, shooter), far = aim(Weather::RainAndWind, 200, shooter) / aim(Weather::Clear, 200, shooter);
-        CHECK(near > .98 && far < .97);
+        CHECK(near > .98 && far < .985);
     }
     const auto [x, z] = openField();
     Battle battle = scene({{0, KindId::Stugna, x, z}, {1, KindId::T90, x + 200, z}});

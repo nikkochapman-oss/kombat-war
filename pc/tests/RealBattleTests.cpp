@@ -477,6 +477,10 @@ TEST("whoever has given up is a prisoner if the field is ours or one of ours has
     man.hasGivenUp = true;
     finish(battle, 0, Ending::Broken);
     CHECK(resultOf(battle, order).prisoners.size() == 1 && resultOf(battle, order).soldiersLost == 1);
+    for (const PrisonerNature nature : {PrisonerNature::Silent, PrisonerNature::Liar}) { // he stays the man who was seen to give up
+        man.nature = nature;
+        CHECK(resultOf(battle, order).prisoners.front().nature == nature);
+    }
     finish(battle, 1, Ending::Retreat);
     CHECK(resultOf(battle, order).prisoners.empty() && resultOf(battle, order).soldiersLost == 0);
     unitOf(battle, 2).prisoners = {man.id};

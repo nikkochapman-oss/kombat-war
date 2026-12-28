@@ -89,7 +89,7 @@ struct ServiceRecord {
     int answers = 0;                   // times that he fired back out of an ambush
     int wounds = 0;
     int firesCalled = 0;               // from guns behind the map
-    int treated = 0, broughtIn = 0;    // casualties whose bleeding he stopped, and whom he carried to a collection point
+    int treated = 0, broughtIn = 0;    // casualties whose bleeding he stopped, and whom he brought to a collection point or off the map
     double metres = 0;                 // on foot
 };
 /** Null for anybody who is not one of the player's own soldiers. */

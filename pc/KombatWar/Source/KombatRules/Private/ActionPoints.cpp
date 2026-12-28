@@ -75,7 +75,7 @@ int costOf(const Unit& unit, Deed deed) {
 bool canPay(const Unit& unit, double points) { return unit.points + ROUNDING >= points; }
 
 void settle(Unit& unit) {
-    if (usesPoints(unit)) unit.left = unit.points * strideOf(unit);
+    if (usesPoints(unit)) unit.left = unit.waits ? 0 : unit.points * strideOf(unit);
 }
 
 void pay(Unit& unit, double points) {

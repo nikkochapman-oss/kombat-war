@@ -357,10 +357,11 @@ void infiltrate(const Council& council) {
 
 // ── Withdraw ──
 
+/** To where the plan says, or whoever is beaten to where he came from. */
 void withdraw(const Council& council) {
     for (const Unit* unit : council.people) {
         Wish wish = ownWish(council.now, *unit);
-        wish.goal = council.band.places.front();
+        wish.goal = council.band.way == Way::Withdraw ? council.band.places.front() : *std::ranges::find(council.log.people, unit->id, &BandLog::Member::id);
         wish.prize = 0;
         wish.stride = MARCHING;
         wish.suppresses = isGunner(*unit);
@@ -396,6 +397,7 @@ constexpr int CALLED = 0; // number of the band of allies who follow a call
 Band bandFor(const Call& call) { return {call.kind == Call::Push ? Way::Assault : Way::Defend, {call.at}}; }
 
 void fight(const Council& council) {
+    if (council.people.front()->side == 1 && hasBroken(council.now.battle)) return withdraw(council);
     if (isSearching(council)) return search(council);
     switch (council.band.way) {
         case Way::Straight: return;

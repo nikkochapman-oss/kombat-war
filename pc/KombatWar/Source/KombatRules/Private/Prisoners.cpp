@@ -18,10 +18,10 @@ Refusal whyNoGuard(const Battle& battle, const Unit& unit) {
     return isFlying(battle, unit) ? Refusal::AlreadyFlying : Refusal::Allowed;
 }
 
-void takeCharge(Unit& unit, int prisoner) {
+void takeCharge(Battle& battle, Unit& unit, int prisoner) {
     unit.prisoners.push_back(prisoner);
     unit.sector.reset();
-    settle(unit); // from now on he walks at the prisoner's pace
+    waitForCompany(battle, unit); // from now on he walks at the prisoner's pace, if at all
 }
 
 /** The place so many metres before the end of a path, or its beginning if it is not that long. */
@@ -33,16 +33,6 @@ Point backAlong(const std::vector<Point>& path, double metres) {
         metres -= leg;
     }
     return path.front();
-}
-
-/** Is the nearest armed man one of his own? */
-bool isAmongHisOwn(const Battle& battle, const Unit& prisoner) {
-    const Unit* nearest = nullptr;
-    for (const Unit& unit : battle.units) {
-        if (!isSoldier(unit) || !isFighting(unit) || gap(unit, prisoner) > FETCHED_WITHIN) continue;
-        if (!nearest || gap(unit, prisoner) < gap(*nearest, prisoner)) nearest = &unit;
-    }
-    return nearest && nearest->side == prisoner.side;
 }
 
 } // namespace
@@ -57,10 +47,21 @@ bool isHeld(const Battle& battle, const Unit& prisoner) {
     return prisoner.hasGivenUp && prisoner.side != 0 && std::ranges::any_of(battle.collectionPoints, holds);
 }
 
+bool isAmongHisOwn(const Battle& battle, const Unit& unit) {
+    const Unit* nearest = nullptr;
+    for (const Unit& other : battle.units) {
+        if (other.id == unit.id || !isSoldier(other) || !isFighting(other) || other.isUnarmed || gap(other, unit) > FETCHED_WITHIN) continue;
+        if (!nearest || gap(other, unit) < gap(*nearest, unit)) nearest = &other;
+    }
+    return nearest && nearest->side == unit.side;
+}
+
 void giveUp(Battle& battle, Unit& unit, Action& action) {
     if (!isSoldier(unit) || unit.hasGivenUp) return;
     unit.hasGivenUp = true;
+    unit.nature = static_cast<district::PrisonerNature>(random(battle.rng) * static_cast<double>(COUNT_OF<district::PrisonerNature>));
     unit.posture = Posture::Crouch;
+    unit.loud = true; // he wants to be seen, and stays in plain sight from now on
     unit.sector.reset();
     unit.points = 0;
     unit.isJamming = false;
@@ -82,7 +83,7 @@ std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner) {
     if (battle.over || !isActive(battle, unit) || whyNoCapture(battle, unit, prisoner) != Refusal::Allowed) return std::nullopt;
     battle.orders.push_back(order::Capture{unit.id, prisoner.id});
     pay(unit, costOf(unit, Deed::Capture));
-    takeCharge(unit, prisoner.id);
+    takeCharge(battle, unit, prisoner.id);
     prisoner.posture = Posture::Stand;
     return Outcome{{event::Captured{prisoner.id, unit.id}}};
 }
@@ -99,7 +100,8 @@ std::optional<Outcome> doPassOn(Battle& battle, Unit& unit, Unit& prisoner, Unit
     battle.orders.push_back(order::PassOn{unit.id, prisoner.id, to.id});
     std::erase(unit.prisoners, prisoner.id);
     pay(unit, costOf(unit, Deed::PassOn));
-    takeCharge(to, prisoner.id);
+    takeCharge(battle, to, prisoner.id);
+    waitForCompany(battle, unit);
     return Outcome{{event::PassedOn{prisoner.id, unit.id, to.id}}};
 }
 
@@ -107,7 +109,7 @@ std::optional<Outcome> doLeaveBe(Battle& battle, Unit& unit) {
     if (battle.over || !isActive(battle, unit) || unit.prisoners.empty()) return std::nullopt;
     battle.orders.push_back(order::LeaveBe{unit.id});
     unit.prisoners.clear();
-    settle(unit);
+    waitForCompany(battle, unit);
     return Outcome{};
 }
 

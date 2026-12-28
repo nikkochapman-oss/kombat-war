@@ -80,6 +80,12 @@ struct Kit {
     std::optional<DroneLoad> drones;   // whoever does not fly them by trade can still try
 };
 
+/** When somebody was last moved by somebody else, and by whom. See Escorts.cpp. */
+struct Escort {
+    int round = 0, by = 0;             // by: id of a unit
+    bool wasRide = false;              // in a vehicle
+};
+
 struct Unit : Point {
     int id = 0;
     int side = 0;                      // 0 starts at the bottom of the map, 1 at the top
@@ -123,6 +129,7 @@ struct Unit : Point {
     bool isHurt = false;               // lightly, and still fighting
     int carrying = 0;                  // the id of a casualty
     std::vector<int> prisoners;        // ids of those he looks after, see Prisoners.h
+    bool waits = false;                // cannot move in this turn, since somebody with him has come as far as he can
     Traits traits;                     // his own, and in a drone those of its pilot
     EnumArray<Item, bool> gear;
     std::vector<WeaponId> extras;      // weapons besides those of his kind
@@ -136,6 +143,8 @@ struct Unit : Point {
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
+    district::PrisonerNature nature{}; // how he does it, and what he does when he is asked later. The player is never told
+    Escort escort;                     // of somebody who has given up
     bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
     bool hasLeftTracks = false;        // in the snow, see Weather.h
@@ -153,6 +162,7 @@ struct Unit : Point {
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     int band = 0;                      // number in Plan::bands, from 1
+    int follows = 0;                   // id of the first of his band
     bool isTarget = false;             // what the player has come for, see Leaving.h
     bool isUnarmed = false;            // a civilian, such as a war reporter
     std::optional<int> uid;            // which unit of a campaign's army this is
@@ -226,6 +236,7 @@ struct Casualty : Point {
     bool isStable = false, isSafe = false; // the bleeding has stopped; he is at the point in the rear, and nothing can happen to him
     bool isCollected = false;          // lies at a forward collection point
     int carrier = 0;                   // id of the unit that carries him, or of the vehicle that he lies in
+    Escort escort{};
 };
 
 /** Something that one of the player's people has done for another, or to him. Each thing is noted once for each pair. See Pairs.h. */
@@ -303,7 +314,7 @@ struct Conditions {
 struct ScriptedHit {
     int round = 0;                     // it comes when this one begins, from the second on
     int uid = 0;                       // of somebody of the player's group
-    Point from;                        // the place of the shot, as it lies on the map
+    std::vector<PlannedUnit> windows;  // enemies who might fire. The first one does whose window nobody of ours is near and who sees him. The others never appear
 };
 /** What a campaign lays down for a battle. */
 struct Plan {
@@ -374,6 +385,7 @@ struct Battle {
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal
+    int shooter = 0;                   // id of the enemy who has fired the scripted hit
     int errandRounds = 0;              // in which they were where their errand is done, see Leaving.h
     bool isBrokenOff = false;          // the player has told his people to get out
     bool isNoticed = false;            // the enemy has seen them before they struck

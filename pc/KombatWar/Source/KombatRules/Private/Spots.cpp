@@ -154,7 +154,7 @@ std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& rea
 }
 
 std::optional<Point> wayRound(const Situation& now, const Unit& unit, const Wish& wish) {
-    const bool isFree = isSoldier(unit) && now.wishes.contains(unit.id) && wish.stealth == 0 && dangerTo(now, unit) == 0;
+    const bool isFree = now.wishes.contains(unit.id) && wish.stealth == 0 && dangerTo(now, unit) == 0;
     if (!isFree || gap(unit, wish.goal) < std::max(FAR_OFF, wish.standOff)) return std::nullopt;
     const Reach reach = flood(now.battle, unit, MW + MH);
     int cell = cellAt(wish.goal);

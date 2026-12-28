@@ -133,7 +133,7 @@ struct Fetched { int unit = 0; Point at; };                            // nobody
 struct GotIn { int unit = 0; int vehicle = 0; std::optional<std::size_t> job{}; };
 struct GotOut { int unit = 0; int vehicle = 0; Point at; };
 struct AlliesTold { int unit = 0; };
-struct HitAsWritten { int unit = 0; Point from, at; };                 // the one scripted hit: the camera can stay on him. What happens to him follows
+struct HitAsWritten { int unit = 0, by = 0; Point from, at; };         // the one scripted hit: the camera can stay on him. What happens to him follows. `by`: an enemy whom nobody has seen until now
 struct Arrived { std::vector<int> units; };                            // a wave of enemies has come onto the field
 struct Round {};                                                       // a new round began
 } // namespace event

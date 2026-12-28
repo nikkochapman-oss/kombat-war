@@ -38,12 +38,6 @@ const Hero* heroFor(Faction faction, KindId kind) {
     return hero == heroes().end() ? nullptr : &*hero;
 }
 
-Station stationNamed(std::string_view job) {
-    if (job == "Gunner") return Station::Gun;
-    if (job == "Loader") return Station::Load;
-    return job == "Driver" ? Station::Drive : Station::Command;
-}
-
 bool isAt(const Unit& unit, std::size_t job) { return unit.seats[job] < unit.wounds.size() && unit.wounds[unit.seats[job]] != Wound::Dead; }
 
 /** How much whoever sits there gets wrong. Experience keeps people going, and has taught them each other's jobs. */
@@ -111,6 +105,12 @@ double moveOf(const Unit& unit) {
 double handsOf(const Unit& unit) { return rankAt(unit.skill).aim * unit.boost.aim + (unit.trait == Trait::Aim ? AIM_BONUS : 0) - (unit.relief ? RELIEF_AIM : 0); }
 
 
+Station stationNamed(std::string_view job) {
+    if (job == "Gunner") return Station::Gun;
+    if (job == "Loader") return Station::Load;
+    return job == "Driver" ? Station::Drive : Station::Command;
+}
+
 double troubleAt(const Unit& unit, Station station) {
     double least = 1;
     bool hasJob = false;
@@ -123,6 +123,7 @@ double troubleAt(const Unit& unit, Station station) {
 }
 
 bool isManned(const Unit& unit, Station station) { return troubleAt(unit, station) < 1; }
+bool isUnmanned(const Unit& unit) { return !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun); }
 
 Station stationOf(const Unit& unit, const Weapon& weapon) {
     const bool isCommanders = weapon.id == WeaponId::Hmg || weapon.clouds > 0;

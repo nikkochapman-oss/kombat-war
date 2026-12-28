@@ -211,7 +211,7 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
     action.events.push_back(event::Suppressed{unit.id, weapon.id, at});
     std::vector<int> under;
     for (const Unit& other : battle.units) {
-        if (other.side != unit.side && isSoldier(other) && gap(other, at) < SUPPRESSED_WITHIN) under.push_back(other.id);
+        if (other.side != unit.side && isSoldier(other) && isFighting(other) && gap(other, at) < SUPPRESSED_WITHIN) under.push_back(other.id);
     }
     const double weight = std::min(1.0, weapon.shots / 6.0); // a rifle does half of what a machine gun does
     for (const int id : under) {
@@ -276,7 +276,7 @@ const Casualty* findCasualty(const Battle& battle, int id) {
 }
 
 Refusal whyNoTreatment(const Battle& battle, const Unit& unit, const Casualty& casualty) {
-    if (!isSoldier(unit) || casualty.severity == Severity::Deadly || casualty.isStable || casualty.isSafe) return Refusal::NotNow;
+    if (!isSoldier(unit) || !isBleeding(casualty)) return Refusal::NotNow;
     if (!canPay(unit, costOf(unit, Deed::Treat))) return Refusal::NotEnoughTime;
     if (isFlying(battle, unit)) return Refusal::AlreadyFlying;
     return gap(unit, casualty) > reachTo(battle, casualty) ? Refusal::TooFarAway : Refusal::Allowed;
@@ -296,6 +296,7 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
     }
     Action action;
     tell(action, casualty->isStable ? event::Aid::Treated : event::Aid::Failed, *casualty, unit.id);
+    checkVictory(battle); // the first morning may have waited for it
     return Outcome{std::move(action.events)};
 }
 
@@ -315,7 +316,8 @@ std::optional<Outcome> doLift(Battle& battle, Unit& unit, int id) {
     unit.carrying = id;
     casualty->carrier = unit.id;
     casualty->isCollected = false;
-    pay(unit, costOf(unit, Deed::Lift)); // and he walks at half his pace from now on
+    pay(unit, costOf(unit, Deed::Lift));
+    waitForCompany(battle, unit); // he walks at half his pace from now on, if at all
     Action action;
     tell(action, event::Aid::Lifted, *casualty, unit.id);
     bringAlong(battle, unit, action);
@@ -342,7 +344,7 @@ void letGo(Battle& battle, Unit& unit) {
         if (Unit* prisoner = findUnit(battle, id)) static_cast<Point&>(*prisoner) = unit; // unless both sit in a vehicle
     }
     unit.prisoners.clear();
-    settle(unit); // he walks at his own pace again
+    waitForCompany(battle, unit); // he walks at his own pace again
 }
 
 void bringAlong(Battle& battle, Unit& unit, Action& action) {
@@ -351,15 +353,22 @@ void bringAlong(Battle& battle, Unit& unit, Action& action) {
     casualty->x = unit.x;
     casualty->z = unit.z;
     if (!takeIn(battle, *casualty, action, unit.id)) return;
-    note(battle, unit, &ServiceRecord::broughtIn);
-    remember(battle, Shared::BroughtIn, unit.uid.value_or(0), casualty->uid);
+    noteRescue(battle, unit, *casualty);
     letGo(battle, unit);
 }
+
+void noteRescue(Battle& battle, const Unit& unit, const Casualty& casualty) {
+    const Unit& bringer = bringerOf(unit);
+    note(battle, bringer, &ServiceRecord::broughtIn);
+    remember(battle, Shared::BroughtIn, bringer.uid.value_or(0), casualty.uid);
+}
+
+bool isBleeding(const Casualty& casualty) { return !casualty.isStable && !casualty.isSafe && casualty.severity != Severity::Deadly; }
 
 void bleed(Battle& battle, Outcome& outcome) {
     Action action;
     for (Casualty& casualty : battle.casualties) {
-        if (casualty.isStable || casualty.isSafe || casualty.severity == Severity::Deadly || --casualty.rounds > 0) continue;
+        if (!isBleeding(casualty) || --casualty.rounds > 0) continue;
         for (Unit& unit : battle.units) {
             if (unit.carrying == casualty.id) unit.carrying = 0;
         }

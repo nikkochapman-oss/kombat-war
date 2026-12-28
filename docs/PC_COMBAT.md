@@ -118,19 +118,39 @@ Sources, looked up on 26 December 2026. The percentages above are ours, set to f
 
 ## Weather
 
-`Weather.h`. `Plan::conditions` brings the weather of the campaign's calendar and its mud into a battle. It hits both sides alike. A drone may always fly, it only sees less and may not come back.
+`Weather.h`. `Plan::conditions` brings the weather of the campaign's calendar and its mud into a battle. It hits both sides alike. A drone may always fly, it only sees less and may not come back. Weather is a reason to fight in another way and never a lost battle.
 
-| | Seen at most | A drone's camera shows | Attack drones that get through it | A drone in the air is lost in a round | Besides |
+| | The eye sees | A drone's camera shows | Attack drones that get through it | A drone in the air is lost in a round | Besides |
 | --- | --- | --- | --- | --- | --- |
-| Fog | 120 m | 25% | 50% | 8% | |
-| Rain and wind | 300 m | 60% | 55% | 15% | Voices and the noise of hidden people carry 60%. Shots lose their aim with the distance 40% faster. Mud |
-| Snow | 250 m | 80% | 80% | 8% | Voices carry 80%, shots lose 15% more aim. Whoever has walked leaves tracks: keeping still or a trench hides him no longer from a drone. A warm body stands out, however low it lies |
+| Fog | 170 m | 35% | 60% | 8% | Thermal sights, which vehicles have, see 270 m |
+| Rain and wind | 320 m | 70% | 65% | 12% | Vehicles see 85% as far. Voices and the noise of people in a wood or a trench carry 60%. Shots lose 10% more aim. Mud |
+| Snow | 320 m | 80% | 80% | 8% | Voices carry 80%, shots lose 5% more aim. Whoever has walked leaves tracks: keeping still or a trench hides him no longer from a drone. A warm body stands out, however low it lies |
 | Summer heat | | 90% | | | Vehicles see 75% as far, shots lose 15% more aim over hot air |
 
-- In the rain vehicles see 15% less, since everything has the same temperature.
+| Good for | |
+| --- | --- |
+| Fog | Getting close, a raid, and getting away: nobody on foot sees across a field, and hardly a drone does. Bad for whoever relies on firing far, and for men in the open near a vehicle |
+| Rain and wind | Creeping up on people in a wood or a trench, who hear less. Wheels keep to the road, so that is where to wait for them. Bad for pilots and for leaders without a radio |
+| Snow | One's own quadcopter, which reads the tracks. Whoever defends stays where he is from the start |
+| Heat | Going for vehicles, whose crews see less |
+
 - A good pilot loses fewer drones. The big ones with wings are lost less than a third as often.
-- **Mud** comes with rain and stays under fog. Away from the road a metre costs people 25% more, tracks 80% more and wheels four times as much. Snow lies on frozen ground: 25% more for people, 20% for tracks, 80% for wheels.
+- **Mud** comes with rain and stays under fog. Away from the road a metre costs people 5% more, tracks 20% more and wheels three times as much. Snow lies on frozen ground: 5% more for people, 10% for tracks, 60% for wheels. Even so little matters: slow attackers arrive all together instead of one wave after another.
 - The rules know no time of day yet, so the whole of a hot day counts as its afternoon.
+
+The able player of `kombat-missions` wins of 200 battles each:
+
+| | Clear | Fog | Rain and wind | Snow | Heat |
+| --- | --- | --- | --- | --- | --- |
+| `Hold` | 92% | 82% | 88% | 92% | 90% |
+| `Assault` | 95% | 83% | 85% | 84% | 96% |
+| `Raid` | 94% | 96% | 96% | 94% | 93% |
+| `Drones` | 93% | 100% | 95% | 90% | 94% |
+| `FirstMorning` | 90% | 91% | 81% | 89% | 91% |
+
+- `Assault` can be won without fighting. A player who calls his allies to push and then only ends his turns wins 92 of 100 battles on a clear day and loses somebody of his own in 11, against 96 and 85 for one who goes with them. The allied tank then puts 8 of the enemies out of the fight, and 5 of the 6 allies fall. Creeping up looks as good (94 and 24) for the same reason: three of the group get within 75 m of the square in only 22 of 100 battles. **Open:** when allies who are called go no further than the foremost of the player's own people, doing nothing wins 16 of 100 and going with them 76, so the mission would have to be weighed again.
+- With 120 m for every eye, thermal sights too, he won 35% of `Hold` and 55% of `Raid` in fog. Creeping up did not mend the raid (at best 60%, with more losses).
+- Off the road in the mud a vehicle finds hardly any of the places it looks at within its reach. Then it takes the way to its goal, as far as it gets (`wayRound()`), and so reaches the road. Before that the BTR of `FirstMorning` stood still at the edge of the field and fired from there, and he won 16% in rain.
 
 Read on 27 December 2026. The numbers are ours, set to fit these:
 
@@ -173,8 +193,10 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 - **Leaders.** `Unit::leads`, for squad leaders and for whoever has been promoted (`Leaders.cpp`). Authority comes from rank and from the traits that help him lead. Near him (30 m), and half as much over the radio, he softens what the others' traits cost them. From half of a full grip on he also corrects a bad first reaction. He leaves a good one alone: whoever fires back lying down or from behind cover may go on. What a trait gives always stays.
 - **Off the leash.** Losing somebody can make one of the player's people run wild. A close friend (`Unit::friends`) runs for two turns, as long as he sees it or hears it on the radio. A true leader, with an authority of .8 or more, makes those run who were within 30 m of him: three turns, or four from .9. No more than two people run at once, friends first and then the nearest. They run at the nearest enemy and fire when their side ends its turn, feel almost no pressure and are easier to hit. `chargeOf()` gives the red line beforehand. `order::CallBack` takes the whole turn of another leader who comes before them in the order. An authority of .5 ends it, less stops the man for this turn and halves the rest. Other leaders, whoever carries a casualty and a pilot with a drone in the air stay sensible. A lone wolf runs only for a friend.
 - **Service record.** `serviceOf()` tells what each of the player's own soldiers did in the battle: shots, kills near and far, rounds under fire and pinned, wounds, casualties brought in and so on. The campaign decides from it which traits he earns or loses.
-- **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. When somebody gives up is decided elsewhere.
+- **Giving up.** `Unit::hasGivenUp`, set by `giveUp()` (`Prisoners.cpp`): he does nothing more, sees nothing for his side, does not count for victory, and nobody can aim at him or hurt him. He puts down a casualty, and a drone of his falls. From then on he is in plain sight.
+- **When somebody gives up.** `Surrender.cpp`, for the enemy's soldiers only, after the player's side has had its turn. Somebody of ours has to stand within 80 m and have him in view, and none of his own may be nearer to him than we are, within 30 m: they would only take him away again. Then his reasons count: half of his group is lost, the first of it no longer leads, he is hurt, has nothing left to fire, has no comrade within 30 m, is pinned, or has us on two sides. A conscript or reservist needs two of them, a regular three, and so on up to six for the elite. The chance is 40%, and 20% more for each further reason. In `Assault` that is one in about three battles, in `Hold` next to nobody, since few of them get that near. `Unit::nature` says how he does it (pc/words/prisoners.json, `givingUp`) and what he does when the campaign questions him. The player's own people never give up.
 - **Prisoners.** `order::Capture` takes somebody who has given up from right beside him, for 4 points. From then on he walks where his guard walks, and the guard goes at 70% of his pace. The guard has his eyes on him: no snap shots, no sector, no drone and no casualty, but he can still fire in his own turn. One man watches two at most. `order::PassOn` hands a prisoner to somebody beside him, `order::LeaveBe` lets him stand where he is. At a collection point somebody else looks after him and the guard is free. Whoever leaves the map takes his prisoners along, and whoever falls leaves them where he falls. A forward point is lost with the field, and the prisoners there with it. Nobody holds back a grenade or a shell for the sake of a prisoner beside the target, since it does him no harm. If nobody looks after one and the nearest armed man within 30 m is one of his own, he is gone at the end of the round. `prisonersOf()` lists whom the player has for certain.
+- **Handing on.** `Escorts.cpp`. A casualty or a prisoner gets no further in a turn than one person takes him. Whoever takes him over after that keeps his action points but cannot move until the next round (`Unit::waits`, `Refusal::HasToWait`), unless he sets him down or lets him stand. A vehicle may still take somebody on who has been carried to it, once in a turn.
 - **Allies.** Units with `isAllied` belong to the player's side, but `Commander(Whose::Allies)` moves them. The player can only call to them (`order::Call`).
 - **Pairs.** `Pairs.h`. The campaign says who trusts whom and who does not get on (`PlannedUnit::friends`, `grudges`). It counts only within 15 m. Beside a friend somebody reacts after half the usual distance to an enemy who crosses his front, and forgets 30% more pressure before his turn. Beside the other one it is half as far again, and 20% less. With both beside him nothing changes. `Battle::shared` notes for the campaign what they did for each other: treated him, brought him in, covered him (put an enemy out of the fight who was within 60 m of somebody pinned or with his hands full), or nearly hit him with a blast.
 
@@ -221,13 +243,14 @@ A soldier is a unit of his own (`Soldiers.cpp`). The numbers are at the top of t
 
 A foot and a half of earth stops shell fragments, and two feet over timber stop an 82 mm shell that bursts on contact ([FM 5-103, chapter 3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM), read on 26 December 2026). The percentages are ours.
 
-`TestBattle.cpp` puts all of this into five small missions, and `pc/test-battle` makes them playable in a browser.
+`TestBattle.cpp` puts all of this into six small missions, and `pc/test-battle` makes them playable in a browser.
 
 | Mission | What happens |
 | --- | --- |
 | `Hold` | Waves attack a village. From round 9 the player may go, or stay and beat everybody. The waves are all there are, and the last quarter gives up. The group starts in short trenches. |
 | `Assault` | House by house from the west end, with the tank beside the group. The defenders lie in trenches from the start (`Plan::works`; a few trenches are empty) and fall back once seven in ten are lost. A BTR-82A comes in round 4. If nobody of the player's has come 30 m nearer to the square by then, he uses the time (`Wave::isAnswerToQuiet`): three good soldiers go round the north in round 4, three more take the square in round 6, and a pilot looks for the group while another flies attack drones from round 7. Whoever waits nine rounds behind the houses before he attacks wins 62 of 100 battles and not 92. With a quadcopter up all that time it is 86, and 1.4 of his people are dead or missing instead of 2.6: patience with eyes in the air saves people and costs battles. After round 30 brigade calls the attack off. |
 | `Raid` | An unmanned howitzer stands behind a house. Destroy it with a rocket or a drone, or by ending a round beside it with no enemy near, and get out before help comes: along the near edge of the map, or the near part of either side (`Leaving.h`). |
+| `FirstMorning` | The first battle of the game, after `pc/words/first_morning.json`: see below. |
 | `FirstContact` | Four people, on the first morning, without body armour, against a reconnaissance vehicle and three men on foot. |
 | `Drones` | The group crosses 130 m of open ground to the square and stands there for four rounds, or finds the pilots. A round on the square counts only while three of the six can still fight (`Plan::fewestToHold`), so whoever walks everybody straight there and loses four has not won. The enemy has three pilots, one who looks and two who attack, two men who guard them and one at the square. When he has no attack drone left, or nobody to fly it, the rest go (`Plan::restsOnDrones`). |
 
@@ -257,9 +280,12 @@ In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzer
 - The people inside stay who they are. What comes through the armour wounds one of them by the usual hidden roll, and whoever goes down lies in there. If the vehicle is destroyed they climb out, half of them hit. If it blows up, hardly anybody does.
 - The player's allies fire at it when it moves in front of them, until `order::TellAllies`: 2 points and a radio that no jammer drowns.
 - Whoever has driven or fired in his seat has no time left when he climbs out, so nobody does two jobs in one turn.
+- What it does goes into the service records of those inside: shots and kills are the gunner's, or the commander's with the machine gun on the roof, and a casualty whom it brings in is the driver's.
 - When the last one gets out it belongs to nobody again. Driven to a way out it is gone with everybody in it, and the campaign finds it in `takenVehicles()`. If it cannot drive, or nobody sits at the wheel, it stays, and they have to get out and walk.
 
-**The scripted hit.** `Plan::scriptedHit` names the round, the person and the place of the shot. When that round begins he goes down with a serious wound that nobody rolls for, and `event::HitAsWritten` comes first so that the camera can stay on him. He bleeds for four rounds and can be saved like anybody else. If he is down already, has left or sits in a vehicle, nothing happens. It is the only one in the game, for the first mission.
+**The first morning.** `Plan::scriptedHit` holds the only hit in the game that is decided beforehand. It names the round, the person, and the windows from which it may come. The first window counts that nobody of ours is within 25 m of and that has him in view. When the round begins an enemy is there, he has fired, and the man goes down with a serious wound that nobody rolls for. `event::HitAsWritten` comes first, so that the camera can stay on him. Everybody near him throws himself down. If he is down already, has left or sits in a vehicle, nothing happens. From then on nothing is scripted: he bleeds for four rounds and can be saved, and the man at the window is an enemy like any other. The battle is open until he is beaten and the man on the ground has been treated or has died, so winning the fight does not save him. Enemies who are beaten before that go back where they came from.
+
+In `FirstMorning` the four are at the school. A BTR-82A of a reconnaissance patrol comes down the road with four men, and they turn back as soon as they lose something. The hit comes in round 5, two rounds after the vehicle has reached the bend. The able player lets it come that far, uses every rocket, keeps the window's head down and sends the medic. He wins about 90% of the battles and saves Zakhar in about as many, and one who does nothing loses them all. Whoever wins the fight and leaves him lying loses him four rounds after the hit.
 
 ## The enemy
 

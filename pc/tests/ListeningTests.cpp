@@ -44,7 +44,7 @@ TEST("an attack drone is heard before it is seen, a quiet one only from close by
 TEST("rain and wind drown a drone that would be heard on a clear day") {
     Sky sky(180);
     CHECK(!heardBy(sky.battle, 0).empty());
-    sky.battle.conditions.weather = Weather::RainAndWind;
+    sky.battle.conditions.weather = district::Weather::RainAndWind;
     CHECK(heardBy(sky.battle, 0).empty());
 }
 

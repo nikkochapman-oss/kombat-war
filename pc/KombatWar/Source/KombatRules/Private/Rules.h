@@ -98,6 +98,9 @@ bool losesHeart(const Unit& unit);
 void takeSeats(Unit& unit, std::size_t people);
 /** Whose job it is to fire this weapon. */
 Station stationOf(const Unit& unit, const Weapon& weapon);
+Station stationNamed(std::string_view job);
+/** Is this a vehicle with nobody at its wheel or its gun? */
+bool isUnmanned(const Unit& unit);
 /** Factor on the chance to hit when whoever fires this weapon is hurt or in the wrong seat. */
 double steadinessOf(const Unit& unit, const Weapon& weapon);
 /** Something came through the armour. It may hurt one of the crew, or of the squad inside if it did not come from the front. */
@@ -170,6 +173,10 @@ void letGo(Battle& battle, Unit& unit);
 void die(Battle& battle, Casualty& casualty);
 /** The casualty that a unit carries moves with it, and is safe at home. */
 void bringAlong(Battle& battle, Unit& unit, Action& action);
+/** Somebody of ours has brought a casualty to a collection point, or off the map. */
+void noteRescue(Battle& battle, const Unit& unit, const Casualty& casualty);
+/** Will he die unless somebody helps him? */
+bool isBleeding(const Casualty& casualty);
 /** A round has gone by for everybody who is bleeding. */
 void bleed(Battle& battle, Outcome& outcome);
 Area areaOf(const Battle& battle);
@@ -187,6 +194,10 @@ void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int b
 
 // ── Prisoners.cpp ──
 
+/** Once the player's side has had its turn: enemies who see no way out put their hands up, see Surrender.cpp. */
+void loseHope(Battle& battle, Outcome& outcome);
+/** Is the nearest armed man beside him one of his own? Then he does not give up, and if he has, they take him away. */
+bool isAmongHisOwn(const Battle& battle, const Unit& unit);
 /** A soldier puts his hands up. */
 void giveUp(Battle& battle, Unit& unit, Action& action);
 std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner);
@@ -197,6 +208,13 @@ void leadAlong(Battle& battle, Unit& guard, const std::vector<Point>& path, Acti
 /** At the end of a round: prisoners whom nobody looks after go off with their own people, if those are nearest. */
 void fetchPrisoners(Battle& battle, Outcome& outcome);
 
+// ── Escorts.cpp ──
+
+/** The unit moves, and everybody with him has been moved in this turn. */
+void noteEscort(Battle& battle, Unit& unit);
+/** Somebody has joined the unit or left it. If one of those with him has been moved by somebody else in this turn, all of them wait for the next. */
+void waitForCompany(Battle& battle, Unit& unit);
+
 // ── ParkedVehicles.cpp ──
 
 std::optional<Outcome> doGetIn(Battle& battle, Unit& unit, Unit& vehicle, std::optional<std::size_t> job);
@@ -206,6 +224,10 @@ std::optional<Outcome> doTell(Battle& battle, Unit& unit);
 bool knowsJob(const Unit& vehicle, std::size_t job);
 /** Would this unit take a vehicle of its own side for one of the enemy's? */
 bool mistakes(const Unit& unit, const Unit& other);
+/** Whose doing it is when this unit fires that weapon: in a vehicle that has been taken, that of whoever sits at it. */
+Unit& marksmanOf(Unit& unit, const Weapon& weapon);
+/** And when it brings somebody in: that of whoever drives it. */
+const Unit& bringerOf(const Unit& unit);
 /** Whoever sits or lies inside goes where the vehicle goes. */
 void carryRiders(Battle& battle, Unit& vehicle, Action& action);
 /** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */
@@ -218,6 +240,8 @@ void climbOut(Battle& battle, Unit& vehicle, Action& action);
 
 /** At the start of a round: the hit that the plan lays down, if this is the one. */
 void strikeAsWritten(Battle& battle, Outcome& outcome);
+/** Is it still to come, is whoever fired it still at his window, or does the man still bleed? Until then nobody has won, even if the enemy is beaten. */
+bool isHitOpen(const Battle& battle);
 
 // ── Pairs.cpp ──
 
@@ -308,6 +332,8 @@ void loseDrones(Battle& battle, Outcome& outcome);
 
 // ── Listening.cpp ──
 
+/** In radians, clockwise from up the map. */
+double directionTo(Point from, Point to);
 /** A drone has taken off. Whoever of the other side hears it knows the direction. */
 void hearLaunch(Battle& battle, const Unit& team, const Unit& drone);
 /** A drone has ended here. If it hung on a fibre, that lies on the ground from now on. */
@@ -333,6 +359,8 @@ std::optional<Outcome> doDig(Battle& battle, Unit& unit);
 
 /** At the end of a round: people at the goal of a raid blow up an empty target if no enemy is near it. So it can be done when the rockets are gone. */
 void destroyByHand(Battle& battle, Outcome& outcome);
+/** At the end of a round: beaten enemies who have got back to their end of the field are gone, if the battle goes on without them. */
+void letBeatenGo(Battle& battle);
 /** At the end of a round: whoever stands at a way out leaves the battlefield if they may, with the casualty he carries. */
 void letOut(Battle& battle);
 /** Somebody of ours may be where the errand is done. */
@@ -396,6 +424,8 @@ double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Poin
 
 std::optional<Outcome> doCallFire(Battle& battle, Unit& unit, const order::CallFire& call);
 std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit);
+/** Whoever of this side is near a place gets down, each in his own way, since something strikes there from `from`. */
+void duck(Battle& battle, int side, Point at, Point from, double within, Action& action);
 /** At the start of a round: what has been called and is due comes down. */
 void fallShells(Battle& battle, Outcome& outcome);
 
@@ -470,6 +500,8 @@ double random(std::uint32_t& rng);
 /** Damage varies by 15% either way. */
 double spread(Battle& battle);
 Unit& addUnit(Battle& battle, int side, KindId kind, Point at);
+/** A unit of a campaign, which may start with its own crew, losses, experience, and an id that lets its army find it again. */
+Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned);
 void refresh(Unit& unit);
 // As the public functions of the same name, for a battle that may be changed.
 inline Unit* findUnit(Battle& battle, int id) { return const_cast<Unit*>(findUnit(std::as_const(battle), id)); }
@@ -487,6 +519,8 @@ void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause 
 /** Give the group at Battle::at its turn. Returns how many of its units are still alive. */
 std::size_t startGroup(Battle& battle);
 Outcome endSide(Battle& battle);
+/** Has side 1 lost so many of its units that the rest fall back? That ends the battle, unless the scripted hit keeps it open. */
+bool hasBroken(const Battle& battle);
 /** Has somebody won? */
 void checkVictory(Battle& battle);
 

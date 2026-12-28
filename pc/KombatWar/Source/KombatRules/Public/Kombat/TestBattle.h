@@ -27,9 +27,10 @@ struct Person {
  * Raid: it goes in alone, destroys a howitzer and gets out before help comes.
  * FirstContact: four of them meet a reconnaissance vehicle and the men with it on the first morning of the war.
  * Drones: it crosses open ground to the square and holds it, or hunts the pilots, under the eyes of a drone team.
+ * FirstMorning: the same moment as pc/words/first_morning.json tells it. One of the four is hit from a window that nobody has checked.
  */
-enum class TestMission : std::uint8_t { Hold, Assault, Raid, FirstContact, Drones };
-template <> inline constexpr std::array<std::string_view, 5> KEYS<TestMission> = {"hold", "assault", "raid", "contact", "drones"};
+enum class TestMission : std::uint8_t { Hold, Assault, Raid, FirstContact, Drones, FirstMorning };
+template <> inline constexpr std::array<std::string_view, 6> KEYS<TestMission> = {"hold", "assault", "raid", "contact", "drones", "morning"};
 /** Goal::limit of a mission that has no last round. */
 inline constexpr int NO_LIMIT = 1000;
 

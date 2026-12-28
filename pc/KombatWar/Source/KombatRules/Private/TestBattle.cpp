@@ -25,6 +25,8 @@ constexpr Person FIRST_MORNING[] = {
     {UaMedic, "Iryna Sydorenko", REGULAR, "Eleven years on an ambulance. Has checked where everybody keeps the tourniquet."},
 };
 
+constexpr int DRIVER = 3;           // Zakhar's number in that list
+
 constexpr Area FIELD = {345, 515, 655, 890};
 constexpr int ATTACK_CALLED_OFF = 30; // round after which brigade gives up on an attack
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
@@ -211,6 +213,29 @@ Plan meetTheScouts() {
 }
 
 /**
+ * The same vehicle, seen from the school at the bend. They have fought for a turn or two and it seems to be over when a burst comes out of an
+ * upstairs window across the road, and the man at the radio goes down in the open. Then it is about reaching him, and about that window.
+ */
+Plan holdTheSchool() {
+    Plan plan = planFor({440, 880});
+    plan.goal.win = {0, 3};
+    plan.goal.limit = 14;
+    plan.goal.holder = 0;
+    plan.breaksAt = .2; // they have come to look, and go back as soon as they lose something
+    addGroup(plan.forces[0], FIRST_MORNING, {{468, 726}, {468, 732}, {474, 748}, {463, 752}});
+    for (PlannedUnit& person : plan.forces[0]) person.isGuard = person.holdsFire = true; // nobody fires until the sergeant does
+    plan.bands = {{Way::Column, {}}};
+    Wave scouts{1, {}};
+    addEnemies(scouts.units, RESERVIST, 1, {{{505, 526}, Btr}, {{496, 530}, RuRifle}, {{512, 534}, RuRifle}, {{500, 540}, RuRifle}, {{509, 542}, RuRifle}});
+    plan.waves = {scouts};
+    ScriptedHit hit{5, DRIVER, {}};
+    addEnemies(hit.windows, RESERVIST, 0, {{{537, 752}, RuRifle}, {{539, 663}, RuRifle}}); // the yellow house and the pharmacy
+    for (PlannedUnit& shooter : hit.windows) shooter.isGuard = true;
+    plan.scriptedHit = hit;
+    return plan;
+}
+
+/**
  * Three pilots sit behind two houses at the far end: one looks from above, one flies attack drones over the radio and one on a
  * fibre. A few men guard them and the square. Whoever stands on the square for four rounds has it, but two people cannot hold it.
  * Without attack drones, or somebody to fly them, the rest go.
@@ -245,13 +270,17 @@ Plan planOf(TestMission mission) {
         case TestMission::Raid: return raidTheGun();
         case TestMission::FirstContact: return meetTheScouts();
         case TestMission::Drones: return crossUnderDrones();
+        case TestMission::FirstMorning: return holdTheSchool();
     }
     return {};
 }
 
+/** Do they play on the first morning of the war? */
+bool isFirstMorning(TestMission mission) { return mission == TestMission::FirstContact || mission == TestMission::FirstMorning; }
+
 } // namespace
 
-std::span<const Person> testGroup(TestMission mission) { return mission == TestMission::FirstContact ? std::span<const Person>(FIRST_MORNING) : GROUP; }
+std::span<const Person> testGroup(TestMission mission) { return isFirstMorning(mission) ? std::span<const Person>(FIRST_MORNING) : GROUP; }
 
 std::span<const Load> storeFor(TestMission mission) {
     static constexpr auto EVERYTHING = [] {
@@ -260,7 +289,7 @@ std::span<const Load> storeFor(TestMission mission) {
         return all;
     }();
     static constexpr Load ON_THE_FIRST_MORNING[] = {Load::Magazines, Load::Grenades, Load::SmokeGrenades, Load::M72, Load::Nlaw}; // nobody had given them plates or drones
-    return mission == TestMission::FirstContact ? std::span<const Load>(ON_THE_FIRST_MORNING) : EVERYTHING;
+    return isFirstMorning(mission) ? std::span<const Load>(ON_THE_FIRST_MORNING) : EVERYTHING;
 }
 
 namespace {
@@ -285,6 +314,7 @@ std::vector<Kit> suggestedKits(TestMission mission) {
         if (person.bringsOne) pack(kit, person.kind, *person.bringsOne, countOf(kit, person.kind, *person.bringsOne) + 1);
         if (!hasPlates) pack(kit, person.kind, Load::Plates, 0);
     }
+    if (mission == TestMission::FirstMorning) pack(kits.front(), testGroup(mission).front().kind, Load::M72, 1); // for what the launcher does not stop, or for a window
     if (mission == TestMission::Drones) {
         for (const auto& [person, load, count] : AGAINST_DRONES) pack(kits[static_cast<std::size_t>(person - 1)], GROUP[person - 1].kind, load, count);
     }

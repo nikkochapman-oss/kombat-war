@@ -8,13 +8,15 @@ namespace {
 
 constexpr std::size_t COMMANDER = 0, GUNNER = 1, DRIVER = 2; // jobs in a BTR
 
-/** An empty carrier in the open, a driver and a gunner of ours beside it, an allied tank 60 m ahead of it, and an enemy far away. */
+/** An empty carrier in the open, a driver and a gunner of ours beside it, an ally 60 m ahead of it, usually with a tank, and an enemy far away. */
 struct Yard {
+    KindId carrier = KindId::Btr, friendly = KindId::T64;
     Point at = openField();
-    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z + 8}, {0, KindId::UaGunner, at.x, at.z - 8}, {1, KindId::Btr, at.x, at.z, 1.5708}, {0, KindId::T64, at.x + 60, at.z + 25, -1.5708}, {1, KindId::RuRifle, 900, 60}});
+    Battle battle = scene({{0, KindId::UaRifle, at.x, at.z + 8}, {0, KindId::UaGunner, at.x, at.z - 8}, {1, carrier, at.x, at.z, 1.5708}, {0, friendly, at.x + 60, at.z + 25, -1.5708}, {1, KindId::RuRifle, 900, 60}});
     Unit &driver = unitAt(battle, 0), &gunner = unitAt(battle, 1), &vehicle = unitAt(battle, 2), &ally = unitAt(battle, 3), &enemy = unitAt(battle, 4);
 
-    Yard() {
+    Yard() : Yard(KindId::Btr, KindId::T64) {}
+    Yard(KindId vehicleKind, KindId allyKind) : carrier(vehicleKind), friendly(allyKind) {
         driver.uid = 1;
         gunner.uid = 2;
         driver.drives = gunner.guns = true;
@@ -232,6 +234,88 @@ TEST("a casualty and a prisoner ride along, and come out again") {
     CHECK(whyNoLift(yard.battle, medic, yard.battle.casualties[0]) == Refusal::Allowed);
 }
 
+TEST("a casualty who has been carried may still ride, but after that nobody takes him further in this turn") {
+    Yard yard;
+    yard.ally.x = 100;
+    yard.battle.casualties.push_back({yard.gunner, 50, 9, KindId::UaRifle, "", Severity::Serious, 4, true, false, false, 0});
+    const Point at = yard.at;
+    CHECK(applyOrder(yard.battle, order::Lift{yard.gunner.id, 50}) && applyOrder(yard.battle, order::Move{yard.gunner.id, {at.x - 5, at.z - 8}, {}}));
+    refresh(yard.gunner);
+    Unit& third = addUnit(yard.battle, 0, KindId::UaRifle, {yard.gunner.x, yard.gunner.z - 5});
+    joinGroup(yard.battle, third, yard.gunner, Reason::Dismounted);
+    refresh(third);
+    CHECK(applyOrder(yard.battle, order::SetDown{yard.gunner.id}) && applyOrder(yard.battle, order::Lift{third.id, 50}));
+    CHECK(whyNoDriving(third) == Refusal::HasToWait && applyOrder(yard.battle, order::SetDown{third.id}) && whyNoDriving(third) == Refusal::Allowed);
+    CHECK(applyOrder(yard.battle, order::Lift{yard.gunner.id, 50}) && yard.getIn(yard.gunner) && yard.getIn(yard.driver, DRIVER));
+    refresh(yard.vehicle);
+    waitForCompany(yard.battle, yard.vehicle);
+    CHECK(yard.drive(60));
+    static_cast<Point&>(third) = {yard.vehicle.x, yard.vehicle.z - 7};
+    refresh(third);
+    CHECK(applyOrder(yard.battle, order::Lift{third.id, 50}) && third.left == 0 && !applyOrder(yard.battle, order::Move{third.id, {third.x, third.z - 10}, {}}));
+    Unit& other = addUnit(yard.battle, 1, KindId::Btr, {third.x, third.z - 8});
+    other.isParked = true;
+    CHECK(applyOrder(yard.battle, order::GetIn{third.id, other.id, {}}) && whyNoDriving(other) != Refusal::Allowed && other.waits);
+}
+
+TEST("a guard who gets out after a ride does not walk on with his prisoner in the same turn, but alone he may") {
+    Yard yard;
+    yard.ally.x = 100;
+    static_cast<Point&>(yard.enemy) = {yard.gunner.x + 4, yard.gunner.z};
+    addUnit(yard.battle, 1, KindId::RuRifle, {900, 60});
+    const int guard = yard.gunner.id;
+    Action action;
+    giveUp(yard.battle, yard.enemy, action);
+    CHECK(applyOrder(yard.battle, order::Capture{guard, yard.enemy.id}) && yard.getIn(yard.gunner) && yard.getIn(yard.driver, DRIVER));
+    refresh(yard.vehicle);
+    CHECK(yard.drive(60));
+    for (Unit& rider : yard.vehicle.riders) rider.acted = 0; // both got in the round before
+    CHECK(applyOrder(yard.battle, order::GetOut{yard.vehicle.id, guard, {yard.vehicle.x, yard.vehicle.z + 10}}));
+    const Unit& out = *findUnit(std::as_const(yard.battle), guard);
+    CHECK(out.waits && out.left == 0 && out.points > 0);
+    CHECK(applyOrder(yard.battle, order::LeaveBe{guard}) && out.left > 0);
+}
+
+TEST("shots and kills from a taken vehicle are its gunner's, and those of the machine gun on the roof its commander's") {
+    Yard yard;
+    yard.ally.x = 100;
+    yard.man();
+    static_cast<Point&>(yard.enemy) = {yard.at.x + 60, yard.at.z};
+    addUnit(yard.battle, 1, KindId::RuRifle, {900, 60});
+    const Weapon& gun = *weaponsOf(yard.vehicle).front();
+    while (isOnField(yard.battle, yard.enemy) && !yard.battle.over) {
+        refresh(yard.vehicle);
+        yard.vehicle.ammo[gun.id] = 9;
+        if (!applyOrder(yard.battle, order::Fire{yard.vehicle.id, gun.id, yard.enemy.id})) break;
+    }
+    const Unit& gunner = *findPerson(yard.battle, 2);
+    CHECK(serviceOf(yard.battle, 2)->shots > 0 && serviceOf(yard.battle, 2)->kills == 1 && gunner.kills == 1 && yard.vehicle.kills == 0 && serviceOf(yard.battle, 1)->shots == 0);
+    Weapon roof = gun;
+    roof.id = WeaponId::Hmg;
+    CHECK(marksmanOf(yard.vehicle, gun).uid == 2 && &marksmanOf(yard.vehicle, roof) == &yard.vehicle); // nobody sits up there
+}
+
+TEST("whoever drives has brought in the casualty who lies in the back, to a collection point or off the map") {
+    for (const bool isOff : {false, true}) {
+        Yard yard;
+        yard.ally.x = 100;
+        yard.man();
+        yard.battle.casualties.push_back(lying(50, yard.vehicle));
+        if (isOff) {
+            yard.battle.plan = Plan{};
+            yard.battle.plan->leaveFrom = 1;
+            yard.vehicle.z = MH - 5;
+            letOut(yard.battle);
+            CHECK(yard.battle.away.size() == 1);
+        } else {
+            yard.battle.collectionPoints = {{{yard.at.x + 60, yard.at.z}, true}};
+            CHECK(yard.drive(60));
+        }
+        CHECK(serviceOf(yard.battle, 1)->broughtIn == 1 && serviceOf(yard.battle, 2)->broughtIn == 0);
+        CHECK(std::ranges::count(yard.battle.shared, Shared{Shared::BroughtIn, 1, 9}) == 1);
+    }
+}
+
 TEST("a vehicle that drives up to a collection point brings the casualty in it to safety") {
     Yard yard;
     yard.ally.x = 100;
@@ -262,13 +346,17 @@ TEST("allies do not fire at it when the fog hides it from them") {
     const auto shotsIn = [](district::Weather weather) {
         int shots = 0;
         for (std::uint32_t seed = 0; seed < 5; seed++) {
-            Yard yard;
+            Yard yard(KindId::Mtlb, KindId::UaGunner); // a machine gun gets into it, and a man has only his eyes
             yard.battle.rng = seed;
             yard.battle.conditions.weather = weather;
-            yard.ally.x = yard.at.x + 170;
-            yard.man();
+            yard.ally.x = yard.at.x; // behind it, where its armour is thin
+            yard.ally.z = yard.at.z;
+            yard.vehicle.x = yard.driver.x = yard.at.x + 180;
+            CHECK(applyOrder(yard.battle, order::Sector{yard.ally.id, WeaponId::Pk, yard.vehicle}));
+            CHECK(yard.getIn(yard.driver, 0));
+            refresh(yard.vehicle);
             const int ally = yard.ally.id;
-            const std::optional<Outcome> moved = yard.drive(30); // and is still out of sight in fog
+            const std::optional<Outcome> moved = yard.drive(200); // from 180 m on, out of sight in fog
             CHECK(moved);
             if (moved) shots += shotsBy(*moved, ally);
         }

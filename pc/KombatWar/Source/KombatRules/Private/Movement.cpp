@@ -245,6 +245,7 @@ void fillTolls(Map& map) {
 
 Refusal whyNoDriving(const Unit& unit) {
     if (unit.faults[Fault::Drive]) return Refusal::Immobilised;
+    if (unit.waits) return Refusal::HasToWait;
     return isManned(unit, Station::Drive) ? Refusal::Allowed : Refusal::NobodyDrives;
 }
 
@@ -299,6 +300,7 @@ std::optional<Outcome> doMove(Battle& battle, Unit& unit, Point to, std::optiona
     battle.rng = dice;
     battle.orders.push_back(order::Move{unit.id, to, shape});
     unit.sector.reset();
+    noteEscort(battle, unit);
     const auto& [planned, stopped] = *walked;
     Action action;
     std::vector<Point> points = planned;

@@ -177,7 +177,7 @@ private:
         for (const Unit* unit : prisonersOf(battle)) {
             const PrisonerRank rank = isTheOfficer(*unit) ? PrisonerRank::Officer : unit->skill <= RESERVIST ? PrisonerRank::Conscript : unit->skill <= SEASONED ? PrisonerRank::Soldier : PrisonerRank::Sergeant;
             const PrisonerRole role = isTheOfficer(*unit) ? PrisonerRole::Staff : unit->flies ? PrisonerRole::DronePilot : PrisonerRole::Rifle;
-            result.prisoners.push_back({rank, role, static_cast<PrisonerNature>(between(rng, 0, 3))});
+            result.prisoners.push_back({rank, role, unit->nature});
         }
     }
 

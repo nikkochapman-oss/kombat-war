@@ -22,11 +22,11 @@ double manHides(const Field& field, const Unit& unit, Point at, bool fromAir, do
     return (under == Ground::Woods ? MAN_IN_WOODS : MAN_IN_TRENCH).by(fromAir) * keenness;
 }
 
-/** Factor on the distance at which somebody finds what is hidden. People hear it as much as they see it. */
-double keennessOf(const Field& field, const Unit& observer) {
-    if (isSoldier(observer)) return traitFactor(observer, &Effects::nose) * detailsOf(field.conditions.weather).hearing;
-    return pictureKeenness(field, observer);
-}
+/** Factor on the distance at which somebody finds who keeps low or hides. */
+double keennessOf(const Field& field, const Unit& observer) { return isSoldier(observer) ? traitFactor(observer, &Effects::nose) : pictureKeenness(field, observer); }
+
+/** How much less people hear in this weather of somebody in a wood or a trench. In the open they see him. */
+double earOf(const Field& field, const Unit& observer) { return isSoldier(observer) ? detailsOf(field.conditions.weather).hearing : 1; }
 
 } // namespace
 
@@ -74,17 +74,17 @@ bool spotsFrom(const Field& field, const Unit& observer, Point from, const Unit&
     const auto isFound = [&](Point spot, double limit, double height) {
         return std::ranges::any_of(eyes, [&](Point eye) { return gap(eye, spot) <= limit && clear(field, eye, eyeOf(observer), spot, height); });
     };
-    const double keenness = keennessOf(field, observer);
+    const double keenness = keennessOf(field, observer), hidden = keenness * earOf(field, observer);
     if (target.men.empty()) {
-        const double hidden = hides(field.map, target, kind.air) * keenness;
-        return isFound(target, hidden > 0 ? std::min(range, hidden) : range, bodyHeight(targetKind));
+        const double within = hides(field.map, target, kind.air) * hidden;
+        return isFound(target, within > 0 ? std::min(range, within) : range, bodyHeight(targetKind));
     }
     if (kind.air && isSoldier(target)) return isFound(target, std::min(range, shownWithin(field, observer, target, target)), bodyOf(target));
     const double low = foundWithin(target) > 0 ? foundWithin(target) * keenness : std::numeric_limits<double>::infinity();
     // A squad is found as soon as one of its men is.
     return std::ranges::any_of(target.men, [&](const Soldier& man) {
         const Point spot = spotOf(target, man);
-        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field, target, spot, kind.air, keenness), low)), bodyOf(target));
+        return man.hp > 0 && isFound(spot, std::min(range, std::min(manHides(field, target, spot, kind.air, hidden), low)), bodyOf(target));
     });
 }
 
