@@ -324,6 +324,15 @@ Grid<float> tollsIn(const Battle& battle, const UnitKind& kind);
 /** At the end of a round: bad weather brings down some of the drones in the air. */
 void loseDrones(Battle& battle, Outcome& outcome);
 
+// ── Listening.cpp ──
+
+/** A drone has taken off. Whoever of the other side hears it knows the direction. */
+void hearLaunch(Battle& battle, const Unit& team, const Unit& drone);
+/** A drone has ended here. If it hung on a fibre, that lies on the ground from now on. */
+void leaveThread(Battle& battle, const Unit& drone, Point end);
+/** Somebody may have come close to such a thread. */
+void findThreads(Battle& battle);
+
 // ── Works.cpp ──
 
 /** Does a roof keep these two places out of each other's sight? */
@@ -489,7 +498,7 @@ std::vector<Unit*> active(Battle& battle);
 void transfer(std::list<Unit>& from, const Unit& unit, std::list<Unit>& to);
 /** Is this very unit still on the field? */
 bool isOnField(const Battle& battle, const Unit& unit);
-/** How many units of side 1 are still on their way. */
+/** How many units of side 1 are still on their way. Those who only come if they are left alone are not. */
 std::size_t stillToCome(const Battle& battle);
 Entry readiness(Battle& battle, const Unit& unit);
 void rollOrder(Battle& battle);

@@ -182,6 +182,18 @@ struct Smoke : Point {
     double r = 0;
     int rounds = 0; // it still lasts
 };
+/** Where somebody was when he heard a drone take off, and in which direction it was. */
+struct Bearing : Point {
+    int side = 0, round = 0;           // of whoever heard it
+    double face = 0, half = 0;         // the middle, and how far it may be to either side: radians
+    double reach = 0;                  // metres
+};
+/** The fibre of a drone, on the ground between where it ended and its pilot. */
+struct Thread {
+    Point end, pilot;
+    int side = 0;                      // whose drone it was
+    std::vector<bool> found;           // pieces that the other side has seen, from the end, see Listening.h
+};
 /** A shell crater, for the picture only. */
 struct Scar : Point {
     double r = 0;
@@ -280,6 +292,7 @@ struct PlannedUnit : Point {
 struct Wave {
     int round = 0;
     std::vector<PlannedUnit> units;
+    bool isAnswerToQuiet = false;      // stays away if the player has attacked by then: he who is left alone uses the time
 };
 /** A part of a map, in metres. */
 struct Area {
@@ -316,6 +329,8 @@ struct Plan {
     int leaveFrom = 0;                 // round from which the player's people may go, or 0. See Leaving.h
     std::optional<ScriptedHit> scriptedHit;
     double breaksAt = 0;               // share of its units after whose loss side 1 falls back, or 0 if it never does
+    int fewestToHold = 1;              // people of side 0 who must still be able to fight, or a round on the goal does not count for them
+    bool restsOnDrones = false;        // side 1 falls back as soon as it has no attack drone left, or nobody to fly it
 };
 
 enum class BattleSize : std::uint8_t { Skirmish, Full };
@@ -346,6 +361,8 @@ struct Battle {
     std::vector<Support> support;
     Conditions conditions;
     std::vector<FireMission> missions; // that are on their way
+    std::vector<Bearing> bearings;     // the oldest first
+    std::vector<Thread> threads;
     std::vector<Scar> scars;
     std::vector<Wreck> wrecks;
     std::vector<Fallen> fallen;

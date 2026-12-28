@@ -16,7 +16,11 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
     const PLANNED = sectorPaint(0x4d9bff, 0.28);
     const OURS = sectorPaint(0x4d9bff, 0.06);
     const THEIRS = sectorPaint(0xff5a3c, 0.1);
+    const LAUNCH = sectorPaint(0xb48cff, 0.2);
     const sectors = [];
+    const launches = []; // directions in which somebody heard a drone take off
+
+    const ahead = ({ x, z, face }, metres) => ({ x: x + Math.sin(face) * metres, z: z - Math.cos(face) * metres });
 
     // ── Sectors of fire ──
 
@@ -65,22 +69,33 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
         requestFrame();
     }
 
-    /** What stays on the ground whatever is being planned: places that people have dug, where somebody off the leash will run, how far a jammer reaches, and where fire is about to fall. */
+    /** What stays on the ground whatever is being planned: places that people have dug, where somebody off the leash will run, how far a jammer reaches, where fire is about to fall, and what gives the enemy's drones away. */
     function showStanding(state) {
         standing.clear();
         for (const { x, z, r } of state.works) standing.ring(x, z, r - 0.3, r, PAINT.uncovered);
         for (const { charge } of state.units) if (charge?.length) standing.ribbon(charge, 0.45, PAINT.dangerEdge);
         for (const { x, z, jamming } of state.units) if (jamming) standing.ring(x, z, book.jammer - 0.4, book.jammer, PAINT.areaEdge);
-        for (const label of fireTags.splice(0)) labels.remove(label);
+        for (const label of standingTags.splice(0)) labels.remove(label);
+        const addTag = (at, look, text, note) => standingTags.push(labels.add(Client.element('div', { class: `tag ${look}` }, text, Client.element('small', {}, note)), { x: at.x, y: surface(at.x, at.z) + 2, z: at.z, anchor: 'translate(-50%, -100%)' }));
+        clearList(launches);
+        for (const bearing of state.bearings) {
+            drawSector(bearing, bearing, LAUNCH, launches);
+            addTag(ahead(bearing, bearing.reach * 0.4), 'clue', 'A drone took off', `this way, round ${bearing.round}`);
+        }
+        for (const piece of state.threads) standing.ribbon(piece, 0.18, PAINT.uncovered);
+        for (const sound of state.heard.filter(({ seen }) => !seen)) {
+            const at = ahead(sound, sound.close ? 25 : 45);
+            standing.dashes(sound, at, 0.3, PAINT.dangerEdge);
+            addTag(at, sound.attack ? 'sound attack' : 'sound', sound.attack ? 'Attack drone' : 'Something hums', sound.close ? 'close, this way' : 'this way');
+        }
         for (const { x, z, name, rounds } of state.fires) {
             standing.ring(x, z, 13.5, 14, PAINT.dangerEdge);
-            const element = Client.element('div', { class: 'tag fire' }, name, Client.element('small', {}, rounds > 1 ? `in ${rounds} rounds` : 'next round'));
-            fireTags.push(labels.add(element, { x, y: surface(x, z) + 2, z, anchor: 'translate(-50%, -100%)' }));
+            addTag({ x, z }, 'fire', name, rounds > 1 ? `in ${rounds} rounds` : 'next round');
         }
     }
 
     const planned = [];
-    const fireTags = [];
+    const standingTags = [];
 
     function clear() {
         clearList(planned);
@@ -95,9 +110,9 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
 
     // ── One preview for each kind of order. Each returns { order, why, words } ──
 
-    function move(unit, at) {
+    function move(unit, at, isWatchedFromAbove) {
         clear();
-        const { path, cost, danger, cover, points } = rules.ask(`route ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
+        const { path, cost, danger, cover, points, hidden } = rules.ask(`route ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
         if (!path.length) return { why: cost > unit.left ? 'Too far for this turn' : 'No way there this turn' };
         const [x, z] = path[path.length - 1];
         const isRisky = danger.length > 0;
@@ -110,6 +125,7 @@ Client.createAiming = ({ rules, book, scene, marks, standing, labels, figures, r
         if (points) words.push(`${roundUp(points)} AP`);
         if (cover >= 0.1) words.push(cover >= 0.5 ? 'good cover' : 'some cover');
         else if (cover !== undefined) words.push('no cover');
+        if (isWatchedFromAbove && hidden !== undefined) words.push(hidden ? 'hard to see from above' : 'open to the sky');
         if (isRisky) words.push(`${danger.length} can fire at you`);
         tag(words.join(' · '), x, z, isRisky);
         return { order: `move ${unit.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)}`, words: isRisky ? 'Somebody with a loaded gun can see part of this way. Smoke, or fire at him first, would help.' : '' };

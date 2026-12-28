@@ -18,12 +18,12 @@ struct Battle;
 struct Unit;
 
 enum class SoldierTrait : std::uint8_t {
-    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer, Mule, QuickHands, ForwardObserver, ClearVoice, MortarMan,
+    CalmUnderFire, RangeWashout, RangeStar, Ox, Runner, EagleEyes, SticksLegend, EarForDrones, OldHand, Tourniquet, DragHim, Hunter, FieldEngineer, Mule, QuickHands, ForwardObserver, ClearVoice, MortarMan,
     Jumpy, Hothead, Reckless, Freezes, GlassJaw, TunnelVision, LoneWolf,
     LeadsFromTheFront, SteadyVoice, KnowsHisPeople, HardButFair,
 };
-template <> inline constexpr std::array<std::string_view, 28> KEYS<SoldierTrait> = {
-    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer", "mule", "quickHands", "forwardObserver", "clearVoice", "mortarMan",
+template <> inline constexpr std::array<std::string_view, 29> KEYS<SoldierTrait> = {
+    "calmUnderFire", "rangeWashout", "rangeStar", "ox", "runner", "eagleEyes", "sticksLegend", "earForDrones", "oldHand", "tourniquet", "dragHim", "hunter", "fieldEngineer", "mule", "quickHands", "forwardObserver", "clearVoice", "mortarMan",
     "jumpy", "hothead", "reckless", "freezes", "glassJaw", "tunnelVision", "loneWolf",
     "leadsFromTheFront", "steadyVoice", "knowsHisPeople", "hardButFair",
 };
@@ -55,6 +55,7 @@ struct Effects {
     double rushed = 1;                 // how much of all that pressure slows him down
     double view = 1;                   // how far to either side he notices somebody crossing his front
     double nose = 1;                   // how far off he finds somebody who is hidden
+    double hears = 1;                  // how far off he hears a drone
     double light = 1, deadly = 1;      // share of his light and of his deadly wounds that stay what they are. The rest are serious
     double digs = 1;                   // how fast
     double observes = 1;               // how near to a place his first rounds fall when he calls fire on it, and how quickly he corrects

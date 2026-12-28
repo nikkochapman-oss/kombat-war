@@ -41,9 +41,10 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         return model;
     }
 
-    function makeModel(kind) {
+    function makeModel({ kind, side }) {
         if (isSoldier(kind)) return makeSoldier(kind);
-        const model = Vehicles.make(LOOKS[kind] || kind, book.kinds[kind].faction);
+        const { air, faction } = book.kinds[kind];
+        const model = Vehicles.make(LOOKS[kind] || kind, air ? (side ? 'RU' : 'UA') : faction); // both sides fly the same drones
         model.scale.setScalar(book.kinds[kind].air ? DRONE_SCALE : VEHICLE_SCALE);
         return model;
     }
@@ -67,7 +68,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         const figure = {
             id: unit.id,
             unit,
-            model: makeModel(unit.kind),
+            model: makeModel(unit),
             soldier: null,
             x: unit.x,
             z: unit.z,
@@ -145,7 +146,8 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
         const { short, soldier } = { short: book.nameOf(unit.kind), soldier: isSoldier(unit.kind) };
         const words = [];
         if (soldier && unit.pinned) words.push('Pinned');
-        else if (ALERTS[unit.alert] && !unit.allied && (unit.side || unit.alert === 'covering' || unit.alert === 'holding')) words.push(ALERTS[unit.alert]);
+        else if (unit.side && unit.flying) words.push('Flies a drone'); // whoever sees him sees that
+        else if (ALERTS[unit.alert] && !unit.allied && !book.kinds[unit.kind].air && (unit.side || unit.alert === 'covering' || unit.alert === 'holding')) words.push(ALERTS[unit.alert]);
         if (unit.hurt) words.push('wounded');
         if (unit.jamming) words.push('Jammer on');
         if (unit.waiting && !soldier) words.push('Waits for your call');

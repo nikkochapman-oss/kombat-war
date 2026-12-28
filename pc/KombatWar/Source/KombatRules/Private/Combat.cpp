@@ -437,6 +437,7 @@ bool isInEnemySight(const Battle& battle, const Unit& fallen) {
 
 /** `adrift`: a drone that falls because nobody flies it any more. */
 void destroy(Battle& battle, Unit& unit, Action& action, bool adrift) {
+    if (kindOf(unit).air) leaveThread(battle, unit, unit);
     transfer(battle.units, unit, action.gone);
     const bool isVehicle = unit.men.empty();
     if (isVehicle) climbOut(battle, unit, action);
@@ -514,6 +515,7 @@ void shoot(Battle& battle, Unit& unit, const Weapon& weapon, const Target& targe
     Attack attack{battle, unit, weapon, target, chance, lost, trust, shotOf(unit, weapon, target)};
     attack.shot.reaction = occasion != Occasion::OwnTurn;
     attack.shot.fromSector = occasion == Occasion::Sector;
+    if (weapon.suicide) leaveThread(battle, unit, target);
     if (weapon.suicide) transfer(battle.units, unit, action.gone); // it is gone, hit or miss
     fireRounds(attack, action);
     surrender(battle, action);

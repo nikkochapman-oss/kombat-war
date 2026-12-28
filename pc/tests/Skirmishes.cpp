@@ -1,5 +1,5 @@
 // How hard are the test missions? The computer plays them for both sides, many times.
-//   kombat-missions [battles of each mission = 40] [only this mission: hold, assault, raid, contact, morning, or all] [weather: clear, fog, rainAndWind, snow, heat]
+//   kombat-missions [battles of each mission = 40] [only this mission: hold, assault, raid, contact, drones, morning, or all] [weather: clear, fog, rainAndWind, snow, heat]
 //
 // The player's side is led in several ways, see Players.h. The able player does not think ahead and uses the ground less
 // cleverly than a person, so his share of victories is a lower bound. The passive and the clumsy one show whether the start of
@@ -24,6 +24,7 @@ constexpr int LEAVES_EARLY = 5;
 struct Tally {
     int fought = 0, won = 0, stuck = 0, withLoss = 0; // withLoss: somebody is dead, crippled or missing
     double rounds = 0, light = 0, serious = 0, crippled = 0, dead = 0, missing = 0, beaten = 0, met = 0, gaveUp = 0, hit = 0, saved = 0; // hit: battles in which the scripted hit came, and saved: those of them whose man lived
+    double struck = 0;   // people of the group hit by drones
     std::array<double, 6> fallen{}; // of the group, by the end of each of the first rounds
 };
 
@@ -65,7 +66,9 @@ Tally measure(TestMission mission, Player player, int battles, district::Weather
         Battle battle = newTestBattle(mapOf(MapId::Village), mission, static_cast<std::uint32_t>(seed));
         battle.conditions.weather = weather;
         if (player == Player::Leaving) battle.plan->leaveFrom = LEAVES_EARLY;
-        const std::vector<int> fallen = play(battle, mission, player, MOST_ROUNDS);
+        int struck = 0;
+        const std::vector<int> fallen = play(battle, mission, player, MOST_ROUNDS, &struck);
+        row.struck += struck;
         for (std::size_t round = 0; round < row.fallen.size(); round++) row.fallen[round] += fallen[std::min(round, fallen.size() - 1)];
         count(battle, mission, row);
     }
@@ -78,6 +81,7 @@ void print(std::string_view mission, std::string_view player, const Tally& row) 
         static_cast<int>(mission.size()), mission.data(), static_cast<int>(player.size()), player.data(), 100 * row.won / n, row.fought, row.stuck, row.rounds / n, row.beaten / n, row.met / n, row.gaveUp / n, row.light / n, row.serious / n, row.crippled / n, row.dead / n, row.missing / n, 100 * row.withLoss / n);
     for (const double fallen : row.fallen) std::printf(" %.1f", fallen / n);
     if (row.hit > 0) std::printf("   scripted hit in %3.0f%%, saved in %3.0f%% of those", 100 * row.hit / n, 100 * row.saved / row.hit);
+    if (row.struck > 0) std::printf("   hit by a drone: one every %.1f rounds", row.rounds / row.struck);
     std::printf("\n");
 }
 
@@ -100,6 +104,8 @@ int main(int count, char** arguments) {
         const auto add = [&](std::string_view name, Player player) { rows.push_back({mission, name, std::async(std::launch::async, measure, mission, player, battles, weather)}); };
         add("able", Player::Able);
         if (mission == TestMission::Hold) add("leaving", Player::Leaving);
+        if (mission == TestMission::Drones) add("wary", Player::Wary);
+        if (mission == TestMission::Assault) add("late", Player::Late);
         add("passive", Player::Passive);
         add("clumsy", Player::Clumsy);
     }

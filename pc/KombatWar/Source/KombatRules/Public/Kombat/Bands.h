@@ -14,6 +14,7 @@ enum class Way : std::uint8_t {
     Column,     // down the road with the vehicles in front, as if nobody were there, until somebody is
     Probe,      // a few at a time straight on, to find out who shoots
     Infiltrate, // unseen past the enemy, and together from behind
+    Fly,        // drone pilots: one looks from above, and the others launch when somebody has been found
     Withdraw,   // out, behind smoke, with the machine guns firing before they go too
 };
 

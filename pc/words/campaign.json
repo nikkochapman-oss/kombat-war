@@ -530,10 +530,6 @@
     "commanderAway": "{name} led them to the last day. Who leads them now, nobody has said yet."
   },
   "trait": {
-    "earForDrones": {
-      "name": "Ear for drones",
-      "tip": "Hears an attack drone before anybody else does, and hears one in every motorcycle too."
-    },
     "mineNose": {
       "name": "Nose for mines",
       "tip": "Stops one step before the wire. It makes for a slow walk."
