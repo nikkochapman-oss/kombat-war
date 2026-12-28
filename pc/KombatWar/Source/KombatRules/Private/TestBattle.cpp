@@ -210,14 +210,14 @@ Plan holdTheSchool() {
     plan.goal.limit = 14;
     plan.goal.holder = 0;
     plan.breaksAt = .2; // they have come to look, and go back as soon as they lose something
-    addGroup(plan.forces[0], FIRST_MORNING, {{468, 726}, {468, 732}, {474, 742}, {463, 752}});
+    addGroup(plan.forces[0], FIRST_MORNING, {{468, 726}, {468, 732}, {474, 748}, {463, 752}});
     for (PlannedUnit& person : plan.forces[0]) person.isGuard = person.holdsFire = true; // nobody fires until the sergeant does
     plan.bands = {{Way::Column, {}}};
     Wave scouts{1, {}};
     addEnemies(scouts.units, RESERVIST, 1, {{{505, 526}, Btr}, {{496, 530}, RuRifle}, {{512, 534}, RuRifle}, {{500, 540}, RuRifle}, {{509, 542}, RuRifle}});
     plan.waves = {scouts};
     ScriptedHit hit{5, DRIVER, {}};
-    addEnemies(hit.windows, CONSCRIPT, 0, {{{537, 752}, RuRifle}, {{539, 663}, RuRifle}}); // the yellow house and the pharmacy
+    addEnemies(hit.windows, RESERVIST, 0, {{{537, 752}, RuRifle}, {{539, 663}, RuRifle}}); // the yellow house and the pharmacy
     for (PlannedUnit& shooter : hit.windows) shooter.isGuard = true;
     plan.scriptedHit = hit;
     return plan;

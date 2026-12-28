@@ -140,9 +140,9 @@ The able player of `kombat-missions`, who does not change his ways for the weath
 
 | | Clear | Fog | Rain and wind | Snow | Heat |
 | --- | --- | --- | --- | --- | --- |
-| `Hold` | 95% | 87% | 83% | 88% | HH |
-| `Assault` | 98% | 91% | 84% | 91% | HA |
-| `Raid` | 94% | 95% | 92% | 93% | HR |
+| `Hold` | 95% | 87% | 83% | 88% | 89% |
+| `Assault` | 98% | 91% | 84% | 91% | 96% |
+| `Raid` | 94% | 95% | 92% | 93% | 91% |
 
 Read on 27 December 2026. The numbers are ours, set to fit these:
 
@@ -257,7 +257,7 @@ In `Hold` the 82 mm mortars answer two calls, in `Assault` they and the howitzer
 
 **The first morning.** `Plan::scriptedHit` holds the only hit in the game that is decided beforehand. It names the round, the person, and the windows from which it may come. The first window counts that nobody of ours is within 25 m of and that has him in view. When the round begins an enemy is there, he has fired, and the man goes down with a serious wound that nobody rolls for. `event::HitAsWritten` comes first, so that the camera can stay on him. Everybody near him throws himself down. From then on nothing is scripted: he bleeds for four rounds and can be saved, and the man at the window is an enemy like any other. The battle is open until he is beaten. Enemies who are beaten before that go back where they came from.
 
-In `FirstMorning` the four are at the school. A BTR-82A of a reconnaissance patrol comes down the road with four men, and they turn back as soon as they lose something. The hit comes in round 5, two rounds after the vehicle has reached the bend. The able player lets it come that far, uses every rocket, keeps the window's head down and sends the medic. He wins 85% and saves Zakhar in 80% of the battles, and one who does nothing loses them all.
+In `FirstMorning` the four are at the school. A BTR-82A of a reconnaissance patrol comes down the road with four men, and they turn back as soon as they lose something. The hit comes in round 5, two rounds after the vehicle has reached the bend. The able player lets it come that far, uses every rocket, keeps the window's head down and sends the medic. He wins about 90% of the battles and saves Zakhar in about as many, and one who does nothing loses them all.
 
 ## The enemy
 
