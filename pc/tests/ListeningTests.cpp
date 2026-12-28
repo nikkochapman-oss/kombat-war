@@ -8,6 +8,7 @@
 #include "Testing.h"
 
 using namespace kombat;
+using district::Weather;
 using enum SoldierTrait;
 
 namespace {
@@ -102,7 +103,7 @@ TEST("a drone on a fibre leaves a thread that leads to its pilot, and whoever co
 TEST("a drone on a fibre that dives on somebody leaves its thread there, hit or miss") {
     Sky sky(60, KindId::Fpv);
     Action action;
-    shoot(sky.battle, sky.drone(), kindOf(sky.drone()).weapons[0], sky.listener(), 1, false, action);
+    shoot(sky.battle, sky.drone(), kindOf(sky.drone()).weapons[0], sky.listener(), 1, Occasion::OwnTurn, action);
     CHECK(sky.battle.threads.size() == 1 && gap(sky.battle.threads.at(0).end, openField()) < 1);
 }
 
