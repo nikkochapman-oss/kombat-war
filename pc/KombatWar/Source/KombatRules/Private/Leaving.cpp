@@ -24,8 +24,7 @@ void destroyByHand(Battle& battle, Outcome& outcome) {
         return std::ranges::any_of(battle.units, [&](const Unit& unit) { return unit.side == side && isSoldier(unit) && isFighting(unit) && !isPinned(unit) && gap(unit, at) < within; });
     };
     const auto target = std::ranges::find_if(battle.units, [&](const Unit& unit) {
-        const bool isEmpty = unit.isTarget && !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun);
-        return isEmpty && hasNear(unit, 0, battle.goal.r) && !hasNear(unit, 1, OVERRUN_WITHIN);
+        return unit.isTarget && isUnmanned(unit) && hasNear(unit, 0, battle.goal.r) && !hasNear(unit, 1, OVERRUN_WITHIN);
     });
     if (target == battle.units.end()) return;
     Action action;

@@ -60,7 +60,7 @@ Group groupOf(const Battle& battle, const Unit& unit) {
 }
 
 bool hasCompany(const Battle& battle, const Unit& unit) {
-    return std::ranges::any_of(battle.units, [&](const Unit& other) { return other.id != unit.id && other.side == unit.side && isFighting(other) && !kindOf(other).air && gap(other, unit) <= COMPANY; });
+    return std::ranges::any_of(battle.units, [&](const Unit& other) { return other.id != unit.id && other.side == unit.side && isFighting(other) && !kindOf(other).air && !isUnmanned(other) && gap(other, unit) <= COMPANY; });
 }
 
 /** Chance that he puts his hands up now. */

@@ -5,7 +5,7 @@
 #include "Kombat/TestBattle.h"
 
 /**
- * Able: fights by the same ways as the enemy, looks after the wounded, and does what the mission asks. In fog he creeps up to the square and strikes from close by.
+ * Able: fights by the same ways as the enemy, looks after the wounded, and does what the mission asks.
  * Leaving: the same, but goes as soon as the plan allows it.
  * Wary: the same as the able one, but listens. When an attack drone is about, whoever is near it hides and lies still, and the jammer runs.
  * Late: the same as the able one, but keeps everybody, allies too, behind the first houses for nine rounds before he attacks.

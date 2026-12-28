@@ -14,7 +14,6 @@ namespace {
 
 constexpr Point LEFT_OF_THE_SQUARE = {460, 750};
 constexpr Point BEHIND_THE_HOUSES = {355, 708}; // where the group of Assault begins
-constexpr Point SHORT_OF_THE_SQUARE = {440, 730}; // where it gathers unseen in fog, before it strikes
 
 Point ahead(Point from, double face, double metres) { return {from.x + std::sin(face) * metres, from.z - std::cos(face) * metres}; }
 
@@ -27,8 +26,7 @@ public:
         std::vector<Band>& bands = battle.plan->bands;
         const bool usesDrones = mission == TestMission::Drones; // his pilots work together as the enemy's do
         if (usesDrones) bands.push_back({Way::Fly, {}});
-        const bool creepsUp = mission == TestMission::Assault && battle.conditions.weather == district::Weather::Fog;
-        bands.push_back(isWaiting ? Band{Way::Defend, {BEHIND_THE_HOUSES}} : creepsUp ? Band{Way::Infiltrate, {SHORT_OF_THE_SQUARE}} : bandFor(mission));
+        bands.push_back(isWaiting ? Band{Way::Defend, {BEHIND_THE_HOUSES}} : bandFor(mission));
         for (Unit& unit : battle.units) {
             if (isOwn(unit)) unit.band = static_cast<int>(bands.size()) - (usesDrones && unit.flies);
         }

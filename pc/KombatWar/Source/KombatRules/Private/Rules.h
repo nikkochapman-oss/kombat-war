@@ -99,6 +99,8 @@ void takeSeats(Unit& unit, std::size_t people);
 /** Whose job it is to fire this weapon. */
 Station stationOf(const Unit& unit, const Weapon& weapon);
 Station stationNamed(std::string_view job);
+/** Is this a vehicle with nobody at its wheel or its gun? */
+bool isUnmanned(const Unit& unit);
 /** Factor on the chance to hit when whoever fires this weapon is hurt or in the wrong seat. */
 double steadinessOf(const Unit& unit, const Weapon& weapon);
 /** Something came through the armour. It may hurt one of the crew, or of the squad inside if it did not come from the front. */

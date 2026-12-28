@@ -1,4 +1,5 @@
-#include "Kombat/Leaving.h"
+#include <set>
+
 #include "Scene.h"
 #include "Testing.h"
 
@@ -57,6 +58,30 @@ TEST("a conscript whose group is broken, whose leader is gone and who is alone m
     const int unhurt = corner.givesUp();
     corner.man.isHurt = true;
     CHECK(unhurt > 45 && unhurt < 75 && corner.givesUp() > unhurt + 5);
+}
+
+TEST("a drone above him is no comrade, neither beside him nor in his group, and nor is a howitzer whose crew is away") {
+    Corner corner;
+    corner.breakIt();
+    const int before = corner.givesUp();
+    addUnit(corner.battle, 1, KindId::Quad, {corner.man.x + 15, corner.man.z}).band = 1;
+    CHECK(corner.givesUp() == before);
+    Unit& howitzer = addUnit(corner.battle, 1, KindId::Msta, {corner.man.x + 25, corner.man.z});
+    CHECK(corner.givesUp() < before);
+    takeSeats(howitzer, 0);
+    CHECK(corner.givesUp() == before);
+}
+
+TEST("every nature comes up among those who give up") {
+    std::set<district::PrisonerNature> natures;
+    for (std::uint32_t seed = 0; seed < 100; seed++) {
+        Corner corner;
+        corner.battle.rng = seed;
+        Action action;
+        giveUp(corner.battle, corner.man, action);
+        natures.insert(corner.man.nature);
+    }
+    CHECK(natures.size() == COUNT_OF<district::PrisonerNature>);
 }
 
 TEST("good troops need more reasons, and the best of them hardly ever have enough") {

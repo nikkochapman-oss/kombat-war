@@ -123,6 +123,7 @@ double troubleAt(const Unit& unit, Station station) {
 }
 
 bool isManned(const Unit& unit, Station station) { return troubleAt(unit, station) < 1; }
+bool isUnmanned(const Unit& unit) { return !unit.seats.empty() && !isManned(unit, Station::Drive) && !isManned(unit, Station::Gun); }
 
 Station stationOf(const Unit& unit, const Weapon& weapon) {
     const bool isCommanders = weapon.id == WeaponId::Hmg || weapon.clouds > 0;
