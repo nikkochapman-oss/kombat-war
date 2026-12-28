@@ -81,6 +81,16 @@ TEST("what is suggested comes from the store of the mission, and on the first mo
     }
 }
 
+TEST("whoever goes under the drones has something against them") {
+    const std::vector<Kit> kits = suggestedKits(TestMission::Drones);
+    const std::span<const Person> group = testGroup(TestMission::Drones);
+    for (const Load load : {Load::Jammer, Load::Shotgun, Load::Quadcopter}) {
+        int packed = 0;
+        for (std::size_t who = 0; who < kits.size(); who++) packed += countOf(kits[who], group[who].kind, load);
+        CHECK(packed > 0);
+    }
+}
+
 TEST("a battle begins with the kits that were chosen, and any mix is allowed") {
     std::vector<Kit> kits = suggestedKits(TestMission::Raid);
     const std::span<const Person> group = testGroup(TestMission::Raid);

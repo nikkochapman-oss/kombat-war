@@ -32,7 +32,7 @@ TEST("an attack drone is heard before it is seen, a quiet one only from close by
     const auto hears = [](double metres, KindId kind, Traits traits = {}) { return !heardBy(Sky(metres, kind, traits).battle, 0).empty(); };
     CHECK(hears(180, KindId::Ghoul) && !hears(230, KindId::Ghoul) && hears(230, KindId::Ghoul, traitsOf({EarForDrones})));
     CHECK(hears(80, KindId::Quad) && !hears(120, KindId::Quad) && hears(120, KindId::Quad, traitsOf({EarForDrones})));
-    CHECK(!hears(180, KindId::Ghoul, traitsOf({OldHand})));
+    CHECK(!hears(180, KindId::Ghoul, traitsOf({OldHand})) && !hears(180, KindId::Ghoul, traitsOf({MortarMan})) && hears(230, KindId::Ghoul, traitsOf({Jumpy})));
     Sky sky(180);
     CHECK(!seen(sky.battle, 0, sky.drone()));
     CHECK(heardBy(sky.battle, 1).empty()); // his own side need not be told
@@ -82,14 +82,21 @@ TEST("a drone on a fibre leaves a thread that leads to its pilot, and whoever co
         Thread& thread = sky.battle.threads[0];
         const auto found = [&] { return std::ranges::count(thread.found, true); };
         CHECK(found() == 0 && gap(pieceOf(thread, 0), {openField().x + 60, openField().z}) < 1 && gap(pieceOf(thread, thread.found.size() - 1), sky.pilot()) < THREAD_PIECE);
-        sky.listener().x += 60;
-        findThreads(sky.battle);
+        sky.pilot().holdsFire = true;
+        applyOrder(sky.battle, order::Move{sky.listener().id, {openField().x + 50, openField().z}});
         const auto first = found();
         CHECK(first > 0 && thread.found[0] && !thread.found.back());
         sky.listener().x += 60;
         findThreads(sky.battle);
         CHECK(found() > first && thread.found[0]); // what has been seen stays known
     }
+}
+
+TEST("a drone on a fibre that dives on somebody leaves its thread there, hit or miss") {
+    Sky sky(60, KindId::Fpv);
+    Action action;
+    shoot(sky.battle, sky.drone(), kindOf(sky.drone()).weapons[0], sky.listener(), 1, false, action);
+    CHECK(sky.battle.threads.size() == 1 && gap(sky.battle.threads.at(0).end, openField()) < 1);
 }
 
 TEST("beside a house a camera finds somebody from less far away") {

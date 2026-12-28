@@ -137,7 +137,6 @@ void endRound(Battle& battle, Outcome& outcome) {
     outcome.events.push_back(event::Round{});
     if (!battle.plan || !battle.plan->sideBySide) reinforce(battle, outcome);
     fallShells(battle, outcome);
-    findThreads(battle);
     holdPoints(battle, outcome);
     destroyByHand(battle, outcome);
     letOut(battle);

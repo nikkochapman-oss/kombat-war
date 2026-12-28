@@ -352,6 +352,11 @@ TEST("a drone team looks first, and launches an attack drone only when somebody 
     team.find();
     team.planNextRound();
     CHECK(team.wish(1).launches);
+    Team late;
+    late.find();
+    late.battle.turn += 2;
+    late.plan();
+    CHECK(!late.wish(1).launches); // they will be somewhere else by now
 }
 
 TEST("whoever looks from above does not stay where there is nothing to see, not even over houses") {
@@ -392,6 +397,22 @@ TEST("an attack drone waits a round close to the place before it dives, goes hom
     team.find();
     team.planNextRound();
     CHECK(team.wish(1).launches);
+}
+
+TEST("an attack drone dives only on somebody who is worth it") {
+    for (const bool isWorthIt : {false, true}) {
+        Team team;
+        Unit& drone = team.launch();
+        static_cast<Point&>(drone) = {team.unit(2).x - 40, team.unit(2).z};
+        team.battle.side = 1;
+        team.battle.order = {{drone.id, 1, 0, {}}};
+        team.battle.at = 0;
+        refresh(drone);
+        const std::map<int, Wish> wishes = {{drone.id, {.goal = drone, .strikes = true, .strikesFor = isWorthIt ? 0. : 5.}}};
+        const std::vector<const Unit*> foes = {&team.unit(2)};
+        const std::optional<Outcome> outcome = flyAsTold({team.battle, foes, knownEnemies(team.battle, 1), team.memory, wishes}, drone);
+        CHECK(outcome.has_value() == isWorthIt);
+    }
 }
 
 TEST("two pilots do not go after the same people, and the last drone of a pilot is for something better") {
