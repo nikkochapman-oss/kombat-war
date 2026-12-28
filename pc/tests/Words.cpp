@@ -191,7 +191,7 @@ struct EventWriter {
     void operator()(const event::GotIn& in) { words.add("gotin").add(in.unit).add(in.vehicle).add(in.job); }
     void operator()(const event::GotOut& out) { words.add("gotout").add(out.unit).add(out.vehicle).add(out.at); }
     void operator()(const event::AlliesTold& told) { words.add("told").add(told.unit); }
-    void operator()(const event::HitAsWritten& hit) { words.add("written").add(hit.unit).add(hit.from).add(hit.at); }
+    void operator()(const event::HitAsWritten& hit) { words.add("written").add(hit.unit).add(hit.by).add(hit.from).add(hit.at); }
     void operator()(const event::Arrived& arrived) { words.add("arrive").addAll(arrived.units); }
     void operator()(const event::Round&) { words.add("round"); }
 };

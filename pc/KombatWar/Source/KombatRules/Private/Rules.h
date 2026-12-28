@@ -217,6 +217,8 @@ void climbOut(Battle& battle, Unit& vehicle, Action& action);
 
 /** At the start of a round: the hit that the plan lays down, if this is the one. */
 void strikeAsWritten(Battle& battle, Outcome& outcome);
+/** Is it still to come, or is whoever fired it still at his window? Until neither is so the enemy does not fall back, and nobody has won. */
+bool isHitOpen(const Battle& battle);
 
 // ── Pairs.cpp ──
 
@@ -323,6 +325,8 @@ std::optional<Outcome> doDig(Battle& battle, Unit& unit);
 
 /** At the end of a round: people at the goal of a raid blow up an empty target if no enemy is near it. So it can be done when the rockets are gone. */
 void destroyByHand(Battle& battle, Outcome& outcome);
+/** At the end of a round: beaten enemies who have got back to their end of the field are gone, if the battle goes on without them. */
+void letBeatenGo(Battle& battle);
 /** At the end of a round: whoever stands at a way out leaves the battlefield if they may, with the casualty he carries. */
 void letOut(Battle& battle);
 
@@ -382,6 +386,8 @@ double trustIn(const Battle& battle, const Unit& gun, const Weapon& weapon, Poin
 
 std::optional<Outcome> doCallFire(Battle& battle, Unit& unit, const order::CallFire& call);
 std::optional<Outcome> doCeaseFire(Battle& battle, Unit& unit);
+/** Whoever of this side is near a place gets down, each in his own way, since something strikes there from `from`. */
+void duck(Battle& battle, int side, Point at, Point from, double within, Action& action);
 /** At the start of a round: what has been called and is due comes down. */
 void fallShells(Battle& battle, Outcome& outcome);
 
@@ -456,6 +462,8 @@ double random(std::uint32_t& rng);
 /** Damage varies by 15% either way. */
 double spread(Battle& battle);
 Unit& addUnit(Battle& battle, int side, KindId kind, Point at);
+/** A unit of a campaign, which may start with its own crew, losses, experience, and an id that lets its army find it again. */
+Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned);
 void refresh(Unit& unit);
 // As the public functions of the same name, for a battle that may be changed.
 inline Unit* findUnit(Battle& battle, int id) { return const_cast<Unit*>(findUnit(std::as_const(battle), id)); }
@@ -473,6 +481,8 @@ void joinGroup(Battle& battle, Unit& unit, const Unit& companion, Reason::Cause 
 /** Give the group at Battle::at its turn. Returns how many of its units are still alive. */
 std::size_t startGroup(Battle& battle);
 Outcome endSide(Battle& battle);
+/** Has side 1 lost so many of its units that the rest fall back? That ends the battle, unless the scripted hit keeps it open. */
+bool hasBroken(const Battle& battle);
 /** Has somebody won? */
 void checkVictory(Battle& battle);
 

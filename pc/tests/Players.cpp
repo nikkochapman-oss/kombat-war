@@ -1,5 +1,7 @@
 #include "Players.h"
 
+#include <utility>
+
 #include "Kombat/Leaving.h"
 
 using namespace kombat;
@@ -28,6 +30,7 @@ public:
             recallDrones();
         }
         if (battle.plan->bands.back().way == Way::Defend) layAmbush();
+        answerTheWindow();
         for (std::size_t i = 0; i < battle.casualties.size(); i++) help(battle.casualties[i].id);
     }
 
@@ -40,15 +43,45 @@ private:
             case TestMission::Assault: return {Way::Assault, {}};
             case TestMission::Raid: return {Way::Assault, {{630, 677}}};
             case TestMission::Hold: return {Way::Defend, {{500, 745}}};
-            case TestMission::FirstContact: break;
+            case TestMission::FirstContact:
+            case TestMission::FirstMorning: break;
         }
         return {Way::Defend, {}};
     }
 
-    /** The one with the missiles watches the road, as long as nobody is in sight. */
+    /** The one with the missiles watches the road, as long as nobody is in sight. From the school he lets the vehicle come to the bend first. */
     void layAmbush() {
+        if (battle.plan->scriptedHit) return waitAtTheBend();
         for (Unit& unit : battle.units) {
             if (isOwn(unit) && weaponOf(kindOf(unit), WeaponId::Nlaw) && unit.ammo[WeaponId::Nlaw]) applyOrder(battle, order::Sector{unit.id, WeaponId::Nlaw, {495, 640}});
+        }
+    }
+
+    void waitAtTheBend() {
+        constexpr double AT_THE_BEND = 130; // metres
+        std::vector<int> people;
+        for (const Unit& unit : battle.units) {
+            if (isOwn(unit) && isActive(battle, unit)) people.push_back(unit.id);
+        }
+        for (const WeaponId rocket : {WeaponId::Nlaw, WeaponId::Law}) {
+            for (const int id : people) {
+                const auto vehicle = std::ranges::find_if(battle.units, [](const Unit& unit) { return unit.side == 1 && unit.men.empty(); });
+                const Unit* unit = findUnit(std::as_const(battle), id);
+                if (unit && vehicle != battle.units.end() && gap(*unit, *vehicle) < AT_THE_BEND) applyOrder(battle, order::Fire{id, rocket, vehicle->id});
+            }
+        }
+    }
+
+    /** Whoever sees the one at the window fires a rocket into it or keeps his head down, so that the medic can go out to the man he has hit. */
+    void answerTheWindow() {
+        std::vector<int> people;
+        for (const Unit& unit : battle.units) {
+            if (isOwn(unit) && isActive(battle, unit) && unit.kind != KindId::UaMedic) people.push_back(unit.id);
+        }
+        for (const int id : people) {
+            const Unit* shooter = findUnit(std::as_const(battle), battle.shooter);
+            if (!shooter || !isFighting(*shooter) || applyOrder(battle, order::Fire{id, WeaponId::Law, battle.shooter})) return;
+            applyOrder(battle, order::Suppress{id, kindOf(findUnit(std::as_const(battle), id)->kind).weapons[0].id, *shooter});
         }
     }
 

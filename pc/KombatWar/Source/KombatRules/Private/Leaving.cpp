@@ -8,6 +8,7 @@ namespace kombat {
 namespace {
 
 constexpr double EDGE = 15;           // metres from the edge
+constexpr double HOME = 40;           // metres from his own end of the field at which a beaten enemy is out of it
 constexpr double OWN_SHARE = 1.0 / 3; // of the battlefield's length, along which its sides lead home too
 
 bool isOwnPerson(const Unit& unit) { return unit.side == 0 && isFighting(unit) && !unit.isAllied && !kindOf(unit).air; }
@@ -57,6 +58,16 @@ void letOut(Battle& battle) {
         if (casualty) remember(battle, Shared::BroughtIn, unit->uid.value_or(0), casualty->uid);
         transfer(battle.units, *unit, battle.away);
     }
+}
+
+void letBeatenGo(Battle& battle) {
+    if (!isHitOpen(battle) || !hasBroken(battle)) return;
+    std::vector<const Unit*> leaving;
+    for (const Unit& unit : battle.units) {
+        if (unit.side == 1 && unit.id != battle.shooter && isFighting(unit) && !kindOf(unit).air && unit.z - areaOf(battle).top < HOME) leaving.push_back(&unit);
+    }
+    std::list<Unit> gone;
+    for (const Unit* unit : leaving) transfer(battle.units, *unit, gone);
 }
 
 bool haveLeft(const Battle& battle) { return !battle.away.empty() && std::ranges::none_of(battle.units, isOwnPerson); }

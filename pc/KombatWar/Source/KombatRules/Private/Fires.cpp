@@ -109,22 +109,13 @@ Laying lay(Battle& battle, const std::optional<Laying>& before, const Unit& obse
     return {observer.id, at, astray(battle, error * .5, error * 1.5), gun};
 }
 
-/** Whoever of this side is near gets down, each in his own way. */
-void duck(Battle& battle, int side, Point at, double within, Action& action) {
-    std::vector<int> near;
-    for (const Unit& unit : battle.units) {
-        if (unit.side == side && isSoldier(unit) && isFighting(unit) && gap(unit, at) < within) near.push_back(unit.id);
-    }
-    for (const int id : near) takeCover(battle, *findUnit(battle, id), at, action);
-}
-
 /** One round after another comes down. `crew`: their rank. `by`: id of the unit whose success it is. */
 void fall(Battle& battle, BatteryId id, bool isSmoke, const Laying& laying, int crew, int side, int by, Action& action) {
     const Battery& battery = detailsOf(id);
     const Weapon& shell = shellOf(id, isSmoke);
     const Point aim = {laying.at.x + laying.off.x, laying.at.z + laying.off.z};
     action.events.push_back(event::Incoming{id, laying.at});
-    if (!isSmoke) duck(battle, side, laying.at, shell.blast->light + FIRST_ERROR, action);
+    if (!isSmoke) duck(battle, side, laying.at, laying.at, shell.blast->light + FIRST_ERROR, action);
     for (int round = 0; round < battery.rounds; round++) {
         const Point off = astray(battle, 0, battery.spread / rankAt(crew).aim), at = {std::clamp(aim.x + off.x, 1.0, MW - 1), std::clamp(aim.z + off.z, 1.0, MH - 1)};
         if (isSmoke) {
@@ -133,7 +124,7 @@ void fall(Battle& battle, BatteryId id, bool isSmoke, const Laying& laying, int 
             continue;
         }
         explode(battle, shell, at, action);
-        duck(battle, 1 - side, at, DUCKING, action);
+        duck(battle, 1 - side, at, at, DUCKING, action);
     }
     Unit* credited = findUnit(battle, by);
     if (credited) rememberScares(battle, *credited, action, 0);
@@ -180,6 +171,14 @@ Outcome callSupport(Battle& battle, Unit& unit, BatteryId battery, bool isSmoke,
 }
 
 } // namespace
+
+void duck(Battle& battle, int side, Point at, Point from, double within, Action& action) {
+    std::vector<int> near;
+    for (const Unit& unit : battle.units) {
+        if (unit.side == side && isSoldier(unit) && isFighting(unit) && gap(unit, at) < within) near.push_back(unit.id);
+    }
+    for (const int id : near) takeCover(battle, *findUnit(battle, id), from, action);
+}
 
 const Unit* observerFor(const Battle& battle, const Unit& unit, BatteryId battery, Point at) {
     if (!isCarried(battery)) {

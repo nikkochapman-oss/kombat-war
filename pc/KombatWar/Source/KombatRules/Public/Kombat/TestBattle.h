@@ -26,9 +26,10 @@ struct Person {
  * Assault: it takes the square from an enemy who is all there from the start. In both, a tank and a squad led by the computer fight beside it.
  * Raid: it goes in alone, destroys a howitzer and gets out before help comes.
  * FirstContact: four of them meet a reconnaissance vehicle and the men with it on the first morning of the war.
+ * FirstMorning: the same moment as pc/words/first_morning.json tells it. One of the four is hit from a window that nobody has checked.
  */
-enum class TestMission : std::uint8_t { Hold, Assault, Raid, FirstContact };
-template <> inline constexpr std::array<std::string_view, 4> KEYS<TestMission> = {"hold", "assault", "raid", "contact"};
+enum class TestMission : std::uint8_t { Hold, Assault, Raid, FirstContact, FirstMorning };
+template <> inline constexpr std::array<std::string_view, 5> KEYS<TestMission> = {"hold", "assault", "raid", "contact", "morning"};
 /** Goal::limit of a mission that has no last round. */
 inline constexpr int NO_LIMIT = 1000;
 

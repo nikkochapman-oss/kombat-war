@@ -285,7 +285,7 @@ struct Conditions {
 struct ScriptedHit {
     int round = 0;                     // it comes when this one begins, from the second on
     int uid = 0;                       // of somebody of the player's group
-    Point from;                        // the place of the shot, as it lies on the map
+    std::vector<PlannedUnit> windows;  // enemies who might fire. The first one does whose window nobody of ours is near and who sees him. The others never appear
 };
 /** What a campaign lays down for a battle. */
 struct Plan {
@@ -350,6 +350,7 @@ struct Battle {
     int nid = 1;                       // id of the next unit
 
     std::array<int, 2> hold{};         // rounds each side has held the goal
+    int shooter = 0;                   // id of the enemy who has fired the scripted hit
     int running = 0;                   // id of the soldier off the leash who is acting at this moment, against anybody's orders
     std::vector<Order> orders;         // every order carried out so far
     std::optional<Verdict> over;

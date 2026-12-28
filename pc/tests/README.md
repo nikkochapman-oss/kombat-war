@@ -41,7 +41,7 @@ The computer plays both sides. It prints how often each commander wins, and how 
 
 ```
 build/pc-tests/kombat-missions 200              200 battles of each mission, a few seconds
-build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid or contact
+build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid, contact or morning
 build/pc-tests/kombat-missions 200 all fog      in this weather: clear, fog, rainAndWind, snow or heat
 ```
 
