@@ -33,6 +33,26 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Camera")
 	void LookAt(FVector Place);
 
+	/** Glide to a place unless it is well inside the picture already. */
+	void BringIntoView(FVector Place);
+
+	/** Bring two places into the picture, for example both ends of a shot. The view goes further away for it if need be, and never nearer. */
+	void Frame(FVector First, FVector Second);
+
+	/** Go back to the distance that Zoom() or SetDistance() last asked for, after Frame() has taken the view further away. */
+	void ReturnToOwnDistance();
+
+	/** Turn to a direction outright, as a yaw in degrees: 0 looks east, -90 north. */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void Face(float Degrees);
+
+	/** Go to a distance from the point looked at, in cm. */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void SetDistance(float Centimetres);
+
+	/** The part of the world the camera may look at from now on, in cm: that of the battle. */
+	void SetBounds(const FBox2D& Area);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -46,10 +66,15 @@ private:
 	};
 
 	void Apply(const FView& View);
-	double GroundHeight(const FVector& Place) const;
+
+	/** The nearest distance to this one that the view may have, in cm. */
+	float AllowedDistance(float Centimetres) const;
 
 	/** Steep from high up, flat close to the ground. */
 	float PitchAt(float Distance) const;
+
+	/** Is a place in the picture, and not close to its edge? Never without a player who looks through this camera. */
+	bool IsWellInView(const FVector& Place) const;
 
 	UPROPERTY(VisibleAnywhere, Category = "Camera")
 	TObjectPtr<UCameraComponent> Camera;
@@ -76,4 +101,5 @@ private:
 
 	FView Wanted;
 	FView Shown;
+	float OwnDistance = Wanted.Distance; // what Zoom() or SetDistance() last asked for, in cm. Frame() takes the view further away than this, and not for good
 };

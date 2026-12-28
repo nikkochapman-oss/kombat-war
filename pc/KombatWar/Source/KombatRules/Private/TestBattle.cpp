@@ -26,7 +26,6 @@ constexpr Person FIRST_MORNING[] = {
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
-constexpr int NO_LIMIT = 1000;      // rounds
 constexpr int ATTACK_CALLED_OFF = 30; // round after which brigade gives up on an attack
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
 

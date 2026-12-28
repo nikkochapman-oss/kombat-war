@@ -79,8 +79,10 @@ void pay(Unit& unit, double points) {
     settle(unit);
 }
 
+double pointsFor(const Unit& unit, double metres) { return usesPoints(unit) && unit.left > 0 ? unit.points * std::min(1.0, metres / unit.left) : 0; }
+
 void spendMetres(Unit& unit, double metres) {
-    if (usesPoints(unit) && unit.left > 0) return pay(unit, unit.points * std::min(1.0, metres / unit.left));
+    if (usesPoints(unit) && unit.left > 0) return pay(unit, pointsFor(unit, metres));
     unit.left = std::max(0.0, unit.left - metres);
 }
 
