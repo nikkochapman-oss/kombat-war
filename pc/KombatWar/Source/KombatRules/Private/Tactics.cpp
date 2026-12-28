@@ -289,13 +289,16 @@ void withdraw(const Council& council) {
 
 // ── Follow ──
 
+constexpr double NEAR_ENOUGH = 8; // metres from the place behind them where he wants to be
+
 void follow(const Council& council) {
     const std::list<Unit>& units = council.now.battle.units;
     const auto ahead = std::ranges::find_if(units, isOurs);
+    const double edge = areaOf(council.now.battle).bottom;
     for (const Unit* unit : council.people) {
         Wish wish = ownWish(council.now, *unit);
-        wish.goal = ahead == units.end() ? Point(*unit) : Point(*ahead);
-        wish.standOff = council.band.apart;
+        wish.goal = ahead == units.end() ? Point(*unit) : Point{ahead->x, std::min(ahead->z + council.band.apart, edge)};
+        wish.standOff = NEAR_ENOUGH;
         wish.prize = 0;
         wish.fear = CAREFUL;
         council.wishes[unit->id] = wish;

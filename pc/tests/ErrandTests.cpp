@@ -131,10 +131,17 @@ TEST("a civilian has no weapon to fire, not even when he is told to, and stays b
     CHECK(!applyOrder(battle, order::Sector{reporter.id, WeaponId::Ak, GOAL}));
     const int id = reporter.id;
     battle.call = Call{Call::Push, {320, 520}}; // that is not for him
-    Commander allies(Commander::Whose::Allies);
-    while (allies.step(battle)) {}
-    const Unit* after = findUnit(std::as_const(battle), id);
-    CHECK(after && after->z < 860 && gap(*after, {500, 720}) > 30);
+    const auto distance = [&] {
+        const Unit* unit = findUnit(std::as_const(battle), id);
+        return unit ? gap(*unit, {500, 720}) : 0;
+    };
+    for (int round = 0; round < 6; round++) {
+        Commander allies(Commander::Whose::Allies);
+        while (allies.step(battle)) {}
+        CHECK(distance() < 135 && distance() > 20);
+        passRound(battle);
+    }
+    CHECK(distance() < 80);
 }
 
 TEST("whoever stops the bleeding has saved him") {
@@ -146,4 +153,13 @@ TEST("whoever stops the bleeding has saved him") {
         refresh(battle.units.front());
     }
     CHECK(battle.casualties[0].isStable && battle.casualties[0].savedBy == 1);
+}
+
+TEST("whoever carries somebody to the collection point has saved him, even if another one stopped the bleeding") {
+    Battle battle = errandOf(Errand::Fetch, {{510, 803}});
+    battle.collectionPoints = {{{510, 815}, true}};
+    battle.casualties[0].savedBy = 5;
+    const int id = battle.units.front().id;
+    CHECK(applyOrder(battle, order::Lift{id, battle.casualties[0].id}) && applyOrder(battle, order::Move{id, {510, 815}}));
+    CHECK(battle.casualties[0].isSafe && battle.casualties[0].savedBy == 1);
 }

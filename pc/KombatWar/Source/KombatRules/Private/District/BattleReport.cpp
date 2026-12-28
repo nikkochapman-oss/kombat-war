@@ -63,7 +63,7 @@ public:
         countLosses();
         countStores();
         takePrisoners();
-        if (order.reporter) result.isReporterHurt = std::ranges::none_of(battle.units, [](const Unit& unit) { return unit.isAllied && unit.isUnarmed && !unit.isHurt; });
+        if (order.reporter) result.isReporterHurt = std::ranges::none_of(battle.units, [](const Unit& unit) { return unit.isUnarmed && !unit.isHurt; });
         if (order.kind == KillOrCapture && order.isTargetThere) result.target = isTargetHit(battle) ? TargetFate::Killed : TargetFate::GotAway;
         return std::move(result);
     }

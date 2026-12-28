@@ -421,9 +421,8 @@ private:
             target.isTarget = target.isGuard = true;
             target.holdsFire = isForPilots;
             if (!isForPilots) {
-                target.veteran = PlannedUnit::Veteran{0, kindOf(kind).hp, {}, std::nullopt, 0};
-                target.isUnarmed = true;  // nobody is in it, to fire
-                target.boost.sight = 0;   // or to look out
+                target.veteran = PlannedUnit::Veteran{0, kindOf(kind).hp, {}, std::nullopt, 0}; // nobody is in it
+                target.boost.sight = 0;
                 if (order.enemy.hasGuns) target.fitted[Upgrade::Netting] = target.fitted[Upgrade::Cage] = true;
             }
             plan.forces[1].push_back(std::move(target));
