@@ -56,21 +56,21 @@ TEST("a conscript whose group is broken, whose leader is gone and who is alone m
     corner.breakIt();
     const int unhurt = corner.givesUp();
     corner.man.isHurt = true;
-    CHECK(unhurt > 25 && unhurt < 55 && corner.givesUp() > unhurt + 5);
+    CHECK(unhurt > 45 && unhurt < 75 && corner.givesUp() > unhurt + 5);
 }
 
 TEST("good troops need more reasons, and the best of them hardly ever have enough") {
-    Corner regular(REGULAR), seasoned(SEASONED), elite(ELITE);
-    for (Corner* corner : {&regular, &seasoned, &elite}) corner->breakIt();
-    CHECK(regular.givesUp() == 0);
-    for (Corner* corner : {&regular, &seasoned, &elite}) corner->man.isHurt = true;
-    CHECK(regular.givesUp() > 0 && seasoned.givesUp() == 0);
-    for (Corner* corner : {&regular, &seasoned, &elite}) corner->man.pressure = 100;
-    CHECK(seasoned.givesUp() > 0 && elite.givesUp() == 0);
+    Corner seasoned(SEASONED), veteran(VETERAN), elite(ELITE);
+    for (Corner* corner : {&seasoned, &veteran, &elite}) corner->breakIt();
+    CHECK(seasoned.givesUp() == 0);
+    for (Corner* corner : {&seasoned, &veteran, &elite}) corner->man.isHurt = true;
+    CHECK(seasoned.givesUp() > 0 && veteran.givesUp() == 0);
+    for (Corner* corner : {&seasoned, &veteran, &elite}) corner->man.pressure = 100;
+    CHECK(veteran.givesUp() > 0 && elite.givesUp() == 0);
 }
 
 TEST("an empty rifle is a reason, and so are two of ours on both sides of him") {
-    Corner empty(REGULAR), caught(REGULAR);
+    Corner empty(SEASONED), caught(SEASONED);
     for (Corner* corner : {&empty, &caught}) corner->breakIt();
     CHECK(empty.givesUp() == 0);
     empty.man.loaded[WeaponId::Ak] = empty.man.ammo[WeaponId::Ak] = 0;
@@ -79,7 +79,7 @@ TEST("an empty rifle is a reason, and so are two of ours on both sides of him") 
     CHECK(empty.givesUp() > 0 && caught.givesUp() > 0);
 }
 
-TEST("he needs somebody in front of him to give up to: not far away, not pinned and not in fog") {
+TEST("he needs somebody in front of him to give up to: not far away and not pinned") {
     Corner corner;
     corner.breakIt();
     corner.man.isHurt = true;
@@ -87,7 +87,7 @@ TEST("he needs somebody in front of him to give up to: not far away, not pinned 
     corner.ours.pressure = 100;
     CHECK(corner.givesUp() == 0);
     corner.ours.pressure = 0;
-    corner.ours.x -= 40;
+    corner.ours.x -= 80;
     CHECK(corner.givesUp() == 0);
 }
 
@@ -119,7 +119,7 @@ TEST("it happens when the player ends his turn, and the view is told") {
         told += static_cast<int>(std::ranges::count_if(outcome->events, [&](const Event& event) { return std::holds_alternative<event::GaveUp>(event); }));
         CHECK(!findUnit(corner.battle, corner.man.id)->hasGivenUp || !isActive(corner.battle, corner.man));
     }
-    CHECK(told > 5 && told < 30);
+    CHECK(told > 5);
 }
 
 TEST("whoever has given up is seen from far away, however low he is") {

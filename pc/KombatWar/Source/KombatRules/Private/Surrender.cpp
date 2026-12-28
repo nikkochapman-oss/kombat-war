@@ -9,11 +9,11 @@
 namespace kombat {
 namespace {
 
-constexpr double AT_HAND = 45;         // metres within which somebody of ours has to stand before his eyes
+constexpr double AT_HAND = 80;         // metres within which somebody of ours has to stand before his eyes
 constexpr double COMPANY = 30;         // metres to a comrade who gives him heart
 constexpr double BROKEN = .5;          // share of a group whose loss breaks it
 constexpr double BOTH_SIDES = 1.75;    // radians between two of ours, as he sees them, from which there is no way out
-constexpr std::array<int, 6> REASONS = {3, 3, 4, 5, 6, 7}; // that he needs, by rank from conscripts to the elite
+constexpr std::array<int, 6> REASONS = {2, 2, 3, 4, 5, 6}; // that he needs, by rank from conscripts to the elite
 constexpr double CHANCE = .4, FOR_EACH_MORE = .2;
 
 double bearing(Point from, Point to) { return math::atan2(to.x - from.x, from.z - to.z); }
