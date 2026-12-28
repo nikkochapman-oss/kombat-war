@@ -8,12 +8,13 @@ import unreal
 from .files import ART, import_files, new_asset, read_json
 
 FOLDER = '/Game/Materials'
+AS_NUMBERS = {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}  # for a picture that holds numbers and no colours
 PICTURES = {  # name in materials.json: parameter name, settings of the imported picture
     'baseColour': ('BaseColour', {}),
     'normal': ('Normal', {'compression_settings': unreal.TextureCompressionSettings.TC_NORMALMAP, 'srgb': False}),
-    'orm': ('ORM', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
-    'tintMask': ('TintMask', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
-    'opacity': ('Opacity', {'compression_settings': unreal.TextureCompressionSettings.TC_MASKS, 'srgb': False}),
+    'orm': ('ORM', AS_NUMBERS),
+    'tintMask': ('TintMask', AS_NUMBERS),
+    'opacity': ('Opacity', AS_NUMBERS),
 }
 SAMPLER = {
     'BaseColour': unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
@@ -24,8 +25,12 @@ DUST = (.33, .31, .27)  # what lies on every leaf at the end of a dry summer
 # A leaf: how far its colour has gone, how much of it is under dust, how light it is, and how much finer (below 0) its pictures are read than Unreal would.
 LEAF = {'Faded': .3, 'Dust': .22, 'Light': 1, 'MipBias': 0}
 # Grass is drawn dull already, and is a little darker than the ground it stands on. Read as coarsely as Unreal would from above, its blades run into one lump.
-GRASS = {'Faded': 0, 'Dust': .1, 'Light': .8, 'MipBias': -1.5}
-UPWARD = {'Grasses'}  # slots of plants that are lit like the ground they stand on: tools/models/plants.py turns their normals up
+OWN_LEAF = {'Grasses': {'Faded': 0, 'Dust': .1, 'Light': .8, 'MipBias': -1.5}}
+# Slots of plants that are lit alike on both sides of a card: grass and weeds, whose normals tools/models/plants.py turns up, and what grows on a house.
+LIT_ALIKE = {'Grasses', 'GrassesDull', 'Weeds', 'LeavesVine', 'LeavesDull'}
+PARENTS = {  # the parent materials: what each is, in the words of fill_parent
+    'M_Surface': {}, 'M_SurfaceTwoSided': {'two_sided': True}, 'M_Leaves': {'two_sided': True, 'cut_out': True}, 'M_Film': {'two_sided': True, 'film': True},
+}
 
 edit = unreal.MaterialEditingLibrary
 
@@ -62,10 +67,10 @@ class Nodes:
         """`a` where the share is 0, `b` where it is 1."""
         return self.add(unreal.MaterialExpressionLinearInterpolate, [('A', *as_wire(a)), ('B', *as_wire(b)), ('Alpha', *as_wire(share))])
 
-    def custom(self, title, code, output, **inputs):
-        """A node that runs a few lines of shader code on the named wires."""
+    def custom(self, title, code, output, also=(), **inputs):
+        """A node that runs a few lines of shader code on the named wires. `also` names numbers that the code sets as well: each is an output of that name."""
         return self.add(unreal.MaterialExpressionCustom, [(name, *as_wire(source)) for name, source in inputs.items()], description=title, code=code,
-                        output_type=output, inputs=[custom_input(name) for name in inputs])
+                        output_type=output, inputs=[custom_input(name) for name in inputs], additional_outputs=[custom_output(name) for name in also])
 
 
 def as_wire(source):
@@ -76,11 +81,16 @@ def import_textures(sets):
     """Every picture of every set: {(set name, picture name): texture}. `None` as the set gives a plain white mask."""
     wanted = [(name, kind, values[kind]) for name, values in sets.items() for kind in PICTURES if kind in values]
     wanted.append((None, 'tintMask', 'terrain/T_White.png'))
-    textures = import_files([(ART / file, f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}") for _, _, file in wanted])
+    textures = import_files([(ART / file, texture_path(file)) for _, _, file in wanted])
     for texture, (_, kind, _) in zip(textures, wanted):
         for setting, value in PICTURES[kind][1].items():
             texture.set_editor_property(setting, value)
     return {(name, kind): texture for texture, (name, kind, _) in zip(textures, wanted)}
+
+
+def texture_path(file):
+    """Where the picture of a file named in materials.json lies in the project."""
+    return f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}"
 
 
 def picture(nodes, parameter, texture, mip_bias=None):
@@ -89,14 +99,23 @@ def picture(nodes, parameter, texture, mip_bias=None):
                      sampler_type=SAMPLER.get(parameter, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), **reading)
 
 
-def build_parent(name, example, two_sided=False, cut_out=False):
-    """The parent of all solid surfaces, or of all leaves. `example` is any texture set, needed for the materials to compile."""
+def parent_of(values):
+    """The one of PARENTS that a slot of materials.json needs."""
+    if values['blend']:
+        return 'M_Film'
+    if values['cutOut']:
+        return 'M_Leaves'
+    return 'M_SurfaceTwoSided' if values['twoSided'] else 'M_Surface'
+
+
+def build_parent(name, example, **kind):
+    """One of PARENTS. `example` is any texture set, needed for the materials to compile."""
     material = new_asset(f'{FOLDER}/{name}', unreal.Material, unreal.MaterialFactoryNew())
-    fill_parent(material, example, two_sided, cut_out)
+    fill_parent(material, example, **kind)
     return material
 
 
-def fill_parent(material, example, two_sided, cut_out):
+def fill_parent(material, example, two_sided=False, cut_out=False, film=False):
     """All the nodes of a parent material, in a material that has none."""
     material.set_editor_property('two_sided', two_sided)
     nodes = Nodes(material)
@@ -113,12 +132,15 @@ def fill_parent(material, example, two_sided, cut_out):
     if cut_out:
         tinted, roughness = make_leafy(material, nodes, tinted, roughness, example['opacity'], leaf)
         normal, output = same_on_both_sides(nodes, (normal, output)), ''
+    if film:
+        make_film(material, nodes, example['opacity'])
     nodes.result(tinted, unreal.MaterialProperty.MP_BASE_COLOR)
     nodes.result(normal, unreal.MaterialProperty.MP_NORMAL, output)
     nodes.result(orm, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, 'R')
     nodes.result(orm, unreal.MaterialProperty.MP_METALLIC, 'B')
     nodes.result(roughness, unreal.MaterialProperty.MP_ROUGHNESS)
-    for usage in (unreal.MaterialUsage.MATUSAGE_NANITE, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES):
+    # Nanite cannot draw what is see-through.
+    for usage in (unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, *(() if film else (unreal.MaterialUsage.MATUSAGE_NANITE,))):
         edit.set_base_material_usage(material, usage)
     edit.recompile_material(material)
 
@@ -144,6 +166,13 @@ def make_leafy(material, nodes, colour, roughness, opacity, leaf):
     return dusty, dull
 
 
+def make_film(material, nodes, opacity):
+    """See-through, for the dirt on a wall and for window glass: the opacity picture says how much of it lies there."""
+    material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+    nodes.result(picture(nodes, 'Opacity', opacity), unreal.MaterialProperty.MP_OPACITY, 'R')
+
+
 def same_on_both_sides(nodes, normal):
     """The normal of a leaf, with a switch for plants that are lit like the ground: a node.
 
@@ -167,20 +196,33 @@ def custom_input(name):
     return slot
 
 
-def build_instance(slot, values, parent, textures):
-    instance = new_asset(f'{FOLDER}/Slots/MI_{slot}', unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+def custom_output(name):
+    slot = unreal.CustomOutput()
+    slot.set_editor_property('output_name', name)
+    slot.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    return slot
+
+
+def new_instance(path, parent):
+    """A material that is its parent with other pictures, colours and numbers, which the caller sets."""
+    instance = new_asset(path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     edit.set_material_instance_parent(instance, parent)
+    return instance
+
+
+def build_instance(slot, values, parent, textures):
+    instance = new_instance(f'{FOLDER}/Slots/MI_{slot}', parent)
     for kind, (parameter, _) in PICTURES.items():
-        if kind == 'opacity' and not values['cutOut']:
+        if kind == 'opacity' and not (values['cutOut'] or values['blend']):
             continue
         texture = textures.get((values['set'], kind), textures[None, 'tintMask'])
         edit.set_material_instance_texture_parameter_value(instance, parameter, texture)
     edit.set_material_instance_vector_parameter_value(instance, 'Tint', unreal.LinearColor(*values['tint'], 1))
     edit.set_material_instance_scalar_parameter_value(instance, 'RoughnessScale', values['roughnessScale'])
-    if slot in UPWARD:
+    if slot in LIT_ALIKE:
         edit.set_material_instance_static_switch_parameter_value(instance, 'SameNormalOnBothSides', True, update_material_instance=False)
-        for name, value in GRASS.items():
-            edit.set_material_instance_scalar_parameter_value(instance, name, value)
+    for name, value in OWN_LEAF.get(slot, {}).items():
+        edit.set_material_instance_scalar_parameter_value(instance, name, value)
     edit.update_material_instance(instance)
     return instance
 
@@ -190,14 +232,9 @@ def build_all():
     listed = read_json('materials.json')
     textures = import_textures(listed['sets'])
 
-    def example(cut_out):
-        name = next(values['set'] for values in listed['slots'].values() if values['cutOut'] == cut_out)
+    def example(parent):
+        name = next(values['set'] for values in listed['slots'].values() if parent_of(values) == parent)
         return {kind: textures.get((name, kind), textures[None, 'tintMask']) for kind in PICTURES}
 
-    parents = {
-        (False, False): build_parent('M_Surface', example(False)),
-        (True, False): build_parent('M_SurfaceTwoSided', example(False), two_sided=True),
-        (True, True): build_parent('M_Leaves', example(True), two_sided=True, cut_out=True),
-    }
-    return {slot: build_instance(slot, values, parents[values['twoSided'] or values['cutOut'], values['cutOut']], textures)
-            for slot, values in listed['slots'].items()}
+    parents = {name: build_parent(name, example(name), **kind) for name, kind in PARENTS.items()}
+    return {slot: build_instance(slot, values, parents[parent_of(values)], textures) for slot, values in listed['slots'].items()}

@@ -80,6 +80,12 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 .spot { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 2px 8px; font-size: 14px; font-weight: 600; text-align: center; }
 .spot.bad { color: var(--red); }
 
+.tag.fire { background: rgba(35, 37, 29, .88); }
+#radio { position: absolute; left: 0; bottom: calc(100% + 6px); max-width: 100%; margin: 0; padding: 6px 12px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 14.5px; }
+#radio b { color: #ffd98a; font-weight: 600; }
+#calls .wanted { background: var(--blue); color: #fff; border-color: var(--blue); animation: calling 1.6s ease-in-out infinite; }
+@keyframes calling { 50% { box-shadow: 0 0 0 5px rgba(31, 87, 150, .35); } }
+
 /* sheets */
 #sheet { position: fixed; inset: 0; overflow-y: auto; background: rgba(35, 37, 29, .55); padding: 16px; display: grid; place-items: center; -webkit-user-select: text; user-select: text; }
 #paper { background: var(--paper); width: min(880px, 100%); border-radius: 6px; padding: 22px clamp(16px, 4vw, 34px) 24px; font-size: 16px; }
@@ -108,6 +114,8 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
     #who { display: flex; gap: 2px 9px; align-items: baseline; flex-wrap: wrap; }
     #actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -9px; padding: 0 9px; }
     #actions button { flex: none; }
+    #actions:has(> :nth-child(5)) { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: max-content; }
+    #actions .gap { display: none; }
     #hint { grid-column: 1; font-size: 14px; }
     #orders { grid-column: 1; grid-row: auto; flex-direction: row; width: auto; }
     #calls { display: flex; flex: 2; }
@@ -136,4 +144,25 @@ button[aria-disabled=true] { color: #8d8a78; background: var(--paper-2); }
 #paper .missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 26px; }
 #paper .missions h2 { margin-top: 6px; }
 #paper .missions button { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; min-height: 46px; padding: 6px 22px; }
+#paper .missions .second { background: none; color: var(--blue); margin-left: 8px; }
+
+/* Who carries what. The mark in the bar is what somebody carries without feeling it. */
+.kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px 26px; align-items: start; }
+.kits section { border-top: 2px solid var(--blue); padding-top: 6px; }
+.kits header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#paper .kits h2 { margin: 0; font-size: 18px; line-height: 1.2; }
+.kits h2 small { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
+.kits p { font-size: 15px; }
+#paper .kits .weight-words { margin: 2px 0 5px; font-size: 14px; color: var(--soft); }
+.weight { display: block; height: 9px; margin-top: 5px; background: linear-gradient(90deg, transparent calc(60% - 1px), var(--ink) calc(60% - 1px) calc(60% + 1px), transparent calc(60% + 1px)), var(--paper-2); }
+.weight i { display: block; height: 100%; background: var(--blue); opacity: .8; }
+.weight.heavy i { background: var(--red); }
+#paper .kits ul { list-style: none; padding: 0; }
+#paper .kits li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 26px 44px; gap: 4px; align-items: center; margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+.kits li b { font-weight: 500; }
+.kits li.has b { font-weight: 700; }
+.kits li small { display: block; font-size: 13px; line-height: 1.3; color: var(--soft); }
+.kits output { text-align: center; font-weight: 700; }
+.kits button:disabled { opacity: .35; cursor: default; }
+#paper .go.sticky { position: sticky; bottom: -16px; margin: 14px 0 -24px; padding: 10px 0 16px; background: var(--paper); border-top: 1px solid var(--line); }
 @media (max-width: 760px) { .pips i { width: 6px; } }

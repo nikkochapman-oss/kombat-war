@@ -10,7 +10,7 @@ using enum SoldierTrait;
 
 constexpr Person GROUP[] = {
     {UaLeader, "Olena Marchenko", VETERAN, "A sergeant since 2022. She has seen columns burn on this very road, and nothing hurries her.", traitsOf({OldHand, KnowsHisPeople}), true, {}, 3},
-    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, WeaponId::Nlaw},
+    {UaGunner, "Bohdan Kravchuk", SEASONED, "Laid bricks before the war. Knows exactly what a wall will stop.", traitsOf({CalmUnderFire, Ox}), true, Load::Nlaw},
     {UaRocket, "Taras Melnyk", SEASONED, "Two tanks so far. He does not count them aloud.", traitsOf({Hunter, TunnelVision}), false, {}, 1},
     {UaMedic, "Iryna Sydorenko", REGULAR, "Rode an ambulance in Poltava. Gets there first and leaves last.", traitsOf({DragHim, Runner}), false, {}, 6},
     {UaPilot, "Nadia Kravets", REGULAR, "An electrician who flies as if the drone were on rails. Has never fought beside a tank.", traitsOf({SticksLegend, Jumpy})},
@@ -21,12 +21,13 @@ constexpr Person GROUP[] = {
 constexpr Person FIRST_MORNING[] = {
     {UaLeader, "Andrii Stetsenko", REGULAR, "A crane driver, and a sergeant on paper. The officer cannot be reached, so since this morning everybody looks at him.", {}, true},
     {UaGunner, "Bohdan Kravchuk", REGULAR, "Laid bricks until yesterday. Knocks on a wall before he trusts it."},
-    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher.", {}, false, WeaponId::Nlaw},
+    {UaRocket, "Zakhar Perevoznyk", REGULAR, "Has driven the minibus through this town for twenty years. Somebody had to carry the launcher.", {}, false, Load::Nlaw},
     {UaMedic, "Iryna Sydorenko", REGULAR, "Eleven years on an ambulance. Has checked where everybody keeps the tourniquet."},
 };
 
 constexpr Area FIELD = {345, 515, 655, 890};
 constexpr int NO_LIMIT = 1000;      // rounds
+constexpr int ATTACK_CALLED_OFF = 30; // round after which brigade gives up on an attack
 constexpr double VEHICLE_PACE = .3; // the field is a third as wide as the maps that vehicles were made for
 
 struct Spot {
@@ -61,8 +62,6 @@ void addGroup(std::vector<PlannedUnit>& units, std::span<const Person> group, st
         unit.traits = person.traits;
         unit.leads = person.leads;
         if (person.closeTo) unit.friends = {person.closeTo};
-        unit.kit = kitOf(person.kind);
-        if (person.bringsOne) unit.kit->ammo[*person.bringsOne]++;
         units.push_back(std::move(unit));
     }
 }
@@ -104,6 +103,7 @@ Plan holdTheSquare() {
     plan.goal.limit = NO_LIMIT;
     plan.goal.holder = 0;
     plan.leaveFrom = 9;
+    plan.support = {{BatteryId::Mortars82, 0, REGULAR, 2}};
     plan.breaksAt = .76;
     addGroup(plan.forces[0], GROUP, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
     addTrenches(plan, {{497, 792}, {470, 776}, {527, 780}, {500, 812}, {486, 832}, {540, 800}});
@@ -129,9 +129,10 @@ Plan holdTheSquare() {
  */
 Plan takeTheSquare() {
     Plan plan = planFor({352, 736});
-    plan.goal.limit = NO_LIMIT;
+    plan.goal.limit = ATTACK_CALLED_OFF;
     plan.goal.holder = 1;
     plan.breaksAt = .7;
+    plan.support = {{BatteryId::Mortars82, 0, REGULAR, 1}, {BatteryId::Howitzers155, 0, REGULAR, 1}};
     addGroup(plan.forces[0], GROUP, {{361, 703}, {360, 709}, {361, 715}, {354, 704}, {353, 711}, {355, 717}});
 
     plan.bands = {{Way::Defend, {{540, 690}, {560, 640}}}, {Way::Defend, {{560, 650}}}, {Way::Assault, {}}}; // back to the east, away from the attack
@@ -190,10 +191,7 @@ Plan meetTheScouts() {
     plan.goal.holder = 0;
     plan.breaksAt = .6;
     addGroup(plan.forces[0], FIRST_MORNING, {{487, 746}, {465, 710}, {535, 696}, {461, 750}});
-    for (PlannedUnit& person : plan.forces[0]) {
-        person.isGuard = true;                     // lying in wait
-        person.kit->gear[Item::Plates] = false;    // nobody had given them any. With plates and two missiles the rocket man could not fire
-    }
+    for (PlannedUnit& person : plan.forces[0]) person.isGuard = true; // lying in wait
     plan.bands = {{Way::Column, {}}};
     Wave scouts{1, {}};
     addEnemies(scouts.units, REGULAR, 1, {{{496, 530}, RuRifle}, {{505, 526}, Btr}, {{512, 534}, RuGunner}, {{500, 540}, RuRifle}});
@@ -215,6 +213,34 @@ Plan planOf(TestMission mission) {
 
 std::span<const Person> testGroup(TestMission mission) { return mission == TestMission::FirstContact ? std::span<const Person>(FIRST_MORNING) : GROUP; }
 
-Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed) { return newBattle(std::move(village), Faction::UA, seed, planOf(mission)); }
+std::span<const Load> storeFor(TestMission mission) {
+    static constexpr auto EVERYTHING = [] {
+        std::array<Load, COUNT_OF<Load>> all{};
+        for (std::size_t i = 0; i < all.size(); i++) all[i] = static_cast<Load>(i);
+        return all;
+    }();
+    static constexpr Load ON_THE_FIRST_MORNING[] = {Load::Magazines, Load::Grenades, Load::SmokeGrenades, Load::M72, Load::Nlaw}; // nobody had given them plates or drones
+    return mission == TestMission::FirstContact ? std::span<const Load>(ON_THE_FIRST_MORNING) : EVERYTHING;
+}
+
+std::vector<Kit> suggestedKits(TestMission mission) {
+    const std::span<const Load> store = storeFor(mission);
+    const bool hasPlates = std::ranges::find(store, Load::Plates) != store.end();
+    std::vector<Kit> kits;
+    for (const Person& person : testGroup(mission)) {
+        Kit& kit = kits.emplace_back(kitOf(person.kind));
+        if (person.bringsOne) pack(kit, person.kind, *person.bringsOne, countOf(kit, person.kind, *person.bringsOne) + 1);
+        if (!hasPlates) pack(kit, person.kind, Load::Plates, 0);
+    }
+    return kits;
+}
+
+Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed, std::span<const Kit> chosen) {
+    const std::vector<Kit> suggested = suggestedKits(mission);
+    const std::span<const Kit> kits = chosen.empty() ? suggested : chosen;
+    Plan plan = planOf(mission);
+    for (std::size_t i = 0; i < kits.size(); i++) plan.forces[0][i].kit = kits[i]; // the group comes before its allies
+    return newBattle(std::move(village), Faction::UA, seed, std::move(plan));
+}
 
 } // namespace kombat

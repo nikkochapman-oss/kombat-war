@@ -3,7 +3,7 @@ import unreal
 
 from . import roads
 from .files import ART, new_asset, read_json
-from .materials import Nodes, as_wire, edit
+from .materials import Nodes, as_wire, edit, texture_path
 
 FOLDER, BASE_LAYER = '/Game/Land', 'Layer'  # Unreal calls the first edit layer of a new landscape "Layer"
 STUBBLE = (.7, .76, 1)  # takes the yellow out of the stubble picture, which leaves a dull grey-brown
@@ -26,6 +26,9 @@ GROWS = {
     'Wheat': ('SM_wheat', 420, (.85, 1.15), 350, True),
     'Grass': ('SM_grass', 260, (.6, 1.3), 350, False),
 }
+# Unreal makes one part of each plant model on each piece of the land in view and goes through all of them in every frame.
+# Pieces of this many sections a side are a quarter as many as the map file counts, with the same heights.
+SECTIONS = 2
 WORN = 'Mud'  # what shows where the grass is worn away
 ASPHALT = (.15, .15, .09)  # an old road, as it has to be painted to be a plain and slightly warm grey under a grey sky, which adds red and blue
 
@@ -35,8 +38,9 @@ def build(map_name, world, meshes):
     unreal.EditorAssetLibrary.delete_directory(folder)
     material = build_material(folder, world, meshes)
     editor = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
+    pieces = unreal.IntPoint(*(count // SECTIONS for count in shape['components']))
     land = editor.create_landscape(unreal.Vector(*shape['centre_cm']), unreal.Rotator(0, 0, 0), unreal.Vector(*shape['scale']),
-                                   unreal.IntPoint(*shape['components']), 1, shape['quads'], material)
+                                   pieces, SECTIONS, shape['quads'], material)
     land.set_actor_label('Land')
     pictures = ART / 'terrain' / map_name
     editor.import_heightmap_from_file(land, BASE_LAYER, str(pictures / 'height.png'))
@@ -100,7 +104,7 @@ def laid_out(nodes, place, values, times):
 
 def sample(nodes, spread, file, sampler):
     """One of our pictures, repeated over the land."""
-    texture = unreal.load_asset(f"/Game/Textures/{file.rsplit('/', 1)[-1].rsplit('.', 1)[0]}")
+    texture = unreal.load_asset(texture_path(file))
     return nodes.add(unreal.MaterialExpressionTextureSample, [('UVs', spread)], texture=texture, sampler_type=sampler,
                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
 

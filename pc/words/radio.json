@@ -235,6 +235,16 @@
         {"voice": "any", "text": "Firing."}
       ]
     },
+    "mortarClose": {
+      "when": "the mortar is laid close to our own people",
+      "lines": [
+        {"voice": "calm", "text": "That is close to ours. Sure?"},
+        {"voice": "calm", "text": "I can drop it there. They have to lie flat."},
+        {"voice": "new", "text": "But there are people of ours there."},
+        {"voice": "gruff", "text": "On our own heads? Say it twice."},
+        {"voice": "dry", "text": "They will not thank us for that one."}
+      ]
+    },
     "enemyDown": {
       "when": "an enemy is hit and falls",
       "lines": [
@@ -480,6 +490,22 @@
         {"voice": "net", "text": "{you}, {me}. Left one hundred. Again."},
         {"voice": "net", "text": "{you}, {me}. Short. Add fifty."},
         {"voice": "net", "text": "{you}, {me}. That was good. Stay there."}
+      ]
+    },
+    "dangerClose": {
+      "when": "the guns ask before they fire close to our own people",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. That is on top of your own people. Say again if you mean it."},
+        {"voice": "net", "text": "{me}, {you}. Danger close. I need to hear it from you a second time."},
+        {"voice": "net", "text": "{me}, {you}. We have you right beside that. Do you still want it?"}
+      ]
+    },
+    "alliesWaiting": {
+      "when": "a tank and a squad beside us wait for a call",
+      "lines": [
+        {"voice": "net", "text": "{me}, {you}. We are beside you, engine warm. Tell us where."},
+        {"voice": "net", "text": "{me}, {you}. The tank and the squad are ready. Nobody moves before you say so."},
+        {"voice": "net", "text": "{me}, {you}. Give us a place and we go. Until then we sit here."}
       ]
     },
     "jammed": {

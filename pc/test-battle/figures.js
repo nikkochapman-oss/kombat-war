@@ -8,6 +8,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
     const DRONE_HEIGHT = 15; // metres above the ground
     const TAP_RADIUS = 36; // pixels
     const UP = new THREE.Vector3(0, 1, 0);
+    const LOOKS = { uaRadioFpv: 'ghoul', quad: 'fpv' }; // drones that the phone game does not have borrow the shape of one like them
     const ROLES = { Leader: 'leader', Rifle: 'rifle', Gunner: 'mg', Rocket: 'at', Medic: 'rifle', Pilot: 'pilot' };
     const ALERTS = { covering: 'Covering', reloading: 'Reloading', holding: 'Holding fire', spent: 'Has fired' };
 
@@ -20,7 +21,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
     const tilt = new THREE.Quaternion();
 
     const isSoldier = kind => book.kinds[kind].soldier;
-    const firstName = name => name.split(' ')[0];
+    const { firstName } = book;
 
     // ── Making and removing ──
 
@@ -42,7 +43,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
 
     function makeModel(kind) {
         if (isSoldier(kind)) return makeSoldier(kind);
-        const model = Vehicles.make(kind, book.kinds[kind].faction);
+        const model = Vehicles.make(LOOKS[kind] || kind, book.kinds[kind].faction);
         model.scale.setScalar(book.kinds[kind].air ? DRONE_SCALE : VEHICLE_SCALE);
         return model;
     }
@@ -141,11 +142,13 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
 
     function writeTag(figure) {
         const { unit, element, odds } = figure;
-        const { short, soldier } = { short: book.kinds[unit.kind].name, soldier: isSoldier(unit.kind) };
+        const { short, soldier } = { short: book.nameOf(unit.kind), soldier: isSoldier(unit.kind) };
         const words = [];
         if (soldier && unit.pinned) words.push('Pinned');
         else if (ALERTS[unit.alert] && !unit.allied && (unit.side || unit.alert === 'covering' || unit.alert === 'holding')) words.push(ALERTS[unit.alert]);
         if (unit.hurt) words.push('wounded');
+        if (unit.jamming) words.push('Jammer on');
+        if (unit.waiting && !soldier) words.push('Waits for your call');
         // The allied soldiers have no names, and need no tag unless something is wrong with them.
         const isQuiet = unit.allied && soldier && !words.length;
         element.style.display = isQuiet ? 'none' : '';
@@ -207,7 +210,7 @@ Client.createFigures = ({ scene, camera, labels, marks, effects, book, requestFr
             body.tag = null;
             if (!isLyingThere || (!casualty.uid && casualty.dead)) continue;
             const state = casualty.dead ? 'Dead' : casualty.collected ? 'At the collection point' : casualty.stable ? 'Bleeding stopped' : 'Down, bleeding';
-            const name = casualty.uid ? firstName(casualty.name) : book.kinds[casualty.kind].name;
+            const name = casualty.uid ? firstName(casualty.name) : book.nameOf(casualty.kind);
             const element = Client.element('div', { class: `tag body ${casualty.dead ? 'dead' : ''}` }, name, Client.element('small', {}, state));
             body.tag = labels.add(element, { x: casualty.x, y: surface(casualty.x, casualty.z) + 3, z: casualty.z, anchor: 'translate(-50%, -100%)' });
         }

@@ -4,6 +4,7 @@
 #include <span>
 #include <string_view>
 
+#include "Kombat/Loadout.h"
 #include "Kombat/State.h"
 
 namespace kombat {
@@ -16,7 +17,7 @@ struct Person {
     std::string_view story;
     Traits traits{};
     bool leads = false;
-    std::optional<WeaponId> bringsOne{}; // more than usual, for himself or for whoever has such a weapon
+    std::optional<Load> bringsOne{};   // more than usual, for himself or for whoever is trained on it
     int closeTo = 0;                   // the friend he would miss most: a number in the same list, from 1
 };
 
@@ -31,7 +32,12 @@ template <> inline constexpr std::array<std::string_view, 4> KEYS<TestMission> =
 
 KOMBATRULES_API std::span<const Person> testGroup(TestMission mission);
 
-/** `village` is that map. */
-KOMBATRULES_API Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed);
+/** What the group could take along on this day. */
+KOMBATRULES_API std::span<const Load> storeFor(TestMission mission);
+/** A sensible kit for each of them, in the order of the group. */
+KOMBATRULES_API std::vector<Kit> suggestedKits(TestMission mission);
+
+/** `village` is that map, and `kits` what somebody has chosen for each of the group. Without any they take what is suggested. */
+KOMBATRULES_API Battle newTestBattle(MapPtr village, TestMission mission, std::uint32_t seed, std::span<const Kit> kits = {});
 
 } // namespace kombat
