@@ -168,7 +168,7 @@ void spendRound(const Battle& battle, Unit& unit, const Weapon& weapon) {
 }
 
 const Weapon* readyWeapon(const Battle& battle, const Unit& unit, const Unit& target) {
-    if (!isAlert(unit) || !mightSnap(battle, unit) || kindOf(target).air || !seen(battle, unit.side, target) || !hasLine(battle, unit, target)) return nullptr;
+    if (!isAlert(unit) || !mightSnap(battle, unit) || !isFighting(target) || kindOf(target).air || !seen(battle, unit.side, target) || !hasLine(battle, unit, target)) return nullptr;
     const std::vector<const Weapon*> weapons = weaponsOf(unit);
     const auto weapon = std::ranges::find_if(weapons, [&](const Weapon* other) { return isMachineGun(*other) && isLoaded(unit, *other) && gap(unit, target) <= other->range; });
     return weapon == weapons.end() ? nullptr : *weapon;

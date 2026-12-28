@@ -1,5 +1,6 @@
-// Enemies who have had enough. Whoever gives up is out of the fight: he does nothing more, sees nothing for his side, and
-// nobody can aim at him or hurt him.
+// Enemies who have had enough: their group is broken, its leader gone, they are hurt, have nothing left to fire, are alone, pinned
+// or caught between us, and somebody of ours is right in front of them. Whoever gives up is out of the fight: he does nothing more,
+// sees nothing for his side, and nobody can aim at him or hurt him.
 //
 // Somebody has to take him and look after him, or his own people fetch him back. The guard has his eyes on the prisoner: he
 // walks at his pace and does not react to what goes on around him. At a collection point the prisoner is in good hands and the

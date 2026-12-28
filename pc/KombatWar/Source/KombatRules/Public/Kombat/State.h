@@ -136,6 +136,7 @@ struct Unit : Point {
     Guidance guidance;                 // worked out again whenever somebody moves, falls or begins his turn
     int wild = 0;                      // turns for which he is off the leash
     bool hasGivenUp = false;           // out of the fight, see Prisoners.h
+    district::PrisonerNature nature{}; // how he does it, and what he does when he is asked later. The player is never told
     bool hasBeenShotAt = false;        // in this battle
     bool hasWaited = false;            // neither moved nor fired in his last turn
     bool hasLeftTracks = false;        // in the snow, see Weather.h
@@ -153,6 +154,7 @@ struct Unit : Point {
     int pilot = 0;                     // of a drone: the id of its team
     std::optional<Point> guards;       // the computer keeps it near this place
     int band = 0;                      // number in Plan::bands, from 1
+    int follows = 0;                   // id of the first of his band
     bool isTarget = false;             // what the player has come for, see Leaving.h
     std::optional<int> uid;            // which unit of a campaign's army this is
 };

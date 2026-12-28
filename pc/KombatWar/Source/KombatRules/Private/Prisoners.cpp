@@ -59,7 +59,9 @@ bool isHeld(const Battle& battle, const Unit& prisoner) {
 void giveUp(Battle& battle, Unit& unit, Action& action) {
     if (!isSoldier(unit) || unit.hasGivenUp) return;
     unit.hasGivenUp = true;
+    unit.nature = static_cast<district::PrisonerNature>(random(battle.rng) * static_cast<double>(COUNT_OF<district::PrisonerNature>));
     unit.posture = Posture::Crouch;
+    unit.loud = true; // he wants to be seen, and stays in plain sight from now on
     unit.sector.reset();
     unit.points = 0;
     unit.isJamming = false;

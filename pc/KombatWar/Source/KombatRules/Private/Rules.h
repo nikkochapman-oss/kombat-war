@@ -185,6 +185,8 @@ void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int b
 
 // ── Prisoners.cpp ──
 
+/** Once the player's side has had its turn: enemies who see no way out put their hands up, see Surrender.cpp. */
+void loseHope(Battle& battle, Outcome& outcome);
 /** A soldier puts his hands up. */
 void giveUp(Battle& battle, Unit& unit, Action& action);
 std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner);

@@ -209,7 +209,7 @@ std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weap
     action.events.push_back(event::Suppressed{unit.id, weapon.id, at});
     std::vector<int> under;
     for (const Unit& other : battle.units) {
-        if (other.side != unit.side && isSoldier(other) && gap(other, at) < SUPPRESSED_WITHIN) under.push_back(other.id);
+        if (other.side != unit.side && isSoldier(other) && isFighting(other) && gap(other, at) < SUPPRESSED_WITHIN) under.push_back(other.id);
     }
     const double weight = std::min(1.0, weapon.shots / 6.0); // a rifle does half of what a machine gun does
     for (const int id : under) {

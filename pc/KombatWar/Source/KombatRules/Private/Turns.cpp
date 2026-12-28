@@ -14,6 +14,11 @@ std::size_t indexOf(int side) { return static_cast<std::size_t>(side); }
 /** Places are worked out for side 0, at the bottom of the map. */
 Point placeFor(int side, Point at) { return side ? flip(at) : at; }
 
+/** Whoever of its band came first and is still there. */
+const Unit& firstOf(const Battle& battle, const Unit& unit) {
+    return *std::ranges::find_if(battle.units, [&](const Unit& other) { return other.side == unit.side && other.band == unit.band; });
+}
+
 /** A unit of a campaign, which may start with its own crew, losses, experience, and an id that lets its army find it again. */
 Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     Unit& unit = addUnit(battle, side, planned.kind, placeFor(side, planned));
@@ -30,6 +35,7 @@ Unit& addPlanned(Battle& battle, int side, const PlannedUnit& planned) {
     if (planned.kit) equip(unit, *planned.kit);
     unit.holdsFire = planned.holdsFire;
     unit.band = planned.band;
+    unit.follows = firstOf(battle, unit).id;
     unit.isTarget = planned.isTarget;
     if (planned.isGuard) {
         unit.guards = Point(unit);
@@ -500,6 +506,7 @@ Outcome endSide(Battle& battle) {
     battle.orders.push_back(order::End{});
     Outcome outcome;
     runWild(battle, outcome);
+    if (!battle.over && battle.side == 0) loseHope(battle, outcome);
     if (battle.over) return outcome;
     do {
         const bool isEnemyNext = battle.side == 0;
