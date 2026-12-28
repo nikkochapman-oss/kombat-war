@@ -313,7 +313,7 @@ TEST("losses are made good in time, by people who know less, and a beaten compan
         if (id != campaign.picture.commander) send(campaign.picture, personIn(campaign.picture, id), Whereabouts::Dead);
     }
     campaign.picture.standing = 0;
-    CHECK(endDay(campaign) && readyPeople(campaign.picture).size() >= 4);
+    CHECK(endDay(campaign) && readyPeople(campaign.picture).size() >= 6);
     for (const int id : readyPeople(campaign.picture)) CHECK(id == campaign.picture.commander || personOf(campaign.picture, id).xp == 0);
     for (int day = 0; day < 60 && headcountOf(campaign.picture) < 12; day++) endDay(campaign);
     CHECK(headcountOf(campaign.picture) == 12);

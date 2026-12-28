@@ -200,6 +200,15 @@ TEST("a raid finds the most dangerous thing he has there, or the carrier that br
     CHECK(targetOf({.soldiers = 9, .vehicles = 1}) == KindId::Btr && targetOf({.soldiers = 9}) == KindId::Mtlb);
 }
 
+TEST("nobody sits in the vehicle that a raid is for: it neither fires nor looks out") {
+    Battle battle = battleOf(orderFor(Raid, HirkaKrynytsia, {.soldiers = 9, .vehicles = 1}));
+    const Unit& carrier = *std::ranges::find_if(battle.units, &Unit::isTarget);
+    Unit& near = unitOf(battle, 1);
+    static_cast<Point&>(near) = {carrier.x, carrier.z + 12};
+    for (const Weapon* weapon : weaponsOf(carrier)) CHECK(whyNoWeapon(carrier, *weapon) != Refusal::Allowed);
+    CHECK(!spotsFrom(battle, carrier, carrier, near) && spotsFrom(battle, near, near, carrier));
+}
+
 TEST("our own trenches, brigade's soldiers, a vehicle and a reporter are there too") {
     BattleOrder order = orderFor(Hold, RachyiBrid);
     order.works = Works::Trench;
@@ -210,6 +219,7 @@ TEST("our own trenches, brigade's soldiers, a vehicle and a reporter are there t
     CHECK(std::ranges::all_of(battle.units, [&](const Unit& unit) { return !isOurs(unit) || workAt(battle, unit); }));
     const auto count = [&](auto isMeant) { return std::ranges::count_if(battle.units, isMeant); };
     CHECK(count([](const Unit& unit) { return unit.isAllied && isSoldier(unit) && !unit.isUnarmed; }) == 5 && count(&Unit::isUnarmed) == 1);
+    CHECK(count([](const Unit& unit) { return unit.isAllied && unit.kind == KindId::UaRocket; }) == 1);
     const auto tank = std::ranges::find(battle.units, KindId::T64, &Unit::kind);
     CHECK(tank != battle.units.end() && std::abs(tank->hp / kindOf(*tank).hp - .6) < .01 && isManned(*tank, Station::Drive));
 }
@@ -275,7 +285,7 @@ TEST("what the enemy and brigade have lost is counted, but nobody who had not co
     const BattleResult result = resultOf(battle, order);
     CHECK(result.soldiersLost == 2 && result.alliesLost == 1 && result.vehiclesLost == 0 && result.dronesLost == 0);
     battle.turn = 30; // everybody has come, and nobody of those is left
-    CHECK(resultOf(battle, order).vehiclesLost == 1 && resultOf(battle, order).dronesLost == 2 && resultOf(battle, order).soldiersLost == 8);
+    CHECK(resultOf(battle, order).vehiclesLost == 1 && resultOf(battle, order).dronesLost == 2 && resultOf(battle, order).soldiersLost == 9);
 }
 
 TEST("what they have fired is gone from the store, also with somebody who does not come back") {
@@ -359,10 +369,12 @@ TEST("whoever has given up is a prisoner if the field is ours") {
 // ── In the campaign ──
 
 TEST("brigade's soldiers next door storm a place with us, and are missing there if they fall") {
-    Campaign campaign = quietCampaign();
-    campaign.picture.garrisons[RachyiBrid].allies = 5;
-    CHECK(begin(campaign, {.kind = Assault, .target = HirkaKrynytsia}) && battleOrderOf(campaign)->allies == 5);
-    CHECK(settle(campaign, {.alliesLost = 2}) && campaign.picture.garrisons[RachyiBrid].allies == 3);
+    for (const auto& [there, come] : {std::pair{5, 5}, std::pair{20, 6}, std::pair{1, 4}}) { // brigade sends whoever is short
+        Campaign campaign = quietCampaign();
+        campaign.picture.garrisons[RachyiBrid].allies = there;
+        CHECK(begin(campaign, {.kind = Assault, .target = HirkaKrynytsia}) && battleOrderOf(campaign)->allies == come);
+        CHECK(settle(campaign, {.alliesLost = 2}) && campaign.picture.garrisons[RachyiBrid].allies == std::max(0, there - 2));
+    }
 }
 
 TEST("in the last operation brigade gives all it has") {

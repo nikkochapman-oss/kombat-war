@@ -104,8 +104,11 @@ void lookAfterPeople(Campaign& campaign) {
     }
 }
 
+constexpr std::size_t SHORT_OF_PEOPLE = 12;
+
 void askBrigade(Campaign& campaign, const Style& style) {
     const Picture& picture = campaign.picture;
+    if (peopleWho(picture, Whereabouts::Ready, true).size() < SHORT_OF_PEOPLE) decide(campaign, decision::Ask{Capability::People, {}});
     for (const Capability what : style.asksFor) {
         std::optional<PlaceId> weakest;
         for (const PlaceId place : allPlaces()) {
@@ -186,6 +189,7 @@ void postTeams(Campaign& campaign, const Style& style) {
     const Picture& picture = campaign.picture;
     for (std::size_t team = 0; team < TEAMS; team++) {
         if (picture.teams[team].hasActed || membersOf(picture, team).empty()) continue;
+        if (picture.last && picture.last->kind == Hold && decide(campaign, decision::March{team, picture.last->target})) continue; // whoever is not there in time misses it
         if (tirednessOf(picture, team) >= style.restsFrom / 2) {
             decide(campaign, decision::SetDuty{team, Duty::Rest});
             continue;

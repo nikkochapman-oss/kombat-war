@@ -31,11 +31,11 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 ## The rules that matter
 
 - **The first morning** is played by four people. Survivors come east with experience and trust. The sergeant becomes the commander, and only now gets traits: one is free, the second costs one point of flaws, the third two more. If he fell, the next survivor takes his place. What he is best at counts in every battle he goes to.
-- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that.
+- **New people.** We meet some and the player says yes or no. If somebody is lost and nobody has been found, brigade sends a man he cannot choose, whose traits nobody knows. The others do not take to him at first if he comes in a dead man's place. A few fights together change that. Who asks brigade for people gets three at once, if there is room for them, and there are never fewer than six who can fight.
 - **Trust** is one value for each pair. Fights side by side, rescues and cover raise it. Near misses and being left behind lower it. The battle hears "trusts" or "does not get on", the player only words. The one who trusted a dead man most keeps something of his, if he was brought out.
 - **Learning.** People become what they are used for, but not after one day in another job. Somebody under 25 learns faster in his first six battles: a little if he is worn out, more if he is rested and in good heart, and most if somebody who leads well takes him along as well. So he may become one of the best, or not. He takes after the experienced one he trusts most, good and bad, as far as that is habit and not nature, and may keep a flaw from a day that was too much.
 - **Wounds and morale.** Serious wounds take days, longer without the hospital. Very low morale, and somebody refuses a risky operation. Rest, leave, a memorial and kept promises help.
-- **An enemy who is left alone.** Where we could strike and have not for three days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
+- **An enemy who is left alone.** Where we could strike and have not for four days, more of his troops arrive, they get better, and his guns and drones wear down brigade's soldiers and trenches opposite, a few every night. A raid or even a look puts a stop to it for a while. What we leave alone also joins his attacks with its drones and vehicles, and makes the last one bigger. So sitting still has its price.
 - **What a raid is worth.** It takes his guns, his drones or his vehicles there, puts off an attack from there, and makes him wary: for five days half of his soldiers there stay at home, and are missing in his attacks, the last one too. A snatch and the hunt for an important man make him wary as well. Without that man his people there and next to it fight less well.
 - **Digging.** Scrapes, a trench, then dugouts grow with days and people, on both sides, and are the starting positions in battle.
 - **Headquarters** lies in one of the places. If it is lost or cut off, headquarters moves and stores stay behind. Moving in time costs less.
@@ -54,7 +54,7 @@ A **report** has a day, a source and a rough strength, and can be old or wrong. 
 
 Armour in 2022, drones over everything in 2023, small groups in the war as it is now. A few fights for ground end a phase, whoever wins them, or else time does. Months pass in between.
 
-The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 4 fights for ground, or at the latest after 4, 3 and 5 days, and the last operation waits one to three days more. Each phase begins with an attack of his being prepared.
+The plan wants 12 to 15 operations, a short and loud opening, and most of the game in the war as it is now. So a phase ends after 3, 2 and 5 fights for ground, or at the latest after 4, 3 and 6 days, and the last operation waits one to three days more. Each phase begins with an attack of his being prepared.
 
 Then comes one last big operation: an assault on the best place he has left if we hold much, a stand at the best place we have left if we do not. If it goes well, this part of the front holds. If not, it is a fighting retreat. The war goes on either way. The **epilogue** is facts for others to put into words: the front, the places, brigade's opinion, what the team is known for, friends, mementoes, the first people, and the dead in the order they fell. Nothing else ends a campaign.
 
@@ -66,7 +66,7 @@ Then comes one last big operation: an assault on the best place he has left if w
 
 | Operation | The battle | Won when |
 | --- | --- | --- |
-| Assault | Five are at their posts, the others rest behind them and come from round 5 on. Up to six soldiers of brigade from the place where we set out come along | We stand in the middle alone for three rounds, or enough of them are down. Conscripts give a place up after half, veterans after four fifths |
+| Assault | Five are at their posts, the others rest behind them and come from round 5 on. Four to six soldiers of brigade come along, from the place where we set out if there are that many | We stand in the middle alone for three rounds, or enough of them are down. Conscripts give a place up after half, veterans after four fifths |
 | Hold | Waves, the worst first: a column in 2022, a probe and an assault behind it in 2023, small groups that slip past now | Enough of them are down. If brigade wants the place held for a time, we may go after eight rounds |
 | Raid | Two or three guards who expect nobody, round his guns, or else his pilots, or a carrier. The others come from round 13 on | It is destroyed. Then everybody has to get out |
 | A look | The same guards | Somebody has had the middle in sight for two rounds, and they are out |
@@ -77,7 +77,7 @@ Then comes one last big operation: an assault on the best place he has left if w
 - **The ground.** Every place has a piece of 310 by 385 m of one of the five maps for itself, in `Places.cpp`. We always come from the lower end. No two places that are joined by a road share any of it.
 - **A fair start.** We start in a place that nobody of theirs can see. The first wave comes at the far edge, his drones not before the second round. Tests make sure for every place and kind that nobody is seen before his first turn and that a round of waiting costs nobody.
 - **From the campaign:** job, rank, traits, tiredness, spirits, who trusts whom, what the commander is best at, team traits, the store, guns that were promised, a vehicle, brigade's soldiers, what has been dug, mud, night and weather (how far people see, and whether drones fly), and whether he is ready for us (guards awake, help sooner).
-- **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a quarter of what is beyond that.
+- **How many come.** Not all of a big attack comes to where we are: 16, 10 or 8 soldiers by phase, and a sixth of what is beyond that. For the last operation brigade sends seven soldiers more than there are.
 
 What the battle cannot do yet, so that nothing is made up:
 

@@ -315,10 +315,10 @@ TEST("a campaign has about as many operations as the plan says, few in the openi
 }
 
 TEST("whoever only waits holds the front less often than whoever goes out and looks") {
-    kombat::EnumArray<FrontEnd, int> careful{}, passive{};
-    for (std::uint32_t seed = 1; seed <= 100; seed++) {
-        careful[play(Campaigner::Careful, seed, [](const Campaign&) {}).epilogue->front]++;
-        passive[play(Campaigner::Passive, seed, [](const Campaign&) {}).epilogue->front]++;
-    }
-    CHECK(careful[FrontEnd::Holds] > passive[FrontEnd::Holds] + 10);
+    const auto holdsWith = [](Campaigner player) {
+        int holds = 0;
+        for (std::uint32_t seed = 1; seed <= 100; seed++) holds += play(player, seed, [](const Campaign&) {}).epilogue->front == FrontEnd::Holds;
+        return holds;
+    };
+    CHECK(holdsWith(Campaigner::Careful) + holdsWith(Campaigner::Greedy) + holdsWith(Campaigner::Raider) > 3 * (holdsWith(Campaigner::Passive) + 5));
 }

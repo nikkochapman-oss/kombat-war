@@ -174,7 +174,7 @@ TEST("where he is left alone his guns wear down whoever stands opposite, until w
         campaign.truth.forces[HirkaKrynytsia].hasGuns = true;
         campaign.truth.forces[ChornyiTerykon].hasGuns = true;
         campaign.picture.garrisons[RachyiBrid] = {.allies = 10, .dug = 50};
-        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - 3;
+        for (const PlaceId place : allPlaces()) campaign.truth.disturbed[place] = campaign.picture.day - 4;
         if (!isLeftAlone) CHECK(fight(campaign, {.kind = Reconnaissance, .target = HirkaKrynytsia}, WON));
         plotAtNight(campaign);
         const Garrison& garrison = campaign.picture.garrisons[RachyiBrid];

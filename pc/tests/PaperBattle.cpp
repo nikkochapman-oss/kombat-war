@@ -12,11 +12,11 @@ namespace {
 using enum OperationKind;
 
 constexpr int A_SOLDIER = 24;                      // what one of our regulars is worth, against 10 for one of the enemy's
-constexpr int ALLY_STORMS = 25, ALLY_HOLDS = 10;   // a soldier of brigade beside us
-constexpr int VEHICLE = 100;                       // that came along
-constexpr int VEHICLE_COMES = 55, DRONE_COMES = 12; // what each of his counts more when we hold a place
+constexpr int ALLY_STORMS = 15, ALLY_HOLDS = 5;    // a soldier of brigade beside us
+constexpr int VEHICLE = 140;                       // that came along
+constexpr int VEHICLE_COMES = 80;                  // what each of his counts more when we hold a place
 constexpr int IS_READY_FOR_US = 120;               // percent of the enemy's strength when he has learned what we like to do
-constexpr int STORMING = 245, HOLDING = 140;       // percent: so much stronger he has to be, or we, for an even fight
+constexpr int STORMING = 190, HOLDING = 135;       // percent: so much stronger he has to be, or we, for an even fight
 constexpr int MOST_ROCKETS = 2, MOST_DRONES = 4;   // used in one battle
 constexpr std::size_t FULL_TEAM = 6;
 
@@ -32,7 +32,7 @@ struct Course {
     int unseen = 0, brokenOff = 0;                 // when we do not win
 };
 constexpr EnumArray<OperationKind, Course> COURSES = {{{
-    {0, 28, 88, 55, 20, 0, 50}, {0, 14, 92, 45, 28, 0, 20}, {74, 19, 68, 20, 15, 60, 50}, {70, 19, 68, 20, 15, 60, 50}, {97, 5, 8, 5, 8, 92, 5}, {60, 29, 76, 22, 15, 65, 55}, {65, 25, 65, 20, 15, 30, 40}, {100, 12, 15, 6, 10, 80, 5}}}};
+    {0, 32, 86, 39, 21, 0, 44}, {0, 23, 90, 64, 35, 0, 32}, {85, 17, 63, 9, 12, 82, 51}, {80, 17, 63, 9, 12, 82, 51}, {98, 3, 21, 2, 14, 94, 14}, {70, 32, 87, 5, 5, 60, 55}, {65, 30, 70, 10, 12, 30, 45}, {94, 6, 19, 5, 9, 80, 7}}}};
 
 int rocketsIn(const Stores& stores) { return stores[Supply::Rpg7] + stores[Supply::M72] + stores[Supply::Javelin]; }
 int dronesIn(const Stores& stores) { return stores[Supply::HomeMadeFpv] + stores[Supply::RadioFpv] + stores[Supply::FibreFpv]; }
@@ -61,7 +61,7 @@ int theirMight(const BattleOrder& order) {
     Force enemy = whoComes(order);
     if (order.kind == Assault) enemy.dug = order.enemy.dug;
     enemy.hasGuns = false; // they do not reach into a battle yet
-    const int might = percentOf(order.kind == Hold ? HOLDING : STORMING, mightOf(enemy) + (order.kind == Hold ? enemy.vehicles * VEHICLE_COMES + enemy.drones * DRONE_COMES : 0));
+    const int might = percentOf(order.kind == Hold ? HOLDING : STORMING, mightOf(enemy) + (order.kind == Hold ? enemy.vehicles * VEHICLE_COMES : 0));
     return std::max(1, order.isExpected ? percentOf(IS_READY_FOR_US, might) : might);
 }
 
@@ -79,10 +79,10 @@ int chanceOf(const BattleOrder& order) {
     return percentOf(100 - tired / 5, order.kind == Reconnaissance ? chance : percentOf(team, chance));
 }
 
-/** Whoever goes down in a battle that is lost seldom gets home. */
-Fate rollFate(std::uint32_t& rng, bool isWon) {
-    constexpr int WON[] = {27, 36, 7, 30, 0}, LOST[] = {4, 7, 1, 48, 40};
-    return static_cast<Fate>((isWon ? pickByWeight(rng, WON) : pickByWeight(rng, LOST)) + 1);
+/** Whoever goes down in a battle that is lost seldom gets home. After a small operation, which leaves nobody of ours on the field, some stay behind even if it went well. */
+Fate rollFate(std::uint32_t& rng, OperationKind kind, bool isWon) {
+    constexpr std::array<int, 5> WON_THE_GROUND = {21, 39, 7, 33, 0}, DONE_AND_GONE = {16, 17, 3, 44, 20}, LOST = {2, 5, 1, 54, 38};
+    return static_cast<Fate>(pickByWeight(rng, !isWon ? LOST : isBig(kind) ? WON_THE_GROUND : DONE_AND_GONE) + 1);
 }
 
 /** What happened to our people. The more dangerous it was, in percent, the more of them are on the list. */
@@ -90,7 +90,7 @@ std::vector<Fared> casualtiesOf(const BattleOrder& order, std::uint32_t& rng, in
     std::vector<Fared> casualties;
     for (const Person& person : order.people) {
         if (!happens(rng, danger)) continue;
-        Fared fared{.id = person.id, .fate = rollFate(rng, isWon)};
+        Fared fared{.id = person.id, .fate = rollFate(rng, order.kind, isWon)};
         const int friendId = pick(rng, order.people).id;
         if (fared.fate == Fate::Missing) fared.isAlive = happens(rng, 60);
         else if (fared.fate == Fate::Dead) fared.isBroughtOut = isWon;
@@ -134,7 +134,7 @@ BattleResult fightOnPaper(const BattleOrder& order) {
     for (int i = 0; i < whoComes(order).soldiers; i++) result.soldiersLost += happens(rng, beaten);
     result.vehiclesLost = isBeaten && isBig(order.kind) ? order.enemy.vehicles : 0;
     result.dronesLost = isBeaten && isBig(order.kind) ? order.enemy.drones : 0;
-    result.alliesLost = percentOf(order.kind == Hold ? 10 : isBeaten ? 22 : 68, order.allies);
+    result.alliesLost = percentOf(order.kind == Hold ? 12 : isBeaten ? 29 : 79, order.allies);
     use(result.used, order.stores, {Supply::Ammunition}, isBig(order.kind) || !isBeaten ? between(rng, 1, 2) : between(rng, 0, 1));
     use(result.used, order.stores, {Supply::M72, Supply::Rpg7, Supply::Javelin}, between(rng, 0, isBig(order.kind) ? MOST_ROCKETS : 1));
     use(result.used, order.stores, {Supply::HomeMadeFpv, Supply::RadioFpv, Supply::FibreFpv}, between(rng, 0, MOST_DRONES));

@@ -39,8 +39,8 @@ constexpr int LEARNED_IT = 2;                     // ranks that a rifleman flies
 struct Crowd {
     int soldiers = 0, vehicles = 0, drones = 0;
 };
-constexpr EnumArray<Phase, Crowd> CROWDS = {{{{16, 2, 0}, {10, 2, 2}, {8, 1, 3}}}};
-constexpr int MORE_COMES = 4;
+constexpr EnumArray<Phase, Crowd> CROWDS = {{{{16, 2, 0}, {10, 2, 2}, {8, 2, 3}}}};
+constexpr int MORE_COMES = 6;
 
 // ── Our people ──
 
@@ -300,8 +300,9 @@ private:
 
     /** Brigade's soldiers. They wait for the enemy or for a call. */
     void addAllies(std::span<const Point> places) {
+        constexpr std::array SQUAD = {KindId::UaLeader, KindId::UaRifle, KindId::UaGunner, KindId::UaRocket, KindId::UaRifle, KindId::UaRifle};
         const int band = addBand({Way::Defend, {}});
-        for (std::size_t i = 0; i < places.size(); i++) plan.forces[0].push_back(ally(i % 6 == 0 ? KindId::UaLeader : i % 6 == 2 ? KindId::UaGunner : KindId::UaRifle, places[i], band));
+        for (std::size_t i = 0; i < places.size(); i++) plan.forces[0].push_back(ally(SQUAD[i % SQUAD.size()], places[i], band));
     }
 
     /** Whoever else is on our side: the vehicle that was brought along, with a crew of brigade's, and the reporter. */
@@ -420,7 +421,9 @@ private:
             target.isTarget = target.isGuard = true;
             target.holdsFire = isForPilots;
             if (!isForPilots) {
-                target.veteran = PlannedUnit::Veteran{0, kindOf(kind).hp, {}, std::nullopt, 0}; // nobody is in it
+                target.veteran = PlannedUnit::Veteran{0, kindOf(kind).hp, {}, std::nullopt, 0};
+                target.isUnarmed = true;  // nobody is in it, to fire
+                target.boost.sight = 0;   // or to look out
                 if (order.enemy.hasGuns) target.fitted[Upgrade::Netting] = target.fitted[Upgrade::Cage] = true;
             }
             plan.forces[1].push_back(std::move(target));
