@@ -43,7 +43,7 @@ private:
     /** The one with the missiles watches the road, as long as nobody is in sight. */
     void layAmbush() {
         for (Unit& unit : battle.units) {
-            if (isOwn(unit) && unit.ammo[WeaponId::Nlaw]) applyOrder(battle, order::Sector{unit.id, WeaponId::Nlaw, {495, 640}});
+            if (isOwn(unit) && unit.ammo[WeaponId::Nlaw]) applyOrder(battle, order::Sector{unit.id, WeaponId::Nlaw, task.road});
         }
     }
 

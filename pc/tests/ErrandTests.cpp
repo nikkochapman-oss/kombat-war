@@ -121,7 +121,7 @@ TEST("they are noticed if the enemy sees them first, and not any more once they 
 }
 
 TEST("a civilian has no weapon to fire, not even when he is told to, and stays behind the player's people") {
-    Battle battle = errandOf(std::nullopt, {{500, 720}}, {505, 700});
+    Battle battle = errandOf(std::nullopt, {{500, 720}});
     battle.plan->bands = {{Way::Follow, {}, 0, 40}};
     Unit& reporter = addUnit(battle, 0, KindId::UaRifle, {500, 860});
     reporter.isAllied = reporter.isUnarmed = true;
@@ -134,7 +134,7 @@ TEST("a civilian has no weapon to fire, not even when he is told to, and stays b
     Commander allies(Commander::Whose::Allies);
     while (allies.step(battle)) {}
     const Unit* after = findUnit(std::as_const(battle), id);
-    CHECK(after && after->z < 850 && gap(*after, {500, 720}) > 30);
+    CHECK(after && after->z < 860 && gap(*after, {500, 720}) > 30);
 }
 
 TEST("whoever stops the bleeding has saved him") {

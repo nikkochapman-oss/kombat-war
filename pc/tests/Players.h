@@ -18,6 +18,7 @@ struct Task {
     std::optional<kombat::Call> call{}; // to his allies, at the start
     kombat::Point wayOut;
     bool breaksOff = false;            // once half of his people are down
+    kombat::Point road = {495, 640};   // where his vehicles would come, for whoever has the missiles
 };
 Task taskFor(kombat::TestMission mission);
 

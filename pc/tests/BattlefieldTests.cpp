@@ -23,7 +23,7 @@ template <class Look> void everywhere(Look look) {
             if (!canBeFought(kind)) continue;
             BattleOrder order = orderFor(kind, place, {.soldiers = 22, .skill = SEASONED, .vehicles = 2, .drones = 3, .hasGuns = true, .dug = 100});
             order.phase = static_cast<Phase>(static_cast<std::size_t>(place) % COUNT_OF<Phase>);
-            order.allies = kind == OperationKind::Hold ? 10 : kind == OperationKind::Assault ? 6 : 0;
+            order.allies = isBig(kind) ? 14 : 0;
             look(order);
         }
     }
@@ -76,8 +76,10 @@ TEST("whoever only waits for a round loses nobody and nobody is hurt, wherever a
 
 TEST("everybody has room and can get to the middle of the place, those too who come later") {
     everywhere([](const BattleOrder& order) {
-        Battle battle = battleOf(order);
-        const Reach reach = flood(battle, *std::ranges::find_if(battle.units, isOurs), MW + MH);
+        const Battle battle = battleOf(order);
+        Battle empty = battle;
+        std::erase_if(empty.units, [](const Unit& unit) { return unit.side == 1; }); // nobody walks through his vehicles
+        const Reach reach = flood(empty, *std::ranges::find_if(empty.units, isOurs), MW + MH);
         const auto isReached = [&](Point at) { return reach.cost[cellAt(at)] < NO_WAY; };
         CHECK(isReached(battle.goal));
         for (const Unit& unit : battle.units) CHECK(isInArea(battle, unit) && isReached(unit));

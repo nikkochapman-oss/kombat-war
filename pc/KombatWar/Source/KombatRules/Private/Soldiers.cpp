@@ -278,8 +278,9 @@ std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int id) {
     if (casualty->isStable) {
         note(battle, unit, &ServiceRecord::treated);
         casualty->savedBy = unit.uid.value_or(0);
+    } else {
+        casualty->rounds++; // it helps a little
     }
-    else casualty->rounds++; // it helps a little
     Action action;
     tell(action, casualty->isStable ? event::Aid::Treated : event::Aid::Failed, *casualty, unit.id);
     return Outcome{std::move(action.events)};
