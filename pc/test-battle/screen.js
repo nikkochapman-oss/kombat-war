@@ -31,7 +31,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart }) => {
             name: 'Take the square',
             needsAllies: true,
             gear: 'Nobody has seen an enemy drone here. The 82 mm mortars and the howitzers have time for one call each.',
-            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready. After round 30 brigade calls the attack off.',
+            text: 'The enemy is dug in round the village square. The pictures of yesterday show his trenches as rings, but not who is in them. You will not see most of them until they fire or you are close, so look with the drone first. You start behind a house at the west end, where nobody sees you, with a T-64 and a squad beside you that the computer leads. Go from house to house, and never all at once over open ground. Kill enough of them and the rest fall back. His BTR-82A is on its way from the east, so have the NLAW ready. Do not sit and wait for long: he will use the time to bring up more people and to look for you. After round 30 brigade calls the attack off.',
             news: state => (state.beaten ? `${state.beaten} of them out of the fight` : 'Drive them out of the village'),
             won: 'The village is yours',
             lost: 'The attack has failed',

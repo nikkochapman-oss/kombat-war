@@ -44,7 +44,7 @@ build/pc-tests/kombat-missions 200              200 battles of each mission, a f
 build/pc-tests/kombat-missions 200 raid         only one of them: hold, assault, raid, contact or drones
 ```
 
-The player's side is led by different people (`Players.h`): an able one, whose share of victories is a lower bound for a careful person, a passive one who only ends his turns, one who listens for drones and hides from them (only in `drones`), and a clumsy one who walks everybody towards the goal together. The last numbers in a line are how many of the group have fallen by the end of each of the first six rounds. In the first round it should be nobody for the passive player and less than one for the clumsy one, or the mission starts unfairly.
+The player's side is led by different people (`Players.h`): an able one, whose share of victories is a lower bound for a careful person, a passive one who only ends his turns, one who listens for drones and hides from them (only in `drones`), one who waits nine rounds before he attacks (only in `assault`), and a clumsy one who walks everybody towards the goal together. The last numbers in a line are how many of the group have fallen by the end of each of the first six rounds. In the first round it should be nobody for the passive player and less than one for the clumsy one, or the mission starts unfairly.
 
 ## Does the district campaign work?
 

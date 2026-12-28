@@ -154,11 +154,12 @@ Plan takeTheSquare() {
     addTrenches(plan, {{540, 690}, {560, 645}, {488, 712}, {438, 738}}); // for those who fall back, and two that stand empty
     Wave help{4, {}};
     addEnemies(help.units, REGULAR, 3, {{{640, 706}, Btr}});
-    Wave round{4, {}, true}, eyes{7, {}, true}; // whoever leaves him alone is looked for: first on foot round the north, then from above
+    Wave round{4, {}, true}, more{6, {}, true}, eyes{7, {}, true}; // left alone, he sends somebody round the north, brings up people for the square, and looks from above
     addEnemies(round.units, SEASONED, 4, {{{452, 522}, RuRifle}, {{460, 520}, RuGunner}, {{444, 520}, RuRifle}});
+    addEnemies(more.units, REGULAR, 3, {{{640, 700}, RuGunner}, {{644, 708}, RuRifle}, {{640, 716}, RuRifle}});
     addPilot(eyes.units, {620, 640}, 5, Quad, 2);
     addPilot(eyes.units, {628, 636}, 5, Ghoul, 3);
-    plan.waves = {help, round, eyes};
+    plan.waves = {help, round, more, eyes};
     return plan;
 }
 

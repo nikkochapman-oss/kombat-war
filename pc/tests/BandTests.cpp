@@ -148,7 +148,7 @@ TEST("whoever is left alone uses the time, and whoever is attacked needs his peo
         CHECK(last.isAnswerToQuiet);
         if (isAttacked) std::ranges::find(battle.units, true, &Unit::isAllied)->x += 60;
         while (battle.turn <= end) applyOrder(battle, order::End{});
-        CHECK(enemies() == begun + (isAttacked ? 1 : 6)); // his carrier comes either way
+        CHECK(enemies() == begun + (isAttacked ? 1 : 9)); // his carrier comes either way
         CHECK((battle.plan->waves.size() == 1) == isAttacked);
     }
 }

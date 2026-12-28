@@ -497,7 +497,8 @@ namespace BattleWords
 				return Beaten > 0 ? FString::Printf(TEXT("%d of them out of the fight"), Beaten) : TEXT("Drive them out of the village");
 			}
 			case kombat::TestMission::Raid: return kombat::mayLeave(Battle) ? TEXT("The howitzer is gone. Get everybody out") : TEXT("Destroy the howitzer");
-			case kombat::TestMission::FirstContact: return SquareNews(Battle);
+			case kombat::TestMission::FirstContact:
+			case kombat::TestMission::Drones: return SquareNews(Battle);
 		}
 		return FString();
 	}
