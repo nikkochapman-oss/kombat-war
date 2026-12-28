@@ -90,7 +90,7 @@ def main():
                 (button if button.count() else page.locator('#sheet .candidate button')).first.click()
 
         def fight_it():
-            """Leaves the battle once and finds it waiting, also after the page has been closed. Then only ends turns until it is over."""
+            """Leaves the battle before it begins and in the middle, and finds it waiting as it was, also after the page has been closed. Then only ends turns until it is over."""
             opened = lambda: page.frame_locator('iframe')
             page.click('#sheet button >> text=Fight it')
             opened().locator('button >> text=Begin').wait_for(timeout=60_000)
@@ -103,10 +103,23 @@ def main():
             opened().locator('button >> text=Begin').click()
             frame = page.frames[-1]
             ready = 'TestBattle.isBusy === false'
+            how_it_is = 'JSON.stringify(TestBattle.rules.ask("state"))'
             frame.wait_for_function(ready, timeout=60_000)
             page.wait_for_timeout(2500)
             page.screenshot(path=options.pictures / f'{options.width}-battle-start.png')
             frame.evaluate("TestBattle.give('retreat')")
+            frame.wait_for_function(ready, timeout=60_000)
+            frame.evaluate('TestBattle.endTurn()')
+            frame.wait_for_function(ready, timeout=180_000)
+            left = frame.evaluate(how_it_is)
+            page.reload()
+            page.click('text=Go on where you were')
+            assert not page.locator('#sheet button >> text=On paper').count(), 'a battle that has begun can still be settled on paper'
+            page.click('#sheet button >> text=Back to the battle')
+            opened().locator('button >> text=Back to the battle').click(timeout=60_000)
+            frame = page.frames[-1]
+            frame.wait_for_function(ready, timeout=60_000)
+            assert frame.evaluate(how_it_is) == left, 'the battle does not go on where it was left'
             for _ in range(MOST_ROUNDS):
                 frame.wait_for_function(ready, timeout=180_000)
                 if frame.evaluate('Boolean(TestBattle.state.over)'):

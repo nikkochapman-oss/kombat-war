@@ -150,6 +150,8 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart, operation = null, 
         group.scrollLeft = scrollLeft;
     }
 
+    // ── Allies ──
+
     /** Where the player attacks beside others, not much comes of it without them. */
     const isWaitingForCall = state => Boolean(missionOf(state).needsAllies) && state.units.some(unit => unit.waiting);
 
@@ -215,7 +217,7 @@ Client.createScreen = ({ book, ask, onSelect, onEnd, onStart, operation = null, 
         sheet(
             element('h1', {}, mission.name),
             element('p', {}, mission.text),
-            element('div', { class: 'go' }, isRunning ? goButton('Back to the battle', closeSheet) : goButton('Begin', () => onStart(mission.id)), goButton(words.later, onLeave)),
+            element('div', { class: 'go' }, isRunning ? goButton('Back to the battle', closeSheet) : goButton(operation.played.length ? 'Back to the battle' : 'Begin', () => onStart(mission.id)), goButton(words.later, onLeave)),
             ...(isRunning ? [element('p', {}, words.breakOffMeans), element('div', { class: 'go' }, goButton(words.breakOff, () => (closeSheet(), onBreakOff())))] : []),
             element('h2', {}, 'Your people'),
             element('dl', {}, book.people.map(person => element('div', {}, element('dt', {}, person.name, element('span', {}, ` ${book.nameOf(person.kind)}, ${person.rank.toLowerCase()}`)), element('dd', {}, ...person.traits.map(({ name, tip }) => element('div', {}, element('b', {}, name), `. ${tip}`)))))),

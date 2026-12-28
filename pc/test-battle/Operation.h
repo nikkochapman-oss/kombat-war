@@ -23,6 +23,7 @@ public:
     bool isOpen() const { return order.has_value(); }
 
     std::string_view name() const { return kombat::keyOf(order->kind); }
+    bool isNight() const { return order->isNight; }
     kombat::MapId map() const { return kombat::district::placeOf(order->place).map; }
     kombat::Battle begin(kombat::MapPtr ground) const { return kombat::district::battleFor(std::move(ground), *order); }
     std::string result(const kombat::Battle& battle) const { return kombat::district::save(kombat::district::resultOf(battle, *order)); }

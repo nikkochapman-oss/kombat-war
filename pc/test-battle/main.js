@@ -59,7 +59,6 @@
         useMap(operation ? rules.ask(operation.line) : 'village');
         terrain = Terrain.create(scene, { quality: Math.min(screen.width, screen.height) < 600 ? 0.6 : 1 });
         terrain.show();
-        stage.setMood({ sky: 0xb9c9c4 });
     } catch (error) {
         byId('loading').textContent = `This browser cannot show the battlefield. Try Chrome, Edge or Safari, up to date. (${error.message})`;
         Client.reportError(error);
@@ -69,9 +68,9 @@
     const startLine = mission => (operation ? 'begin' : `start ${mission} ${newSeed()}`);
     let state = rules.ask(startLine('assault'));
     const book = rules.ask('book');
-    const DRONE_NAMES = { fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
+    const SHORT_NAMES = { uaRocket: 'Rocket gunner', fpv: 'FPV on a fibre', uaRadioFpv: 'FPV on radio', ghoul: 'FPV on radio', quad: 'Quadcopter' };
     /** Short enough for a button or a tag. */
-    book.nameOf = kind => DRONE_NAMES[kind] || book.kinds[kind].name;
+    book.nameOf = kind => SHORT_NAMES[kind] || book.kinds[kind].name;
     /** What they call each other. */
     book.firstName = name => name.split(' ')[0];
     /** What the fire that passes close does to somebody, in words. */
@@ -160,6 +159,13 @@
         panel.hint(canPlan ? hintFor() : '', mode.kind === 'confirm');
         fitDock();
         requestFrame();
+    }
+
+    /** The light of the hour and the weather. */
+    function light() {
+        const { ground, ...mood } = Client.lightFor(book.sky);
+        stage.setMood(mood);
+        scene.getObjectByName('ground').material.color.set(ground);
     }
 
     function updateLight() {
@@ -313,6 +319,12 @@
 
     // ── Orders ──
 
+    /** Every line that changes the battle goes through here, so that a battle of the campaign can go on where it was left. */
+    function play(line) {
+        operation?.keep(line);
+        return rules.ask(line);
+    }
+
     async function carryOut(outcome) {
         await playback.play(outcome.events, outcome.state);
         ({ state } = outcome);
@@ -333,7 +345,7 @@
     }
 
     async function give(order) {
-        const outcome = rules.ask(`order ${order}`);
+        const outcome = play(`order ${order}`);
         const danger = outcome.events.find(event => event.t === 'dangerclose');
         if (danger) return void askAgain(order, danger);
         if (!outcome.ok) {
@@ -367,7 +379,7 @@
     /** Lets the computer act until it has nothing more to do. */
     async function letAct(who) {
         for (;;) {
-            const outcome = rules.ask(who);
+            const outcome = play(who);
             if (!outcome.ok) return;
             await carryOut(outcome);
             ui.showRound(state);
@@ -392,14 +404,22 @@
         ui.banner('Your allies');
         await letAct('allies');
         if (!state.over) {
-            await carryOut(rules.ask('order end'));
+            await carryOut(play('order end'));
             audio.play('turn');
-            ui.banner('The enemy', true);
-            await timeline.wait(500);
-            await letAct('enemy');
-            // The rules pass over the enemy while he has nobody on the field, and then it is the player's turn already.
-            if (!state.over && state.side === 1) await carryOut(rules.ask('order end'));
+            await letEnemyAct();
         }
+        beginTurn(distance);
+    }
+
+    async function letEnemyAct() {
+        ui.banner('The enemy', true);
+        await timeline.wait(500);
+        await letAct('enemy');
+        // The rules pass over the enemy while he has nobody on the field, and then it is the player's turn already.
+        if (!state.over && state.side === 1) await carryOut(play('order end'));
+    }
+
+    function beginTurn(distance) {
         ui.banner('');
         isBusy = false;
         if (state.over) {
@@ -417,6 +437,16 @@
         callOutDrones();
     }
 
+    /** The player left in the middle of it. If that was while the enemy moved, he goes on first. */
+    async function goOn() {
+        if (state.over) return void finish();
+        if (state.side === 0) return;
+        isBusy = true;
+        refresh();
+        await letEnemyAct();
+        beginTurn(camera.pose.distance);
+    }
+
     async function finish() {
         terrain.setReach(null);
         await timeline.wait(900);
@@ -430,6 +460,12 @@
         audio.startAmbience();
         state = rules.ask(startLine(mission));
         Object.assign(book, rules.ask('book')); // the goal and the people are others
+        const isGoingOn = Boolean(operation?.played.length);
+        if (isGoingOn) {
+            for (const line of operation.played) rules.ask(line);
+            state = rules.ask('state');
+        }
+        light();
         terrain.setGoal(book.goal);
         effects.clearAll();
         terrain.clearScars();
@@ -443,13 +479,14 @@
         isRunning = true;
         isBusy = false;
         mode = { kind: 'move' };
-        selected = state.units.find(unit => unit.uid === 1).id;
+        selected = state.units.find(isMine)?.id || 0;
         refresh();
         // Look towards the enemy: north in the defence, east in the assault.
         camera.pose.yaw = state.mission === 'assault' && !operation ? 1.2 : 0;
-        showGroup();
+        if (selected) showGroup();
         isReminded = false;
         known.clear();
+        if (isGoingOn) return void goOn();
         if (ui.isWaitingForCall(state)) radio.say('net', 'alliesWaiting');
     }
 
@@ -554,6 +591,7 @@
     new ResizeObserver(resize).observe(byId('view'));
     resize();
 
+    light();
     figures.sync(state);
     updateLight();
     Object.assign(camera.pose, { x: book.goal.x, z: book.goal.z + 60, distance: 190 });

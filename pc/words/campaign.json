@@ -762,10 +762,10 @@
       "lost": "He is still out there, or never was here"
     },
     "rescue": {
-      "text": "The ring shows where somebody of ours was last seen. Get there, pick him up, and carry him out along your own edge of the map.",
-      "task": "Get to him",
-      "won": "He is out",
-      "lost": "He is still out there"
+      "text": "The ring shows where ours were last seen. Get there, pick up whoever you find, and carry him out along your own edge of the map.",
+      "task": "Get to them",
+      "won": "You have brought somebody home",
+      "lost": "Nobody has come home from there"
     },
     "heldLongEnough": "Brigade wants the place held for eight rounds. After that you may go.",
     "reasons": {
@@ -779,7 +779,7 @@
     "theyAreOnIt": "They have had the middle to themselves for {count} of 3 rounds",
     "leaving": "Everybody who gets to your edge of the map is out",
     "breakOff": "Break off",
-    "breakOffMeans": "It ends nothing by itself. Your people have to walk to your own edge of the map, and whoever is not carried out is left behind.",
+    "breakOffMeans": "It ends nothing by itself. Your people have to walk to your own edge of the map, and whoever is still bleeding by then is left behind, unless somebody carries him out.",
     "back": "Back to the district",
     "later": "Leave it for now"
   },
@@ -787,6 +787,8 @@
     "fightIt": "Fight it",
     "settleOnPaper": "On paper",
     "howToGoOn": "Your people are there. Do you want to lead them yourself?",
+    "hasBegun": "The battle has begun. It waits just as you left it.",
+    "backToBattle": "Back to the battle",
     "noBattleYet": "There is no battle for this kind of operation yet, so it was settled on paper.",
     "wasOnPaper": "It was settled on paper.",
     "cannotFight": "The battle could not be opened here. You can still settle it on paper.",
@@ -869,7 +871,7 @@
     "onFoot": "On foot",
     "with": "With",
     "alreadyFought": "The day is spent. The rest can wait until tomorrow.",
-    "lookingFor": "Out there: {name}.",
+    "lookingFor": "Out there: {names}.",
     "droneCrew": "Out there: a drone crew of brigade.",
     "isLast": "Brigade has spoken of this for days. Everything you have goes into it.",
     "ourTeamCutOff": "Team {team} is cut off there.",

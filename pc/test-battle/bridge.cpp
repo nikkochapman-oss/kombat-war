@@ -159,7 +159,7 @@ void writeState(Json& json) {
     json.close(']').key("casualties").open('[');
     for (const Casualty& casualty : battle.casualties) {
         json.open('{').pair("id", casualty.id).pair("uid", casualty.uid).pair("name", casualty.name).pair("kind", keyOf(casualty.kind)).at(casualty);
-        const bool isStillSought = battle.plan->sought && battle.plan->sought->id == casualty.id && !isErrandDone(battle); // nobody knows yet how he is
+        const bool isStillSought = isSought(battle, casualty) && !isErrandDone(battle); // nobody knows yet how he is
         if (isStillSought) json.pair("sought", true);
         json.pair("dead", casualty.severity == Severity::Deadly && !isStillSought).pair("stable", casualty.isStable).pair("safe", casualty.isSafe).pair("collected", casualty.isCollected).pair("carrier", casualty.carrier).close('}');
     }
@@ -225,6 +225,7 @@ void writeBook(Json& json) {
     }
     json.close('}');
     writeExtras(json);
+    json.key("sky").open('{').pair("weather", keyOf(battle.conditions.weather)).pair("isNight", operation.isOpen() && operation.isNight()).close('}');
     json.pair("jammer", JAMMER_REACH).key("people").open('[');
     for (const Person& person : group) {
         json.open('{').pair("kind", keyOf(person.kind)).pair("name", person.name).pair("rank", rankNameOf(person.skill)).pair("story", person.story).key("traits").open('[');
@@ -526,7 +527,7 @@ void writeLoad(Json& json, Load load, KindId who, int count) {
 void writeKits(Json& json, TestMission goal) {
     const std::span<const Person> group = testGroup(goal);
     const std::vector<Kit>& kits = kitsFor(goal);
-    const Battle trial = newTestBattle(village, goal, 1, kits);
+    const Battle trial = newTestBattle(maps[MapId::Village], goal, 1, kits);
     json.open('[');
     for (std::size_t i = 0; i < group.size(); i++) {
         const Unit& unit = *std::ranges::find(trial.units, std::optional(static_cast<int>(i) + 1), &Unit::uid);

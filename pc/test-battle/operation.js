@@ -6,7 +6,7 @@ window.askForOperation = () => {
     return new Promise(resolve => {
         window.addEventListener('message', ({ source, data }) => {
             if (source !== window.parent || !data?.order) return;
-            const { order, mission, words } = data;
+            const { order, mission, words, played } = data;
             const isHold = mission.id === 'hold';
             const news = ({ brokenOff, mayLeave, held }) => {
                 if (brokenOff) return words.leaving;
@@ -17,7 +17,10 @@ window.askForOperation = () => {
                 line: `operation ${order}`,
                 mission: { ...mission, news, reasons: words.reasons, needsAllies: mission.id === 'assault' },
                 words,
-                /** Back to the campaign. Without a result the battle has not been decided, and can be fought again. */
+                /** The lines with which this battle has been played so far, if it was left in the middle. */
+                played,
+                keep: line => tell({ line }),
+                /** Back to the campaign. Without a result the battle has not been decided, and goes on from there the next time. */
                 close: result => tell({ result: result || null }),
             });
         });

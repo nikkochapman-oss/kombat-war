@@ -139,19 +139,19 @@ window.createSheets = ({ teller, faultOf }) => {
     }
 
     /** The team is there. Whoever comes back to the page finds this again. */
-    function askHow({ operation }, isRefused, { onFight, onPaper }) {
+    function askHow({ operation }, { isRefused, hasBegun }, { onFight, onPaper }) {
         const { name, does } = words.operation[operation.kind];
         open(
             element('h1', {}, teller.fill(name, { place: placeName(operation.target) })),
             paragraph(does),
-            paragraph(say(isRefused ? 'cannotFight' : 'howToGoOn')),
-            element('div', { class: 'go' }, button(say('fightIt'), onFight, 'main'), button(say('settleOnPaper'), onPaper))
+            paragraph(say(isRefused ? 'cannotFight' : hasBegun ? 'hasBegun' : 'howToGoOn')),
+            element('div', { class: 'go' }, button(say(hasBegun ? 'backToBattle' : 'fightIt'), onFight, 'main'), (isRefused || !hasBegun) && button(say('settleOnPaper'), onPaper))
         );
     }
 
     function showOutcome({ operation, sent, isWon, isWithdrawn, people, alliesLost, prisoners, taken, target }, how, news, onClose) {
         const hurt = people.filter(({ fate }) => fate !== 'unhurt');
-        const areOthersUnhurt = hurt.filter(({ id }) => id !== operation.sought).length < sent;
+        const areOthersUnhurt = hurt.filter(({ id }) => !operation.sought.includes(id)).length < sent;
         const place = placeName(operation.target);
         const { name, changes } = words.operation[operation.kind];
         const found = [];
