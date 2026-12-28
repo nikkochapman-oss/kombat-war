@@ -170,7 +170,6 @@ void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** A round has gone by for everybody who is bleeding. */
 void bleed(Battle& battle, Outcome& outcome);
 Area areaOf(const Battle& battle);
-bool isInArea(const Battle& battle, Point at);
 std::optional<Outcome> doPose(Battle& battle, Unit& unit, Posture posture);
 std::optional<Outcome> doSuppress(Battle& battle, Unit& unit, const Weapon& weapon, Point at);
 std::optional<Outcome> doTreat(Battle& battle, Unit& unit, int casualty);
@@ -463,6 +462,8 @@ std::vector<Unit*> active(Battle& battle);
 void transfer(std::list<Unit>& from, const Unit& unit, std::list<Unit>& to);
 /** Is this very unit still on the field? */
 bool isOnField(const Battle& battle, const Unit& unit);
+/** How many units of side 1 are still on their way. */
+std::size_t stillToCome(const Battle& battle);
 Entry readiness(Battle& battle, const Unit& unit);
 void rollOrder(Battle& battle);
 /** Let a unit that has just come onto the field act with the current group, at half its movement. */

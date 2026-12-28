@@ -1,3 +1,4 @@
+#include "Kombat/TestBattle.h"
 #include "Scene.h"
 #include "Testing.h"
 
@@ -68,6 +69,20 @@ TEST("losing every ground unit loses the battle, drones or not; time runs out af
     while (!slow.over) endRound(slow);
     CHECK(slow.over->winner == 0 && slow.over->why == Ending::Time && slow.turn == ROUND_LIMIT + 1);
     CHECK(!applyOrder(slow, order::End{}));
+}
+
+TEST("a wave is still to come until its round begins, or until the player's turn of that round is over where one side acts after the other") {
+    CHECK(stillToCome(scene({})) == 0);
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::Hold, 1);
+    const std::size_t first = battle.plan->waves[0].units.size();
+    std::size_t all = 0;
+    for (const Wave& wave : battle.plan->waves) all += wave.units.size();
+    Battle mixed = battle;
+    mixed.plan->sideBySide = false; // there a wave comes on as its round begins
+    CHECK(battle.plan->waves[0].round == battle.turn && battle.side == 0 && all > first);
+    CHECK(stillToCome(battle) == all && stillToCome(mixed) == all - first);
+    applyOrder(battle, order::End{});
+    CHECK(battle.side == 1 && stillToCome(battle) == all - first);
 }
 
 TEST("a copy of a battle in the middle plays on exactly the same") {

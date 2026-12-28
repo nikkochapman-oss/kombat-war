@@ -86,5 +86,5 @@ if ($Rebuild -or -not (Test-Path $Level)) {
         Read-Host 'Press Enter to open it'
     }
 }
-Write-Host "`nOpening Unreal. Press Play (Alt+P) to walk around: WASD moves, Q and E turn, the mouse wheel zooms." -ForegroundColor Green
+Write-Host "`nOpening Unreal. Press Play (Alt+P) for the test battle: click one of your people, then where he should go or whom he should fire at. Enter ends the turn." -ForegroundColor Green
 Start-Process $Editor "`"$Project`""
