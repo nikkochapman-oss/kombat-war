@@ -70,3 +70,15 @@ TEST("if he is down already, nobody takes his place") {
     playTo(battle, 3);
     CHECK(battle.casualties.size() == 1 && battle.casualties[0].severity == Severity::Crippling);
 }
+
+TEST("nor if he has left the field or sits in a vehicle") {
+    for (const bool isAway : {true, false}) {
+        Battle battle = firstMorning(1);
+        const Unit& victim = *findPerson(battle, 3);
+        transfer(battle.units, victim, isAway ? battle.away : battle.units.front().riders);
+        battle.turn = 2;
+        Outcome outcome;
+        strikeAsWritten(battle, outcome);
+        CHECK(outcome.events.empty() && battle.casualties.empty() && fateOf(battle, 3) == Fate::Unhurt);
+    }
+}

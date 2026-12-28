@@ -43,7 +43,7 @@ bool isWayOut(const Battle& battle, Point at) {
 void letOut(Battle& battle) {
     if (!mayLeave(battle)) return;
     for (Casualty& casualty : battle.casualties) casualty.isSafe |= casualty.severity != Severity::Deadly && isWayOut(battle, casualty);
-    const auto isLeaving = [&](const Unit& unit) { return isOwnPerson(unit) && isWayOut(battle, unit) && !isFlying(battle, unit); };
+    const auto isLeaving = [&](const Unit& unit) { return isOwnPerson(unit) && isWayOut(battle, unit) && !isFlying(battle, unit) && (!unit.isTaken || whyNoDriving(unit) == Refusal::Allowed); };
     const auto isLedOut = [&](const Unit& unit) {
         const Unit* guard = unit.hasGivenUp ? guardOf(battle, unit) : nullptr;
         return guard && isLeaving(*guard);

@@ -210,6 +210,55 @@ TEST("a guard who goes down guards nobody, and whoever holds the field in the en
     CHECK(prisonersOf(scene.battle).empty());
 }
 
+TEST("a prisoner at a forward point is lost with the field, as a casualty there is, and one in the rear is not") {
+    for (const bool isRear : {false, true}) {
+        Taking scene;
+        scene.battle.collectionPoints = {{scene.prisoner, isRear}};
+        for (const Verdict lost : {Verdict{0, Ending::Away}, Verdict{1, Ending::Goal}}) {
+            scene.battle.over.reset();
+            CHECK(prisonersOf(scene.battle).size() == 1);
+            scene.battle.over = lost;
+            CHECK(prisonersOf(scene.battle).size() == (isRear ? 1u : 0u));
+        }
+    }
+}
+
+TEST("nobody hands a prisoner to somebody who is off the leash") {
+    Taking scene;
+    CHECK(scene.take() && whyNoPassingOn(scene.battle, scene.guard, scene.prisoner, scene.friendly) == Refusal::Allowed);
+    scene.friendly.wild = 2;
+    CHECK(whyNoPassingOn(scene.battle, scene.guard, scene.prisoner, scene.friendly) == Refusal::NotNow);
+}
+
+TEST("whoever falls on his way leaves his prisoner or his casualty where he falls, not where he set out") {
+    for (const bool hasPrisoner : {true, false}) {
+        Taking scene;
+        if (hasPrisoner) {
+            CHECK(scene.take());
+        } else {
+            scene.battle.casualties.push_back({scene.guard, 99, 3, KindId::UaRifle, "", Severity::Serious, 4, true, false, false, scene.guard.id});
+            scene.guard.carrying = 99;
+        }
+        scene.guard.x += 20;
+        const Point fallen = scene.guard;
+        Action action;
+        goDown(scene.battle, scene.guard, Severity::Serious, action);
+        CHECK(gap(hasPrisoner ? Point(scene.prisoner) : Point(scene.battle.casualties[0]), fallen) < 1);
+    }
+}
+
+TEST("a prisoner shields nobody: a blast does him no harm, so nobody holds his fire for his sake") {
+    const auto [x, z] = openField();
+    Battle battle = scene({{0, KindId::UaRifle, x + 40, z}, {1, KindId::RuRifle, x + 43, z}, {1, KindId::RuRifle, x + 5, z, 1.5708}, {1, KindId::RuRifle, 900, 60}});
+    const Unit& thrower = unitAt(battle, 2);
+    const Weapon& grenade = weapon(KindId::RuRifle, WeaponId::Frag);
+    const Point at = unitAt(battle, 0);
+    CHECK(expectedResult(battle, thrower, grenade, at, nullptr).own.size() == 1);
+    unitAt(battle, 1).hasGivenUp = true;
+    const Expected expected = expectedResult(battle, thrower, grenade, at, nullptr);
+    CHECK(expected.own.empty() && expected.foes.size() == 1);
+}
+
 TEST("nobody has to walk round somebody who has given up") {
     const auto walked = [](bool hasGivenUp) {
         const auto [x, z] = openField();

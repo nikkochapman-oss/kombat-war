@@ -161,7 +161,7 @@ void injure(Battle& battle, Unit& unit, const Weapon& weapon, Action& action);
 void injureByBlast(Battle& battle, Unit& unit, double damage, Action& action);
 /** Somebody falls, wounded this badly. */
 void goDown(Battle& battle, Unit& unit, Severity severity, Action& action);
-/** Puts down the casualty that a soldier carries, if there is one. */
+/** Puts down the casualty that a soldier carries, or leaves his prisoners to themselves, at the place where he is. */
 void letGo(Battle& battle, Unit& unit);
 /** This casualty dies. */
 void die(Battle& battle, Casualty& casualty);
@@ -203,7 +203,7 @@ std::optional<Outcome> doTell(Battle& battle, Unit& unit);
 bool knowsJob(const Unit& vehicle, std::size_t job);
 /** Would this unit take a vehicle of its own side for one of the enemy's? */
 bool mistakes(const Unit& unit, const Unit& other);
-/** Whoever is inside goes where the vehicle goes. */
+/** Whoever sits or lies inside goes where the vehicle goes. */
 void carryRiders(Battle& battle, Unit& vehicle, Action& action);
 /** The counterparts of hurtInside() and killInside(), for people who stay soldiers inside. */
 void hurtAboard(Battle& battle, Unit& vehicle, Plate plate, Action& action);

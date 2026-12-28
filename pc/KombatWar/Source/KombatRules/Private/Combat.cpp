@@ -116,7 +116,7 @@ double expectedFallen(const Field& field, const Weapon& weapon, Point at, bool c
 void expectBlast(const Battle& battle, const Unit& unit, const Weapon& weapon, const Target& at, const Known* known, Expected& expected) {
     const bool isComingIn = comesIn(weapon, at.unit != nullptr);
     for (const Unit& other : battle.units) {
-        if (!sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
+        if (other.hasGivenUp || !sees(battle, unit.side, other, known) || (&other == &unit && weapon.suicide) || !isInBlast(weapon, at, other)) continue;
         const double amount = other.men.empty() ? blastOnHull(*battle.map, battle.rules, weapon, at, other) : expectedFallen(battle, weapon, at, isComingIn, other);
         if (amount > .15) (other.side == unit.side ? expected.own : expected.foes).push_back({&other, other.men.empty() ? math::round(amount) : amount});
     }

@@ -157,9 +157,10 @@ std::optional<Outcome> doGetOut(Battle& battle, Unit& vehicle, int id, Point at)
     const Known known = knownEnemies(battle, vehicle.side);
     Unit& rider = *findRider(vehicle, id);
     const Point door = vehicle;
+    const bool hasWorked = rider.seat && (vehicle.moved || vehicle.loud);
     stepOut(battle, vehicle, rider, at);
     rider.face = guardFace(battle, rider, at);
-    if (rider.acted == battle.turn) pay(rider, rider.points); // the ride was his turn
+    if (rider.acted == battle.turn || hasWorked) pay(rider, rider.points); // the ride was his turn, or what he did in his seat
     else joinGroup(battle, rider, vehicle, Reason::Dismounted);
     for (const int prisoner : rider.prisoners) transfer(vehicle.riders, *findRider(vehicle, prisoner), battle.units);
     Action action;
@@ -171,10 +172,11 @@ std::optional<Outcome> doGetOut(Battle& battle, Unit& vehicle, int id, Point at)
 }
 
 void carryRiders(Battle& battle, Unit& vehicle, Action& action) {
-    if (!vehicle.isTaken) return;
-    for (Unit& rider : vehicle.riders) {
-        rider.x = vehicle.x;
-        rider.z = vehicle.z;
+    if (vehicle.isTaken) {
+        for (Unit& rider : vehicle.riders) {
+            rider.x = vehicle.x;
+            rider.z = vehicle.z;
+        }
     }
     for (Casualty& casualty : battle.casualties) {
         if (casualty.carrier != vehicle.id) continue;

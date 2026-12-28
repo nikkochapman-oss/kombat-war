@@ -41,7 +41,7 @@ double effectOf(const Battle& battle, const Unit& unit, const Weapon& weapon, co
 }
 
 bool endangersFriends(const Battle& battle, const Unit& unit, const Weapon& weapon, const Unit& target) {
-    return weapon.blast && std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side == unit.side && other.id != target.id && !kindOf(other).air && gap(other, target) < weapon.blast->severe + kindOf(other).size; });
+    return weapon.blast && std::ranges::any_of(battle.units, [&](const Unit& other) { return other.side == unit.side && other.id != target.id && !other.hasGivenUp && !kindOf(other).air && gap(other, target) < weapon.blast->severe + kindOf(other).size; });
 }
 
 /** The weapon that a gunner grabs. Missiles and rockets take too long. */

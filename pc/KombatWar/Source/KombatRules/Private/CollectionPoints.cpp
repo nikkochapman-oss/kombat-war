@@ -18,7 +18,8 @@ bool hasNear(const Battle& battle, Point at, int side, double within) {
 
 Refusal whyNoCollectionPoint(const Battle& battle, const Unit& unit) {
     if (!isOurs(unit)) return Refusal::NotNow;
-    const bool hasMedic = std::ranges::any_of(battle.units, [](const Unit& other) { return isOurs(other) && isMedic(other); });
+    const auto isOurMedic = [](const Unit& other) { return isOurs(other) && isMedic(other); };
+    const bool hasMedic = std::ranges::any_of(battle.units, [&](const Unit& other) { return isOurMedic(other) || std::ranges::any_of(other.riders, isOurMedic); });
     if (!isMedic(unit) && !(unit.leads && !hasMedic)) return Refusal::NeedsMedic;
     if (unit.carrying) return Refusal::HandsFull;
     if (!canPay(unit, costOf(unit, Deed::Establish))) return Refusal::NotEnoughTime;

@@ -156,6 +156,22 @@ TEST("getting in and out again gives the vehicle no second turn") {
     CHECK(yard.getIn(driver, DRIVER) && yard.vehicle.left <= left);
 }
 
+TEST("nobody drives and fires in the same turn by climbing out and in again") {
+    for (const bool hasDriven : {true, false}) {
+        Yard yard;
+        yard.ally.x = 100;
+        CHECK(yard.getIn(yard.driver, DRIVER));
+        yard.battle.turn++; // a round later
+        yard.vehicle.acted = yard.battle.turn;
+        refresh(yard.vehicle);
+        if (hasDriven) CHECK(yard.drive(40));
+        const int id = findPerson(yard.battle, 1)->id;
+        CHECK(applyOrder(yard.battle, order::GetOut{yard.vehicle.id, id, {yard.vehicle.x, yard.vehicle.z + 10}}));
+        CHECK((findUnit(yard.battle, id)->points == 0) == hasDriven);
+        CHECK(yard.getIn(*findUnit(yard.battle, id), GUNNER) != hasDriven);
+    }
+}
+
 TEST("a casualty and a prisoner ride along, and come out again") {
     Yard yard;
     yard.ally.x = 100;
@@ -255,6 +271,22 @@ TEST("a hit that comes through hurts somebody inside, who stays in there as a ca
     CHECK(hurt == 40 && down > 10 && down < 40);
 }
 
+TEST("when the only one inside is hit at the wheel, the casualty behind him has come as far as the vehicle") {
+    int stopped = 0;
+    for (std::uint32_t seed = 0; seed < 40; seed++) {
+        Yard yard;
+        CHECK(yard.getIn(yard.driver, DRIVER));
+        refresh(yard.vehicle);
+        yard.battle.casualties.push_back(lying(50, yard.vehicle));
+        yard.battle.rng = seed;
+        yard.drive(40);
+        if (!isOnField(yard.battle, yard.vehicle)) continue;
+        stopped += yard.vehicle.isParked && gap(yard.vehicle, yard.at) > 1;
+        for (const Casualty& casualty : yard.battle.casualties) CHECK(gap(casualty, yard.vehicle) < 1);
+    }
+    CHECK(stopped > 0);
+}
+
 TEST("what comes in from the front hits the crew and not whoever sits behind it") {
     for (std::uint32_t seed = 0; seed < 20; seed++) {
         Yard yard;
@@ -348,6 +380,28 @@ TEST("whoever drives off the map in it has left, with everybody inside") {
     letOut(yard.battle);
     CHECK(haveLeft(yard.battle) && yard.battle.away.size() == 1 && takenVehicles(yard.battle).size() == 1);
     CHECK(fateOf(yard.battle, 1) == Fate::Unhurt && fateOf(yard.battle, 2) == Fate::Unhurt && yard.battle.casualties[0].isSafe);
+}
+
+TEST("a vehicle that nobody drives leaves the map with nobody") {
+    for (const bool isBroken : {false, true}) {
+        Yard yard;
+        CHECK(yard.getIn(yard.driver, isBroken ? DRIVER : GUNNER));
+        yard.vehicle.faults[Fault::Drive] = isBroken;
+        yard.battle.plan = Plan{};
+        yard.battle.plan->leaveFrom = 1;
+        yard.vehicle.z = MH - 5;
+        letOut(yard.battle);
+        CHECK(yard.battle.away.empty());
+    }
+}
+
+TEST("a medic in a vehicle is still there, so no leader sets up a collection point in his place") {
+    Yard yard;
+    yard.gunner.leads = true;
+    yard.driver.kind = KindId::UaMedic;
+    yard.enemy.x = 100;
+    CHECK(whyNoCollectionPoint(yard.battle, yard.gunner) == Refusal::NeedsMedic);
+    CHECK(yard.getIn(yard.driver) && whyNoCollectionPoint(yard.battle, yard.gunner) == Refusal::NeedsMedic);
 }
 
 TEST("an empty vehicle that was left behind keeps nobody on the field") {
