@@ -16,8 +16,6 @@ constexpr double BOTH_SIDES = 1.75;    // radians between two of ours, as he see
 constexpr std::array<int, 6> REASONS = {2, 2, 3, 4, 5, 6}; // that he needs, by rank from conscripts to the elite
 constexpr double CHANCE = .4, FOR_EACH_MORE = .2;
 
-double bearing(Point from, Point to) { return math::atan2(to.x - from.x, from.z - to.z); }
-
 /** Has he nothing left to fire from a distance? */
 bool isOutOfAmmo(const Unit& unit) {
     const std::vector<const Weapon*> weapons = weaponsOf(unit);
@@ -35,7 +33,7 @@ std::vector<const Unit*> captorsOf(const Battle& battle, const Unit& unit) {
 
 bool isBetween(const Unit& unit, const std::vector<const Unit*>& captors) {
     return std::ranges::any_of(captors, [&](const Unit* one) {
-        return std::ranges::any_of(captors, [&](const Unit* other) { return std::abs(std::remainder(bearing(unit, *one) - bearing(unit, *other), 2 * math::HALF_TURN)) >= BOTH_SIDES; });
+        return std::ranges::any_of(captors, [&](const Unit* other) { return std::abs(std::remainder(directionTo(unit, *one) - directionTo(unit, *other), 2 * math::HALF_TURN)) >= BOTH_SIDES; });
     });
 }
 
@@ -68,7 +66,7 @@ bool hasCompany(const Battle& battle, const Unit& unit) {
 /** Chance that he puts his hands up now. */
 double despairOf(const Battle& battle, const Unit& unit) {
     const std::vector<const Unit*> captors = captorsOf(battle, unit);
-    if (captors.empty()) return 0;
+    if (captors.empty() || isAmongHisOwn(battle, unit)) return 0;
     const Group group = groupOf(battle, unit);
     const int reasons = (group.left <= group.came * (1 - BROKEN)) + !group.isLed + unit.isHurt + isOutOfAmmo(unit) + !hasCompany(battle, unit) + isPinned(unit) + isBetween(unit, captors);
     const int more = reasons - REASONS.at(static_cast<std::size_t>(unit.skill - CONSCRIPT));

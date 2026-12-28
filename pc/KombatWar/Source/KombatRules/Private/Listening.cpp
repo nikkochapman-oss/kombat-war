@@ -31,8 +31,6 @@ const Unit* listenerTo(const Battle& battle, int side, const UnitKind& drone, Po
     return best;
 }
 
-double directionTo(Point from, Point to) { return math::atan2(to.x - from.x, from.z - to.z); }
-
 /** By how much he is wrong about the direction, -1 to 1. It takes no dice, so that nothing else in a battle depends on who listens. */
 double mistakeOf(const Unit& listener, int drone) { return (listener.id * 37 + drone * 61) % 21 / 10.0 - 1; }
 
@@ -43,6 +41,8 @@ bool canFind(const Unit& unit, Point piece) {
 }
 
 } // namespace
+
+double directionTo(Point from, Point to) { return math::atan2(to.x - from.x, from.z - to.z); }
 
 std::vector<Heard> heardBy(const Battle& battle, int side) {
     constexpr double EIGHTH = math::HALF_TURN / 4;

@@ -91,6 +91,15 @@ TEST("he needs somebody in front of him to give up to: not far away and not pinn
     CHECK(corner.givesUp() == 0);
 }
 
+TEST("nobody gives up while one of his own is nearer to him than we are, since they would only take him away") {
+    Corner corner;
+    corner.man.follows = 999;
+    corner.man.isHurt = true;
+    CHECK(corner.givesUp() == 0);
+    corner.ours.x = corner.man.x - 5;
+    CHECK(corner.givesUp() > 0);
+}
+
 TEST("nor does he do it for somebody who does not see him, such as behind a house") {
     Corner corner;
     corner.breakIt();
@@ -103,6 +112,7 @@ TEST("nor does he do it for somebody who does not see him, such as behind a hous
 
 TEST("those of his group who are still on their way are no loss, but those who should have come are") {
     Corner corner;
+    corner.ours.x = corner.man.x - 5;
     corner.man.isHurt = true;
     corner.battle.turn = 2;
     corner.battle.plan->waves = {{3, {4, corner.battle.plan->forces[1].front()}}};

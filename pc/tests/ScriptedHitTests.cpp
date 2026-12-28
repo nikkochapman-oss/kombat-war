@@ -82,7 +82,7 @@ TEST("whoever has fired is an enemy like any other: in sight, armed, and without
     CHECK(shooter && shooter->side == 1 && !shooter->crew.empty() && seen(battle, 0, *shooter) && shooter->loud && !shooter->snap && battle.units.size() == 5);
 }
 
-TEST("nobody has won while the hit is to come or its shooter is still at his window") {
+TEST("nobody has won while the hit is to come, its shooter is still at his window or the man bleeds") {
     Battle battle = firstMorning(1);
     battle.plan->breaksAt = .5;
     Action action;
@@ -94,7 +94,25 @@ TEST("nobody has won while the hit is to come or its shooter is still at his win
     CHECK(!battle.over && battle.shooter);
     destroy(battle, *findUnit(battle, battle.shooter), action);
     checkVictory(battle);
-    CHECK(battle.over && battle.over->winner == 0);
+    CHECK(!battle.over);
+    Battle neglected = battle;
+    playTo(neglected, 5);
+    CHECK(!neglected.over);
+    playTo(neglected, 6);
+    CHECK(neglected.over && neglected.over->winner == 0 && fateOf(neglected, 3) == Fate::Dead); // nobody has gone to him
+    Unit& medic = *std::ranges::find(battle.units, KindId::UaMedic, &Unit::kind);
+    static_cast<Point&>(medic) = battle.casualties[0];
+    CHECK(applyOrder(battle, order::Treat{medic.id, battle.casualties[0].id}));
+    CHECK(battle.over && battle.over->winner == 0 && fateOf(battle, 3) == Fate::SeriousWound);
+}
+
+TEST("beaten enemies also go in the round in which the hit comes") {
+    Battle battle = firstMorning(1);
+    battle.plan->breaksAt = .5;
+    battle.plan->forces[1].resize(3, battle.plan->forces[1].front());
+    std::ranges::find(battle.units, 1, &Unit::side)->z = 20;
+    playTo(battle, 2);
+    CHECK(battle.shooter && std::ranges::count(battle.units, 1, &Unit::side) == 1);
 }
 
 TEST("it rolls no dice") {

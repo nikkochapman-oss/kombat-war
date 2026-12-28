@@ -26,8 +26,10 @@ const PlannedUnit& windowOn(const Battle& battle, const Unit& victim) {
 
 bool isHitOpen(const Battle& battle) {
     if (!battle.plan || !battle.plan->scriptedHit) return false;
+    const auto& [round, uid, windows] = *battle.plan->scriptedHit;
     const Unit* shooter = findUnit(battle, battle.shooter);
-    return battle.turn < battle.plan->scriptedHit->round || (shooter && isFighting(*shooter));
+    const auto victim = std::ranges::find(battle.casualties, uid, &Casualty::uid);
+    return battle.turn < round || (shooter && isFighting(*shooter)) || (victim != battle.casualties.end() && isBleeding(*victim));
 }
 
 void strikeAsWritten(Battle& battle, Outcome& outcome) {
@@ -37,7 +39,7 @@ void strikeAsWritten(Battle& battle, Outcome& outcome) {
     Unit& shooter = addPlanned(battle, 1, windowOn(battle, *victim));
     battle.shooter = shooter.id;
     shooter.posture = Posture::Crouch;
-    shooter.face = shooter.aim = math::atan2(victim->x - shooter.x, shooter.z - victim->z);
+    shooter.face = shooter.aim = directionTo(shooter, *victim);
     shooter.loud = true;
     shooter.snap = false; // this was his burst, so there is one turn in which to reach the man
     nameCrews(battle);

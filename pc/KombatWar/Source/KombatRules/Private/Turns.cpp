@@ -120,9 +120,9 @@ void endRound(Battle& battle, Outcome& outcome) {
     fetchPrisoners(battle, outcome);
     destroyByHand(battle, outcome);
     letOut(battle);
-    letBeatenGo(battle);
     bleed(battle, outcome);
     strikeAsWritten(battle, outcome);
+    letBeatenGo(battle);
     for (Smoke& cloud : battle.smokes) cloud.rounds--;
     std::erase_if(battle.smokes, [](const Smoke& cloud) { return cloud.rounds <= 0; });
     const auto isHolding = [&](int side) {

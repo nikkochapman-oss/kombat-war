@@ -173,6 +173,8 @@ void die(Battle& battle, Casualty& casualty);
 void bringAlong(Battle& battle, Unit& unit, Action& action);
 /** Somebody of ours has brought a casualty to a collection point, or off the map. */
 void noteRescue(Battle& battle, const Unit& unit, const Casualty& casualty);
+/** Will he die unless somebody helps him? */
+bool isBleeding(const Casualty& casualty);
 /** A round has gone by for everybody who is bleeding. */
 void bleed(Battle& battle, Outcome& outcome);
 Area areaOf(const Battle& battle);
@@ -192,6 +194,8 @@ void tell(Action& action, event::Aid::Kind what, const Casualty& casualty, int b
 
 /** Once the player's side has had its turn: enemies who see no way out put their hands up, see Surrender.cpp. */
 void loseHope(Battle& battle, Outcome& outcome);
+/** Is the nearest armed man beside him one of his own? Then he does not give up, and if he has, they take him away. */
+bool isAmongHisOwn(const Battle& battle, const Unit& unit);
 /** A soldier puts his hands up. */
 void giveUp(Battle& battle, Unit& unit, Action& action);
 std::optional<Outcome> doCapture(Battle& battle, Unit& unit, Unit& prisoner);
@@ -234,7 +238,7 @@ void climbOut(Battle& battle, Unit& vehicle, Action& action);
 
 /** At the start of a round: the hit that the plan lays down, if this is the one. */
 void strikeAsWritten(Battle& battle, Outcome& outcome);
-/** Is it still to come, or is whoever fired it still at his window? Until neither is so the enemy does not fall back, and nobody has won. */
+/** Is it still to come, is whoever fired it still at his window, or does the man still bleed? Until then nobody has won, even if the enemy is beaten. */
 bool isHitOpen(const Battle& battle);
 
 // ── Pairs.cpp ──
@@ -326,6 +330,8 @@ void loseDrones(Battle& battle, Outcome& outcome);
 
 // ── Listening.cpp ──
 
+/** In radians, clockwise from up the map. */
+double directionTo(Point from, Point to);
 /** A drone has taken off. Whoever of the other side hears it knows the direction. */
 void hearLaunch(Battle& battle, const Unit& team, const Unit& drone);
 /** A drone has ended here. If it hung on a fibre, that lies on the ground from now on. */

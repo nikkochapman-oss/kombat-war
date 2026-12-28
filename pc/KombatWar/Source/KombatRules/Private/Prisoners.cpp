@@ -35,16 +35,6 @@ Point backAlong(const std::vector<Point>& path, double metres) {
     return path.front();
 }
 
-/** Is the nearest armed man one of his own? */
-bool isAmongHisOwn(const Battle& battle, const Unit& prisoner) {
-    const Unit* nearest = nullptr;
-    for (const Unit& unit : battle.units) {
-        if (!isSoldier(unit) || !isFighting(unit) || gap(unit, prisoner) > FETCHED_WITHIN) continue;
-        if (!nearest || gap(unit, prisoner) < gap(*nearest, prisoner)) nearest = &unit;
-    }
-    return nearest && nearest->side == prisoner.side;
-}
-
 } // namespace
 
 const Unit* guardOf(const Battle& battle, const Unit& prisoner) {
@@ -55,6 +45,15 @@ const Unit* guardOf(const Battle& battle, const Unit& prisoner) {
 bool isHeld(const Battle& battle, const Unit& prisoner) {
     const auto holds = [&](const CollectionPoint& point) { return (point.isRear || !battle.over) && gap(point, prisoner) < COLLECTED_WITHIN; }; // a forward point is lost with the field
     return prisoner.hasGivenUp && prisoner.side != 0 && std::ranges::any_of(battle.collectionPoints, holds);
+}
+
+bool isAmongHisOwn(const Battle& battle, const Unit& unit) {
+    const Unit* nearest = nullptr;
+    for (const Unit& other : battle.units) {
+        if (other.id == unit.id || !isSoldier(other) || !isFighting(other) || gap(other, unit) > FETCHED_WITHIN) continue;
+        if (!nearest || gap(other, unit) < gap(*nearest, unit)) nearest = &other;
+    }
+    return nearest && nearest->side == unit.side;
 }
 
 void giveUp(Battle& battle, Unit& unit, Action& action) {

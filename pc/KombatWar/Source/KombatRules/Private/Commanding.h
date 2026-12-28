@@ -88,7 +88,7 @@ Point groundToWatch(const Situation& now, const Unit& unit);
 
 /** Best place within reach. Nothing if nowhere is clearly better than where the unit stands. */
 std::optional<Point> pickSpot(const Situation& now, Unit& unit, const Reach& reach);
-/** The next stretch towards a goal that lies behind something, such as a house: no place within reach is nearer to it. Only for soldiers of a band whom nobody threatens. */
+/** The next stretch towards a goal that lies behind something, such as a house: or a vehicle off the road in the mud, which finds hardly any place within its reach. Only for a band whom nobody threatens. */
 std::optional<Point> wayRound(const Situation& now, const Unit& unit, const Wish& wish);
 
 // ── Screens.cpp ──

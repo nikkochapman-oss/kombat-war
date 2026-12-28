@@ -585,6 +585,21 @@ TEST("whoever stands behind a house finds the way round it") {
     CHECK(next && flood(battle, man, man.left).cost[cellAt(*next)] <= man.left);
 }
 
+TEST("a vehicle that arrives on soft ground in the rain does not stand still, but gets to the road and on to the village") {
+    Battle battle = newTestBattle(mapOf(MapId::Village), TestMission::FirstMorning, 1);
+    battle.conditions.weather = district::Weather::RainAndWind;
+    Commander enemy;
+    std::vector<double> way;
+    while (!battle.over && battle.turn < 5) {
+        applyOrder(battle, order::End{});
+        while (battle.side == 1 && enemy.step(battle)) continue;
+        applyOrder(battle, order::End{});
+        const auto vehicle = std::ranges::find(battle.units, KindId::Btr, &Unit::kind);
+        if (vehicle != battle.units.end()) way.push_back(vehicle->z);
+    }
+    CHECK(way.size() == 4 && way.back() > way.front() + 60);
+}
+
 // ── What the computer may know ──
 
 TEST("the computer does the same wherever an enemy is whom it has never seen") {
