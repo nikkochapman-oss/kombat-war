@@ -1,5 +1,33 @@
 # Kombat-War Patch Notes
 
+## [January 2027] — v1.4
+### New Cards
+Deck is now 40 unique cards (27 RU, 11 UA, 2 BOTH).
+- **IRIS-T SLM** (Medium-Range Air Defense, UA) — German SAM battery; backbone of Ukrainian city air defense.
+  - Specs: ~40 km range, ~20 km altitude, 8 missiles/launcher. Image URL: pending manual sourcing
+- **Geran-3** (Jet-Powered Kamikaze Drone, RU) — jet version of Geran-2.
+  - Specs: ~300–370 km/h, up to ~1,000 km (Ukrainian intel; other reports higher). Image URL: pending manual sourcing
+- **F-16AM Fighting Falcon** (Multirole Fighter, UA) — first Western fighter in Ukrainian service (2024).
+  - Specs: Mach 2, AIM-120/AIM-9, 20mm cannon. Image URL: pending manual sourcing
+- **FP-5 Flamingo** (Long-Range Cruise Missile, UA) — domestic missile; range (~3,000 km) and ~1 t warhead are manufacturer claims.
+  - Specs: subsonic, GNSS+INS. Image URL: pending manual sourcing
+### Improvements (from Critic Feedback)
+- **Colonel Kovacs**: factual fixes — T-72B3M "1970s"; T-64BV "first" Ukrainian-designed tank, ~42 t; T-90M NATO name and Nakidka removed; Zircon lore (Feb 2024, land-based) and FP 100→88; Kinzhal FP 98→85; Kh-101 lore and range (~2,500–2,800 km); TB2 "loiters", unsupported claims and citation replaced; Neptune warhead/range/"largest Russian warship", RNG 88→82; HIMARS GMLRS range; Magura V5 "remote-piloted", quote and "single-handedly" removed; Pantsir ~20 t; Su-34 ceiling 15,000 m; Iskander weight labelled as missile; Tornado-S chassis/weight corrected; FAB-500 range 40–60 km; Supercam range ~120 km; FPV Fiber-Optic and Ghoul warhead specs made plausible; Baba Yaga unverified claims and 60 km range removed; Yasen-M lore notes no confirmed strikes on Ukraine.
+- **WarHammer**: SAM DEF lowered below tanks (S-400 94→58, S-350 85→55, Pantsir 88→50); RNG harmonised for Orlan-10/Supercam/Tornado-S/FAB-500/Baba Yaga. 4 new cards rebalance toward UA.
+- **Casual Cleo**: added one-line "How to play" hint with DEF/TECH definitions; "RESOLVE TIEBREAK" → "RESOLVE WAR (TIE)"; "CLASSIFIED DOSSIER" → "FIELD GUIDE".
+- **UX Vera**: mobile card description unclamped (up to ~6 lines, scrollable); Selector stat rows min-height 44px; prefers-reduced-motion for pulsing hints.
+### Deferred Images
+- **IRIS-T SLM, Geran-3, F-16AM Fighting Falcon, FP-5 Flamingo**: no verified photo — commons.wikimedia.org is blocked by this session's network policy, so URLs could not be verified. PENDING_IMAGES.json is empty.
+### Skipped Feedback
+- lore/detail field split, renderCard/renderDossierDetail changes: outside permitted scope (card data only).
+- Win/loss modal colours, Wars rule changes, AI stat reveal, COST stat, Classic-as-default, rank re-derivation: game-logic changes.
+- Corrupt Neptune image, Magura photo, `assets/` files for 10 cards, conditional loading of 13 MB assets-mobile.js: need image download/binary changes outside scope (assets-mobile.js is handled by the Action). Replace-by-URL not possible this run.
+- Full log-scaled SPD/RNG normalisation, citation audit (page numbers in older cards), Leopard 2A6/Caesar/NASAMS/Sting roster additions: too large for this run.
+### Known Issues
+- New cards show type-fallback images until photos are sourced.
+- Neptune image in assets-mobile.js is still an HTML page, not a JPEG.
+- 40 cards × 2 = 80 in deck; 26 per player dealt.
+
 ## [August 2026] — v1.3
 
 ### New Cards (5 assets added)
