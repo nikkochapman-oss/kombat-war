@@ -1520,10 +1520,11 @@ body {
     .card-badge { font-size: 0.75rem; }
     .card-img-container { height: 130px; }
     .card-image { filter: sepia(0.35) contrast(1.1) brightness(1.05); }
-    .card-description { height: 38px; font-size: 0.75rem; }
+    .card-description { height: auto; min-height: 38px; max-height: 92px; overflow-y: auto; -webkit-line-clamp: 6; font-size: 0.75rem; }
     .card-stats-list { gap: 3px; padding: 5px 8px; }
     .card-stat-row { font-size: 0.67rem; padding: 2px 4px; }
     .interactive-card .card-stat-row {
+        min-height: 44px;
         border: 1px solid hsla(var(--color-primary), 0.25);
         border-radius: 3px;
     }
@@ -1584,4 +1585,21 @@ body {
     }
 
     .modal-content h2 { font-size: 1.4rem; }
+}
+
+/* Accessibility: respect reduced-motion preference (pulsing tap hints) */
+@media (prefers-reduced-motion: reduce) {
+    .needs-selection .card-stat-row,
+    .tap-stat-hint { animation: none; }
+}
+
+/* Onboarding hint shown under the arena banner */
+.how-to-play-hint {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    text-align: center;
+    color: hsl(var(--color-text-dim));
+    padding: 4px 12px;
+    max-width: 520px;
+    margin: 4px auto 0;
 }

@@ -8,7 +8,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Tactical Reconnaissance UAV",
         description: "Russia's primary battlefield spy drone — it circles at altitude above Ukrainian positions, filming troop movements and calling in artillery strikes. Composite-body reconnaissance drone operating as the primary target acquisition workhorse of tactical artillery batteries, deploying day/night thermal camera payload bays.",
-        stats: { fp: 25, def: 20, spd: 45, rng: 75, tec: 70 },
+        stats: { fp: 25, def: 20, spd: 45, rng: 70, tec: 70 },
         nato: "N/A",
         specs: { weight: "15 kg", speed: "150 km/h", ceiling: "5,000 m", launch: "Catapult" },
         citation: "IISS Military Balance 2024, VKS Reconnaissance Drone Systems, p. 198"
@@ -19,9 +19,9 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "High-Resolution Mapping UAV",
         description: "A small Russian surveillance drone that silently photographs enemy positions and transmits the footage to artillery units below. Advanced tactical surveillance drone used for high-fidelity battlefield intelligence gathering, digital mapping, and real-time artillery fire adjustment.",
-        stats: { fp: 20, def: 22, spd: 40, rng: 80, tec: 75 },
+        stats: { fp: 20, def: 22, spd: 40, rng: 70, tec: 75 },
         nato: "N/A",
-        specs: { weight: "11.5 kg", endurance: "4.5 hours", speed: "120 km/h", range: "240 km" },
+        specs: { weight: "11.5 kg", endurance: "4.5 hours", speed: "120 km/h", range: "~120 km (datalink)" },
         citation: "Jane's Intelligence Review — UAV Surveillance Platforms in Eastern Ukraine, Jan 2024"
     },
     {
@@ -73,10 +73,10 @@ const MILITARY_ASSETS = [
         name: "FPV Fiber-Optic Drone",
         country: "BOTH",
         type: "Tactically Modified Strike Drone",
-        description: "A first-person-view attack drone guided by a physical fiber-optic cable instead of radio signals, making it completely immune to electronic jamming — one of the most innovative adaptations of the Ukraine war. Innovative wire-guided strike drone employing physical fiber-optic cabling, rendering it completely immune to active electronic warfare (EW) jamming systems.",
+        description: "A first-person-view attack drone guided by a physical fiber-optic cable instead of radio signals, making it immune to radio jamming (though the cable can snag and limits its reach) — one of the most innovative adaptations of the Ukraine war. Innovative wire-guided strike drone employing physical fiber-optic cabling, rendering it immune to radio-frequency jamming; range is limited by the spool of cable it carries.",
         stats: { fp: 78, def: 10, spd: 92, rng: 30, tec: 90 },
         nato: "N/A",
-        specs: { weight: "1.8 kg", armaments: "PG-7VL Shaped HEAT Charge", speed: "120 km/h", guidance: "Fiber-Optic Wire" },
+        specs: { weight: "1.8 kg", armaments: "~1 kg shaped charge (typical)", speed: "120 km/h", guidance: "Fiber-Optic Wire" },
         citation: "Jane's Defence Weekly — Tactical Field Modifications in the Ukraine Theater, Nov 2024"
     },
     {
@@ -84,10 +84,10 @@ const MILITARY_ASSETS = [
         name: "FPV Ghoul (Upyr)",
         country: "RU",
         type: "Wireless Strike Quadcopter",
-        description: "A cheap Russian first-person-view attack drone carrying a rocket-grenade explosive, flown by a pilot wearing goggles — deployed by the thousands to destroy Ukrainian infantry and light vehicles at close range. Prominent tactical strike quadcopter carrying high-explosive RPG warheads, deploying dynamic frequency-hopping channels to bypass local electronic defense grids.",
+        description: "A cheap first-person-view attack drone of the kind Russia fields by the thousands — carrying a small explosive charge and flown by a pilot wearing goggles. 'Ghoul' is a nickname for this style of drone, not one precisely documented model; these drones are used to destroy infantry and light vehicles at close range. Tactical strike quadcopter carrying a small high-explosive charge, deploying dynamic frequency-hopping channels to bypass local electronic defense grids.",
         stats: { fp: 74, def: 8, spd: 85, rng: 25, tec: 78 },
         nato: "N/A",
-        specs: { weight: "1.5 kg", warhead: "PG-7VS Rocket Grenade", speed: "100 km/h", range: "12 km" },
+        specs: { weight: "1.5 kg", warhead: "~1 kg improvised charge (typical)", speed: "100 km/h", range: "12 km" },
         citation: "RUSI Drone Warfare Analysis — FPV Quadcopter Operations, Feb 2024"
     },
     {
@@ -117,7 +117,7 @@ const MILITARY_ASSETS = [
         name: "T-72B3M",
         country: "RU",
         type: "Modernized Main Battle Tank",
-        description: "Russia's most common main battle tank in Ukraine — a heavily upgraded 1960s Soviet design fitted with digital sights, explosive reactive armor panels that deflect anti-tank missiles, and a more powerful engine. The primary battle tank of Russian armored formations, upgraded with advanced Sosna-U thermal sights, Relikt reactive armor, and a 1130hp diesel engine.",
+        description: "Russia's most common main battle tank in Ukraine — a heavily upgraded 1970s Soviet design fitted with digital sights, explosive reactive armor panels that deflect anti-tank missiles, and a more powerful engine. The primary battle tank of Russian armored formations, upgraded with advanced Sosna-U thermal sights, Relikt reactive armor, and a 1130hp diesel engine.",
         stats: { fp: 82, def: 80, spd: 60, rng: 55, tec: 75 },
         nato: "T-72B3M",
         specs: { weight: "46 tons", armaments: "125mm 2A46M-5 Gun", armor: "Relikt ERA & Cage Slat", crew: "3 (Autoloaded)" },
@@ -161,9 +161,9 @@ const MILITARY_ASSETS = [
         name: "T-90M 'Proryv'",
         country: "RU",
         type: "Advanced Main Battle Tank",
-        description: "Russia's most advanced active battle tank — featuring explosive reactive armor, a thermal-stealth coating called Nakidka that hides it from infrared cameras, and a digital fire control system. Deeply modernized armored platform outfitted with modular Relikt explosive reactive armor, the Kalina automated combat fire control matrix, and Nakidka thermal stealth coating.",
+        description: "Russia's most advanced active battle tank — featuring explosive reactive armor, the Kalina digital fire control system, and a thermal sight for night fighting. Deeply modernized armored platform outfitted with modular Relikt explosive reactive armor, the Kalina automated combat fire control matrix.",
         stats: { fp: 88, def: 90, spd: 60, rng: 58, tec: 85 },
-        nato: "Vladimir-M",
+        nato: "No NATO name (informal: 'Vladimir')",
         specs: { weight: "48 tons", armaments: "125mm 2A46M-5 Gun", armor: "Relikt ERA & Slat Shields", crew: "3 (Autoloaded)" },
         citation: "IISS Military Balance 2024, Ground Armoured Systems, p. 195"
     },
@@ -184,7 +184,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Medium-Range SAM System",
         description: "A modern Russian air defense system that tracks and fires at dozens of incoming drones and missiles simultaneously using an active radar — protecting Russian formations from Ukrainian long-range strikes. Modern point defense battery utilizing highly agile interceptor missiles and active AESA radar guidance to counter low-altitude saturated drone and cruise missile attacks.",
-        stats: { fp: 85, def: 85, spd: 50, rng: 88, tec: 92 },
+        stats: { fp: 85, def: 55, spd: 50, rng: 88, tec: 92 },
         nato: "No NATO reporting name assigned",
         specs: { missiles: "9M96E2 active radar", speed: "Mach 5.1", range: "120 km", tracking: "AESA Radar" },
         citation: "RUSI Tactical Anti-Access/Area-Denial (A2/AD) Network Review, 2024"
@@ -195,9 +195,9 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Short-Range SAM & AAA System",
         description: "A Russian air defense vehicle combining radar-guided missiles and twin autocannons on a single truck — designed to shoot down drones and low-flying missiles, though dozens have been destroyed by Ukrainian drone strikes. Self-propelled truck-mounted air defense system integrating twin 30mm automatic autocannons and 12 command-guided radar-intercept missiles for drone and missile shielding.",
-        stats: { fp: 82, def: 88, spd: 60, rng: 70, tec: 90 },
+        stats: { fp: 82, def: 50, spd: 60, rng: 70, tec: 90 },
         nato: "SA-22 Greyhound",
-        specs: { weight: "30 tons", armaments: "Twin 30mm Guns & 12 SAMs", range: "20 km (Missile), 4 km (Gun)", tracking: "Dual-band Target Radar" },
+        specs: { weight: "~20 tons", armaments: "Twin 30mm Guns & 12 SAMs", range: "20 km (Missile), 4 km (Gun)", tracking: "Dual-band Target Radar" },
         citation: "Jane's Land-Based Air Defence Systems — Point Protection units, 2023-2024"
     },
     {
@@ -216,7 +216,7 @@ const MILITARY_ASSETS = [
         name: "Yasen-M (K-561 Kazan)",
         country: "RU",
         type: "Nuclear Cruise Missile Submarine",
-        description: "Russia's most advanced nuclear-powered attack submarine — K-561 Kazan — capable of firing cruise missiles at targets over 1,500 km away while remaining submerged and nearly undetectable, representing a strategic-level threat to European infrastructure. Highly silent 4th-generation nuclear-powered cruise missile submarine (NATO: Graney-M) optimized for deep-sea standalone stealth patrol and firing long-range Kalibr cruise missiles.",
+        description: "Russia's most advanced nuclear-powered attack submarine — K-561 Kazan — not confirmed to have fired at Ukraine, but a strategic threat to NATO and Ukraine's allies, capable of firing cruise missiles at targets over 1,500 km away while remaining submerged and nearly undetectable, representing a strategic-level threat to European infrastructure. Highly silent 4th-generation nuclear-powered cruise missile submarine (NATO: Graney-M) optimized for deep-sea standalone stealth patrol and firing long-range Kalibr cruise missiles.",
         stats: { fp: 94, def: 88, spd: 72, rng: 90, tec: 92 },
         nato: "Graney-M",
         specs: { displacement: "13,800 tons", armaments: "Kalibr Cruise Missiles (Zircon integration planned)", speed: "28 knots", crew: "64 submariners" },
@@ -230,7 +230,7 @@ const MILITARY_ASSETS = [
         description: "Russia's most feared surface-to-surface missile system — a mobile launcher that fires two precision ballistic missiles at near-hypersonic speed, used hundreds of times against Ukrainian cities, power plants, and command posts. High-mobility road ballistic system deploying two 9M723 maneuvering missiles to execute precision standoff strikes against critical infrastructure.",
         stats: { fp: 95, def: 40, spd: 90, rng: 92, tec: 90 },
         nato: "SS-26 Stone",
-        specs: { weight: "3.8 tons", payload: "480 kg Warhead", speed: "Mach 5.9", range: "500 km (declared); ~700–800 km (assessed)" },
+        specs: { weight: "Missile 3.8 t (launcher ~40 t)", payload: "480 kg Warhead", speed: "Mach 5.9", range: "500 km (declared); ~700–800 km (assessed)" },
         citation: "CSIS Missile Defense Project — Tactical Ballistic Missile Threat Profiles, 2024"
     },
     {
@@ -241,7 +241,7 @@ const MILITARY_ASSETS = [
         description: "Russia's main strike jet in Ukraine — a side-by-side two-seat fighter-bomber that drops satellite-guided glide bombs from beyond Ukrainian air defense range, causing massive destruction to front-line fortifications. Heavy twin-engine tactical fighter-bomber featuring a side-by-side cockpit layout, extensively deployed to launch UMPK satellite-guided precision glide bombs.",
         stats: { fp: 92, def: 68, spd: 88, rng: 80, tec: 86 },
         nato: "Fullback",
-        specs: { weight: "45.1 tons max", speed: "1,900 km/h (Mach 1.8)", payload: "8,000 kg including glide bombs", ceiling: "17,000 m" },
+        specs: { weight: "45.1 tons max", speed: "1,900 km/h (Mach 1.8)", payload: "8,000 kg including glide bombs", ceiling: "15,000 m" },
         citation: "Jane's All the World's Aircraft — Tactical Strike Aviation Assets, 2024"
     },
     {
@@ -250,7 +250,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Layered Long-Range SAM battery",
         description: "Russia's most powerful air defense system, capable of shooting down aircraft and missiles up to 400 km away — its presence in occupied Ukraine severely restricts Ukrainian Air Force operations across contested airspace. Layered mobile surface-to-air missile system utilizing advanced long-range surveillance radar arrays to engage aircraft and theater-range missiles.",
-        stats: { fp: 92, def: 94, spd: 45, rng: 96, tec: 95 },
+        stats: { fp: 92, def: 58, spd: 45, rng: 96, tec: 95 },
         nato: "SA-21 Growler",
         specs: { missiles: "40N6E extreme-range", range: "400 km", radar: "48Ya6 Podlet-K1", ceiling: "30,000 m" },
         citation: "RUSI Tactical Air Defence and EW Systems Analysis, 2023"
@@ -261,9 +261,9 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Upgraded Precision MLRS Launcher",
         description: "Russia's most accurate rocket artillery system, firing satellite-guided 300mm rockets that can precisely strike individual buildings from 120 km away — far beyond the range of most Ukrainian counter-battery defenses. Modernized heavy 300mm multiple rocket launcher deploying GLONASS satellite-guided projectiles to execute deep counter-battery precision fire missions.",
-        stats: { fp: 94, def: 42, spd: 65, rng: 88, tec: 85 },
+        stats: { fp: 94, def: 42, spd: 65, rng: 70, tec: 85 },
         nato: "Tornado-S",
-        specs: { weight: "43.7 tons", rocket: "300mm guided projectiles", range: "120 km", chassis: "MAZ-79111 8x8 Truck" },
+        specs: { rocket: "300mm guided projectiles", range: "~120 km", chassis: "KamAZ 8x8 Truck" },
         citation: "IISS Military Balance 2024, Ground Rocket Artillery, p. 194"
     },
     {
@@ -271,8 +271,8 @@ const MILITARY_ASSETS = [
         name: "Zircon (Tsirkon)",
         country: "RU",
         type: "Hypersonic Cruise Missile",
-        description: "Russia claims this scramjet-powered cruise missile reaches Mach 9 — nine times the speed of sound; Western analysts assess Mach 4–6 terminal speed. Russia has fired Zircons against Ukrainian infrastructure from Black Sea warships since late 2024. Scramjet-powered maneuvering cruise missile designed to neutralize naval and land targets at extreme speed.",
-        stats: { fp: 100, def: 42, spd: 100, rng: 95, tec: 98 },
+        description: "Russia claims this scramjet-powered cruise missile reaches Mach 9 — nine times the speed of sound; Western analysts assess Mach 4–6 terminal speed. Russia first used Zircons against Ukraine in early 2024 (Ukrainian officials reported a strike on Kyiv in February 2024), launched from land-based launchers. Scramjet-powered maneuvering cruise missile designed to neutralize naval and land targets at extreme speed.",
+        stats: { fp: 88, def: 42, spd: 100, rng: 95, tec: 98 },
         nato: "SS-N-33 Zircon",
         specs: { speed: "Mach 9 claimed (Western est. Mach 4–6)", payload: "350 kg Warhead", range: "1,000 km", propulsion: "Scramjet" },
         citation: "CSIS Missile Threat — Emerging Hypersonic Capabilities, 2024"
@@ -283,7 +283,7 @@ const MILITARY_ASSETS = [
         country: "RU",
         type: "Aero-ballistic Hypersonic Missile",
         description: "An air-launched missile dropped from a modified MiG-31K fighter. Russia claims it flies at Mach 10; Western analysts (RUSI, RAND) assess Mach 4–5 in its terminal phase. Ukraine successfully intercepted Kinzhal missiles using US-supplied Patriot air defense systems in May 2023. Air-launched ballistic missile executing maneuvering evasive dives at high terminal velocity.",
-        stats: { fp: 98, def: 42, spd: 100, rng: 98, tec: 96 },
+        stats: { fp: 85, def: 42, spd: 100, rng: 98, tec: 96 },
         nato: "AS-24 Killjoy",
         specs: { speed: "Mach 10 claimed (Western est. Mach 4–5)", launch: "MiG-31K Jet Interceptor", range: "2,000 km", warhead: "500 kg HE-Fragmentation" },
         citation: "CSIS Missile Threat — Kinzhal Ballistic Interceptor Missile Profile, 2024"
@@ -293,21 +293,21 @@ const MILITARY_ASSETS = [
         name: "Bayraktar TB2",
         country: "UA",
         type: "Medium-Altitude Long-Endurance Strike UAV",
-        description: "A Turkish-made armed drone flown by Ukraine that became a symbol of the war — it hovers up to 27 hours above the battlefield and fires precision-guided bombs at tanks, ships, and artillery below. In the early weeks of the 2022 invasion it destroyed hundreds of Russian vehicles and struck and damaged Russia's patrol boat Vasily Bykov during the Snake Island operation. Medium-altitude long-endurance unmanned combat aerial vehicle carrying four MAM-L/C laser-guided bombs, operated via encrypted datalink with electro-optical/infrared targeting.",
+        description: "A Turkish-made armed drone flown by Ukraine that became a symbol of the war — it loiters for up to 27 hours above the battlefield and fires precision-guided bombs at tanks, ships, and artillery below. In 2022 it helped destroy Russian Raptor patrol boats and air-defence systems, but Russia adapted its air defences and the TB2 has been far less effective since. Medium-altitude long-endurance unmanned combat aerial vehicle carrying four MAM-L/C laser-guided bombs, operated via encrypted datalink with electro-optical/infrared targeting.",
         stats: { fp: 62, def: 22, spd: 68, rng: 78, tec: 88 },
         nato: "N/A",
         specs: { weight: "650 kg MTOW", speed: "222 km/h", endurance: "27 hours", payload: "4× MAM-L/C guided bombs" },
-        citation: "Oryx Conflict Intelligence — Bayraktar TB2 Ukrainian Air Force Loss Inventory, 2024"
+        citation: "Bayraktar TB2 — Wikipedia (summarising Ukrainian MoD and Oryx-verified strike footage)"
     },
     {
         rank: 12,
         name: "HIMARS M142",
         country: "UA",
         type: "Precision Multiple Launch Rocket System",
-        description: "An American rocket artillery system mounted on a truck that fires GPS-guided rockets from 80–92 km away — far beyond Russian counter-battery range — and can relocate in minutes to avoid return fire. When Ukraine received HIMARS in summer 2022, it destroyed dozens of Russian ammunition depots that had supplied front-line artillery for months. Light wheeled precision multiple launch rocket system firing six GMLRS GPS-guided rockets (92 km) or one ATACMS ballistic missile (300 km+).",
+        description: "An American rocket artillery system mounted on a truck that fires GPS-guided rockets from about 70–84 km away (up to ~150 km with extended-range rockets) — far beyond Russian counter-battery range — and can relocate in minutes to avoid return fire. When Ukraine received HIMARS in summer 2022, it destroyed dozens of Russian ammunition depots that had supplied front-line artillery for months. Light wheeled precision multiple launch rocket system firing six GMLRS GPS-guided rockets (70–84 km) or one ATACMS ballistic missile (300 km+).",
         stats: { fp: 88, def: 42, spd: 78, rng: 85, tec: 92 },
         nato: "N/A",
-        specs: { weight: "16.2 tons combat", rockets: "6× GMLRS (92 km) or 1× ATACMS (300 km)", speed: "94 km/h road", crew: "3" },
+        specs: { weight: "16.2 tons combat", rockets: "6× GMLRS (70–84 km), GMLRS-ER (~150 km) or 1× ATACMS (300 km)", speed: "94 km/h road", crew: "3" },
         citation: "CSIS Missile Defense Project — M142 HIMARS in Ukraine: Strike Capability Assessment, 2024"
     },
     {
@@ -315,10 +315,10 @@ const MILITARY_ASSETS = [
         name: "R-360 Neptune",
         country: "UA",
         type: "Anti-Ship Cruise Missile",
-        description: "A Ukrainian-designed cruise missile that flies low over the sea to avoid radar detection — Ukraine fired two at the Moskva, Russia's Black Sea Fleet flagship, on 13 April 2022, sinking the largest warship destroyed in combat since World War II. Developed by Kyiv's Luch Design Bureau, the Neptune represents Ukraine's most consequential domestically-produced weapon of the war. Subsonic sea-skimming cruise missile using the ARGS-54 active radar seeker and inertial navigation for autonomous terminal guidance against surface combatants.",
-        stats: { fp: 90, def: 15, spd: 62, rng: 88, tec: 88 },
+        description: "A Ukrainian-designed cruise missile that flies low over the sea to avoid radar detection — Ukraine fired two at the Moskva, Russia's Black Sea Fleet flagship, on 13 April 2022, sinking the largest Russian warship lost since World War II. Developed by Kyiv's Luch Design Bureau, the Neptune represents Ukraine's most consequential domestically-produced weapon of the war. Subsonic sea-skimming cruise missile using the ARGS-54 active radar seeker and inertial navigation for autonomous terminal guidance against surface combatants.",
+        stats: { fp: 90, def: 15, spd: 62, rng: 82, tec: 88 },
         nato: "N/A",
-        specs: { weight: "870 kg", warhead: "150 kg HEAT", range: "280–400 km", guidance: "ARGS-54 Active Radar + INS" },
+        specs: { weight: "870 kg", warhead: "150 kg HE-fragmentation", range: "~280–300 km (Long Neptune ~1,000 km)", guidance: "ARGS-54 Active Radar + INS" },
         citation: "IISS Strategic Survey — Black Sea Fleet Maritime Strike Operations, 2024"
     },
     {
@@ -326,10 +326,10 @@ const MILITARY_ASSETS = [
         name: "T-64BV",
         country: "UA",
         type: "Main Battle Tank",
-        description: "Ukraine's most numerous main battle tank — a 1970s Soviet-designed machine continuously upgraded with explosive reactive armor, still fighting on the front lines against Russia's more modern T-72 and T-80 variants. The T-64 was designed at the Kharkiv Morozov Design Bureau in Ukraine, making it the only Soviet-era main battle tank designed on Ukrainian soil — now defending it. Main battle tank of the Ukrainian Ground Forces fitted with Kontakt-1 ERA and a 125mm smoothbore gun.",
+        description: "Ukraine's most numerous main battle tank — a 1970s Soviet-designed machine continuously upgraded with explosive reactive armor, still fighting on the front lines against Russia's more modern T-72 and T-80 variants. The T-64 was designed at the Kharkiv Morozov Design Bureau in Ukraine, making it the first Soviet-era main battle tank designed on Ukrainian soil — now defending it. Main battle tank of the Ukrainian Ground Forces fitted with Kontakt-1 ERA and a 125mm smoothbore gun.",
         stats: { fp: 72, def: 65, spd: 60, rng: 48, tec: 58 },
         nato: "N/A",
-        specs: { weight: "38 tons", armaments: "125mm 2A46 Smoothbore Gun", armor: "Kontakt-1 ERA + Composite", speed: "60 km/h" },
+        specs: { weight: "~42 tons", armaments: "125mm 2A46 Smoothbore Gun", armor: "Kontakt-1 ERA + Composite", speed: "60 km/h" },
         citation: "IISS Military Balance 2024, Ukrainian Ground Forces Equipment, p. 108"
     },
     {
@@ -348,21 +348,21 @@ const MILITARY_ASSETS = [
         name: "Baba Yaga Vampire",
         country: "UA",
         type: "Heavy Strike Hexacopter UAV",
-        description: "Ukraine's most prolific battlefield drone of 2025 — a six-rotor heavy-lift hexacopter nicknamed 'Baba Yaga' after a fearsome witch of Slavic folklore, built by the Ukrainian company SkyFall. It carries grenades, mortar bombs, and anti-tank mines, dropping them precisely into Russian trenches and vehicles at night using thermal cameras. Ukrainian forces logged 2.5 million documented combat missions with Vampire-class drones in 2025, more than any other weapon platform in the war.",
-        stats: { fp: 70, def: 12, spd: 65, rng: 42, tec: 72 },
+        description: "A widely used Ukrainian battlefield drone — a six-rotor heavy-lift hexacopter nicknamed 'Baba Yaga' after a fearsome witch of Slavic folklore, built by the Ukrainian company SkyFall. It carries grenades, mortar bombs, and anti-tank mines, dropping them precisely into Russian trenches and vehicles at night using thermal cameras. Baba Yaga is a general nickname Ukrainian troops use for heavy night-bomber drones, and Vampire is one well-known model.",
+        stats: { fp: 70, def: 12, spd: 65, rng: 25, tec: 72 },
         nato: "N/A",
-        specs: { weight: "~30 kg MTOW", payload: "Up to 15 kg bombs/mines", speed: "65 km/h", range: "Up to 60 km" },
-        citation: "RNBO Ukraine — Vampire Drone 2025 Combat Operations Summary; Forbes, Dec 2025; NV.ua, Dec 2025"
+        specs: { weight: "~30 kg MTOW", payload: "Up to 15 kg bombs/mines", speed: "65 km/h", range: "~10–15 km (radio-link limited)" },
+        citation: "Wikipedia — Baba Yaga (drone); Ukrainian Armed Forces public releases"
     },
     {
         rank: 11,
         name: "FAB-500 UMPK",
         country: "RU",
         type: "Precision Glide Bomb System",
-        description: "Russia's most-used ground-attack weapon of 2024–2025 — a Soviet-era 500 kg iron bomb fitted with a cheap GPS navigation module and folding wings called the UMPK kit, transforming a dumb gravity bomb into a precision glide weapon. Dropped by Su-34 strike jets (also in this deck) from 60–70 km away — safely beyond most Ukrainian air defense range — Russia deploys approximately 3,500 UMPK-equipped bombs per month. The kit costs a fraction of Western precision munitions, making it one of the most cost-effective battlefield weapons of the modern era.",
-        stats: { fp: 92, def: 5, spd: 75, rng: 72, tec: 80 },
+        description: "Russia's most-used ground-attack weapon of 2024–2025 — a Soviet-era 500 kg iron bomb fitted with a cheap GPS navigation module and folding wings called the UMPK kit, transforming a dumb gravity bomb into a precision glide weapon. Dropped by Su-34 strike jets (also in this deck) from roughly 40–60 km away — safely beyond most Ukrainian air defense range — Russia deploys approximately 3,500 UMPK-equipped bombs per month. The kit costs a fraction of Western precision munitions, making it one of the most cost-effective battlefield weapons of the modern era.",
+        stats: { fp: 92, def: 5, spd: 75, rng: 60, tec: 80 },
         nato: "N/A",
-        specs: { weight: "~640 kg total", warhead: "500 kg HE blast/penetrating", range: "60–70 km glide range", guidance: "GLONASS GPS + inertial navigation" },
+        specs: { weight: "~640 kg total", warhead: "500 kg HE blast/penetrating", range: "40–60 km glide range", guidance: "GLONASS GPS + inertial navigation" },
         citation: "CSIS Missile Threat — UMPK Glide Bomb Profile, 2024; The Aviationist, Nov 2024; Kyiv Independent, 2025"
     },
     {
@@ -380,23 +380,67 @@ const MILITARY_ASSETS = [
         rank: 9,
         name: "Magura V5",
         country: "UA",
-        type: "Autonomous Naval Strike Drone",
-        description: "An 18-foot unmanned speedboat packed with 320 kg of explosives — Ukraine's sea drone programme that single-handedly forced Russia's Black Sea Fleet to withdraw from Crimean ports. In February 2024, Magura V5s became the first naval drones in combat history to sink enemy warships, destroying a Russian guided-missile corvette and a 4,000-ton landing ship. Travelling up to 833 km at 42 knots, these drones conduct autonomous strike missions using onboard cameras. USNI Proceedings called the programme 'a Black Sea equaliser.'",
+        type: "Uncrewed (remote-piloted) Naval Strike Drone",
+        description: "An 18-foot unmanned speedboat packed with 320 kg of explosives — a Ukrainian sea drone that, together with missile strikes, pushed Russia's Black Sea Fleet away from its Crimean ports. In February 2024, Magura V5s became the first naval drones in combat history to sink enemy warships, destroying a Russian guided-missile corvette and a 4,000-ton landing ship. Travelling up to 833 km at 42 knots, these drones are steered by remote operators using onboard cameras and satellite links.",
         stats: { fp: 82, def: 8, spd: 70, rng: 85, tec: 88 },
         nato: "N/A",
         specs: { weight: "1,100 kg loaded", payload: "320 kg explosive warhead", speed: "42 knots (78 km/h)", range: "833 km" },
-        citation: "USNI Proceedings — Ukraine's Magura Naval Drones: Black Sea Equalizers, Sep 2025; Army Recognition, Aug 2024"
+        citation: "Army Recognition — Magura V5, Aug 2024; Ukrainian Navy/HUR public statements, Feb 2024"
     },
     {
         rank: 12,
         name: "Kh-101",
         country: "RU",
         type: "Air-Launched Strategic Cruise Missile",
-        description: "Russia's most-fired long-range weapon of the entire war — a stealthy air-launched cruise missile carried by Tu-95MS 'Bear' and Tu-160 'Blackjack' strategic bombers, fired over 1,000 times against Ukrainian cities, power plants, and infrastructure since 2022. While Kinzhal and Zircon receive media attention, the Kh-101 is statistically responsible for the bulk of Russian long-range infrastructure destruction in Ukraine. It flies terrain-hugging routes at subsonic speed on a pre-programmed path, making it difficult to intercept without radar coverage along the entire flight path.",
+        description: "One of Russia's main long-range missiles against Ukrainian cities — a stealthy air-launched cruise missile carried by Tu-95MS 'Bear' and Tu-160 'Blackjack' strategic bombers, fired over 1,000 times against Ukrainian cities, power plants, and infrastructure since 2022. While Kinzhal and Zircon receive media attention, the Kh-101 is far more common in strikes on Ukraine's power grid (cheap Shahed-type drones are launched in even greater numbers). It flies terrain-hugging routes at subsonic speed on a pre-programmed path, making it difficult to intercept without radar coverage along the entire flight path.",
         stats: { fp: 88, def: 20, spd: 58, rng: 93, tec: 85 },
         nato: "AS-23A Kodiak",
-        specs: { weight: "2,400 kg", warhead: "450 kg HE penetrating", speed: "Mach 0.6–0.78 (subsonic)", range: "2,500–3,500 km" },
+        specs: { weight: "2,400 kg", warhead: "450 kg HE penetrating", speed: "Mach 0.6–0.78 (subsonic)", range: "~2,500–2,800 km" },
         citation: "CSIS Missile Threat — Kh-101/Kh-102 Air-Launched Cruise Missile Profile, 2024; GlobalSecurity.org"
+    },
+    {
+        rank: 10,
+        name: "IRIS-T SLM",
+        country: "UA",
+        type: "Medium-Range Air Defense System",
+        description: "A German-built air defense battery that shoots down enemy missiles, drones and aircraft with vertically launched interceptors guided by a 360-degree radar. Ukraine received its first system in October 2022 and it has since become a backbone of the air defense protecting Ukrainian cities. Each launcher holds eight missiles with an engagement range of about 40 km and altitude up to about 20 km.",
+        stats: { fp: 60, def: 55, spd: 52, rng: 72, tec: 88 },
+        nato: "N/A (German/NATO-user system)",
+        specs: { missiles: "8 per launcher (IRIS-T SLM)", range: "~40 km", altitude: "up to ~20 km", radar: "TRML-4D AESA, 360°" },
+        citation: "Ukrainian Ministry of Defence; Diehl Defence press release, Oct 2022; Wikipedia — IRIS-T"
+    },
+    {
+        rank: 7,
+        name: "Geran-3",
+        country: "RU",
+        type: "Jet-Powered Kamikaze Drone",
+        description: "A faster, jet-engine version of Russia's Geran-2 'Shahed' suicide drone that flies at several hundred km/h, giving air defenses less time to react. Russia began using jet-powered Gerans against Ukraine in 2025. Ukrainian intelligence estimates a speed of roughly 300–370 km/h and a range up to about 1,000 km, though other reports give higher figures.",
+        stats: { fp: 78, def: 20, spd: 70, rng: 85, tec: 74 },
+        nato: "N/A (Iranian Shahed-238 derivative)",
+        specs: { speed: "~300–370 km/h (Ukrainian intel); up to 550+ claimed", range: "up to ~1,000 km (Ukrainian intel)", warhead: "Reported 50–90 kg HE (varies by source)", engine: "Small turbojet" },
+        citation: "Ukrainian Defence Intelligence (HUR) teardown reports, Sep 2025; IEEE Spectrum; Kyiv Post"
+    },
+    {
+        rank: 12,
+        name: "F-16AM Fighting Falcon",
+        country: "UA",
+        type: "Multirole Fighter Aircraft",
+        description: "A US-designed supersonic fighter jet that Ukraine first received from NATO countries in 2024. It fires radar-guided air-to-air missiles and a cannon, and is used mainly to shoot down Russian cruise missiles and drones. In December 2024 Ukraine's Air Force said one F-16 pilot destroyed six cruise missiles in a single mission.",
+        stats: { fp: 86, def: 62, spd: 90, rng: 70, tec: 90 },
+        nato: "Fighting Falcon",
+        specs: { speed: "Mach 2 (~2,100 km/h)", armament: "AIM-120 AMRAAM, AIM-9 Sidewinder, 20mm M61 cannon", weight: "~19 tons max takeoff", crew: "1" },
+        citation: "Ukrainian Air Force statements, Aug & Dec 2024; The Aviationist, Aug 2024; Wikipedia — General Dynamics F-16"
+    },
+    {
+        rank: 12,
+        name: "FP-5 Flamingo",
+        country: "UA",
+        type: "Long-Range Cruise Missile",
+        description: "A Ukrainian-made cruise missile that flies low and slow toward its target and carries a very large warhead of around one ton. Its maker, Fire Point, claims a range of about 3,000 km, which is not independently verified. Ukraine says it has used the Flamingo in strikes on targets inside Russia and Russian-occupied territory.",
+        stats: { fp: 88, def: 18, spd: 55, rng: 95, tec: 80 },
+        nato: "N/A",
+        specs: { range: "~3,000 km (manufacturer claim)", speed: "~650–950 km/h (subsonic)", warhead: "~1,000 kg (claimed)", guidance: "GNSS + inertial" },
+        citation: "Fire Point manufacturer data (claimed); Wikipedia — FP-5 Flamingo; Janes, Eurosatory 2026"
     }
 ];
 
